@@ -1,0 +1,193 @@
+package dev.tonyd365.stagedesk.client;
+
+import dev.imabad.theatrical.blockentities.light.BaseDMXConsumerLightBlockEntity;
+import dev.imabad.theatrical.dmx.DMXNetwork;
+import dev.imabad.theatrical.dmx.DMXNetworkData;
+import dev.tonyd365.stagedesk.StageDesk;
+import dev.tonyd365.stagedesk.desk.DeskBlock;
+import dev.tonyd365.stagedesk.desk.DeskBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+
+/**
+ * {@code -Pselftest=true}: makes a flat world, places an SD-1 and a Theatrical LED fresnel, types
+ * commands on the desk, records and plays cues, logs the fixture's DMX intensity, takes a
+ * screenshot and quits. Every line starts with "selftest:"; the last says PASS or FAIL.
+ */
+public final class SelfTest {
+
+    private static int tick, stage;
+    private static int y;
+    private static final BlockPos DESK = new BlockPos(0, 0, 0);
+    private static final List<String> FAILS = new ArrayList<>();
+
+    private SelfTest() {
+    }
+
+    public static void register() {
+        if (Boolean.getBoolean("stagedesk.selftest")) {
+            ClientTickEvents.END_CLIENT_TICK.register(SelfTest::tick);
+        }
+    }
+
+    private static void log(String s, Object... a) {
+        // a constant format: what the self-test logs never becomes the format itself
+        StageDesk.LOGGER.info("selftest: {}", org.slf4j.helpers.MessageFormatter.arrayFormat(s, a).getMessage());
+    }
+
+    private static void tick(Minecraft mc) {
+        tick++;
+        mc.options.pauseOnLostFocus = false;
+        if (stage == 0 && mc.screen instanceof TitleScreen && tick > 40) {
+            stage = 1;
+            LevelSettings settings = new LevelSettings("stagedesk-selftest", GameType.CREATIVE, false, Difficulty.PEACEFUL,
+                    true, new GameRules(), WorldDataConfiguration.DEFAULT);
+            mc.createWorldOpenFlows().createFreshLevel("stagedesk-selftest-" + System.currentTimeMillis(), settings,
+                    new WorldOptions(1L, false, false),
+                    reg -> reg.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+            return;
+        }
+        if (stage == 0 || mc.getSingleplayerServer() == null || mc.player == null) {
+            return;
+        }
+        var server = mc.getSingleplayerServer();
+        if (stage == 1) {
+            stage = 2;
+            tick = 0;
+            server.execute(() -> build(server.overworld()));
+        } else if (stage == 2 && tick == 20) {
+            server.execute(() -> step1(server.overworld()));
+        } else if (stage == 2 && tick == 30) {
+            server.execute(() -> step2(server.overworld()));
+        } else if (stage == 2 && tick == 55) {
+            server.execute(() -> step3(server.overworld()));
+        } else if (stage == 2 && tick == 85) {
+            server.execute(() -> step4(server.overworld()));
+            mc.options.hideGui = true;
+        } else if (stage == 2 && tick == 140) {
+            Screenshot.grab(mc.gameDirectory, "stagedesk-sd1.png", mc.getMainRenderTarget(), m -> log("{}", m.getString()));
+        } else if (stage == 2 && tick == 160) {
+            log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
+            mc.stop();
+        }
+    }
+
+    private static DeskBlockEntity desk(ServerLevel level) {
+        return (DeskBlockEntity) level.getBlockEntity(DESK.atY(y));
+    }
+
+    private static BaseDMXConsumerLightBlockEntity fixture(ServerLevel level) {
+        return (BaseDMXConsumerLightBlockEntity) level.getBlockEntity(new BlockPos(-1, y + 4, 6));
+    }
+
+    private static void keys(DeskBlockEntity d, String seq) {
+        for (String k : seq.split(" ")) {
+            d.engine.key(k);
+        }
+        d.changed();
+        log("typed [{}] -> {}", seq, d.engine.message);
+    }
+
+    private static int dmx(DeskBlockEntity d) {
+        return d.lastDmx() == null ? -1 : Byte.toUnsignedInt(d.lastDmx()[0]);
+    }
+
+    private static void check(String what, ServerLevel level, int want, int tolerance) {
+        DeskBlockEntity d = desk(level);
+        int intensity = Math.round(fixture(level).getIntensity());
+        log("{}: desk DMX addr 1 = {}, fixture intensity = {} (want {})", what, dmx(d), intensity, want);
+        if (Math.abs(intensity - want) > tolerance) {
+            FAILS.add(what);
+        }
+    }
+
+    private static void build(ServerLevel level) {
+        level.setDayTime(6000);
+        y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+        // the desk faces north: the operator stands north of it (-z), the light hangs behind it
+        var state = StageDesk.DESK.defaultBlockState().setValue(DeskBlock.FACING, Direction.NORTH);
+        level.setBlock(DESK.atY(y), state, 3);
+        DeskBlock.place(level, DESK.atY(y), state);
+        Block fresnel = BuiltInRegistries.BLOCK.get(new ResourceLocation("theatrical", "led_fresnel"));
+        BlockPos fx = new BlockPos(-1, y + 4, 6);
+        level.setBlock(fx.above(), BuiltInRegistries.BLOCK.get(new ResourceLocation("theatrical", "pipe")).defaultBlockState(), 3);
+        level.setBlock(fx, fresnel.defaultBlockState(), 3);
+        ServerPlayer sp = level.getServer().getPlayerList().getPlayers().get(0);
+        DMXNetwork net = DMXNetworkData.getInstance(level.getServer().overworld()).getDefaultNetworkForPlayer(sp);
+        DeskBlockEntity d = desk(level);
+        d.setNetworkId(net.id());
+        BaseDMXConsumerLightBlockEntity f = fixture(level);
+        f.setNetworkId(net.id());
+        f.setUniverse(0);
+        f.setChannelStartPoint(1);
+        log("placed SD-1 at {} and {} at {} on one DMX network", DESK.atY(y), BuiltInRegistries.BLOCK.getKey(fresnel), fx);
+        check("before", level, 0, 0);
+        // a second desk on a universe with no fixtures must tick without trouble
+        BlockPos lone = new BlockPos(20, y, 0);
+        level.setBlock(lone, state, 3);
+        DeskBlock.place(level, lone, state);
+        DeskBlockEntity empty = (DeskBlockEntity) level.getBlockEntity(lone);
+        empty.setNetworkId(net.id());
+        empty.engine.universe = 7;
+        empty.engine.key("CHAN");
+        empty.engine.key("1");
+        empty.engine.key("AT");
+        empty.engine.key("FULL");
+        empty.engine.key("ENTER");
+        empty.serverTick();
+        log("desk with no fixtures on its universe ticked: ok");
+        keys(d, "CHAN 1 AT FULL ENTER");
+    }
+
+    private static void step1(ServerLevel level) {
+        check("Chan 1 @ Full Enter", level, 255, 0);
+        DeskBlockEntity d = desk(level);
+        keys(d, "CHAN 2 THRU 4 AT FULL ENTER");
+        keys(d, "REC CUE 1 ENTER");
+        keys(d, "CHAN 1 AT 5 0 ENTER");
+        keys(d, "REC CUE 2 TIME 1 ENTER");
+    }
+
+    private static void step2(ServerLevel level) {
+        check("Cue 2 recorded (Chan 1 @ 50)", level, 128, 1);
+        keys(desk(level), "BACK");
+    }
+
+    private static void step3(ServerLevel level) {
+        check("Back to Cue 1", level, 255, 0);
+        keys(desk(level), "GO");
+    }
+
+    private static void step4(ServerLevel level) {
+        check("Go Cue 2 (1s fade)", level, 128, 1);
+        DeskBlockEntity d = desk(level);
+        // a look for the screenshot
+        d.engine.setSub(0, 70);
+        d.engine.setSub(3, 40);
+        keys(d, "CHAN 1 THRU 1 0 AT");
+        ServerPlayer sp = level.getServer().getPlayerList().getPlayers().get(0);
+        sp.getAbilities().flying = true;
+        sp.onUpdateAbilities();
+        sp.teleportTo(level, -1.5, y + 0.45, -1.15, 0F, 40F);
+    }
+}

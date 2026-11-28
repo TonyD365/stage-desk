@@ -1,1 +1,4 @@
-{ "itemGroup.stagedesk": "StageDesk 灯光台" }
+{
+  "itemGroup.stagedesk": "StageDesk",
+  "block.stagedesk.sd1": "StageDesk SD-1 灯光控台"
+}
