@@ -19,6 +19,12 @@ import net.minecraft.nbt.Tag;
  * (next cue), {@code Cue 3 Enter} (go to cue), {@code Cue 3 Time 5 Enter}, {@code Delete Cue 3 Enter},
  * {@code Record Sub 2 Enter}, {@code Delete Sub 2 Enter}. In patch mode {@code Chan 5 @ 101 Enter}
  * patches channel 5 to DMX address 101 ({@code @ Out} unpatches).
+ *
+ * <p>Also: {@code Chan 1 Thru 5 Record Group 1 Enter}, {@code Group 1 @ 70 Enter} (groups work
+ * anywhere a channel list does), {@code Delete Group 1 Enter}, {@code Chan 1 Copy To 5 Enter},
+ * {@code Chan 1 Move To 5 Enter}, {@code Cue 1 Copy To 4 Enter}, {@code Group 1 Move To 2 Enter},
+ * {@code Sneak Enter} / {@code Chan 3 Sneak Enter} (release manual levels), Undo, and the
+ * Highlight / Lowlight softkeys (selection at full, the rest dimmed).
  */
 public final class DeskEngine {
 
@@ -51,6 +57,13 @@ public final class DeskEngine {
     public final List<String> tokens = new ArrayList<>();
     public String message = "";
     public int[] selection = new int[0];
+    /** Groups by number: their channels in order. */
+    public final TreeMap<Integer, int[]> groups = new TreeMap<>();
+    public boolean highlight;
+    public boolean lowlight;
+    /** Level of the channels outside the selection while Lowlight is on (percent of their level). */
+    public static final int LOWLIGHT = 15;
+    private final java.util.ArrayDeque<CompoundTag> undo = new java.util.ArrayDeque<>();
 
     private final float[] fadeFrom = new float[CHANNELS];
     private final float[] fadeTo = new float[CHANNELS];
@@ -83,7 +96,18 @@ public final class DeskEngine {
 
     /** Final output level (highest takes precedence between base and submasters). */
     public float output(int ch) {
-        return Math.max(base(ch), sub(ch));
+        float v = Math.max(base(ch), sub(ch));
+        if (highlight) {
+            for (int s : selection) {
+                if (s == ch) {
+                    return 100;
+                }
+            }
+            if (lowlight) {
+                return v * LOWLIGHT / 100F;
+            }
+        }
+        return v;
     }
 
     public byte[] dmx() {
@@ -193,6 +217,10 @@ public final class DeskEngine {
             case "TIME" -> "Time";
             case "SUB" -> "Sub";
             case "DEL" -> "Delete";
+            case "GROUP" -> "Group";
+            case "COPY" -> "Copy To";
+            case "MOVE" -> "Move To";
+            case "SNEAK" -> "Sneak";
             default -> t;
         };
     }
@@ -239,6 +267,23 @@ public final class DeskEngine {
             }
             case "UNIV-" -> universe = Math.max(0, universe - 1);
             case "UNIV+" -> universe = Math.min(63, universe + 1);
+            case "HILITE" -> {
+                highlight = !highlight;
+                message = highlight ? "Highlight on" : "Highlight off";
+            }
+            case "LOWLT" -> {
+                lowlight = !lowlight;
+                message = lowlight ? "Lowlight on" : "Lowlight off";
+            }
+            case "UNDO" -> {
+                if (undo.isEmpty()) {
+                    message = "Nothing to undo";
+                } else {
+                    load(undo.pop());
+                    tokens.clear();
+                    message = "Undone";
+                }
+            }
             case "REL" -> {
                 Arrays.fill(prog, -1);
                 message = "Programmer released";
@@ -285,8 +330,25 @@ public final class DeskEngine {
         if (t.isEmpty()) {
             return;
         }
+        CompoundTag before = new CompoundTag();
+        save(before, true);
         try {
-            switch (t.get(0)) {
+            int rec = t.indexOf("REC"), sneak = t.indexOf("SNEAK");
+            int copy = Math.max(t.indexOf("COPY"), t.indexOf("MOVE"));
+            if (copy > 0) {
+                copyMove(t.subList(0, copy), t.get(copy).equals("MOVE"), t.subList(copy + 1, t.size()));
+            } else if (rec > 0) {
+                selection = parseSelection(t.subList(0, rec));
+                record(t.subList(rec + 1, t.size()));
+            } else if (sneak >= 0) {
+                int[] chans = sneak == 0 ? null : parseSelection(t.subList(0, sneak));
+                for (int ch = 0; ch < CHANNELS; ch++) {
+                    if (chans == null || contains(chans, ch)) {
+                        prog[ch] = -1;
+                    }
+                }
+                message = "Sneak: released " + (chans == null ? "all" : chans.length + " ch");
+            } else switch (t.get(0)) {
                 case "REC" -> record(t.subList(1, t.size()));
                 case "CUE" -> cueCommand(t.subList(1, t.size()));
                 case "DEL" -> delete(t.subList(1, t.size()));
@@ -299,6 +361,10 @@ public final class DeskEngine {
             }
             if (message.isEmpty() || message.startsWith("Error")) {
                 message = cmd;
+            }
+            undo.push(before);
+            while (undo.size() > 16) {
+                undo.removeLast();
             }
         } catch (IllegalArgumentException e) {
             message = "Error: " + e.getMessage() + " (" + cmd + ")";
@@ -380,11 +446,103 @@ public final class DeskEngine {
         }
     }
 
-    private static int[] parseSelection(List<String> t) {
+    private static boolean contains(int[] a, int v) {
+        for (int x : a) {
+            if (x == v) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Copy To / Move To for channels, cues and groups. */
+    private void copyMove(List<String> src, boolean move, List<String> dst) {
+        String what = move ? "Moved " : "Copied ";
+        if (!src.isEmpty() && src.get(0).equals("CUE")) {
+            int from = cueKey(src, 1), to = cueKey(dst, dst.size() > 1 && dst.get(0).equals("CUE") ? 1 : 0);
+            Cue c = cues.get(from);
+            if (c == null) {
+                throw new IllegalArgumentException("no cue " + cueName(from));
+            }
+            Cue n = new Cue();
+            n.time = c.time;
+            System.arraycopy(c.levels, 0, n.levels, 0, CHANNELS);
+            cues.put(to, n);
+            if (move) {
+                cues.remove(from);
+                if (current == from) {
+                    current = to;
+                }
+            }
+            message = what + "Cue " + cueName(from) + " to " + cueName(to);
+            return;
+        }
+        if (src.size() == 2 && src.get(0).equals("GROUP")) {
+            int from = (int) number(src, 1), to = (int) number(dst, dst.size() > 1 ? 1 : 0);
+            int[] g = groups.get(from);
+            if (g == null) {
+                throw new IllegalArgumentException("no group " + from);
+            }
+            groups.put(to, g.clone());
+            if (move && from != to) {
+                groups.remove(from);
+            }
+            message = what + "Group " + from + " to " + to;
+            return;
+        }
+        int[] from = src.isEmpty() ? selection : parseSelection(src);
+        int start = (int) number(dst, dst.size() > 1 && dst.get(0).equals("CHAN") ? 1 : 0) - 1;
+        if (from.length == 0 || start < 0 || start + from.length > CHANNELS) {
+            throw new IllegalArgumentException("bad channels");
+        }
+        int[] levels = new int[from.length];
+        for (int i = 0; i < from.length; i++) {
+            levels[i] = Math.round(base(from[i]));
+        }
+        if (move) {
+            for (int c : from) {
+                prog[c] = 0;
+            }
+        }
+        int[] sel = new int[from.length];
+        for (int i = 0; i < from.length; i++) {
+            prog[start + i] = levels[i];
+            sel[i] = start + i;
+        }
+        selection = sel;
+        message = what + from.length + " ch to " + (start + 1);
+    }
+
+    private int[] parseSelection(List<String> t) {
         TreeSet<Integer> set = new TreeSet<>();
         int i = t.get(0).equals("CHAN") ? 1 : 0;
         boolean add = true;
         while (i < t.size()) {
+            if (t.get(i).equals("GROUP")) {
+                int[] g = groups.get((int) number(t, i + 1));
+                if (g == null) {
+                    throw new IllegalArgumentException("no group " + t.get(i + 1));
+                }
+                for (int c : g) {
+                    if (add) {
+                        set.add(c);
+                    } else {
+                        set.remove(c);
+                    }
+                }
+                i += 2;
+                if (i < t.size()) {
+                    String op = t.get(i++);
+                    add = op.equals("PLUS");
+                    if (!add && !op.equals("MINUS")) {
+                        throw new IllegalArgumentException("unexpected " + label(op));
+                    }
+                }
+                continue;
+            }
+            if (t.get(i).equals("CHAN")) {
+                i++;
+            }
             int a = (int) number(t, i++);
             int b = a;
             if (i < t.size() && t.get(i).equals("THRU")) {
@@ -415,6 +573,15 @@ public final class DeskEngine {
     }
 
     private void record(List<String> t) {
+        if (!t.isEmpty() && t.get(0).equals("GROUP")) {
+            int g = (int) number(t, 1);
+            if (selection.length == 0) {
+                throw new IllegalArgumentException("no channels selected");
+            }
+            groups.put(g, selection.clone());
+            message = "Recorded Group " + g + " (" + selection.length + " ch)";
+            return;
+        }
         if (!t.isEmpty() && t.get(0).equals("SUB")) {
             int s = subIndex(t, 1);
             for (int ch = 0; ch < CHANNELS; ch++) {
@@ -480,6 +647,14 @@ public final class DeskEngine {
     }
 
     private void delete(List<String> t) {
+        if (!t.isEmpty() && t.get(0).equals("GROUP")) {
+            int g = (int) number(t, 1);
+            if (groups.remove(g) == null) {
+                throw new IllegalArgumentException("no group " + g);
+            }
+            message = "Deleted Group " + g;
+            return;
+        }
         if (!t.isEmpty() && t.get(0).equals("SUB")) {
             int s = subIndex(t, 1);
             Arrays.fill(subContent[s], (byte) 0);
@@ -525,6 +700,8 @@ public final class DeskEngine {
         tag.putString("cmd", String.join(" ", tokens));
         tag.putString("msg", message);
         tag.putIntArray("sel", selection);
+        tag.putBoolean("highlight", highlight);
+        tag.putBoolean("lowlight", lowlight);
         tag.putIntArray("fade", new int[] {fadeTicks, fadeElapsed, fadePaused ? 1 : 0});
         float[][] ft = {fadeFrom, fadeTo};
         for (int k = 0; k < 2; k++) {
@@ -553,6 +730,9 @@ public final class DeskEngine {
             subs.add(c);
         }
         tag.put("subs", subs);
+        CompoundTag gr = new CompoundTag();
+        groups.forEach((k, v) -> gr.putIntArray(Integer.toString(k), v));
+        tag.put("groups", gr);
     }
 
     public void load(CompoundTag tag) {
@@ -581,6 +761,15 @@ public final class DeskEngine {
         }
         message = tag.getString("msg");
         selection = tag.getIntArray("sel");
+        highlight = tag.getBoolean("highlight");
+        lowlight = tag.getBoolean("lowlight");
+        if (tag.contains("groups", Tag.TAG_COMPOUND)) {
+            groups.clear();
+            CompoundTag gr = tag.getCompound("groups");
+            for (String k : gr.getAllKeys()) {
+                groups.put(Integer.parseInt(k), gr.getIntArray(k));
+            }
+        }
         int[] f = tag.getIntArray("fade");
         if (f.length == 3) {
             fadeTicks = f[0];

@@ -32,6 +32,12 @@ green, blue). Show data (patch, cues, submasters) is saved with the desk.
 | CLR | clear the command line; pressed again it releases manual levels |
 | PATCH softkey | patch mode: `Chan 5 @ 101 Enter` patches channel 5 to address 101 |
 | UNIV- / UNIV+ | output universe |
+| `Chan 1 Thru 4 Record Group 1 Enter` | record the selection as group 1; `Group 1 @ 70 Enter` uses it |
+| `Chan 1 Copy To 5 Enter`, `Chan 1 Move To 5 Enter` | copy or move levels (also `Cue 1 Copy To 4`, `Group 1 Move To 2`) |
+| `Delete Group 1 Enter` | delete a group |
+| `Sneak Enter`, `Chan 3 Sneak Enter` | release manual levels (all, or the channels given) |
+| UNDO | undo the last command |
+| HILITE / LOWLT softkeys | selected channels at full; Lowlight dims the rest to 15 % |
 
 Manual (red) levels override the cue; submasters combine highest-takes-precedence.
 
@@ -46,7 +52,9 @@ StageDesk SD-1 是一台 4×2 方块的灯光控台：12 个带 Bump 键的分�
 使用通道 1-4（强度、红、绿、蓝）。配接、Cue 和分组随控台保存。
 
 常用命令：`Chan 1 Thru 10 @ Full Enter`、`Chan 5 @ 50 Enter`、`Record Cue 1 Time 2.5 Enter`、
-`Cue 3 Enter`、`Delete Cue 3 Enter`、`Record Sub 2 Enter`。GO 进入下一个 Cue，STOP/BACK
+`Cue 3 Enter`、`Delete Cue 3 Enter`、`Record Sub 2 Enter`、`Chan 1 Thru 4 Record Group 1 Enter`、
+`Group 1 @ 70 Enter`、`Chan 1 Copy To 5 Enter`、`Cue 1 Move To 4 Enter`、`Sneak Enter`；UNDO 撤销上一条命令，
+HILITE/LOWLT 软键让选中通道全亮、其余调暗。GO 进入下一个 Cue，STOP/BACK
 暂停渐变或退回上一个 Cue。CLR 清空命令行，再按一次释放手动亮度。PATCH 软键进入配接模式
 （`Chan 5 @ 101 Enter`），UNIV-/UNIV+ 切换输出 Universe。
 

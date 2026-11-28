@@ -21,7 +21,7 @@ public final class DeskLayout {
     public static final int CUE_ROWS = 6;
     public static final double CUE_TOP = 14.4, CUE_ROW_H = 1.0;
     public static final double SOFT_H0 = 7.1, SOFT_H1 = 8.2;
-    public static final String[] SOFTKEYS = {"PATCH", "UNIV-", "UNIV+", "REL", "CLR"};
+    public static final String[] SOFTKEYS = {"PATCH", "UNIV-", "UNIV+", "HILITE", "LOWLT", "REL"};
 
     public static final String[][] KEYS = {
         {"REC", "CUE", "TIME", "SUB", "CLR"},
@@ -29,9 +29,10 @@ public final class DeskLayout {
         {"7", "8", "9", "PLUS", "MINUS"},
         {"4", "5", "6", "NEXT", "LAST"},
         {"1", "2", "3", "DEL", "BKSP"},
+        {"GROUP", "COPY", "MOVE", "SNEAK", "UNDO"},
         {"0", ".", "ENTER", "ENTER", "ENTER"},
     };
-    public static final double KEY_U0 = 46, KEY_W = 3.4, KEY_D_TOP = 15, KEY_ROW_D = 2.3;
+    public static final double KEY_U0 = 46, KEY_W = 3.4, KEY_D_TOP = 15.2, KEY_ROW_D = 2.0;
 
     public static String keyLabel(String k) {
         return switch (k) {
@@ -40,7 +41,9 @@ public final class DeskLayout {
             case "PLUS" -> "+";
             case "MINUS" -> "-";
             case "BKSP" -> "<-";
-            case "NEXT" -> "NEXT";
+            case "COPY" -> "COPY>";
+            case "MOVE" -> "MOVE>";
+            case "HILITE" -> "HILITE";
             case "LAST" -> "LAST";
             default -> k;
         };
