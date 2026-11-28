@@ -219,14 +219,32 @@ public final class SelfTest {
         DeskBlock.apply(d, new DeskLayout.Hit("gm", 0, null, 100));
         // a click on the tilted display: eye in front of the desk, aimed at u 10, 9.5 up the glass
         double tu = 10, td = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * 23, th = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * 23;
-        DeskLayout.Hit hit = DeskLayout.ray(20, -12, 26, tu - 20, td + 12, th - 26, 0);
+        DeskLayout.Hit hit = DeskLayout.ray(20, -12, 26, tu - 20, td + 12, th - 26, e, 0);
         expect("Monitor hit -> channel 3", hit != null && hit.kind().equals("grid") && hit.index() == 2);
         // and a look at the Go button on the deck
-        DeskLayout.Hit go = DeskLayout.ray(55, -12, 26, 55.25 - 55, 10.35 + 12, DeskLayout.DECK - 26, 0);
+        DeskLayout.Hit go = DeskLayout.ray(55, -12, 26, 55.25 - 55, 10.35 + 12, DeskLayout.DECK - 26, e, 0);
         expect("Deck hit -> Go", go != null && "GO".equals(go.key()));
         DeskBlock.apply(d, new DeskLayout.Hit("select", 0, null, 0));
         expect("Fader 1 select", e.tokens.equals(List.of("SUB", "1")));
         keys(d, "CLR CLR");
+        // displays: browser, opening Patch (patch mode), patching, the Faders display, closing
+        DeskBlock.apply(d, new DeskLayout.Hit("dplus", 1, null, 0));
+        expect("Displays browser open", e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.BROWSER);
+        DeskBlock.apply(d, new DeskLayout.Hit("dopen", 1000 + dev.tonyd365.stagedesk.desk.Displays.PATCH, null, 0));
+        expect("Patch tab -> patch mode", e.patchMode && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.PATCH);
+        keys(d, "CHAN 4 7 AT 1 0 1 ENTER");
+        expect("Patch Chan 47 @ 101", e.patch[46] == 101);
+        keys(d, "CHAN 4 7 AT 4 7 ENTER");
+        DeskBlock.apply(d, new DeskLayout.Hit("dclose", 32 + e.displays.active[1], null, 0));
+        expect("Close Patch tab -> live", !e.patchMode && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.PSD);
+        double fs = DeskLayout.FD_TOP1 + 0.6 + (DeskLayout.FD_H - 2.0) / 2;
+        DeskLayout.Hit fh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 20 * 4.5, fs, e);
+        expect("Faders display hidden until opened", fh != null && !fh.kind().equals("fader"));
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FADERS);
+        fh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 20 * 4.5, fs, e);
+        expect("Faders display: fader 25 at 50%", fh != null && fh.kind().equals("fader") && fh.index() == 24 && Math.round(fh.value()) == 50);
+        e.displays.close(1, e.displays.active[1]);
+        expect("History recorded", e.history.stream().anyMatch(l -> l.contains("Chan 47 @ 101")));
         // scroll wheel and hover readout
         DeskBlock.scroll(d, new DeskLayout.Hit("fader", 2, null, 0), 1);
         expect("Scroll fader 3 up", e.subLevel[2] == 5);
