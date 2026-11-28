@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Narrows the field of view while the middle mouse button is held on a desk monitor. */
+/** Narrows the field of view while the middle mouse button is held on the desk. */
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
 
