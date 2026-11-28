@@ -348,6 +348,32 @@ public final class SelfTest {
             e.tick();
         }
         expect("Go To Cue Out", e.current == -1 && Math.round(e.play[4]) == 0);
+        // milestone 6: manual crossfade on the master pair (list 4), inhibitive submaster
+        keys(d, "SNEAK ENTER");
+        keys(d, "CHAN 7 AT FULL ENTER");
+        keys(d, "REC CUE 4 SLASH 1 TIME 0 ENTER");
+        keys(d, "CHAN 7 AT OUT ENTER");
+        keys(d, "CHAN 8 AT FULL ENTER");
+        keys(d, "REC CUE 4 SLASH 2 ENTER");
+        keys(d, "CUE 4 SLASH 1 ENTER");
+        e.tick();
+        e.setMaster(0, 0);
+        e.setMaster(0, 50);
+        expect("Master A at 50: chan 8 halfway up, chan 7 still up", e.manual && Math.round(e.play[7]) == 50 && Math.round(e.play[6]) == 100);
+        e.setMaster(1, 0);
+        e.setMaster(1, 50);
+        expect("Master B at 50: chan 7 halfway down", Math.round(e.play[6]) == 50);
+        e.setMaster(0, 100);
+        e.setMaster(1, 100);
+        expect("Both handles up: cue 4/2 complete", !e.manual && e.current == 20 && Math.round(e.play[6]) == 0 && Math.round(e.play[7]) == 100);
+        keys(d, "CHAN 8 AT FULL ENTER");
+        keys(d, "REC SUB 3 ENTER");
+        e.subInhibit[2] = true;
+        e.setSub(2, 40);
+        expect("Inhibitive sub 3 at 40 limits chan 8", Math.round(e.output(7)) == 40);
+        e.subInhibit[2] = false;
+        e.setSub(2, 0);
+        keys(d, "DEL SUB 3 ENTER");
         e.useList(1);
         expect("Back on list 1", e.list == 1 && e.cues.containsKey(10));
         // scroll wheel and hover readout

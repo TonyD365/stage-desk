@@ -220,7 +220,14 @@ public final class DeskEngine {
     public final int[] subLevel = new int[SUBS];
     public final boolean[] subBump = new boolean[SUBS];
     public final byte[][] subContent = new byte[SUBS][CHANNELS];
-    public int master = 100;
+    /** Master fader pair (split crossfader): A moves channels going up, B channels going down. */
+    public int master = 100, masterB = 100;
+    /** A manual crossfade towards {@code manualKey} is under way; each handle counts once it has been to 0. */
+    public boolean manual;
+    private int manualKey;
+    private boolean armA, armB;
+    /** Submaster modes: false additive, true inhibitive (limits its channels to the fader level). */
+    public final boolean[] subInhibit = new boolean[SUBS];
     /** Fader selection wheel, five positions: channels 1-40, 41-80, 81-120, then fader pages 1-40 and 41-80. */
     public int faderMode = 3;
     public static final String[] FADER_MODES = {"Channels 1-40", "Channels 41-80", "Channels 81-120", "Faders 1-40", "Faders 41-80"};
@@ -273,12 +280,15 @@ public final class DeskEngine {
 
     /** Level of a channel from the programmer and playback, before submasters. */
     public float base(int ch) {
-        return prog[ch] >= 0 ? prog[ch] : play[ch] * master / 100F;
+        return prog[ch] >= 0 ? prog[ch] : play[ch];
     }
 
     public float sub(int ch) {
         float v = 0;
         for (int s = 0; s < SUBS; s++) {
+            if (subInhibit[s]) {
+                continue;
+            }
             int f = subBump[s] ? 100 : subLevel[s];
             v = Math.max(v, subContent[s][ch] * f / 100F);
         }
@@ -288,6 +298,11 @@ public final class DeskEngine {
     /** Final output level (highest takes precedence between base and submasters). */
     public float output(int ch) {
         float v = Math.max(Math.max(base(ch), sub(ch)), chanFlash[ch] ? 100 : chanFader[ch]);
+        for (int s = 0; s < SUBS; s++) {
+            if (subInhibit[s] && subContent[s][ch] != 0) {
+                v = Math.min(v, subContent[s][ch] * (subBump[s] ? 100 : subLevel[s]) / 100F);
+            }
+        }
         if (highlight) {
             for (int s : selection) {
                 if (s == ch) {
@@ -425,10 +440,68 @@ public final class DeskEngine {
         }
     }
 
+    /** Sets up the from/to values of a fade towards {@code cue}. */
+    private void prepare(int cue) {
+        for (int i = 0; i < CHANNELS; i++) {
+            fadeFrom[i] = play[i];
+            fadeTo[i] = trackedLevel(cues, cue, i);
+            for (int q = 0; q < NP; q++) {
+                fadeFromP[i][q] = playP[i][q];
+                fadeToP[i][q] = trackedParam(cues, cue, i, q);
+            }
+        }
+    }
+
+    /**
+     * Moves a handle of the master pair (0 = A, 1 = B). Taking a handle to 0 loads the next cue for a
+     * manual crossfade; bringing it back up fades the channels going up (A) or down (B) by hand.
+     */
+    public void setMaster(int handle, int v) {
+        v = Math.max(0, Math.min(100, v));
+        if (handle == 0) {
+            master = v;
+        } else {
+            masterB = v;
+        }
+        if (fading()) {
+            return;
+        }
+        if (v == 0 && !manual) {
+            Integer next = current < 0 ? (cues.isEmpty() ? null : cues.firstKey()) : cues.higherKey(current);
+            if (next == null) {
+                return;
+            }
+            prepare(next);
+            manual = true;
+            manualKey = next;
+            armA = armB = false;
+            message = "Manual crossfade to Cue " + list + "/" + cueName(next);
+        }
+        if (!manual) {
+            return;
+        }
+        armA |= master == 0;
+        armB |= masterB == 0;
+        float pu = armA ? master / 100F : 0, pd = armB ? masterB / 100F : 0;
+        for (int i = 0; i < CHANNELS; i++) {
+            play[i] = fadeFrom[i] + (fadeTo[i] - fadeFrom[i]) * (fadeTo[i] >= fadeFrom[i] ? pu : pd);
+            for (int q = 0; q < NP; q++) {
+                playP[i][q] = fadeFromP[i][q] + (fadeToP[i][q] - fadeFromP[i][q]) * pu;
+            }
+        }
+        if (armA && armB && master == 100 && masterB == 100) {
+            manual = false;
+            current = manualKey;
+            markNext();
+            message = "Cue " + list + "/" + cueName(manualKey) + " complete";
+        }
+    }
+
     private void fadeTo(int cue, int up, int down, int delay) {
         Cue c = cues.get(cue);
         current = cue;
         fadePaused = false;
+        manual = false;
         for (int i = 0; i < CHANNELS; i++) {
             fadeFrom[i] = play[i];
             fadeTo[i] = trackedLevel(cues, cue, i);
@@ -1203,7 +1276,7 @@ public final class DeskEngine {
             }
         }
         for (int ch = 0; ch < CHANNELS; ch++) {
-            int lvl = Math.round(base(ch) * (prog[ch] >= 0 ? 1 : 100F / Math.max(1, master)));
+            int lvl = Math.round(base(ch));
             boolean take = manualOnly ? prog[ch] >= 0 : lvl != (prev == null ? 0 : trackedLevel(cues, prev, ch)) || c.expl[ch];
             if (take && (lvl != beforeL[ch] || !manualOnly || prog[ch] >= 0)) {
                 if (!c.expl[ch] || c.levels[ch] != lvl) {
@@ -1369,6 +1442,8 @@ public final class DeskEngine {
         }
         tag.putByteArray("subBump", bump);
         tag.putInt("master", master);
+        tag.putInt("masterB", masterB);
+        tag.putByteArray("subInhibit", bits(subInhibit));
         tag.putInt("universe", universe);
         tag.putBoolean("patchMode", patchMode);
         tag.putInt("current", current);
@@ -1464,6 +1539,8 @@ public final class DeskEngine {
             subBump[i] = bump[i] != 0;
         }
         master = tag.contains("master") ? tag.getInt("master") : 100;
+        masterB = tag.contains("masterB") ? tag.getInt("masterB") : 100;
+        unbits(tag.getByteArray("subInhibit"), subInhibit);
         universe = tag.getInt("universe");
         patchMode = tag.getBoolean("patchMode");
         current = tag.contains("current") ? tag.getInt("current") : -1;
