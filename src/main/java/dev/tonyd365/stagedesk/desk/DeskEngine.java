@@ -70,8 +70,34 @@ public final class DeskEngine {
         public final byte[] levels = new byte[CHANNELS];
         /** Parameter values, [channel * NP + param]. */
         public final byte[] params = homeParams();
-        /** Fade time in tenths of a second. */
-        public int time = 30;
+        /** Times in tenths of a second: intensity up, down, delay; follow and hang (-1 = none). */
+        public int up = 30, down = 30, delay, follow = -1, hang = -1;
+        /** Mark: moves parameters of dark channels in the cue before (move in black). */
+        public boolean mark;
+        /** Move instructions: which levels / parameters this cue sets; the rest track from earlier cues. */
+        public final boolean[] expl = new boolean[CHANNELS];
+        public final boolean[] explP = new boolean[CHANNELS * NP];
+
+        public void copyFrom(Cue o) {
+            System.arraycopy(o.levels, 0, levels, 0, CHANNELS);
+            System.arraycopy(o.params, 0, params, 0, params.length);
+            System.arraycopy(o.expl, 0, expl, 0, CHANNELS);
+            System.arraycopy(o.explP, 0, explP, 0, explP.length);
+            up = o.up;
+            down = o.down;
+            delay = o.delay;
+            follow = o.follow;
+            hang = o.hang;
+            mark = o.mark;
+        }
+
+        public int moves() {
+            int n = 0;
+            for (boolean b : expl) {
+                n += b ? 1 : 0;
+            }
+            return n;
+        }
     }
 
     static byte[] homeParams() {
@@ -175,8 +201,21 @@ public final class DeskEngine {
     public final int[] prog = new int[CHANNELS];
     /** DMX address (1-512) of each channel, 0 = unpatched. */
     public final int[] patch = new int[CHANNELS];
-    /** Cues by number in tenths (cue 1 = 10, cue 2.5 = 25). */
-    public final TreeMap<Integer, Cue> cues = new TreeMap<>();
+    /** Cue lists by number; each holds cues by number in tenths (cue 1 = 10, cue 2.5 = 25). */
+    public final TreeMap<Integer, TreeMap<Integer, Cue>> lists = new TreeMap<>();
+    /** The cue list on the master playback, and its cues. */
+    public int list = 1;
+    public TreeMap<Integer, Cue> cues = new TreeMap<>();
+
+    {
+        lists.put(1, cues);
+    }
+
+    /** Record mode: tracking (true) or cue only. */
+    public boolean trackMode = true;
+    /** Ticks since the last Go, and when a follow or hang time fires the next Go (-1 none). */
+    private int sinceGo, autoGoAt = -1;
+    private int fadeUp, fadeDown, fadeDelay;
     public final float[] play = new float[CHANNELS];
     public final int[] subLevel = new int[SUBS];
     public final boolean[] subBump = new boolean[SUBS];
@@ -320,39 +359,99 @@ public final class DeskEngine {
         return fadeTicks > 0 && fadeElapsed < fadeTicks;
     }
 
-    /** Advances a running fade by one tick; true if levels changed. */
+    private static float part(float elapsed, int delay, int dur) {
+        if (elapsed < delay) {
+            return 0;
+        }
+        return dur <= 0 ? 1 : Math.min(1, (elapsed - delay) / dur);
+    }
+
+    /** Advances a running fade (and follow / hang timers) by one tick; true if levels changed. */
     public boolean tick() {
+        if (autoGoAt >= 0 && !fadePaused && ++sinceGo >= autoGoAt) {
+            autoGoAt = -1;
+            go();
+            return true;
+        }
         if (!fading() || fadePaused) {
             return false;
         }
         fadeElapsed = Math.min(fadeTicks, fadeElapsed + (float) Math.pow(2, (rate - 50) / 25.0));
-        float t = fadeElapsed / fadeTicks;
         for (int i = 0; i < CHANNELS; i++) {
+            float t = part(fadeElapsed, fadeDelay, fadeTo[i] >= fadeFrom[i] ? fadeUp : fadeDown);
             play[i] = fadeFrom[i] + (fadeTo[i] - fadeFrom[i]) * t;
+            float tp = part(fadeElapsed, fadeDelay, fadeUp);
             for (int q = 0; q < NP; q++) {
-                playP[i][q] = fadeFromP[i][q] + (fadeToP[i][q] - fadeFromP[i][q]) * t;
+                playP[i][q] = fadeFromP[i][q] + (fadeToP[i][q] - fadeFromP[i][q]) * tp;
             }
+        }
+        if (!fading()) {
+            markNext();
         }
         return true;
     }
 
-    private void fadeTo(int cue, int tenths) {
+    /** Level of a channel in a cue, tracked from the last cue that moves it. */
+    public int trackedLevel(TreeMap<Integer, Cue> l, int key, int ch) {
+        for (var en = l.floorEntry(key); en != null; en = l.lowerEntry(en.getKey())) {
+            if (en.getValue().expl[ch]) {
+                return en.getValue().levels[ch];
+            }
+        }
+        return 0;
+    }
+
+    public int trackedParam(TreeMap<Integer, Cue> l, int key, int ch, int q) {
+        for (var en = l.floorEntry(key); en != null; en = l.lowerEntry(en.getKey())) {
+            if (en.getValue().explP[ch * NP + q]) {
+                return en.getValue().params[ch * NP + q];
+            }
+        }
+        return HOME[q];
+    }
+
+    /** After a fade: if the next cue is marked, dark channels take its parameters now. */
+    private void markNext() {
+        Integer next = current < 0 ? null : cues.higherKey(current);
+        if (next == null || !cues.get(next).mark) {
+            return;
+        }
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            if (play[ch] <= 0 && trackedLevel(cues, next, ch) > 0) {
+                for (int q = 0; q < NP; q++) {
+                    playP[ch][q] = trackedParam(cues, next, ch, q);
+                }
+            }
+        }
+    }
+
+    private void fadeTo(int cue, int up, int down, int delay) {
         Cue c = cues.get(cue);
         current = cue;
         fadePaused = false;
         for (int i = 0; i < CHANNELS; i++) {
             fadeFrom[i] = play[i];
-            fadeTo[i] = c.levels[i];
+            fadeTo[i] = trackedLevel(cues, cue, i);
             for (int q = 0; q < NP; q++) {
                 fadeFromP[i][q] = playP[i][q];
-                fadeToP[i][q] = c.params[i * NP + q];
+                fadeToP[i][q] = trackedParam(cues, cue, i, q);
             }
         }
-        fadeTicks = Math.max(1, tenths * 2);
+        fadeUp = up * 2;
+        fadeDown = down * 2;
+        fadeDelay = delay * 2;
+        fadeTicks = Math.max(1, fadeDelay + Math.max(fadeUp, fadeDown));
         fadeElapsed = 0;
-        if (tenths == 0) {
+        sinceGo = 0;
+        autoGoAt = c.follow >= 0 ? c.follow * 2 : c.hang >= 0 ? fadeTicks + c.hang * 2 : -1;
+        if (fadeTicks <= 1) {
             tick();
         }
+    }
+
+    private void fadeTo(int cue) {
+        Cue c = cues.get(cue);
+        fadeTo(cue, c.up, c.down, c.delay);
     }
 
     // ---- playback ----
@@ -363,8 +462,8 @@ public final class DeskEngine {
             message = "No next cue";
             return;
         }
-        fadeTo(next, cues.get(next).time);
-        message = "Go Cue " + cueName(next);
+        fadeTo(next);
+        message = "Go Cue " + list + "/" + cueName(next);
     }
 
     /** Stop/Back: holds a running fade, otherwise goes back one cue. */
@@ -374,13 +473,23 @@ public final class DeskEngine {
             message = "Fade held";
             return;
         }
+        autoGoAt = -1;
         Integer prev = current < 0 ? null : cues.lowerKey(current);
         if (prev == null) {
             message = "No previous cue";
             return;
         }
-        fadeTo(prev, BACK_TIME);
-        message = "Back to Cue " + cueName(prev);
+        fadeTo(prev, BACK_TIME, BACK_TIME, 0);
+        message = "Back to Cue " + list + "/" + cueName(prev);
+    }
+
+    /** Makes list {@code n} the one on the master playback. */
+    public void useList(int n) {
+        if (n != list) {
+            list = n;
+            cues = lists.computeIfAbsent(n, k -> new TreeMap<>());
+            current = -1;
+        }
     }
 
     public static String cueName(int tenths) {
@@ -449,6 +558,14 @@ public final class DeskEngine {
             case "MOVE" -> "Move To";
             case "SNEAK" -> "Sneak";
             case "TAB" -> "Tab";
+            case "RECONLY" -> "Record Only";
+            case "UPDATE" -> "Update";
+            case "QONLY" -> "Cue Only";
+            case "MARK" -> "Mark";
+            case "DELAY" -> "Delay";
+            case "FOLLOW" -> "Follow";
+            case "HANG" -> "Hang";
+            case "SLASH" -> "/";
             case "IP" -> "Int Palette";
             case "FP" -> "Focus Palette";
             case "CP" -> "Color Palette";
@@ -481,6 +598,14 @@ public final class DeskEngine {
                 message = "";
             }
             case "TIME2" -> key("TIME");
+            case "QONLY" -> {
+                if (tokens.isEmpty()) {
+                    trackMode = !trackMode;
+                    message = trackMode ? "Tracking" : "Cue Only";
+                } else {
+                    tokens.add("QONLY");
+                }
+            }
             case "DISPLAYS" -> displays.open(0, Displays.BROWSER);
             case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.SOFTKEYS[k.charAt(2) - '1']);
             case "LIVE" -> {
@@ -690,6 +815,8 @@ public final class DeskEngine {
                 case "REC" -> record(t.subList(1, t.size()));
                 case "CUE" -> cueCommand(t.subList(1, t.size()));
                 case "DEL" -> delete(t.subList(1, t.size()));
+                case "RECONLY" -> record(t);
+                case "UPDATE" -> update(t.subList(1, t.size()));
                 case "TAB" -> {
                     int n = (int) number(t, 1);
                     displays.open(0, Displays.def(n).works() || n == Displays.BROWSER ? n : n);
@@ -817,9 +944,7 @@ public final class DeskEngine {
                 throw new IllegalArgumentException("no cue " + cueName(from));
             }
             Cue n = new Cue();
-            n.time = c.time;
-            System.arraycopy(c.levels, 0, n.levels, 0, CHANNELS);
-            System.arraycopy(c.params, 0, n.params, 0, n.params.length);
+            n.copyFrom(c);
             cues.put(to, n);
             if (move) {
                 cues.remove(from);
@@ -962,10 +1087,19 @@ public final class DeskEngine {
             message = "Recorded Sub " + (s + 1);
             return;
         }
-        int i = !t.isEmpty() && t.get(0).equals("CUE") ? 1 : 0;
+        boolean recOnly = false, update = false;
+        int i = 0;
+        if (!t.isEmpty() && t.get(0).equals("RECONLY")) {
+            recOnly = true;
+            i = 1;
+        }
+        if (i < t.size() && t.get(i).equals("CUE")) {
+            i++;
+        }
         int key;
         if (i < t.size() && isNumber(t.get(i))) {
-            key = cueKey(t, i++);
+            i = cueRef(t, i);
+            key = refKey;
         } else {
             int last = current >= 0 ? current : (cues.isEmpty() ? 0 : cues.lastKey());
             key = (last / 10 + 1) * 10;
@@ -973,29 +1107,154 @@ public final class DeskEngine {
                 key += 10;
             }
         }
-        Cue c = new Cue();
-        Cue old = cues.get(key);
-        if (old != null) {
-            c.time = old.time;
+        store(key, t.subList(i, t.size()), recOnly, update);
+    }
+
+    /** Update: puts the manual values into the current cue (tracking or cue only), then clears them. */
+    private void update(List<String> t) {
+        int i = !t.isEmpty() && t.get(0).equals("CUE") ? 1 : 0;
+        int key = current;
+        if (i < t.size() && isNumber(t.get(i))) {
+            i = cueRef(t, i);
+            key = refKey;
         }
-        if (i < t.size()) {
-            expect(t, i, "TIME");
-            c.time = time(t, i + 1);
+        if (key < 0 || !cues.containsKey(key)) {
+            throw new IllegalArgumentException("no cue to update");
         }
-        for (int ch = 0; ch < CHANNELS; ch++) {
-            c.levels[ch] = (byte) Math.round(base(ch) * (prog[ch] >= 0 ? 1 : 100F / Math.max(1, master)));
-            play[ch] = c.levels[ch];
-            for (int q = 0; q < NP; q++) {
-                c.params[ch * NP + q] = (byte) Math.round(paramOut(ch, q));
-                playP[ch][q] = c.params[ch * NP + q];
+        store(key, t.subList(i, t.size()), true, true);
+    }
+
+    /** List and cue number parsed by {@link #cueRef}. */
+    private int refKey;
+
+    /** Reads "n" or "list / n" at {@code i}; switches to that list; returns the index after it. */
+    private int cueRef(List<String> t, int i) {
+        if (i + 2 < t.size() && t.get(i + 1).equals("SLASH") && isNumber(t.get(i + 2))) {
+            useList((int) number(t, i));
+            refKey = cueKey(t, i + 2);
+            return i + 3;
+        }
+        refKey = cueKey(t, i);
+        return i + 1;
+    }
+
+    /** Applies cue attributes: Time up [/ down], Delay, Follow, Hang, Mark; returns whether "Cue Only" was given. */
+    private boolean attributes(Cue c, List<String> t) {
+        boolean cueOnly = !trackMode;
+        for (int i = 0; i < t.size(); ) {
+            switch (t.get(i)) {
+                case "TIME" -> {
+                    c.up = time(t, i + 1);
+                    c.down = c.up;
+                    i += 2;
+                    if (i + 1 < t.size() && t.get(i).equals("SLASH")) {
+                        c.down = time(t, i + 1);
+                        i += 2;
+                    }
+                }
+                case "DELAY" -> {
+                    c.delay = time(t, i + 1);
+                    i += 2;
+                }
+                case "FOLLOW" -> {
+                    c.follow = i + 1 < t.size() && t.get(i + 1).equals("OUT") ? -1 : time(t, i + 1);
+                    c.hang = -1;
+                    i += 2;
+                }
+                case "HANG" -> {
+                    c.hang = i + 1 < t.size() && t.get(i + 1).equals("OUT") ? -1 : time(t, i + 1);
+                    c.follow = -1;
+                    i += 2;
+                }
+                case "MARK" -> {
+                    c.mark = !c.mark;
+                    i++;
+                }
+                case "QONLY" -> {
+                    cueOnly = !cueOnly;
+                    i++;
+                }
+                default -> throw new IllegalArgumentException("unexpected " + label(t.get(i)));
             }
         }
-        releaseParams(null);
+        return cueOnly;
+    }
+
+    /**
+     * Records into cue {@code key}: the whole stage (or only manual values for Record Only / Update)
+     * becomes move instructions where it differs from what tracks in; in cue-only mode the next cue
+     * keeps the old values so the change does not track on.
+     */
+    private void store(int key, List<String> attrs, boolean manualOnly, boolean update) {
+        Cue old = cues.get(key);
+        Cue c = new Cue();
+        if (old != null) {
+            c.copyFrom(old);
+        }
+        boolean cueOnly = attributes(c, attrs);
+        Integer prev = cues.lowerKey(key), next = cues.higherKey(key);
+        int changed = 0;
+        int[] beforeL = new int[CHANNELS];
+        int[][] beforeP = new int[CHANNELS][NP];
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            beforeL[ch] = old != null ? trackedLevel(cues, key, ch) : prev == null ? 0 : trackedLevel(cues, prev, ch);
+            for (int q = 0; q < NP; q++) {
+                beforeP[ch][q] = old != null ? trackedParam(cues, key, ch, q) : prev == null ? HOME[q] : trackedParam(cues, prev, ch, q);
+            }
+        }
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            int lvl = Math.round(base(ch) * (prog[ch] >= 0 ? 1 : 100F / Math.max(1, master)));
+            boolean take = manualOnly ? prog[ch] >= 0 : lvl != (prev == null ? 0 : trackedLevel(cues, prev, ch)) || c.expl[ch];
+            if (take && (lvl != beforeL[ch] || !manualOnly || prog[ch] >= 0)) {
+                if (!c.expl[ch] || c.levels[ch] != lvl) {
+                    changed++;
+                }
+                c.levels[ch] = (byte) lvl;
+                c.expl[ch] = !(prev == null ? lvl == 0 : lvl == trackedLevel(cues, prev, ch)) || manualOnly;
+            }
+            for (int q = 0; q < NP; q++) {
+                int v = Math.round(paramOut(ch, q));
+                int tracked = prev == null ? HOME[q] : trackedParam(cues, prev, ch, q);
+                boolean takeP = manualOnly ? progP[ch][q] >= 0 : v != tracked || c.explP[ch * NP + q];
+                if (takeP) {
+                    c.params[ch * NP + q] = (byte) v;
+                    c.explP[ch * NP + q] = v != tracked || manualOnly;
+                }
+            }
+        }
         cues.put(key, c);
-        current = key;
-        fadeTicks = 0;
+        // cue only: the next cue keeps what it had before, so the change stops here
+        if (cueOnly && next != null) {
+            Cue n = cues.get(next);
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                if (!n.expl[ch] && trackedLevel(cues, key, ch) != beforeL[ch]) {
+                    n.expl[ch] = true;
+                    n.levels[ch] = (byte) beforeL[ch];
+                }
+                for (int q = 0; q < NP; q++) {
+                    int k = ch * NP + q;
+                    if (!n.explP[k] && trackedParam(cues, key, ch, q) != beforeP[ch][q]) {
+                        n.explP[k] = true;
+                        n.params[k] = (byte) beforeP[ch][q];
+                    }
+                }
+            }
+        }
+        if (!update || current == key) {
+            current = key;
+            fadeTicks = 0;
+            autoGoAt = -1;
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                play[ch] = trackedLevel(cues, key, ch);
+                for (int q = 0; q < NP; q++) {
+                    playP[ch][q] = trackedParam(cues, key, ch, q);
+                }
+            }
+        }
         Arrays.fill(prog, -1);
-        message = "Recorded Cue " + cueName(key) + " (" + c.time / 10F + "s)";
+        releaseParams(null);
+        message = (update ? "Updated" : manualOnly ? "Recorded (only)" : "Recorded") + " Cue " + list + "/" + cueName(key)
+                + (cueOnly ? " cue only" : " tracking") + " (" + c.up / 10F + (c.down != c.up ? "/" + c.down / 10F : "") + "s)";
     }
 
     private static int time(List<String> t, int i) {
@@ -1007,19 +1266,40 @@ public final class DeskEngine {
     }
 
     private void cueCommand(List<String> t) {
-        int key = cueKey(t, 0);
-        Cue c = cues.get(key);
-        if (c == null) {
-            throw new IllegalArgumentException("no cue " + cueName(key));
-        }
-        if (t.size() > 1) {
-            expect(t, 1, "TIME");
-            c.time = time(t, 2);
-            message = "Cue " + cueName(key) + " time " + c.time / 10F + "s";
+        if (t.size() == 1 && t.get(0).equals("OUT")) {
+            // Go To Cue Out: everything fades out
+            for (int i = 0; i < CHANNELS; i++) {
+                fadeFrom[i] = play[i];
+                fadeTo[i] = 0;
+                for (int q = 0; q < NP; q++) {
+                    fadeFromP[i][q] = playP[i][q];
+                    fadeToP[i][q] = playP[i][q];
+                }
+            }
+            current = -1;
+            fadeUp = fadeDown = BACK_TIME * 2;
+            fadeDelay = 0;
+            fadeTicks = fadeUp;
+            fadeElapsed = 0;
+            fadePaused = false;
+            autoGoAt = -1;
+            message = "Go To Cue Out";
             return;
         }
-        fadeTo(key, c.time);
-        message = "Go To Cue " + cueName(key);
+        int i = cueRef(t, 0);
+        int key = refKey;
+        Cue c = cues.get(key);
+        if (c == null) {
+            throw new IllegalArgumentException("no cue " + list + "/" + cueName(key));
+        }
+        if (i < t.size()) {
+            attributes(c, t.subList(i, t.size()));
+            message = "Cue " + list + "/" + cueName(key) + ": " + c.up / 10F + "/" + c.down / 10F + "s" + (c.delay > 0 ? " delay " + c.delay / 10F : "")
+                    + (c.follow >= 0 ? " follow " + c.follow / 10F : "") + (c.hang >= 0 ? " hang " + c.hang / 10F : "") + (c.mark ? " M" : "");
+            return;
+        }
+        fadeTo(key);
+        message = "Go To Cue " + list + "/" + cueName(key);
     }
 
     private void delete(List<String> t) {
@@ -1046,7 +1326,8 @@ public final class DeskEngine {
             return;
         }
         expect(t, 0, "CUE");
-        int key = cueKey(t, 1);
+        cueRef(t, 1);
+        int key = refKey;
         if (cues.remove(key) == null) {
             throw new IllegalArgumentException("no cue " + cueName(key));
         }
@@ -1091,6 +1372,8 @@ public final class DeskEngine {
         tag.putInt("universe", universe);
         tag.putBoolean("patchMode", patchMode);
         tag.putInt("current", current);
+        tag.putInt("list", list);
+        tag.putBoolean("cueOnlyMode", !trackMode);
         tag.putString("cmd", String.join(" ", tokens));
         tag.putString("msg", message);
         tag.putIntArray("sel", selection);
@@ -1118,16 +1401,23 @@ public final class DeskEngine {
         if (!full) {
             return;
         }
-        ListTag list = new ListTag();
-        for (Map.Entry<Integer, Cue> e : cues.entrySet()) {
-            CompoundTag c = new CompoundTag();
-            c.putInt("n", e.getKey());
-            c.putInt("time", e.getValue().time);
-            c.putByteArray("levels", e.getValue().levels);
-            c.putByteArray("params", e.getValue().params);
-            list.add(c);
+        CompoundTag ls = new CompoundTag();
+        for (Map.Entry<Integer, TreeMap<Integer, Cue>> l : lists.entrySet()) {
+            ListTag cl = new ListTag();
+            for (Map.Entry<Integer, Cue> e : l.getValue().entrySet()) {
+                Cue q = e.getValue();
+                CompoundTag c = new CompoundTag();
+                c.putInt("n", e.getKey());
+                c.putIntArray("times", new int[] {q.up, q.down, q.delay, q.follow, q.hang, q.mark ? 1 : 0});
+                c.putByteArray("levels", q.levels);
+                c.putByteArray("params", q.params);
+                c.putByteArray("expl", bits(q.expl));
+                c.putByteArray("explP", bits(q.explP));
+                cl.add(c);
+            }
+            ls.put(Integer.toString(l.getKey()), cl);
         }
-        tag.put("cues", list);
+        tag.put("lists", ls);
         ListTag subs = new ListTag();
         for (int s = 0; s < SUBS; s++) {
             CompoundTag c = new CompoundTag();
@@ -1177,6 +1467,7 @@ public final class DeskEngine {
         universe = tag.getInt("universe");
         patchMode = tag.getBoolean("patchMode");
         current = tag.contains("current") ? tag.getInt("current") : -1;
+        trackMode = !tag.getBoolean("cueOnlyMode");
         tokens.clear();
         String cmd = tag.getString("cmd");
         if (!cmd.isEmpty()) {
@@ -1233,20 +1524,53 @@ public final class DeskEngine {
             fadeFrom[i] = ff[i] / 10F;
             fadeTo[i] = ftt[i] / 10F;
         }
-        if (tag.contains("cues", Tag.TAG_LIST)) {
-            cues.clear();
-            for (Tag e : tag.getList("cues", Tag.TAG_COMPOUND)) {
-                CompoundTag c = (CompoundTag) e;
-                Cue cue = new Cue();
-                cue.time = c.getInt("time");
-                byte[] l = c.getByteArray("levels");
-                System.arraycopy(l, 0, cue.levels, 0, Math.min(l.length, CHANNELS));
-                byte[] cp = c.getByteArray("params");
-                if (cp.length == cue.params.length) {
-                    System.arraycopy(cp, 0, cue.params, 0, cp.length);
-                }
-                cues.put(c.getInt("n"), cue);
+        if (tag.contains("lists", Tag.TAG_COMPOUND) || tag.contains("cues", Tag.TAG_LIST)) {
+            lists.clear();
+            CompoundTag ls = tag.getCompound("lists");
+            if (!tag.contains("lists", Tag.TAG_COMPOUND)) {
+                ls.put("1", tag.getList("cues", Tag.TAG_COMPOUND)); // older shows: one list
             }
+            for (String ln : ls.getAllKeys()) {
+                TreeMap<Integer, Cue> l = new TreeMap<>();
+                for (Tag e : ls.getList(ln, Tag.TAG_COMPOUND)) {
+                    CompoundTag c = (CompoundTag) e;
+                    Cue cue = new Cue();
+                    int[] tm = c.getIntArray("times");
+                    if (tm.length == 6) {
+                        cue.up = tm[0];
+                        cue.down = tm[1];
+                        cue.delay = tm[2];
+                        cue.follow = tm[3];
+                        cue.hang = tm[4];
+                        cue.mark = tm[5] != 0;
+                    } else {
+                        cue.up = cue.down = c.getInt("time");
+                    }
+                    byte[] lv = c.getByteArray("levels");
+                    System.arraycopy(lv, 0, cue.levels, 0, Math.min(lv.length, CHANNELS));
+                    byte[] cp = c.getByteArray("params");
+                    if (cp.length == cue.params.length) {
+                        System.arraycopy(cp, 0, cue.params, 0, cp.length);
+                    }
+                    if (c.contains("expl")) {
+                        unbits(c.getByteArray("expl"), cue.expl);
+                        unbits(c.getByteArray("explP"), cue.explP);
+                    } else {
+                        // older shows stored whole stages: every value is a move
+                        Arrays.fill(cue.expl, true);
+                        Arrays.fill(cue.explP, true);
+                    }
+                    l.put(c.getInt("n"), cue);
+                }
+                lists.put(Integer.parseInt(ln), l);
+            }
+            if (lists.isEmpty()) {
+                lists.put(1, new TreeMap<>());
+            }
+            int cur = current;
+            list = lists.containsKey(tag.getInt("list")) ? tag.getInt("list") : lists.firstKey();
+            cues = lists.get(list);
+            current = cur;
         }
         if (tag.contains("subs", Tag.TAG_LIST)) {
             ListTag subs = tag.getList("subs", Tag.TAG_COMPOUND);
@@ -1255,6 +1579,22 @@ public final class DeskEngine {
                 Arrays.fill(subContent[s], (byte) 0);
                 System.arraycopy(l, 0, subContent[s], 0, Math.min(l.length, CHANNELS));
             }
+        }
+    }
+
+    private static byte[] bits(boolean[] b) {
+        byte[] o = new byte[(b.length + 7) / 8];
+        for (int i = 0; i < b.length; i++) {
+            if (b[i]) {
+                o[i / 8] |= (byte) (1 << (i % 8));
+            }
+        }
+        return o;
+    }
+
+    private static void unbits(byte[] o, boolean[] b) {
+        for (int i = 0; i < b.length && i / 8 < o.length; i++) {
+            b[i] = (o[i / 8] & (1 << (i % 8))) != 0;
         }
     }
 

@@ -318,6 +318,38 @@ public final class SelfTest {
         keys(d, "SNEAK ENTER");
         keys(d, "SNEAK ENTER");
         expect("Looking at the monitor glass", DeskLayout.onGlass(20, -12, 26, tu - 20, td + 12, th - 26) && !DeskLayout.onGlass(55, -12, 26, 0.25, 22.35, DeskLayout.DECK - 26));
+        // milestone 5: tracking, update, cue only, times, follow, mark, lists, cue out (in list 3)
+        keys(d, "SNEAK ENTER");
+        keys(d, "CHAN 5 AT 5 0 ENTER");
+        keys(d, "REC CUE 3 SLASH 1 ENTER");
+        keys(d, "CHAN 6 AT 8 0 ENTER");
+        keys(d, "REC CUE 3 SLASH 2 ENTER");
+        expect("Tracking: cue 3/2 does not move chan 5 but it tracks at 50", e.list == 3 && !e.cues.get(20).expl[4] && e.trackedLevel(e.cues, 20, 4) == 50 && e.cues.get(20).expl[5]);
+        keys(d, "CUE 3 SLASH 1 ENTER");
+        keys(d, "CHAN 5 AT 3 0 ENTER");
+        keys(d, "UPDATE ENTER");
+        expect("Update tracks forward: 3/2 chan 5 at 30", e.trackedLevel(e.cues, 10, 4) == 30 && e.trackedLevel(e.cues, 20, 4) == 30);
+        keys(d, "CHAN 5 AT 9 0 ENTER");
+        keys(d, "UPDATE QONLY ENTER");
+        expect("Cue only: 3/1 at 90, 3/2 stays 30", e.trackedLevel(e.cues, 10, 4) == 90 && e.trackedLevel(e.cues, 20, 4) == 30);
+        keys(d, "CUE 3 SLASH 2 TIME 4 SLASH 2 DELAY 1 ENTER");
+        var c2 = e.cues.get(20);
+        expect("Split times: up 4 down 2 delay 1", c2.up == 40 && c2.down == 20 && c2.delay == 10);
+        keys(d, "CUE 3 SLASH 2 MARK ENTER");
+        expect("Mark on cue 3/2", e.cues.get(20).mark);
+        keys(d, "CUE 3 SLASH 1 FOLLOW 0 ENTER");
+        keys(d, "CUE 3 SLASH 1 ENTER");
+        for (int k = 0; k < 3; k++) {
+            e.tick();
+        }
+        expect("Follow 0: cue 3/1 goes on to 3/2", e.current == 20);
+        keys(d, "CUE OUT ENTER");
+        for (int k = 0; k < 25; k++) {
+            e.tick();
+        }
+        expect("Go To Cue Out", e.current == -1 && Math.round(e.play[4]) == 0);
+        e.useList(1);
+        expect("Back on list 1", e.list == 1 && e.cues.containsKey(10));
         // scroll wheel and hover readout
         DeskBlock.scroll(d, new DeskLayout.Hit("fader", 2, null, 0), 1);
         expect("Scroll fader 3 up", e.subLevel[2] == 5);
