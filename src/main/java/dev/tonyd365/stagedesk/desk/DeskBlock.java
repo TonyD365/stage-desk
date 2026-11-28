@@ -1,0 +1,216 @@
+package dev.tonyd365.stagedesk.desk;
+
+import dev.imabad.theatrical.dmx.DMXNetworkData;
+import dev.tonyd365.stagedesk.StageDesk;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The StageDesk SD-1: four blocks wide, two deep. The front row carries the submaster faders,
+ * playback and keypad; the back row the two touch screens. Everything is used by right-clicking it.
+ */
+public class DeskBlock extends BaseEntityBlock {
+
+    public static final int COLS = 4, ROWS = 2;
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final IntegerProperty COL = IntegerProperty.create("col", 0, COLS - 1);
+    public static final IntegerProperty ROW = IntegerProperty.create("row", 0, ROWS - 1);
+    private static final VoxelShape FRONT = box(0, 0, 0, 16, DeskLayout.DECK, 16);
+    private static final VoxelShape BACK = box(0, 0, 0, 16, 16, 16);
+    /** Debounce of held right-click: player -> last control and time. */
+    private static final Map<UUID, String> LAST = new HashMap<>();
+    private static final Map<UUID, Long> LAST_T = new HashMap<>();
+
+    public DeskBlock(Properties p) {
+        super(p);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(COL, 0).setValue(ROW, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(FACING, COL, ROW);
+    }
+
+    @Override
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.INVISIBLE;
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return state.getValue(ROW) == 0 ? FRONT : BACK;
+    }
+
+    private static Direction right(Direction facing) {
+        return facing.getCounterClockWise();
+    }
+
+    public static BlockPos mainPos(BlockState s, BlockPos pos) {
+        Direction f = s.getValue(FACING);
+        return pos.relative(right(f), -s.getValue(COL)).relative(f.getOpposite(), -s.getValue(ROW));
+    }
+
+    private static BlockPos partPos(BlockPos main, Direction f, int c, int r) {
+        return main.relative(right(f), c).relative(f.getOpposite(), r);
+    }
+
+    @Nullable
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        Direction f = ctx.getHorizontalDirection().getOpposite();
+        for (int c = 0; c < COLS; c++) {
+            for (int r = 0; r < ROWS; r++) {
+                BlockPos p = partPos(ctx.getClickedPos(), f, c, r);
+                if (!ctx.getLevel().getBlockState(p).canBeReplaced(ctx)) {
+                    return null;
+                }
+            }
+        }
+        return defaultBlockState().setValue(FACING, f);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        place(level, pos, state);
+        if (placer instanceof Player p && level instanceof ServerLevel sl && level.getBlockEntity(pos) instanceof DeskBlockEntity be) {
+            be.setNetworkId(DMXNetworkData.getInstance(sl.getServer().overworld()).getDefaultNetworkForPlayer(p).id());
+        }
+    }
+
+    /** Places the other seven parts around the front-left block. */
+    public static void place(Level level, BlockPos pos, BlockState state) {
+        Direction f = state.getValue(FACING);
+        for (int c = 0; c < COLS; c++) {
+            for (int r = 0; r < ROWS; r++) {
+                if (c != 0 || r != 0) {
+                    level.setBlock(partPos(pos, f, c, r), state.setValue(COL, c).setValue(ROW, r), 3);
+                }
+            }
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!state.is(newState.getBlock())) {
+            BlockPos main = mainPos(state, pos);
+            Direction f = state.getValue(FACING);
+            for (int c = 0; c < COLS; c++) {
+                for (int r = 0; r < ROWS; r++) {
+                    BlockPos p = partPos(main, f, c, r);
+                    if (!p.equals(pos) && level.getBlockState(p).is(this)) {
+                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 35);
+                    }
+                }
+            }
+        }
+        super.onRemove(state, level, pos, newState, moving);
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return state.getValue(COL) == 0 && state.getValue(ROW) == 0 ? new DeskBlockEntity(pos, state) : null;
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type, StageDesk.DESK_BE, (l, p, s, be) -> be.serverTick());
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        Direction f = state.getValue(FACING);
+        BlockPos main = mainPos(state, pos);
+        if (!(level.getBlockEntity(main) instanceof DeskBlockEntity be)) {
+            return InteractionResult.PASS;
+        }
+        double x = hit.getLocation().x - main.getX(), y = hit.getLocation().y - main.getY(), z = hit.getLocation().z - main.getZ();
+        double u, d;
+        switch (f) {
+            case SOUTH -> { u = x; d = 1 - z; }
+            case EAST -> { u = 1 - z; d = 1 - x; }
+            case WEST -> { u = z; d = x; }
+            default -> { u = 1 - x; d = z; }
+        }
+        DeskLayout.Hit h;
+        if (hit.getDirection() == Direction.UP && state.getValue(ROW) == 0) {
+            h = DeskLayout.deck(u * 16, d * 16);
+        } else if (hit.getDirection() == f && state.getValue(ROW) == 1) {
+            h = DeskLayout.screen(u * 16, y * 16);
+        } else {
+            return InteractionResult.PASS;
+        }
+        if (h == null) {
+            return InteractionResult.PASS;
+        }
+        if (!level.isClientSide && press(player, level.getGameTime(), h)) {
+            apply(be, h);
+            level.playSound(null, main, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.25F, 1.8F);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Held right-click repeats every 4 ticks: the same button only presses again after 6. */
+    private static boolean press(Player p, long time, DeskLayout.Hit h) {
+        if (h.kind().equals("fader") || h.kind().equals("master")) {
+            return true;
+        }
+        String id = h.kind() + h.index() + h.key();
+        Long t = LAST_T.get(p.getUUID());
+        boolean again = id.equals(LAST.get(p.getUUID())) && t != null && time - t < 6;
+        LAST.put(p.getUUID(), id);
+        LAST_T.put(p.getUUID(), time);
+        return !again;
+    }
+
+    public static void apply(DeskBlockEntity be, DeskLayout.Hit h) {
+        DeskEngine e = be.engine;
+        switch (h.kind()) {
+            case "fader" -> e.setSub(h.index(), (int) Math.round(h.value()));
+            case "master" -> e.master = (int) Math.round(h.value());
+            case "bump" -> e.subBump[h.index()] = !e.subBump[h.index()];
+            case "grid" -> e.tapChannel(h.index());
+            case "cue" -> {
+                var vis = DeskLayout.visibleCues(e);
+                if (h.index() < vis.size()) {
+                    e.tapCue(vis.get(h.index()));
+                }
+            }
+            default -> e.key(h.key());
+        }
+        be.changed();
+    }
+}

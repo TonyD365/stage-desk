@@ -22,6 +22,10 @@ repositories {
         name = "Modrinth"
         content { includeGroup("maven.modrinth") }
     }
+    maven("https://mvn.imabad.dev/repository/maven-releases/") {
+        name = "Theatrical"
+        content { includeGroup("ch.bildspur") }
+    }
 }
 
 dependencies {
@@ -35,6 +39,9 @@ dependencies {
     // Theatrical (DMX, fixtures) and Architectury, which it is built on; both present at runtime
     modImplementation("maven.modrinth:theatrical:${prop("theatrical_version")}")
     modImplementation("maven.modrinth:architectury-api:${prop("architectury_version")}")
+    // Theatrical's own libraries (nested in its jar, which the dev run does not unpack)
+    "localRuntime"("org.yaml:snakeyaml:2.2")
+    "localRuntime"("ch.bildspur:artnet4j:0.6.3")
 }
 
 tasks.processResources {

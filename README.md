@@ -6,4 +6,57 @@ as the consoles in [VenueSound](https://github.com/TonyD365/venue-sound).
 
 Minecraft 1.20.1, Fabric. Requires Fabric API and Theatrical.
 
+![StageDesk SD-1](docs/images/sd1.png)
+
+## StageDesk SD-1
+
+A 4×2-block lighting console: 12 submaster faders with bump buttons, a playback fader with
+**GO** and **STOP/BACK**, a command keypad and two touch screens (live channel grid with the
+command line; cue list with softkeys). Right-click any key, fader or screen. Faders: click where
+you want the cap.
+
+It drives 48 channels on one DMX universe of a Theatrical DMX network (the placer's default
+network). Channel *n* is patched to DMX address *n* by default. Theatrical fixtures on the same
+network and universe follow it; an LED fresnel at address 1 uses channels 1-4 (intensity, red,
+green, blue). Show data (patch, cues, submasters) is saved with the desk.
+
+| Command | Does |
+| --- | --- |
+| `Chan 1 Thru 10 @ Full Enter` | channels 1-10 to 100 % (`+` / `-` add or remove channels) |
+| `Chan 5 @ 50 Enter`, `@ 30 Enter` | set a level; `@` alone reuses the last selection |
+| `Record Cue 1 Time 2.5 Enter` | record the stage into cue 1 with a 2.5 s fade (`Record Enter`: next cue) |
+| `Cue 3 Enter`, `Cue 3 Time 5 Enter` | go to cue 3; change its fade time |
+| `Delete Cue 3 Enter` | delete a cue |
+| `Record Sub 2 Enter`, `Delete Sub 2 Enter` | store the manual levels on submaster 2 |
+| GO / STOP-BACK | next cue; hold a running fade, or back one cue (1 s) |
+| CLR | clear the command line; pressed again it releases manual levels |
+| PATCH softkey | patch mode: `Chan 5 @ 101 Enter` patches channel 5 to address 101 |
+| UNIV- / UNIV+ | output universe |
+
+Manual (red) levels override the cue; submasters combine highest-takes-precedence.
+
+## 中文
+
+StageDesk SD-1 是一台 4×2 方块的灯光控台：12 个带 Bump 键的分组推子（Submaster）、带 **GO** 和
+**STOP/BACK** 的主放推子、命令键盘，以及两块触摸屏（通道强度网格与命令行；Cue 列表与软键）。
+直接右键点击按键、推子或屏幕即可操作；推子点在想要的位置。
+
+控台在 Theatrical DMX 网络（放置者的默认网络）的一个 Universe 上输出 48 个通道，默认通道 *n*
+配接到 DMX 地址 *n*。同一网络和 Universe 上的 Theatrical 灯具会跟随它；地址 1 的 LED Fresnel
+使用通道 1-4（强度、红、绿、蓝）。配接、Cue 和分组随控台保存。
+
+常用命令：`Chan 1 Thru 10 @ Full Enter`、`Chan 5 @ 50 Enter`、`Record Cue 1 Time 2.5 Enter`、
+`Cue 3 Enter`、`Delete Cue 3 Enter`、`Record Sub 2 Enter`。GO 进入下一个 Cue，STOP/BACK
+暂停渐变或退回上一个 Cue。CLR 清空命令行，再按一次释放手动亮度。PATCH 软键进入配接模式
+（`Chan 5 @ 101 Enter`），UNIV-/UNIV+ 切换输出 Universe。
+
+## Self-test
+
+```
+./gradlew runClient -Pselftest=true
+```
+
+Places a desk and an LED fresnel, runs `Chan 1 @ Full Enter`, records and plays cues, logs the
+fixture's DMX intensity, takes `run/1.20.1/screenshots/stagedesk-sd1.png` and logs PASS or FAIL.
+
 Status: early development.

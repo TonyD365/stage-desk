@@ -1,7 +1,20 @@
 package dev.tonyd365.stagedesk;
 
+import dev.tonyd365.stagedesk.desk.DeskBlock;
+import dev.tonyd365.stagedesk.desk.DeskBlockEntity;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -11,12 +24,22 @@ public final class StageDesk implements ModInitializer {
     public static final String MOD_ID = "stagedesk";
     public static final Logger LOGGER = LoggerFactory.getLogger("StageDesk");
 
+    public static final DeskBlock DESK = new DeskBlock(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion());
+    public static final BlockEntityType<DeskBlockEntity> DESK_BE = FabricBlockEntityTypeBuilder.create(DeskBlockEntity::new, DESK).build();
+    public static final Item DESK_ITEM = new BlockItem(DESK, new Item.Properties().stacksTo(1));
+
     public static ResourceLocation id(String path) {
         return new ResourceLocation(MOD_ID, path);
     }
 
     @Override
     public void onInitialize() {
+        Registry.register(BuiltInRegistries.BLOCK, id("sd1"), DESK);
+        Registry.register(BuiltInRegistries.ITEM, id("sd1"), DESK_ITEM);
+        Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("sd1"), DESK_BE);
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("main"), FabricItemGroup.builder()
+                .icon(() -> new ItemStack(DESK_ITEM)).title(Component.translatable("itemGroup.stagedesk"))
+                .displayItems((p, out) -> out.accept(DESK_ITEM)).build());
         LOGGER.info("StageDesk loaded");
     }
 }
