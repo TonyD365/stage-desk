@@ -29,7 +29,7 @@ import net.minecraft.nbt.Tag;
 public final class DeskEngine {
 
     public static final int CHANNELS = 48;
-    public static final int SUBS = 12;
+    public static final int SUBS = 40;
     /** Fade used by Back, in tenths of a second. */
     public static final int BACK_TIME = 10;
 
@@ -50,6 +50,12 @@ public final class DeskEngine {
     public final boolean[] subBump = new boolean[SUBS];
     public final byte[][] subContent = new byte[SUBS][CHANNELS];
     public int master = 100;
+    /** Fader B of the master pair: fade rate, 50 = real time, 0 = 1/4, 100 = 4x. */
+    public int rate = 50;
+    public int grandMaster = 100;
+    public boolean blackout;
+    /** Turns of the level wheel (for drawing it). */
+    public int wheelPos;
     public int universe;
     public boolean patchMode;
     /** Current cue (tenths), or -1. */
@@ -68,7 +74,7 @@ public final class DeskEngine {
     private final float[] fadeFrom = new float[CHANNELS];
     private final float[] fadeTo = new float[CHANNELS];
     public int fadeTicks;
-    public int fadeElapsed;
+    public float fadeElapsed;
     public boolean fadePaused;
 
     public DeskEngine() {
@@ -115,7 +121,7 @@ public final class DeskEngine {
         for (int ch = 0; ch < CHANNELS; ch++) {
             int a = patch[ch];
             if (a >= 1 && a <= 512) {
-                int v = Math.round(output(ch) * 255 / 100F);
+                int v = blackout ? 0 : Math.round(output(ch) * grandMaster / 100F * 255 / 100F);
                 out[a - 1] = (byte) Math.max(v, Byte.toUnsignedInt(out[a - 1]));
             }
         }
@@ -131,8 +137,8 @@ public final class DeskEngine {
         if (!fading() || fadePaused) {
             return false;
         }
-        fadeElapsed++;
-        float t = fadeElapsed / (float) fadeTicks;
+        fadeElapsed = Math.min(fadeTicks, fadeElapsed + (float) Math.pow(2, (rate - 50) / 25.0));
+        float t = fadeElapsed / fadeTicks;
         for (int i = 0; i < CHANNELS; i++) {
             play[i] = fadeFrom[i] + (fadeTo[i] - fadeFrom[i]) * t;
         }
@@ -184,6 +190,32 @@ public final class DeskEngine {
 
     public static String cueName(int tenths) {
         return tenths % 10 == 0 ? Integer.toString(tenths / 10) : (tenths / 10) + "." + (tenths % 10);
+    }
+
+    /** Fader select button: selects the submaster's channels and puts "Sub n" on the command line. */
+    public void selectSub(int s) {
+        List<Integer> ch = new ArrayList<>();
+        for (int i = 0; i < CHANNELS; i++) {
+            if (subContent[s][i] != 0) {
+                ch.add(i);
+            }
+        }
+        selection = ch.stream().mapToInt(Integer::intValue).toArray();
+        tokens.clear();
+        tokens.add("SUB");
+        tokens.add(Integer.toString(s + 1));
+        message = "Sub " + (s + 1) + ": " + selection.length + " ch selected";
+    }
+
+    /** Level wheel: raises or lowers the selected channels by {@code delta} percent. */
+    public void wheel(int delta) {
+        wheelPos += delta;
+        for (int ch : selection) {
+            prog[ch] = Math.max(0, Math.min(100, Math.round(base(ch)) + delta));
+        }
+        if (selection.length > 0) {
+            message = "Wheel: " + selection.length + " ch @ " + prog[selection[0]];
+        }
     }
 
     public void setSub(int s, int level) {
@@ -283,6 +315,10 @@ public final class DeskEngine {
                     tokens.clear();
                     message = "Undone";
                 }
+            }
+            case "BO" -> {
+                blackout = !blackout;
+                message = blackout ? "Blackout" : "Blackout off";
             }
             case "REL" -> {
                 Arrays.fill(prog, -1);
@@ -702,7 +738,8 @@ public final class DeskEngine {
         tag.putIntArray("sel", selection);
         tag.putBoolean("highlight", highlight);
         tag.putBoolean("lowlight", lowlight);
-        tag.putIntArray("fade", new int[] {fadeTicks, fadeElapsed, fadePaused ? 1 : 0});
+        tag.putIntArray("fade", new int[] {fadeTicks, Math.round(fadeElapsed * 100), fadePaused ? 1 : 0});
+        tag.putIntArray("masters", new int[] {rate, grandMaster, blackout ? 1 : 0, wheelPos});
         float[][] ft = {fadeFrom, fadeTo};
         for (int k = 0; k < 2; k++) {
             int[] a = new int[CHANNELS];
@@ -761,6 +798,13 @@ public final class DeskEngine {
         }
         message = tag.getString("msg");
         selection = tag.getIntArray("sel");
+        int[] m = tag.getIntArray("masters");
+        if (m.length == 4) {
+            rate = m[0];
+            grandMaster = m[1];
+            blackout = m[2] != 0;
+            wheelPos = m[3];
+        }
         highlight = tag.getBoolean("highlight");
         lowlight = tag.getBoolean("lowlight");
         if (tag.contains("groups", Tag.TAG_COMPOUND)) {
@@ -773,7 +817,7 @@ public final class DeskEngine {
         int[] f = tag.getIntArray("fade");
         if (f.length == 3) {
             fadeTicks = f[0];
-            fadeElapsed = f[1];
+            fadeElapsed = f[1] / 100F;
             fadePaused = f[2] != 0;
         }
         int[] ff = tag.getIntArray("fadeFrom"), ftt = tag.getIntArray("fadeTo");

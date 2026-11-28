@@ -10,10 +10,13 @@ Minecraft 1.20.1, Fabric. Requires Fabric API and Theatrical.
 
 ## StageDesk SD-1
 
-A 4×2-block lighting console: 12 submaster faders with bump buttons, a playback fader with
-**GO** and **STOP/BACK**, a command keypad and two touch screens (live channel grid with the
-command line; cue list with softkeys). Right-click any key, fader or screen. Faders: click where
-you want the cap.
+A 6×2-block lighting console. Left to right on the deck: 40 faders in two rows of 20 (each with
+a bump button and a select button), the master fader pair (Master and Rate) with **Stop/Back** and
+**Go**, the Grand Master with **Blackout**, the level wheel and the command keypad. Two displays
+lean back toward the operator: the Live channel display with the command line and softkeys, and
+the Playback Status display with the cue list. Right-click any key, fader or screen. Faders:
+click where you want the cap. Level wheel: hold right-click on its far half to raise the selected
+channels, on its near half to lower them (further from the middle is faster).
 
 It drives 48 channels on one DMX universe of a Theatrical DMX network (the placer's default
 network). Channel *n* is patched to DMX address *n* by default. Theatrical fixtures on the same
@@ -37,15 +40,19 @@ green, blue). Show data (patch, cues, submasters) is saved with the desk.
 | `Delete Group 1 Enter` | delete a group |
 | `Sneak Enter`, `Chan 3 Sneak Enter` | release manual levels (all, or the channels given) |
 | UNDO | undo the last command |
+| Fader select button | selects the submaster's channels (`Sub n` on the command line) |
+| Rate fader | fade speed: middle is real time, top 4×, bottom ¼ |
+| GM / B.O. | Grand Master scales all output; Blackout cuts it |
 | HILITE / LOWLT softkeys | selected channels at full; Lowlight dims the rest to 15 % |
 
 Manual (red) levels override the cue; submasters combine highest-takes-precedence.
 
 ## 中文
 
-StageDesk SD-1 是一台 4×2 方块的灯光控台：12 个带 Bump 键的分组推子（Submaster）、带 **GO** 和
-**STOP/BACK** 的主放推子、命令键盘，以及两块触摸屏（通道强度网格与命令行；Cue 列表与软键）。
-直接右键点击按键、推子或屏幕即可操作；推子点在想要的位置。
+StageDesk SD-1 是一台 6×2 方块的灯光控台：两排共 40 个推子（每个带 Bump 键和 Select 键）、主放推子对
+（Master 与 Rate）及 **Stop/Back**、**Go**，总控推子（Grand Master）与 **Blackout**，亮度轮和命令键盘。
+两块向操作者倾斜的显示屏：Live 通道显示（命令行与软键）和 Playback Status 显示（Cue 列表）。
+直接右键点击按键、推子或屏幕即可操作；推子点在想要的位置；按住右键点亮度轮远半边加亮、近半边减暗。
 
 控台在 Theatrical DMX 网络（放置者的默认网络）的一个 Universe 上输出 48 个通道，默认通道 *n*
 配接到 DMX 地址 *n*。同一网络和 Universe 上的 Theatrical 灯具会跟随它；地址 1 的 LED Fresnel

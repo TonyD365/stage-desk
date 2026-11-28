@@ -37,6 +37,17 @@ public final class PanelDraw {
         return new PanelDraw(pose, buffers);
     }
 
+    /** Enters the frame of a tilted plane: its bottom edge at (depth d0, h0), leaning back {@code deg}; inside, h runs up the plane. */
+    public void tilt(double d0, double h0, double deg) {
+        pose.pushPose();
+        pose.translate(0, h0 / 16, d0 / 16);
+        pose.mulPose(Axis.XP.rotationDegrees((float) deg));
+    }
+
+    public void untilt() {
+        pose.popPose();
+    }
+
     public void end() {
         pose.popPose();
     }
