@@ -28,7 +28,7 @@ import net.minecraft.nbt.Tag;
  */
 public final class DeskEngine {
 
-    public static final int CHANNELS = 48;
+    public static final int CHANNELS = 120;
     public static final int SUBS = 40;
     /** Fade used by Back, in tenths of a second. */
     public static final int BACK_TIME = 10;
@@ -180,6 +180,12 @@ public final class DeskEngine {
     public final boolean[] subBump = new boolean[SUBS];
     public final byte[][] subContent = new byte[SUBS][CHANNELS];
     public int master = 100;
+    /** Fader selection wheel (bank select): the 40 faders run channels 1-40, 41-80, 81-120, or the submasters (3). */
+    public int faderMode = 3;
+    public static final String[] FADER_MODES = {"Channels 1-40", "Channels 41-80", "Channels 81-120", "Submasters"};
+    /** Channel faders (direct manual control) and their flash buttons. */
+    public final int[] chanFader = new int[CHANNELS];
+    public final boolean[] chanFlash = new boolean[CHANNELS];
     /** Fader B of the master pair: fade rate, 50 = real time, 0 = 1/4, 100 = 4x. */
     public int rate = 50;
     public int grandMaster = 100;
@@ -240,7 +246,7 @@ public final class DeskEngine {
 
     /** Final output level (highest takes precedence between base and submasters). */
     public float output(int ch) {
-        float v = Math.max(base(ch), sub(ch));
+        float v = Math.max(Math.max(base(ch), sub(ch)), chanFlash[ch] ? 100 : chanFader[ch]);
         if (highlight) {
             for (int s : selection) {
                 if (s == ch) {
@@ -613,6 +619,12 @@ public final class DeskEngine {
         }
     }
 
+    /** The channel fader i drives in the current fader position, or -1 (submasters). */
+    public int faderChannel(int i) {
+        int ch = faderMode < 3 ? faderMode * 40 + i : -1;
+        return ch < CHANNELS ? ch : -1;
+    }
+
     /** Appends "Chan n" (or "+ n" after a selection) for a tap on the channel grid. */
     public void tapChannel(int ch) {
         if (!tokens.isEmpty() && isNumber(tokens.get(tokens.size() - 1))) {
@@ -621,6 +633,14 @@ public final class DeskEngine {
             tokens.add("CHAN");
         }
         tokens.add(Integer.toString(ch + 1));
+        // as on the real software, a tapped channel is selected at once
+        try {
+            int[] sel = parseSelection(tokens);
+            lastSelection = selection;
+            selection = sel;
+        } catch (IllegalArgumentException ignored) {
+            // the command line holds more than a channel list
+        }
     }
 
     public void tapCue(int cue) {
@@ -1074,6 +1094,13 @@ public final class DeskEngine {
         tag.putBoolean("lowlight", lowlight);
         tag.putIntArray("fade", new int[] {fadeTicks, Math.round(fadeElapsed * 100), fadePaused ? 1 : 0});
         tag.putIntArray("masters", new int[] {rate, grandMaster, blackout ? 1 : 0, wheelPos});
+        tag.putInt("faderMode", faderMode);
+        tag.putIntArray("chanFader", chanFader);
+        byte[] fl = new byte[CHANNELS];
+        for (int i = 0; i < CHANNELS; i++) {
+            fl[i] = (byte) (chanFlash[i] ? 1 : 0);
+        }
+        tag.putByteArray("chanFlash", fl);
         float[][] ft = {fadeFrom, fadeTo};
         for (int k = 0; k < 2; k++) {
             int[] a = new int[CHANNELS];
@@ -1155,6 +1182,12 @@ public final class DeskEngine {
         history.clear();
         if (!tag.getString("history").isEmpty()) {
             history.addAll(List.of(tag.getString("history").split("\n")));
+        }
+        faderMode = tag.contains("faderMode") ? tag.getInt("faderMode") : 3;
+        copy(tag.getIntArray("chanFader"), chanFader);
+        byte[] fl = tag.getByteArray("chanFlash");
+        for (int i = 0; i < CHANNELS && i < fl.length; i++) {
+            chanFlash[i] = fl[i] != 0;
         }
         int[] m = tag.getIntArray("masters");
         if (m.length == 4) {

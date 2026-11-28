@@ -275,6 +275,20 @@ public final class SelfTest {
         keys(d, "LIVE");
         expect("Live leaves Patch", !e.patchMode);
         keys(d, "SNEAK ENTER");
+        // channel tiles select at once; the fader position switch
+        e.tokens.clear();
+        e.tapChannel(9);
+        expect("Tapping a channel selects it", e.selection.length == 1 && e.selection[0] == 9);
+        e.tokens.clear();
+        DeskBlock.apply(d, new DeskLayout.Hit("fswitch", 0, null, 0));
+        expect("Fader switch -> channels 1-40", e.faderMode == 0);
+        DeskBlock.apply(d, new DeskLayout.Hit("fswitch", 0, null, 0));
+        DeskBlock.apply(d, new DeskLayout.Hit("fader", 4, null, 60));
+        expect("Channel fader 5 in 41-80 -> chan 45 at 60", e.chanFader[44] == 60 && Math.round(e.output(44)) == 60);
+        DeskBlock.apply(d, new DeskLayout.Hit("fader", 4, null, 0));
+        DeskBlock.apply(d, new DeskLayout.Hit("fswitch", 0, null, 0));
+        DeskBlock.apply(d, new DeskLayout.Hit("fswitch", 0, null, 0));
+        expect("Fader switch back to submasters", e.faderMode == 3);
         // milestone 4: palettes and presets
         keys(d, "CHAN 1 ENTER");
         keys(d, "HOME");
@@ -301,7 +315,7 @@ public final class SelfTest {
         // scroll wheel and hover readout
         DeskBlock.scroll(d, new DeskLayout.Hit("fader", 2, null, 0), 1);
         expect("Scroll fader 3 up", e.subLevel[2] == 5);
-        expect("Hover readout", "Fader 3: 5%".equals(DeskHud.describe(d, new DeskLayout.Hit("fader", 2, null, 0))));
+        expect("Hover readout", "Fader 3 (Sub): 5%".equals(DeskHud.describe(d, new DeskLayout.Hit("fader", 2, null, 0))));
         DeskBlock.scroll(d, new DeskLayout.Hit("fader", 2, null, 0), -1);
         // network dropdown, then a private network whose only member is offline keeps getting DMX
         ServerPlayer op = level.getServer().getPlayerList().getPlayers().get(0);

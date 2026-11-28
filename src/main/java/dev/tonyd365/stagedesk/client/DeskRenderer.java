@@ -48,7 +48,8 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         // 40 faders: track, cap, select button and bump button (with its LED) under each
         for (int i = 0; i < DeskEngine.SUBS; i++) {
             double c = faderU(i);
-            int lvl = e.subBump[i] ? 100 : e.subLevel[i];
+            int fch = e.faderChannel(i);
+            int lvl = fch >= 0 ? (e.chanFlash[fch] ? 100 : e.chanFader[fch]) : e.faderMode == 3 ? (e.subBump[i] ? 100 : e.subLevel[i]) : 0;
             fader(p, c, trackD0(i), trackD0(i) + TRACK_LEN, lvl, 0x3A3D42, light);
             boolean loaded = false;
             for (byte b : e.subContent[i]) {
@@ -62,9 +63,13 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
 
         // centre column: paging knob, Master button, fader pair, Stop, Go
         double cu = (C_U0 + C_U1) / 2;
-        p.box(cu - 0.9, cu + 0.9, KNOB_D - 0.9, KNOB_D + 0.9, DECK, DECK + 1.2, 0x1A1B1E, light);
+        // fader selection wheel: four banks and their LEDs (1-40, 41-80, 81-120, Subs)
+        p.box(cu - 0.9, cu + 0.9, KNOB_D - 0.9, KNOB_D + 0.9, DECK, DECK + 0.6, 0x1A1B1E, light);
+        double lever = KNOB_D - 0.6 + (3 - e.faderMode) * 0.4;
+        p.box(cu - 0.3, cu + 0.3, lever - 0.25, lever + 0.25, DECK + 0.6, DECK + 1.6, 0x3A3D42, light);
         for (int k = 0; k < 4; k++) {
-            p.box(C_U1 - 0.6, C_U1 - 0.2, KNOB_D - 1.2 + k * 0.8, KNOB_D - 0.9 + k * 0.8, DECK, DECK + 0.1, 0x4A4E44, light);
+            boolean on = 3 - k == e.faderMode;
+            p.box(C_U1 - 0.6, C_U1 - 0.2, KNOB_D - 1.2 + k * 0.8, KNOB_D - 0.9 + k * 0.8, DECK, DECK + 0.1, on ? 0x40FF60 : 0x2A3A2A, on ? FB : light);
         }
         p.box(C_U0, C_U1, MASTER_D0, MASTER_D1, DECK, DECK + 0.45, KEY, light);
         p.topText("Master", cw("Master", 0.5, C_U0, C_U1), MASTER_D1 - 0.45, DECK + 0.45, 0.5, TXT);

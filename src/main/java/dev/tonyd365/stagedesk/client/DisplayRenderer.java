@@ -156,21 +156,21 @@ final class DisplayRenderer {
                 sel |= i == ch;
             }
             frame(x + 0.1, x + cw - 0.1, s - GRID_ROW_H + 0.15, s, sel ? 0xF0D060 : TILE_EDGE, TILE);
-            textC(Integer.toString(ch + 1), x, x + cw, s - 0.25, 0.6, sel ? 0xFFF0D060 : GREY);
+            textC(Integer.toString(ch + 1), x, x + cw, s - 0.2, 0.45, sel ? 0xFFF0D060 : GREY);
             var ft = e.fixture(ch);
             if (ft.has(DeskEngine.RED)) {
                 int swatch = (Math.round(e.paramOut(ch, DeskEngine.RED) * 2.55F) << 16) | (Math.round(e.paramOut(ch, DeskEngine.GREEN) * 2.55F) << 8)
                         | Math.round(e.paramOut(ch, DeskEngine.BLUE) * 2.55F);
-                rect(x + 0.35, x + cw - 0.35, s - GRID_ROW_H + 0.35, s - GRID_ROW_H + 0.65, swatch);
+                rect(x + 0.3, x + cw - 0.3, s - GRID_ROW_H + 0.25, s - GRID_ROW_H + 0.4, swatch);
             }
             if (ft.has(DeskEngine.PAN) || ft.has(DeskEngine.FOCUS)) {
-                text((ft.has(DeskEngine.PAN) ? "F" : "") + (ft.has(DeskEngine.FOCUS) ? "B" : ""), x + 0.3, s - GRID_ROW_H + 1.3, 0.45, DIM);
+                text((ft.has(DeskEngine.PAN) ? "F" : "") + (ft.has(DeskEngine.FOCUS) ? "B" : ""), x + 0.25, s - 0.2, 0.35, DIM);
             }
             int out = Math.round(e.output(ch));
             if (out > 0) {
                 String v = out >= 100 ? "Full" : Integer.toString(out);
                 int color = e.prog[ch] >= 0 ? 0xFFFF4040 : e.sub(ch) > e.base(ch) ? 0xFFF0D060 : 0xFF5A8CFF;
-                textC(v, x, x + cw, s - 1.6, 0.95, color);
+                textC(v, x, x + cw, s - 0.8, 0.6, color);
             }
         }
         // cue strip: list header and the current cue

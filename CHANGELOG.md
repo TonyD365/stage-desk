@@ -13,6 +13,7 @@
 - Fixture library (Dimmer, LED Fresnel, LED Panel, Moving Light, Moving Wash matching Theatrical's channel layouts, plus a Spot with gobo); typed patch with footprints, Auto Patch from the fixtures on the DMX network; Pan, Tilt, Red, Green, Blue, Focus and Gobo in the programmer, cues and fades; encoders with Intensity / Focus / Color / Beam pages on the PSD; Home.
 - Palettes and presets: `Chan 1 Record CP 1 Enter`, `Chan 1 @ CP 1 Enter`, `CP 1 Enter` (selection or its own channels), Intensity / Focus / Color / Beam palettes and Presets, Copy To / Move To / Delete, and their list displays (tabs 22-26).
 - Keypad laid out key for key like the reference facepanel: Displays, Address/Patch, S1-S6 softkeys, Live, Escape, Page keys, Tab, the record targets block, numeric pad, level block (+%, -%, Home, Full, Out, At, double-width Enter), Select Last / Manual / Active, Last, Next. Clear takes back the last key, Escape clears the line, `Tab 12 Enter` opens a display by tab number.
+- 120 channels; tapping a channel tile selects it at once. The fader selection wheel switches the 40 faders between channels 1-40, 41-80, 81-120 (direct channel control, flash, select) and the submasters, with LEDs showing the bank.
 - Hold the middle mouse button while looking at the desk (deck or monitors) to zoom in; release to zoom back.
 - Self-test (`-Pselftest=true`).
 - Project set up: Fabric 1.20.1 mod that depends on Theatrical.
