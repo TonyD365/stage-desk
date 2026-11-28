@@ -11,6 +11,7 @@
 - DMX network dropdown on the desk (networks you may send on); the desk keeps sending with nobody online.
 - Display framework: each monitor has a tab bar (m.n Name, close x, + opens the Displays / Controls browser with every display by tab number) and an orange command line. Working displays: Channels (Table) with cue strip, PSD with softkeys, Patch (puts the command line in patch mode), Cues, Groups, Submasters, Command History (scrollable lists), Faders, Output Viewer, Virtual Keyboard, About.
 - Fixture library (Dimmer, LED Fresnel, LED Panel, Moving Light, Moving Wash matching Theatrical's channel layouts, plus a Spot with gobo); typed patch with footprints, Auto Patch from the fixtures on the DMX network; Pan, Tilt, Red, Green, Blue, Focus and Gobo in the programmer, cues and fades; encoders with Intensity / Focus / Color / Beam pages on the PSD; Home.
+- Palettes and presets: `Chan 1 Record CP 1 Enter`, `Chan 1 @ CP 1 Enter`, `CP 1 Enter` (selection or its own channels), Intensity / Focus / Color / Beam palettes and Presets, Copy To / Move To / Delete, and their list displays (tabs 22-26).
 - Hold the middle mouse button on a desk monitor to zoom in; release to zoom back.
 - Self-test (`-Pselftest=true`).
 - Project set up: Fabric 1.20.1 mod that depends on Theatrical.

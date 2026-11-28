@@ -261,6 +261,26 @@ public final class SelfTest {
         d.serverTick();
         expect("Home: green back to full", fixture(level).getGreen() == 255);
         keys(d, "DEL CUE 9 ENTER");
+        // milestone 4: palettes and presets
+        keys(d, "CHAN 1 ENTER");
+        e.encPage = 2;
+        e.encoder(0, -100);
+        keys(d, "CHAN 1 REC CP 1 ENTER");
+        keys(d, "CHAN 1 ENTER");
+        keys(d, "HOME");
+        keys(d, "CHAN 1 AT CP 1 ENTER");
+        d.serverTick();
+        expect("Color Palette 1 recalled: red 0", fixture(level).getRed() == 0 && fixture(level).getGreen() == 255);
+        keys(d, "CHAN 1 AT 4 0 ENTER");
+        keys(d, "CHAN 1 REC PRESET 2 ENTER");
+        keys(d, "SNEAK ENTER");
+        keys(d, "CLR");
+        keys(d, "PRESET 2 ENTER");
+        expect("Preset 2 recalled on its channels", e.prog[0] == 40 && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 0);
+        keys(d, "CP 1 COPY 3 ENTER");
+        keys(d, "DEL CP 1 ENTER");
+        expect("Copy/Delete palette", e.palettes.get("CP").containsKey(3) && !e.palettes.get("CP").containsKey(1));
+        keys(d, "SNEAK ENTER");
         keys(d, "SNEAK ENTER");
         expect("Looking at the monitor glass", DeskLayout.onGlass(20, -12, 26, tu - 20, td + 12, th - 26) && !DeskLayout.onGlass(55, -12, 26, 0.25, 22.35, DeskLayout.DECK - 26));
         // scroll wheel and hover readout

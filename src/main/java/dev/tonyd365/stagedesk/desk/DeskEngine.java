@@ -89,6 +89,86 @@ public final class DeskEngine {
     private final float[][] fadeToP = new float[CHANNELS][NP];
     public int encPage;
 
+    /** Palette kinds (and presets) and the parameters each stores; INT = intensity. */
+    public static final String[] PAL_KINDS = {"IP", "FP", "CP", "BP", "PRESET"};
+    public static final String[] PAL_NAMES = {"Intensity Palette", "Focus Palette", "Color Palette", "Beam Palette", "Preset"};
+    static final int[][] PAL_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {FOCUS, GOBO}, {INT, PAN, TILT, RED, GREEN, BLUE, FOCUS, GOBO}};
+    /** Palettes by kind and number: values [channel * (NP + 1) + 1 + param] (slot 0 = intensity), -1 = not stored. */
+    public final java.util.Map<String, TreeMap<Integer, int[]>> palettes = new java.util.LinkedHashMap<>();
+
+    {
+        for (String k : PAL_KINDS) {
+            palettes.put(k, new TreeMap<>());
+        }
+    }
+
+    public static int palKind(String token) {
+        for (int i = 0; i < PAL_KINDS.length; i++) {
+            if (PAL_KINDS[i].equals(token)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    static int palSlot(int ch, int param) {
+        return ch * (NP + 1) + (param == INT ? 0 : 1 + param);
+    }
+
+    /** Records palette {@code n} of a kind from the selected channels' current values. */
+    private void recordPalette(int kind, int n) {
+        if (selection.length == 0) {
+            throw new IllegalArgumentException("no channels selected");
+        }
+        int[] v = new int[CHANNELS * (NP + 1)];
+        Arrays.fill(v, -1);
+        for (int ch : selection) {
+            for (int q : PAL_PARAMS[kind]) {
+                v[palSlot(ch, q)] = Math.round(q == INT ? base(ch) : paramOut(ch, q));
+            }
+        }
+        palettes.get(PAL_KINDS[kind]).put(n, v);
+        message = "Recorded " + PAL_NAMES[kind] + " " + n + " (" + selection.length + " ch)";
+    }
+
+    /** Applies palette {@code n} to the selection (or, with nothing selected, to the channels it holds). */
+    private void recallPalette(int kind, int n) {
+        int[] v = palettes.get(PAL_KINDS[kind]).get(n);
+        if (v == null) {
+            throw new IllegalArgumentException("no " + PAL_NAMES[kind] + " " + n);
+        }
+        int[] chans = selection;
+        if (chans.length == 0) {
+            List<Integer> l = new ArrayList<>();
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                for (int q : PAL_PARAMS[kind]) {
+                    if (v[palSlot(ch, q)] >= 0 && !l.contains(ch)) {
+                        l.add(ch);
+                    }
+                }
+            }
+            chans = l.stream().mapToInt(Integer::intValue).toArray();
+            selection = chans;
+        }
+        int applied = 0;
+        for (int ch : chans) {
+            boolean any = false;
+            for (int q : PAL_PARAMS[kind]) {
+                int x = v[palSlot(ch, q)];
+                if (x >= 0) {
+                    if (q == INT) {
+                        prog[ch] = x;
+                    } else {
+                        progP[ch][q] = x;
+                    }
+                    any = true;
+                }
+            }
+            applied += any ? 1 : 0;
+        }
+        message = PAL_NAMES[kind] + " " + n + ": " + applied + " ch";
+    }
+
     /** Manual levels, -1 = not in the programmer. */
     public final int[] prog = new int[CHANNELS];
     /** DMX address (1-512) of each channel, 0 = unpatched. */
@@ -359,6 +439,11 @@ public final class DeskEngine {
             case "COPY" -> "Copy To";
             case "MOVE" -> "Move To";
             case "SNEAK" -> "Sneak";
+            case "IP" -> "Int Palette";
+            case "FP" -> "Focus Palette";
+            case "CP" -> "Color Palette";
+            case "BP" -> "Beam Palette";
+            case "PRESET" -> "Preset";
             default -> t;
         };
     }
@@ -531,6 +616,7 @@ public final class DeskEngine {
                 case "REC" -> record(t.subList(1, t.size()));
                 case "CUE" -> cueCommand(t.subList(1, t.size()));
                 case "DEL" -> delete(t.subList(1, t.size()));
+                case "IP", "FP", "CP", "BP", "PRESET" -> recallPalette(palKind(t.get(0)), (int) number(t, 1));
                 case "SUB" -> {
                     int s = subIndex(t, 1);
                     expect(t, 2, "AT");
@@ -609,6 +695,10 @@ public final class DeskEngine {
             return;
         }
         List<String> value = t.subList(at + 1, t.size());
+        if (!patchMode && !value.isEmpty() && palKind(value.get(0)) >= 0) {
+            recallPalette(palKind(value.get(0)), (int) number(value, 1));
+            return;
+        }
         if (patchMode) {
             int addr = value.size() == 1 && value.get(0).equals("OUT") ? 0 : (int) number(value, 0);
             if (addr < 0 || addr > 512) {
@@ -655,6 +745,20 @@ public final class DeskEngine {
                 }
             }
             message = what + "Cue " + cueName(from) + " to " + cueName(to);
+            return;
+        }
+        if (src.size() == 2 && palKind(src.get(0)) >= 0) {
+            TreeMap<Integer, int[]> map = palettes.get(src.get(0));
+            int from = (int) number(src, 1), to = (int) number(dst, dst.size() > 1 ? 1 : 0);
+            int[] v = map.get(from);
+            if (v == null) {
+                throw new IllegalArgumentException("no " + label(src.get(0)) + " " + from);
+            }
+            map.put(to, v.clone());
+            if (move && from != to) {
+                map.remove(from);
+            }
+            message = what + label(src.get(0)) + " " + from + " to " + to;
             return;
         }
         if (src.size() == 2 && src.get(0).equals("GROUP")) {
@@ -753,6 +857,10 @@ public final class DeskEngine {
     }
 
     private void record(List<String> t) {
+        if (!t.isEmpty() && palKind(t.get(0)) >= 0) {
+            recordPalette(palKind(t.get(0)), (int) number(t, 1));
+            return;
+        }
         if (!t.isEmpty() && t.get(0).equals("GROUP")) {
             int g = (int) number(t, 1);
             if (selection.length == 0) {
@@ -832,6 +940,14 @@ public final class DeskEngine {
     }
 
     private void delete(List<String> t) {
+        if (!t.isEmpty() && palKind(t.get(0)) >= 0) {
+            int k = palKind(t.get(0)), n = (int) number(t, 1);
+            if (palettes.get(PAL_KINDS[k]).remove(n) == null) {
+                throw new IllegalArgumentException("no " + PAL_NAMES[k] + " " + n);
+            }
+            message = "Deleted " + PAL_NAMES[k] + " " + n;
+            return;
+        }
         if (!t.isEmpty() && t.get(0).equals("GROUP")) {
             int g = (int) number(t, 1);
             if (groups.remove(g) == null) {
@@ -932,6 +1048,13 @@ public final class DeskEngine {
         CompoundTag gr = new CompoundTag();
         groups.forEach((k, v) -> gr.putIntArray(Integer.toString(k), v));
         tag.put("groups", gr);
+        CompoundTag pals = new CompoundTag();
+        palettes.forEach((k, m) -> {
+            CompoundTag c = new CompoundTag();
+            m.forEach((n, v) -> c.putIntArray(Integer.toString(n), v));
+            pals.put(k, c);
+        });
+        tag.put("palettes", pals);
     }
 
     public void load(CompoundTag tag) {
@@ -985,6 +1108,17 @@ public final class DeskEngine {
         }
         highlight = tag.getBoolean("highlight");
         lowlight = tag.getBoolean("lowlight");
+        if (tag.contains("palettes", Tag.TAG_COMPOUND)) {
+            CompoundTag pals = tag.getCompound("palettes");
+            for (String k : PAL_KINDS) {
+                TreeMap<Integer, int[]> pm = palettes.get(k);
+                pm.clear();
+                CompoundTag c = pals.getCompound(k);
+                for (String n : c.getAllKeys()) {
+                    pm.put(Integer.parseInt(n), c.getIntArray(n));
+                }
+            }
+        }
         if (tag.contains("groups", Tag.TAG_COMPOUND)) {
             groups.clear();
             CompoundTag gr = tag.getCompound("groups");

@@ -83,6 +83,10 @@ final class DisplayRenderer {
             case Displays.SUBS -> list(e, m, "Submasters", new String[] {"Sub", "Level", "Mode", "Chans", "Bump"},
                     new double[] {1, 7, 14, 22, 29}, subRows(e));
             case Displays.HISTORY -> list(e, m, "Command History", new String[] {"#", "Command"}, new double[] {1, 5}, historyRows(e));
+            case Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> {
+                int k = Displays.paletteKind(tab);
+                list(e, m, Displays.def(tab).name(), new String[] {"#", "Chans", "Values"}, new double[] {1, 6, 12}, paletteRows(e, k));
+            }
             case Displays.FADERS -> faders(e);
             case Displays.OUTPUT -> output(be);
             case Displays.VKEY -> vkeys();
@@ -338,6 +342,30 @@ final class DisplayRenderer {
         for (int i = e.history.size() - 1; i >= 0; i--) {
             r.add(new String[] {Integer.toString(i + 1), e.history.get(i)});
         }
+        return r;
+    }
+
+    private static List<String[]> paletteRows(DeskEngine e, int k) {
+        List<String[]> r = new ArrayList<>();
+        e.palettes.get(DeskEngine.PAL_KINDS[k]).forEach((n, v) -> {
+            int chans = 0;
+            String first = "";
+            for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+                StringBuilder sb = new StringBuilder();
+                for (int q = -1; q < DeskEngine.NP; q++) {
+                    int x = v[ch * (DeskEngine.NP + 1) + (q + 1)];
+                    if (x >= 0) {
+                        sb.append(sb.isEmpty() ? "" : " ").append(q < 0 ? "I" : DeskEngine.PARAMS[q].substring(0, 1)).append(x);
+                    }
+                }
+                if (!sb.isEmpty()) {
+                    if (chans++ == 0) {
+                        first = "Ch" + (ch + 1) + ": " + sb;
+                    }
+                }
+            }
+            r.add(new String[] {Integer.toString(n), Integer.toString(chans), first + (chans > 1 ? " ..." : "")});
+        });
         return r;
     }
 
