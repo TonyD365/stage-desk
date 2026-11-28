@@ -7,5 +7,7 @@
 - Outputs a DMX universe to Theatrical fixtures on its DMX network; show is saved with the desk.
 - Groups, Copy To / Move To (channels, cues, groups), Sneak, Undo, Highlight / Lowlight.
 - SD-1 surface laid out like a full-size two-monitor desk: 40 faders in two rows of four groups of five with select and bump buttons, centre column with paging knob, Master button, master fader pair, Stop/Back and Go, full keypad, Grand Master and Blackout keys, level wheel in its well, two monitors on stands; Live and Playback Status display layouts.
+- Mouse wheel turns the fader, master, rate or level wheel under the crosshair (not the hotbar); hover readout shows the control and its value.
+- DMX network dropdown on the desk (networks you may send on); the desk keeps sending with nobody online.
 - Self-test (`-Pselftest=true`).
 - Project set up: Fabric 1.20.1 mod that depends on Theatrical.

@@ -9,6 +9,7 @@ public final class StageDeskClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BlockEntityRenderers.register(StageDesk.DESK_BE, ctx -> new DeskRenderer());
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(DeskHud::render);
         SelfTest.register();
     }
 }

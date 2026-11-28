@@ -1,0 +1,117 @@
+package dev.tonyd365.stagedesk.client;
+
+import dev.tonyd365.stagedesk.StageDesk;
+import dev.tonyd365.stagedesk.desk.DeskBlock;
+import dev.tonyd365.stagedesk.desk.DeskBlockEntity;
+import dev.tonyd365.stagedesk.desk.DeskEngine;
+import dev.tonyd365.stagedesk.desk.DeskLayout;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import org.jetbrains.annotations.Nullable;
+
+/** The readout of the desk control under the crosshair, and the mouse wheel on it. */
+public final class DeskHud {
+
+    private DeskHud() {
+    }
+
+    private record Target(DeskBlockEntity be, DeskLayout.Hit hit) {
+    }
+
+    @Nullable
+    private static Target target() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || mc.screen != null
+                || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            return null;
+        }
+        var state = mc.level.getBlockState(hit.getBlockPos());
+        if (!state.is(StageDesk.DESK) || !(mc.level.getBlockEntity(DeskBlock.mainPos(state, hit.getBlockPos())) instanceof DeskBlockEntity be)) {
+            return null;
+        }
+        DeskLayout.Hit h = DeskBlock.hitFor(be, mc.player);
+        return h == null || h.kind().equals("none") ? null : new Target(be, h);
+    }
+
+    /** One wheel notch: sent to the server if a scrollable control is under the crosshair. */
+    public static boolean scroll(long window, int dir) {
+        Minecraft mc = Minecraft.getInstance();
+        if (window != mc.getWindow().getWindow()) {
+            return false;
+        }
+        Target t = target();
+        if (t == null || !switch (t.hit().kind()) {
+            case "fader", "master", "rate", "wheel" -> true;
+            default -> false;
+        }) {
+            return false;
+        }
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        buf.writeBlockPos(t.be().getBlockPos());
+        buf.writeByte(dir);
+        ClientPlayNetworking.send(StageDesk.SCROLL, buf);
+        return true;
+    }
+
+    public static void render(GuiGraphics g, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui) {
+            return;
+        }
+        Target t = target();
+        String text = t == null ? null : describe(t.be(), t.hit());
+        if (text == null) {
+            return;
+        }
+        int w = mc.font.width(text);
+        int x = g.guiWidth() / 2 - w / 2, y = g.guiHeight() / 2 + 12;
+        g.fill(x - 4, y - 3, x + w + 4, y + 11, 0xA0000000);
+        g.drawString(mc.font, text, x, y, 0xFFE8B84A, false);
+    }
+
+    /** "Fader 3: 75%", "Level wheel: Chan 1-10 @ 50", "Key: Record"… */
+    @Nullable
+    public static String describe(DeskBlockEntity be, DeskLayout.Hit h) {
+        DeskEngine e = be.engine;
+        return switch (h.kind()) {
+            case "fader" -> "Fader " + (h.index() + 1) + ": " + e.subLevel[h.index()] + "%";
+            case "bump" -> "Fader " + (h.index() + 1) + " bump" + (e.subBump[h.index()] ? ": on" : "");
+            case "select" -> "Fader " + (h.index() + 1) + " select";
+            case "master" -> "Master: " + e.master + "%";
+            case "rate" -> String.format("Rate: %d%% (%.2fx)", e.rate, Math.pow(2, (e.rate - 50) / 25.0));
+            case "wheel" -> "Level wheel: " + selection(e);
+            case "key" -> switch (h.key()) {
+                case "GO" -> "Go";
+                case "BACK" -> "Stop/Back";
+                case "MASTERBTN" -> "Master";
+                case "GM-", "GM+" -> "Grand Master: " + e.grandMaster + "%";
+                case "BO" -> "Blackout: " + (e.blackout ? "on" : "off");
+                default -> "Key: " + DeskLayout.keyLabel(h.key());
+            };
+            case "grid" -> h.index() < DeskEngine.CHANNELS ? "Chan " + (h.index() + 1) + ": " + Math.round(e.output(h.index())) : null;
+            case "cue" -> {
+                var vis = DeskLayout.visibleCues(e);
+                yield h.index() < vis.size() ? "Cue " + DeskEngine.cueName(vis.get(h.index())) : null;
+            }
+            case "soft" -> "Softkey: " + DeskLayout.keyLabel(h.key());
+            case "net" -> "DMX network: " + (be.netName.isEmpty() ? "none" : be.netName);
+            case "netpick" -> h.index() < be.netNames.size() ? "Use network: " + be.netNames.get(h.index()) : null;
+            default -> null;
+        };
+    }
+
+    private static String selection(DeskEngine e) {
+        int[] s = e.selection;
+        if (s.length == 0) {
+            return "no channels selected";
+        }
+        boolean run = s[s.length - 1] - s[0] == s.length - 1;
+        String chans = s.length == 1 ? "Chan " + (s[0] + 1) : run ? "Chan " + (s[0] + 1) + "-" + (s[s.length - 1] + 1) : s.length + " chans";
+        return chans + " @ " + Math.round(e.base(s[0]));
+    }
+}

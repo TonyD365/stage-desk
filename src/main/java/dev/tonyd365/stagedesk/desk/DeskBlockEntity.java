@@ -21,6 +21,12 @@ public class DeskBlockEntity extends BlockEntity {
     private UUID networkId;
     private byte[] lastDmx;
     private int ticks;
+    /** Network dropdown: open, and the networks offered to the player who opened it. */
+    public boolean netOpen;
+    public final java.util.List<UUID> netIds = new java.util.ArrayList<>();
+    public final java.util.List<String> netNames = new java.util.ArrayList<>();
+    /** Name of the output network, for the closed dropdown. */
+    public String netName = "";
 
     public DeskBlockEntity(BlockPos pos, BlockState state) {
         super(StageDesk.DESK_BE, pos, state);
@@ -32,6 +38,48 @@ public class DeskBlockEntity extends BlockEntity {
 
     public void setNetworkId(UUID id) {
         networkId = id;
+        if (level instanceof ServerLevel sl) {
+            DMXNetwork n = DMXNetworkData.getInstance(sl.getServer().overworld()).getNetwork(id);
+            netName = n == null ? "" : n.name();
+        }
+        changed();
+    }
+
+    /** Networks a player may send DMX on: public ones and those where they have the send role. */
+    public static boolean maySend(DMXNetwork n, net.minecraft.world.entity.player.Player p) {
+        return n.mode() == dev.imabad.theatrical.dmx.DMXNetworkMode.PUBLIC || p != null && n.canSendDMX(p.getUUID());
+    }
+
+    /** Opens (listing the player's networks) or closes the network dropdown. */
+    public void toggleNetworks(net.minecraft.world.entity.player.Player p) {
+        netOpen = !netOpen;
+        netIds.clear();
+        netNames.clear();
+        if (netOpen && level instanceof ServerLevel sl) {
+            for (DMXNetwork n : DMXNetworkData.getInstance(sl.getServer().overworld()).getAllNetworks()) {
+                if (maySend(n, p) && netIds.size() < 8) {
+                    netIds.add(n.id());
+                    netNames.add(n.name());
+                }
+            }
+            engine.message = netIds.isEmpty() ? "No DMX network you can send on" : "Pick a DMX network";
+        }
+        changed();
+    }
+
+    /** Picks network {@code i} of the open list; the permission is checked here, never per tick. */
+    public void pickNetwork(int i, net.minecraft.world.entity.player.Player p) {
+        if (!netOpen || i >= netIds.size() || !(level instanceof ServerLevel sl)) {
+            return;
+        }
+        DMXNetwork n = DMXNetworkData.getInstance(sl.getServer().overworld()).getNetwork(netIds.get(i));
+        netOpen = false;
+        if (n != null && maySend(n, p)) {
+            setNetworkId(n.id());
+            engine.message = "Output network: " + n.name();
+        } else {
+            engine.message = "Error: you can't send on that network";
+        }
         changed();
     }
 
@@ -82,6 +130,16 @@ public class DeskBlockEntity extends BlockEntity {
         if (networkId != null) {
             tag.putUUID("network", networkId);
         }
+        tag.putString("netName", netName);
+        tag.putBoolean("netOpen", netOpen);
+        net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < netIds.size(); i++) {
+            CompoundTag c = new CompoundTag();
+            c.putUUID("id", netIds.get(i));
+            c.putString("name", netNames.get(i));
+            l.add(c);
+        }
+        tag.put("netList", l);
     }
 
     @Override
@@ -89,6 +147,15 @@ public class DeskBlockEntity extends BlockEntity {
         super.load(tag);
         engine.load(tag);
         networkId = tag.hasUUID("network") ? tag.getUUID("network") : null;
+        netName = tag.getString("netName");
+        netOpen = tag.getBoolean("netOpen");
+        netIds.clear();
+        netNames.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("netList", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            netIds.add(c.getUUID("id"));
+            netNames.add(c.getString("name"));
+        }
     }
 
     @Override
