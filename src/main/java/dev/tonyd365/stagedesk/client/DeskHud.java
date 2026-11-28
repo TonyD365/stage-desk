@@ -111,9 +111,10 @@ public final class DeskHud {
         return switch (h.kind()) {
             case "fader" -> e.faderChannel(h.index()) >= 0
                     ? "Fader " + (h.index() + 1) + " (Chan " + (e.faderChannel(h.index()) + 1) + "): " + e.chanFader[e.faderChannel(h.index())] + "%"
-                    : e.faderMode == 3 ? "Fader " + (h.index() + 1) + " (Sub): " + e.subLevel[h.index()] + "%" : "Fader " + (h.index() + 1) + ": no channel";
+                    : "Fader " + (e.faderSub(h.index()) + 1) + ": " + e.subLevel[e.faderSub(h.index())] + "%";
             case "fswitch" -> "Fader selection wheel: " + DeskEngine.FADER_MODES[e.faderMode];
-            case "bump" -> "Fader " + (h.index() + 1) + " bump" + (e.subBump[h.index()] ? ": on" : "");
+            case "bump" -> e.faderSub(h.index()) >= 0 ? "Fader " + (e.faderSub(h.index()) + 1) + " bump" + (e.subBump[e.faderSub(h.index())] ? ": on" : "")
+                    : "Chan " + (e.faderChannel(h.index()) + 1) + " flash";
             case "select" -> "Fader " + (h.index() + 1) + " select";
             case "master" -> "Master: " + e.master + "%";
             case "rate" -> String.format("Rate: %d%% (%.2fx)", e.rate, Math.pow(2, (e.rate - 50) / 25.0));

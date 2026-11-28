@@ -372,8 +372,11 @@ final class DisplayRenderer {
     private static void faders(DeskEngine e) {
         text("Faders", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
         double w = 46.0 / PER_ROW;
-        for (int i = 0; i < DeskEngine.SUBS; i++) {
-            double x = (i % PER_ROW) * w, s0 = i < PER_ROW ? FD_TOP0 : FD_TOP1;
+        int page = Math.max(0, e.faderMode - 3);
+        textR("Page " + (page + 1) + " (faders " + (page * 40 + 1) + "-" + (page * 40 + 40) + ")", 45.5, CONTENT_S1 - 0.05, 0.6, GREY);
+        for (int f = 0; f < DeskEngine.FADERS; f++) {
+            int i = page * DeskEngine.FADERS + f;
+            double x = (f % PER_ROW) * w, s0 = f < PER_ROW ? FD_TOP0 : FD_TOP1;
             frame(x + 0.15, x + w - 0.15, s0, s0 + FD_H, 0x3A3B3E, 0x0E0E10);
             int lvl = e.subBump[i] ? 100 : e.subLevel[i];
             double t0 = s0 + 0.6, t1 = s0 + FD_H - 1.4;
@@ -427,7 +430,7 @@ final class DisplayRenderer {
         text("About", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
         String[] lines = {
             "StageDesk SD-1 lighting console",
-            "Channels: " + DeskEngine.CHANNELS + "    Faders: " + DeskEngine.SUBS,
+            "Channels: " + DeskEngine.CHANNELS + "    Faders: " + DeskEngine.FADERS + " x 2 pages",
             "Output: universe " + (e.universe + 1) + " on DMX network \"" + (be.netName.isEmpty() ? "none" : be.netName) + "\"",
             "Cues: " + e.cues.size() + "    Groups: " + e.groups.size(),
             "Grand Master: " + e.grandMaster + "%" + (e.blackout ? "  (Blackout)" : ""),

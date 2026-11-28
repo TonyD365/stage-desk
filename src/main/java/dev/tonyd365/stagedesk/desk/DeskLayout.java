@@ -293,7 +293,7 @@ public final class DeskLayout {
                 return new Hit("net", 0, null, 0);
             }
         }
-        for (int i = 0; i < DeskEngine.SUBS; i++) {
+        for (int i = 0; i < DeskEngine.FADERS; i++) {
             if (Math.abs(u - faderU(i)) <= 0.95) {
                 if (d >= bumpD0(i) && d < bumpD0(i) + BUMP_LEN) {
                     return new Hit("bump", i, null, 0);

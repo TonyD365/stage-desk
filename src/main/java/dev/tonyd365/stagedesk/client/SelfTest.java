@@ -280,15 +280,21 @@ public final class SelfTest {
         e.tapChannel(9);
         expect("Tapping a channel selects it", e.selection.length == 1 && e.selection[0] == 9);
         e.tokens.clear();
+        e.faderMode = 4;
         DeskBlock.apply(d, new DeskLayout.Hit("fswitch", 0, null, 0));
-        expect("Fader switch -> channels 1-40", e.faderMode == 0);
+        expect("Fader wheel wraps to channels 1-40", e.faderMode == 0);
         DeskBlock.apply(d, new DeskLayout.Hit("fswitch", 0, null, 0));
         DeskBlock.apply(d, new DeskLayout.Hit("fader", 4, null, 60));
-        expect("Channel fader 5 in 41-80 -> chan 45 at 60", e.chanFader[44] == 60 && Math.round(e.output(44)) == 60);
+        expect("Channels 41-80: fader 5 -> chan 45 at 60", e.chanFader[44] == 60 && Math.round(e.output(44)) == 60);
         DeskBlock.apply(d, new DeskLayout.Hit("fader", 4, null, 0));
         DeskBlock.apply(d, new DeskLayout.Hit("fswitch", 0, null, 0));
         DeskBlock.apply(d, new DeskLayout.Hit("fswitch", 0, null, 0));
-        expect("Fader switch back to submasters", e.faderMode == 3);
+        expect("Fader wheel -> faders 1-40", e.faderMode == 3);
+        DeskBlock.apply(d, new DeskLayout.Hit("fswitch", 0, null, 0));
+        DeskBlock.apply(d, new DeskLayout.Hit("fader", 1, null, 30));
+        expect("Faders 41-80: fader 42 at 30", e.faderMode == 4 && e.subLevel[41] == 30);
+        DeskBlock.apply(d, new DeskLayout.Hit("fader", 1, null, 0));
+        e.faderMode = 3;
         // milestone 4: palettes and presets
         keys(d, "CHAN 1 ENTER");
         keys(d, "HOME");
@@ -315,7 +321,7 @@ public final class SelfTest {
         // scroll wheel and hover readout
         DeskBlock.scroll(d, new DeskLayout.Hit("fader", 2, null, 0), 1);
         expect("Scroll fader 3 up", e.subLevel[2] == 5);
-        expect("Hover readout", "Fader 3 (Sub): 5%".equals(DeskHud.describe(d, new DeskLayout.Hit("fader", 2, null, 0))));
+        expect("Hover readout", "Fader 3: 5%".equals(DeskHud.describe(d, new DeskLayout.Hit("fader", 2, null, 0))));
         DeskBlock.scroll(d, new DeskLayout.Hit("fader", 2, null, 0), -1);
         // network dropdown, then a private network whose only member is offline keeps getting DMX
         ServerPlayer op = level.getServer().getPlayerList().getPlayers().get(0);

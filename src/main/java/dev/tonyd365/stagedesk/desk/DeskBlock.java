@@ -196,11 +196,11 @@ public class DeskBlock extends BaseEntityBlock {
                 int ch = e.faderChannel(h.index());
                 if (ch >= 0) {
                     e.chanFader[ch] = Math.max(0, Math.min(100, e.chanFader[ch] + 5 * dir));
-                } else if (e.faderMode == 3) {
-                    e.setSub(h.index(), e.subLevel[h.index()] + 5 * dir);
+                } else if (e.faderSub(h.index()) >= 0) {
+                    e.setSub(e.faderSub(h.index()), e.subLevel[e.faderSub(h.index())] + 5 * dir);
                 }
             }
-            case "fswitch" -> e.faderMode = Math.floorMod(e.faderMode + dir, 4);
+            case "fswitch" -> e.faderMode = Math.floorMod(e.faderMode + dir, 5);
             case "master" -> e.master = Math.max(0, Math.min(100, e.master + 5 * dir));
             case "rate" -> e.rate = Math.max(0, Math.min(100, e.rate + 5 * dir));
             case "wheel" -> e.wheel(2 * dir);
@@ -261,12 +261,12 @@ public class DeskBlock extends BaseEntityBlock {
                 int ch = e.faderChannel(h.index());
                 if (ch >= 0) {
                     e.chanFader[ch] = (int) Math.round(h.value());
-                } else if (e.faderMode == 3) {
-                    e.setSub(h.index(), (int) Math.round(h.value()));
+                } else if (e.faderSub(h.index()) >= 0) {
+                    e.setSub(e.faderSub(h.index()), (int) Math.round(h.value()));
                 }
             }
             case "fswitch" -> {
-                e.faderMode = (e.faderMode + 1) % 4;
+                e.faderMode = (e.faderMode + 1) % 5;
                 e.message = "Faders: " + DeskEngine.FADER_MODES[e.faderMode];
             }
             case "master" -> e.master = (int) Math.round(h.value());
@@ -278,16 +278,16 @@ public class DeskBlock extends BaseEntityBlock {
                 if (ch >= 0) {
                     e.tokens.clear();
                     e.tapChannel(ch);
-                } else if (e.faderMode == 3) {
-                    e.selectSub(h.index());
+                } else if (e.faderSub(h.index()) >= 0) {
+                    e.selectSub(e.faderSub(h.index()));
                 }
             }
             case "bump" -> {
                 int ch = e.faderChannel(h.index());
                 if (ch >= 0) {
                     e.chanFlash[ch] = !e.chanFlash[ch];
-                } else if (e.faderMode == 3) {
-                    e.subBump[h.index()] = !e.subBump[h.index()];
+                } else if (e.faderSub(h.index()) >= 0) {
+                    e.subBump[e.faderSub(h.index())] = !e.subBump[e.faderSub(h.index())];
                 }
             }
             case "grid" -> e.tapChannel(h.index());

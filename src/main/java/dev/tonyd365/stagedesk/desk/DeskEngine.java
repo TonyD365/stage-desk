@@ -29,7 +29,9 @@ import net.minecraft.nbt.Tag;
 public final class DeskEngine {
 
     public static final int CHANNELS = 120;
-    public static final int SUBS = 40;
+    public static final int SUBS = 80;
+    /** Physical faders on the deck. */
+    public static final int FADERS = 40;
     /** Fade used by Back, in tenths of a second. */
     public static final int BACK_TIME = 10;
 
@@ -180,9 +182,9 @@ public final class DeskEngine {
     public final boolean[] subBump = new boolean[SUBS];
     public final byte[][] subContent = new byte[SUBS][CHANNELS];
     public int master = 100;
-    /** Fader selection wheel (bank select): the 40 faders run channels 1-40, 41-80, 81-120, or the submasters (3). */
+    /** Fader selection wheel, five positions: channels 1-40, 41-80, 81-120, then fader pages 1-40 and 41-80. */
     public int faderMode = 3;
-    public static final String[] FADER_MODES = {"Channels 1-40", "Channels 41-80", "Channels 81-120", "Submasters"};
+    public static final String[] FADER_MODES = {"Channels 1-40", "Channels 41-80", "Channels 81-120", "Faders 1-40", "Faders 41-80"};
     /** Channel faders (direct manual control) and their flash buttons. */
     public final int[] chanFader = new int[CHANNELS];
     public final boolean[] chanFlash = new boolean[CHANNELS];
@@ -620,6 +622,10 @@ public final class DeskEngine {
     }
 
     /** The channel fader i drives in the current fader position, or -1 (submasters). */
+    public int faderSub(int i) {
+        return faderMode >= 3 ? (faderMode - 3) * FADERS + i : -1;
+    }
+
     public int faderChannel(int i) {
         int ch = faderMode < 3 ? faderMode * 40 + i : -1;
         return ch < CHANNELS ? ch : -1;
