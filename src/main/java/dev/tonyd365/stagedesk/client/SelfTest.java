@@ -150,6 +150,20 @@ public final class SelfTest {
         f.setChannelStartPoint(1);
         log("placed SD-1 at {} and {} at {} on one DMX network", DESK.atY(y), BuiltInRegistries.BLOCK.getKey(fresnel), fx);
         check("before", level, 0, 0);
+        // a second desk on a universe with no fixtures must tick without trouble
+        BlockPos lone = new BlockPos(20, y, 0);
+        level.setBlock(lone, state, 3);
+        DeskBlock.place(level, lone, state);
+        DeskBlockEntity empty = (DeskBlockEntity) level.getBlockEntity(lone);
+        empty.setNetworkId(net.id());
+        empty.engine.universe = 7;
+        empty.engine.key("CHAN");
+        empty.engine.key("1");
+        empty.engine.key("AT");
+        empty.engine.key("FULL");
+        empty.engine.key("ENTER");
+        empty.serverTick();
+        log("desk with no fixtures on its universe ticked: ok");
         keys(d, "CHAN 1 AT FULL ENTER");
     }
 
