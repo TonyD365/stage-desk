@@ -270,6 +270,9 @@ public final class DeskLayout {
         "UNDO", "HILITE", "LOWLT", "REL", "PATCH", "UNIV-", "UNIV+", "ESC",
         "GO", "BACK", "BO", "GM-", "GM+", "FOLLOW", "HANG", "STOPFX"};
     public static final int VK_COLS = 8;
+    // Layout sheet
+    public static final int SHEET_COLS = 15;
+    public static final double SHEET_TOP = 23.2, SHEET_ROW = 2.3, SHEET_W = 2.85;
     public static final double VK_TOP = 23.2, VK_ROW_H = 3.0;
 
     public static double monitorU0(int m) {
@@ -451,7 +454,17 @@ public final class DeskLayout {
                     return new Hit("cue", row, null, 0);
                 }
             }
-            case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.SUBS, Displays.HISTORY, Displays.EFFECTS, Displays.FXSTATUS,
+            case Displays.SHEET -> {
+                int row = (int) Math.floor((SHEET_TOP - s) / SHEET_ROW);
+                if (row >= 0) {
+                    int col = (int) Math.floor((x - 1 - (row % 2) * SHEET_W / 2) / SHEET_W);
+                    int ch = row * SHEET_COLS + col;
+                    if (col >= 0 && col < SHEET_COLS && ch < DeskEngine.CHANNELS) {
+                        return new Hit("grid", ch, null, 0);
+                    }
+                }
+            }
+            case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.CURVES, Displays.SUBS, Displays.HISTORY, Displays.EFFECTS, Displays.FXSTATUS,
                     Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS, Displays.DIRECT, Displays.INUSE, Displays.FILE,
                     Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> {
                 if (tab == Displays.PATCH && x >= AP_X0 && x <= AP_X1 && s >= AP_S0 && s <= AP_S1) {
@@ -462,6 +475,40 @@ public final class DeskLayout {
                     return new Hit("drow", m * 1000 + row + ds.scroll[m], null, x);
                 }
                 return new Hit("dlist", m, null, 0);
+            }
+            case Displays.COLOR -> {
+                if (x >= ColorPicker.CH_X0 && x <= ColorPicker.CH_X1 && s >= ColorPicker.CH_S0 && s <= ColorPicker.CH_S1) {
+                    double px = (x - ColorPicker.CH_X0) / (ColorPicker.CH_X1 - ColorPicker.CH_X0) * ColorPicker.XMAX;
+                    double py = (s - ColorPicker.CH_S0) / (ColorPicker.CH_S1 - ColorPicker.CH_S0) * ColorPicker.YMAX;
+                    return new Hit("cpick", (int) Math.round(px * 10000) * 10000 + (int) Math.round(py * 10000), null, 0);
+                }
+                if (x >= ColorPicker.BR_X0 && x <= ColorPicker.BR_X1) {
+                    if (s >= ColorPicker.BR_S0 && s <= ColorPicker.BR_S1) {
+                        return new Hit("cbright", 0, null, (s - ColorPicker.BR_S0) / (ColorPicker.BR_S1 - ColorPicker.BR_S0) * 100);
+                    }
+                    int g = (int) Math.floor((ColorPicker.BR_S0 - s) / ColorPicker.GAM_ROW);
+                    if (g >= 0 && g < ColorPicker.GAMUTS.length) {
+                        return new Hit("cgamut", g, null, 0);
+                    }
+                }
+                if (x >= ColorPicker.BTN_X0 && x <= ColorPicker.BTN_X1) {
+                    int row = (int) Math.floor((ColorPicker.BTN_TOP - s) / ColorPicker.BTN_ROW);
+                    if (row >= 0 && row < ColorPicker.TOOLS.length) {
+                        return new Hit("ctool", row, null, 0);
+                    }
+                    if (row >= ColorPicker.TOOLS.length && row < ColorPicker.TOOLS.length + ColorPicker.LIBRARIES.length) {
+                        return new Hit("clib", row - ColorPicker.TOOLS.length, null, 0);
+                    }
+                }
+                if (x >= ColorPicker.SW_X0 && x <= ColorPicker.SW_X1 && s <= ColorPicker.SW_TOP && s >= ColorPicker.FIELDS_S0 + 3 * ColorPicker.FIELD_ROW) {
+                    int col = (int) ((x - ColorPicker.SW_X0) / ((ColorPicker.SW_X1 - ColorPicker.SW_X0) / ColorPicker.SW_COLS));
+                    int row = (int) Math.floor((ColorPicker.SW_TOP - s) / ColorPicker.SW_ROW);
+                    return new Hit("cgel", row * ColorPicker.SW_COLS + Math.min(col, ColorPicker.SW_COLS - 1), null, 0);
+                }
+                if (s >= ColorPicker.FIELDS_S0 && s < ColorPicker.FIELDS_S0 + 3 * ColorPicker.FIELD_ROW && x >= 2.6 && x <= ColorPicker.BR_X1) {
+                    int f = 2 - (int) ((s - ColorPicker.FIELDS_S0) / ColorPicker.FIELD_ROW);
+                    return new Hit("cfield", f, null, (x - 2.6) / (ColorPicker.BR_X1 - 2.6));
+                }
             }
             case Displays.FADERS -> {
                 int i = (int) (x / (46.0 / PER_ROW));

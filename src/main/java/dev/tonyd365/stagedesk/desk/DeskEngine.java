@@ -252,11 +252,92 @@ public final class DeskEngine {
     public final TreeMap<Integer, int[]> groups = new TreeMap<>();
     public final Displays displays = new Displays();
     public final Effects fx = new Effects();
+    /** Color Picker state: library (-1 none, -2 the show's colour palettes), sort (0 none, 1 hue, 2 similar), cone, gamut, brightness. */
+    public int cpLib = -1, cpSort, cpGamut = -1, cpBright = 100;
+    public boolean cpCone;
+
+    /** The gels the Color Picker shows now. */
+    public List<ColorPicker.Gel> gels() {
+        List<ColorPicker.Gel> l = new ArrayList<>();
+        if (cpLib == -2) {
+            palettes.get("CP").forEach((n, v) -> {
+                int ch = 0;
+                while (ch < CHANNELS - 1 && v[palSlot(ch, RED)] < 0) {
+                    ch++;
+                }
+                l.add(new ColorPicker.Gel("CP " + n, Math.max(0, v[palSlot(ch, RED)]), Math.max(0, v[palSlot(ch, GREEN)]), Math.max(0, v[palSlot(ch, BLUE)])));
+            });
+        } else if (cpLib >= 0) {
+            for (int i = 0; i < ColorPicker.SWATCHES; i++) {
+                l.add(ColorPicker.gel(cpLib, i));
+            }
+        }
+        float[] cur = pickerRgb();
+        java.util.function.ToDoubleFunction<ColorPicker.Gel> dist = g -> Math.abs(g.r() - cur[0]) + Math.abs(g.g() - cur[1]) + Math.abs(g.b() - cur[2]);
+        if (cpCone) {
+            l.removeIf(g -> dist.applyAsDouble(g) > 90);
+        }
+        if (cpSort == 1) {
+            l.sort(java.util.Comparator.comparingDouble(g -> {
+                float[] hsb = java.awt.Color.RGBtoHSB(g.r() * 255 / 100, g.g() * 255 / 100, g.b() * 255 / 100, null);
+                return hsb[0];
+            }));
+        } else if (cpSort == 2) {
+            l.sort(java.util.Comparator.comparingDouble(dist));
+        }
+        return l;
+    }
+
+    /** The colour of the first selected channel (RGB 0-100), white if none. */
+    public float[] pickerRgb() {
+        for (int ch : selection) {
+            if (fixture(ch).has(RED)) {
+                return new float[] {paramLive(ch, RED), paramLive(ch, GREEN), paramLive(ch, BLUE)};
+            }
+        }
+        return new float[] {100, 100, 100};
+    }
+
+    /** Sets the selected channels' colour (RGB 0-100, scaled by the picker brightness). */
+    public void setColor(double r, double g, double b) {
+        int n = 0;
+        for (int ch : selection) {
+            if (fixture(ch).has(RED)) {
+                progP[ch][RED] = (int) Math.round(r * cpBright / 100);
+                progP[ch][GREEN] = (int) Math.round(g * cpBright / 100);
+                progP[ch][BLUE] = (int) Math.round(b * cpBright / 100);
+                n++;
+            }
+        }
+        message = n == 0 ? "Error: no colour channels selected" : "Color: " + n + " ch";
+    }
+
+    /** Picks a chromaticity on the chart. */
+    public void pickXY(double x, double y) {
+        double[] c = ColorPicker.rgb(x, y);
+        setColor(c[0] * 100, c[1] * 100, c[2] * 100);
+    }
     /** Blind: commands edit cue {@code blindKey} instead of the stage. */
     public boolean blind;
     public int blindKey = -1;
     /** Live / Blind table in spreadsheet format. */
     public boolean format;
+    /** Dimmer curves: how a channel's level maps to its DMX intensity. */
+    public static final String[] CURVES = {"Linear", "Square", "Inverse Square", "Preheat 10%", "Slow Top", "Switch at 50%"};
+    public final int[] curve = new int[CHANNELS];
+
+    public static float curve(int c, float v) {
+        float t = v / 100F;
+        return 100F * switch (c) {
+            case 1 -> t * t;
+            case 2 -> (float) Math.sqrt(t);
+            case 3 -> 0.1F + 0.9F * t;
+            case 4 -> (float) Math.sin(t * Math.PI / 2);
+            case 5 -> t >= 0.5F ? 1 : 0;
+            default -> t;
+        };
+    }
+
     /** Parked levels (-1 not parked): they override everything. */
     public final int[] parked = new int[CHANNELS];
     /** Macros: key sequences; {@code learning} is the macro being learned (-1 none). */
@@ -362,7 +443,7 @@ public final class DeskEngine {
                 if (patch[ch] < 1 || a > 512) {
                     continue;
                 }
-                int v = slots[k] == INT ? (blackout ? 0 : Math.round(output(ch) * grandMaster / 100F * 255 / 100F))
+                int v = slots[k] == INT ? (blackout ? 0 : Math.round(curve(curve[ch], output(ch)) * grandMaster / 100F * 255 / 100F))
                         : Math.round(paramLive(ch, slots[k]) * 255 / 100F);
                 out[a - 1] = (byte) Math.max(v, Byte.toUnsignedInt(out[a - 1]));
             }
@@ -1581,7 +1662,9 @@ public final class DeskEngine {
         tag.putBoolean("blind", blind);
         tag.putInt("blindKey", blindKey);
         tag.putBoolean("format", format);
+        tag.putIntArray("picker", new int[] {cpLib, cpSort, cpGamut, cpBright, cpCone ? 1 : 0});
         tag.putIntArray("parked", parked);
+        tag.putIntArray("curve", curve);
         tag.putInt("learning", learning);
         CompoundTag mc = new CompoundTag();
         macros.forEach((n, l) -> mc.putString(Integer.toString(n), String.join(" ", l)));
@@ -1693,6 +1776,15 @@ public final class DeskEngine {
         blind = tag.getBoolean("blind");
         blindKey = tag.contains("blindKey") ? tag.getInt("blindKey") : -1;
         format = tag.getBoolean("format");
+        int[] pk = tag.getIntArray("picker");
+        if (pk.length == 5) {
+            cpLib = pk[0];
+            cpSort = pk[1];
+            cpGamut = pk[2];
+            cpBright = pk[3];
+            cpCone = pk[4] != 0;
+        }
+        copy(tag.getIntArray("curve"), curve);
         if (tag.contains("parked")) {
             copy(tag.getIntArray("parked"), parked);
         }

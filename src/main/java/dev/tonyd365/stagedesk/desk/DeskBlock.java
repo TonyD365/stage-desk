@@ -307,6 +307,50 @@ public class DeskBlock extends BaseEntityBlock {
                     listRow(e, m, row, h.value());
                 }
             }
+            case "cpick" -> e.pickXY(h.index() / 10000 / 10000.0, h.index() % 10000 / 10000.0);
+            case "cbright" -> {
+                float[] c = e.pickerRgb();
+                float m = Math.max(1, Math.max(c[0], Math.max(c[1], c[2])));
+                e.cpBright = (int) Math.round(h.value());
+                e.setColor(c[0] * 100 / m, c[1] * 100 / m, c[2] * 100 / m);
+            }
+            case "cgamut" -> e.cpGamut = e.cpGamut == h.index() ? -1 : h.index();
+            case "ctool" -> {
+                switch (h.index()) {
+                    case 0 -> {
+                        float[] c = e.pickerRgb();
+                        float m = Math.max(1, Math.max(c[0], Math.max(c[1], c[2])));
+                        e.cpBright = 100;
+                        e.setColor(c[0] * 100 / m, c[1] * 100 / m, c[2] * 100 / m);
+                    }
+                    case 1 -> e.cpSort = e.cpSort == 1 ? 0 : 1;
+                    case 2 -> e.cpSort = e.cpSort == 2 ? 0 : 2;
+                    case 3 -> e.cpCone = !e.cpCone;
+                    default -> e.cpLib = e.cpLib == -2 ? -1 : -2;
+                }
+            }
+            case "clib" -> e.cpLib = e.cpLib == h.index() ? -1 : h.index();
+            case "cgel" -> {
+                var gels = e.gels();
+                if (h.index() < gels.size()) {
+                    var g = gels.get(h.index());
+                    e.setColor(g.r(), g.g(), g.b());
+                    e.message = "Gel " + g.name();
+                }
+            }
+            case "cfield" -> {
+                float[] c = e.pickerRgb();
+                double[] xy = ColorPicker.xy(c[0] / 100.0, c[1] / 100.0, c[2] / 100.0);
+                switch (h.index()) {
+                    case 0 -> {
+                        float m = Math.max(1, Math.max(c[0], Math.max(c[1], c[2])));
+                        e.cpBright = (int) Math.round(h.value() * 100);
+                        e.setColor(c[0] * 100 / m, c[1] * 100 / m, c[2] * 100 / m);
+                    }
+                    case 1 -> e.pickXY(h.value() * ColorPicker.XMAX, xy[1]);
+                    default -> e.pickXY(xy[0], h.value() * ColorPicker.YMAX);
+                }
+            }
             case "encpage" -> e.encPage = h.index();
             case "enc" -> e.encoder(h.index(), (int) h.value());
             case "autopatch" -> be.autoPatch();
@@ -425,6 +469,14 @@ public class DeskBlock extends BaseEntityBlock {
                     e.tokens.add(bank == 0 ? "GROUP" : bank == 1 ? "CP" : "PRESET");
                     e.tokens.add(Integer.toString(keys.get(row)));
                     e.key("ENTER");
+                }
+            }
+            case Displays.CURVES -> {
+                if (row < DeskEngine.CURVES.length) {
+                    for (int ch : e.selection) {
+                        e.curve[ch] = row;
+                    }
+                    e.message = "Curve " + DeskEngine.CURVES[row] + ": " + e.selection.length + " ch";
                 }
             }
             case Displays.FXSTATUS -> {
