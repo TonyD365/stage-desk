@@ -59,8 +59,8 @@ public final class DeskLayout {
     public static final double STOP_D0 = 11.7, STOP_D1 = 13.2, GO_D0 = 9.6, GO_D1 = 11.1;
 
     // ---- level wheel in its well (into the palm rest) ----
-    public static final double WELL_U0 = 85.5, WELL_U1 = 92.8, WELL_D0 = 4.3, WELL_D1 = 14.1;
-    public static final double WH_U0 = 87.6, WH_U1 = 90.7, WH_D0 = 7.2, WH_D1 = 13.2;
+    public static final double WELL_U0 = 88.2, WELL_U1 = 93.3, WELL_D0 = 4.3, WELL_D1 = 14.4;
+    public static final double WH_U0 = 89.4, WH_U1 = 92.1, WH_D0 = 7.4, WH_D1 = 13.6;
     public static final double PALM_D = 6;
 
     // ---- DMX network dropdown, bottom right on the palm rest; its list opens upward ----
@@ -77,136 +77,157 @@ public final class DeskLayout {
     /** Every key on the deck (fader buttons and the centre column are separate). */
     public static final List<Key> KEYS = new ArrayList<>();
 
-    /** Adds a cluster of keys; a key repeated across a row or down a column becomes one bigger key. */
-    private static void cluster(double u0, double dTop, double kw, double kd, String[][] g) {
-        for (int r = 0; r < g.length; r++) {
-            for (int c = 0; c < g[r].length; c++) {
-                String k = g[r][c];
-                if (c > 0 && g[r][c - 1].equals(k) || r > 0 && g[r - 1][c].equals(k)) {
-                    continue;
+    /** Key positions are taken from the reference facepanel drawing (pixels), scaled onto the deck. */
+    private static final double PX = 0.0138, PX_U0 = 62.3, PX_D0 = 26.6;
+
+    private static void key(String id, double x, double y, double w, double h) {
+        KEYS.add(new Key(id, PX_U0 + (x - 90) * PX, PX_U0 + (x + w - 90) * PX, PX_D0 - (y + h - 85) * PX, PX_D0 - (y - 85) * PX));
+    }
+
+    /** A block of square keys: rows top to bottom, keys left to right, 148 px apart. */
+    private static void block(double x, double y, String[][] rows) {
+        for (int r = 0; r < rows.length; r++) {
+            for (int c = 0; c < rows[r].length; c++) {
+                if (rows[r][c] != null) {
+                    key(rows[r][c], x + c * 148, y + r * 147, 140, 140);
                 }
-                int w = 1, h = 1;
-                while (c + w < g[r].length && g[r][c + w].equals(k)) {
-                    w++;
-                }
-                while (r + h < g.length && g[r + h][c].equals(k)) {
-                    h++;
-                }
-                KEYS.add(new Key(k, u0 + c * kw + 0.12, u0 + (c + w) * kw - 0.12, dTop - (r + h) * kd + 0.15, dTop - r * kd - 0.15));
             }
         }
     }
 
+    /** Keys drawn short, with their name printed on the plate above them. */
+    public static final java.util.Set<String> SHORT = java.util.Set.of("TAB", "FLEXI", "TIME2", "FORMAT", "EXPAND", "DATA");
+
     static {
-        // upper clusters (display, modifier and system keys), three keys wide
-        cluster(59.6, 25.1, 2.3, 1.95, new String[][] {
-            {"LIVE", "BLIND", "FLEXI"}, {"FORMAT", "EXPAND", "DATA"}, {"TIME", "DELAY", "LABEL"}});
-        cluster(67.1, 25.1, 2.3, 1.95, new String[][] {
-            {"MARK", "BLOCK", "ASSERT"}, {"ALLNPS", "QUERY", "FAN"}, {"ADDRESS", "PATCH", "UNDO"}});
-        cluster(74.6, 25.1, 2.3, 1.95, new String[][] {
-            {"MACRO", "SNAP", "MAGIC"}, {"LEARN", "FREEZE", "STOPFX"}, {"PARK", "ABOUT", "HELP"}});
-        cluster(82.3, 25.1, 2.1, 1.95, new String[][] {{"UNIV+"}, {"UNIV-"}, {"REL"}});
-        cluster(86.4, 25.1, 2.2, 1.95, new String[][] {
-            {"HILITE", "LOWLT", "BO"}, {"GM-", "GM+", "SELECT"}, {"PGUP", "PGDN", "SHIFT"}});
-        cluster(86.4, 18.4, 2.2, 1.3, new String[][] {{"ESC", "TAB", "TRACE"}});
-        // lower clusters: record targets, numeric pad, level keys
-        cluster(59.6, 17.9, 2.3, 1.62, new String[][] {
-            {"CUE", "PART", "REC"}, {"SUB", "GROUP", "UPDATE"}, {"COPY", "MOVE", "DEL"}, {"IP", "FP", "CP"}, {"BP", "PRESET", "EFFECT"}});
-        cluster(67.1, 17.9, 2.3, 1.62, new String[][] {
+        // upper band, first row
+        block(95, 90, new String[][] {{"DISPLAYS", "PATCH", "MLCTRL"}});
+        block(615, 90, new String[][] {{"SK1", "SK2", "SK3"}});
+        block(1140, 90, new String[][] {{"SK4", "SK5", "SK6"}});
+        block(1660, 90, new String[][] {{"MORESK"}});
+        block(1930, 90, new String[][] {{"LIVE", "BLIND", "SCROLLLOCK"}});
+        // upper band, two rows
+        block(95, 315, new String[][] {{"MACRO", "HELP", "LEARN"}, {"DEL", "PATH", "EFFECT"}});
+        block(615, 315, new String[][] {{"QUERY", "COPY", "RECALL"}, {"GOTOCUE", "BLOCK", "ASSERT"}});
+        block(1140, 315, new String[][] {{"LABEL", "BLANK", "ABOUT"}, {"UNDO", "HILITE", "FAN"}});
+        block(1660, 315, new String[][] {{"PARK"}, {"CAPTURE"}});
+        block(1930, 315, new String[][] {{"ESC", "UP", "SELECT"}, {"PGLEFT", "PGDOWN", "PGRIGHT"}});
+        // short keys with printed names, above the level wheel
+        String[][] shortKeys = {{"TAB", "FLEXI", "TIME2"}, {"FORMAT", "EXPAND", "DATA"}};
+        for (int r = 0; r < 2; r++) {
+            for (int c = 0; c < 3; c++) {
+                key(shortKeys[r][c], 1900 + c * 177, 680 + r * 147, 150, 60);
+            }
+        }
+        // lower band
+        block(95, 685, new String[][] {
+            {"PART", "CUE", "REC"}, {"IP", "FP", "RECONLY"}, {"CP", "BP", "UPDATE"}, {"PRESET", "SUB", "GROUP"}, {"SHIFT", "DELAY", "TIME"}});
+        block(615, 685, new String[][] {
             {"PLUS", "THRU", "MINUS"}, {"7", "8", "9"}, {"4", "5", "6"}, {"1", "2", "3"}, {"CLR", "0", "."}});
-        cluster(74.6, 17.9, 2.3, 1.62, new String[][] {
-            {"AT", "FULL", "OUT"}, {"LEVEL", "HOME", "SNEAK"}, {"MINUSP", "PLUSP", "BKSP"}, {"CHAN", "LAST", "NEXT"}, {"ENTER", "ENTER", "ENTER"}});
-        cluster(82.3, 17.9, 2.1, 1.62, new String[][] {{"GOTOCUE"}, {"RECONLY"}, {"CUEONLY"}, {"SNEAK2"}, {"BKSP2"}});
+        block(1140, 685, new String[][] {
+            {"SLASH", "MARK", "SNEAK"}, {"REMDIM", "PLUSP", "HOME"}, {"OUT", "MINUSP", "TRACE"}, {"FULL", "LEVEL", "QONLY"}, {"AT", null, null}});
+        key("ENTER", 1140 + 148, 685 + 4 * 147, 288, 140);
+        block(1660, 685, new String[][] {{"SELLAST"}, {"SELMAN"}, {"SELACT"}, {"LAST"}, {"NEXT"}});
     }
 
     /** Keys the SD-1 software runs today; the rest say so when pressed. */
     public static final java.util.Set<String> WORKING = java.util.Set.of(
-        "REC", "CUE", "SUB", "GROUP", "IP", "FP", "CP", "BP", "PRESET", "COPY", "MOVE", "DEL", "TIME", "PATCH", "UNDO", "UNIV+", "UNIV-", "REL",
-        "HILITE", "LOWLT", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT", "SNEAK",
-        "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "SNEAK2", "BKSP2", "GO", "BACK",
-        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
+        "REC", "CUE", "SUB", "GROUP", "IP", "FP", "CP", "BP", "PRESET", "COPY", "MOVE", "DEL", "TIME", "TIME2", "PATCH", "UNDO",
+        "UNIV+", "UNIV-", "REL", "HILITE", "LOWLT", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
+        "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
+        "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
+        "SELLAST", "SELMAN", "SELACT", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
 
+    /** The printed name of a key ("\n" splits a two-line name). */
     public static String keyLabel(String k) {
         return switch (k) {
-            case "REC" -> "Record";
-            case "CUE" -> "Cue";
-            case "GROUP" -> "Group";
-            case "SUB" -> "Sub";
-            case "TIME" -> "Time";
+            case "DISPLAYS" -> "Displays";
+            case "PATCH" -> "Address\nPatch";
+            case "MLCTRL" -> "ML\nControls";
+            case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> "S" + k.charAt(2);
+            case "MORESK" -> "More\nSK";
+            case "LIVE" -> "Live";
+            case "BLIND" -> "Blind";
+            case "SCROLLLOCK" -> "Scroll\nLock";
+            case "MACRO" -> "Macro";
+            case "HELP" -> "Help";
+            case "LEARN" -> "Learn";
             case "DEL" -> "Delete";
-            case "COPY" -> "Copy To";
-            case "MOVE" -> "Move To";
-            case "SNEAK" -> "Sneak";
+            case "PATH" -> "Path";
+            case "EFFECT" -> "Effect";
+            case "QUERY" -> "Query";
+            case "COPY" -> "Copy\nTo";
+            case "RECALL" -> "Recall\nFrom";
+            case "GOTOCUE" -> "Go To\nCue";
+            case "BLOCK" -> "Block";
+            case "ASSERT" -> "Assert";
+            case "LABEL" -> "Label";
+            case "BLANK" -> "";
+            case "ABOUT" -> "About";
             case "UNDO" -> "Undo";
-            case "HILITE" -> "Highlt";
-            case "LOWLT" -> "Lowlt";
-            case "CHAN" -> "Chan";
-            case "AT" -> "@";
+            case "HILITE" -> "High";
+            case "FAN" -> "Fan";
+            case "PARK" -> "Park";
+            case "CAPTURE" -> "Capture";
+            case "ESC" -> "Escape";
+            case "UP" -> "^";
+            case "SELECT" -> "Select";
+            case "PGLEFT" -> "< Page";
+            case "PGDOWN" -> "Page v";
+            case "PGRIGHT" -> "Page >";
+            case "TAB" -> "Tab";
+            case "FLEXI" -> "Flexi";
+            case "TIME", "TIME2" -> "Time";
+            case "FORMAT" -> "Format";
+            case "EXPAND" -> "Expand";
+            case "DATA" -> "Data";
+            case "PART" -> "Part";
+            case "CUE" -> "Cue";
+            case "REC" -> "Record";
+            case "IP" -> "Intensity\nPalette";
+            case "FP" -> "Focus\nPalette";
+            case "RECONLY" -> "Record\nOnly";
+            case "CP" -> "Color\nPalette";
+            case "BP" -> "Beam\nPalette";
+            case "UPDATE" -> "Update";
+            case "PRESET" -> "Preset";
+            case "SUB" -> "Sub";
+            case "GROUP" -> "Group";
+            case "SHIFT" -> "Shift";
+            case "DELAY" -> "Delay";
             case "PLUS" -> "+";
             case "THRU" -> "Thru";
             case "MINUS" -> "-";
             case "CLR" -> "Clear";
+            case "SLASH" -> "/";
+            case "MARK" -> "Mark";
+            case "SNEAK" -> "Sneak";
+            case "REMDIM" -> "Rem\nDim";
+            case "PLUSP" -> "+%";
+            case "HOME" -> "Home";
+            case "OUT" -> "Out";
+            case "MINUSP" -> "-%";
+            case "TRACE" -> "Trace";
+            case "FULL" -> "Full";
+            case "LEVEL" -> "Level";
+            case "QONLY" -> "Q Only\nTrack";
+            case "AT" -> "At";
+            case "ENTER" -> "Enter";
+            case "SELLAST" -> "Select\nLast";
+            case "SELMAN" -> "Select\nManual";
+            case "SELACT" -> "Select\nActive";
             case "LAST" -> "Last";
             case "NEXT" -> "Next";
-            case "FULL" -> "Full";
-            case "OUT" -> "Out";
-            case "PATCH" -> "Patch";
+            // keys only on the virtual keyboard and softkeys
+            case "CHAN" -> "Chan";
+            case "MOVE" -> "Move To";
+            case "LOWLT" -> "Lowlight";
+            case "REL" -> "Release";
             case "UNIV+" -> "Univ+";
             case "UNIV-" -> "Univ-";
-            case "REL" -> "Release";
             case "BKSP" -> "<-";
-            case "ENTER" -> "Enter";
             case "BO" -> "B.O.";
             case "GM-" -> "GM -";
             case "GM+" -> "GM +";
-            case "FLEXI" -> "Flexi";
-            case "LIVE" -> "Live";
-            case "BLIND" -> "Blind";
-            case "FORMAT" -> "Format";
-            case "EXPAND" -> "Expand";
-            case "DATA" -> "Data";
-            case "DELAY" -> "Delay";
-            case "LABEL" -> "Label";
-            case "MARK" -> "Mark";
-            case "BLOCK" -> "Block";
-            case "ASSERT" -> "Assert";
-            case "ALLNPS" -> "All NPs";
-            case "QUERY" -> "Query";
-            case "FAN" -> "Fan";
-            case "ADDRESS" -> "Addr";
-            case "MACRO" -> "Macro";
-            case "SNAP" -> "Snap";
-            case "MAGIC" -> "Magic";
-            case "LEARN" -> "Learn";
-            case "FREEZE" -> "Freeze";
-            case "STOPFX" -> "Stop FX";
-            case "PARK" -> "Park";
-            case "ABOUT" -> "About";
-            case "HELP" -> "Help";
-            case "SELECT" -> "Select";
-            case "PGUP" -> "Page +";
-            case "PGDN" -> "Page -";
-            case "SHIFT" -> "Shift";
-            case "ESC" -> "Esc";
-            case "TAB" -> "Tab";
-            case "TRACE" -> "Trace";
-            case "PART" -> "Part";
-            case "UPDATE" -> "Update";
-            case "IP" -> "Int Pal";
-            case "FP" -> "Foc Pal";
-            case "CP" -> "Col Pal";
-            case "BP" -> "Bm Pal";
-            case "PRESET" -> "Preset";
-            case "EFFECT" -> "Effect";
-            case "LEVEL" -> "Level";
-            case "HOME" -> "Home";
-            case "MINUSP" -> "-%";
-            case "PLUSP" -> "+%";
-            case "GOTOCUE" -> "Go To Cue";
-            case "RECONLY" -> "Rec Only";
-            case "CUEONLY" -> "Cue Only";
-            case "SNEAK2" -> "Sneak";
-            case "BKSP2" -> "<-";
             default -> k;
         };
     }
@@ -243,7 +264,7 @@ public final class DeskLayout {
         "CHAN", "AT", "THRU", "PLUS", "MINUS", "FULL", "OUT", "SNEAK",
         "7", "8", "9", "+%", "4", "5", "6", "-%",
         "1", "2", "3", "LAST", "0", ".", "BKSP", "NEXT",
-        "UNDO", "HILITE", "LOWLT", "REL", "PATCH", "UNIV-", "UNIV+", "CLR",
+        "UNDO", "HILITE", "LOWLT", "REL", "PATCH", "UNIV-", "UNIV+", "ESC",
         "GO", "BACK", "BO", "GM-", "GM+", "ENTER", "ENTER", "ENTER"};
     public static final int VK_COLS = 8;
     public static final double VK_TOP = 23.2, VK_ROW_H = 3.0;

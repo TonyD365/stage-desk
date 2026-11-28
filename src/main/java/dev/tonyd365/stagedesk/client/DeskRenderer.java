@@ -43,7 +43,7 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         p.box(0, WIDTH, 31, 32, DECK - 0.3, DECK + 0.4, FRAME, light);
         p.box(0, 1.2, PALM_D, 32, DECK - 0.3, DECK + 0.4, FRAME, light);
         p.box(WIDTH - 1.2, WIDTH, PALM_D, 32, DECK - 0.3, DECK + 0.4, FRAME, light);
-        p.topText("StageDesk SD-1", 63.3, 29.0, DECK, 1.7, 0xFF3A3F47);
+        p.topText("StageDesk SD-1", 70, 29.6, DECK, 1.7, 0xFF3A3F47);
 
         // 40 faders: track, cap, select button and bump button (with its LED) under each
         for (int i = 0; i < DeskEngine.SUBS; i++) {
@@ -75,14 +75,28 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         p.box(C_U0, C_U1, GO_D0, GO_D1, DECK, DECK + 0.45, KEY, light);
         p.topText(">", cw(">", 0.9, C_U0, C_U1), GO_D1 - 0.3, DECK + 0.45, 0.9, e.fading() ? 0xFF6CFF8E : TXT);
 
-        // keys
+        // keys (two-line names; short keys carry their name on the plate above)
         for (DeskLayout.Key k : KEYS) {
             boolean num = Character.isDigit(k.key().charAt(0)) || k.key().equals(".");
-            p.box(k.u0(), k.u1(), k.d0(), k.d1(), DECK, DECK + 0.45, num ? KEY_NUM : KEY, light);
-            String l = keyLabel(k.key());
-            double sz = l.length() > 6 ? 0.32 : l.length() > 4 ? 0.38 : l.length() > 2 ? 0.45 : 0.7;
-            boolean on = k.key().equals("BO") && e.blackout || k.key().equals("HILITE") && e.highlight || k.key().equals("LOWLT") && e.lowlight;
-            p.topText(l, cw(l, sz, k.u0(), k.u1()), (k.d0() + k.d1()) / 2 + sz / 2, DECK + 0.45, sz, on ? 0xFFFFD54A : TXT);
+            boolean shortKey = SHORT.contains(k.key());
+            p.box(k.u0(), k.u1(), k.d0(), k.d1(), DECK, DECK + (shortKey ? 0.3 : 0.45), num ? KEY_NUM : KEY, light);
+            String[] lines = keyLabel(k.key()).split("\n");
+            boolean on = k.key().equals("HILITE") && e.highlight;
+            int color = on ? 0xFFFFD54A : TXT;
+            if (shortKey) {
+                p.topText(lines[0], cw(lines[0], 0.55, k.u0(), k.u1()), k.d1() + 0.85, DECK, 0.55, 0xFF20242A);
+                continue;
+            }
+            int longest = 0;
+            for (String l : lines) {
+                longest = Math.max(longest, l.length());
+            }
+            double sz = longest > 7 ? 0.3 : longest > 5 ? 0.34 : longest > 3 ? 0.4 : longest > 1 ? 0.5 : 0.7;
+            double mid = (k.d0() + k.d1()) / 2, lh = sz * 1.15;
+            for (int i = 0; i < lines.length; i++) {
+                double top = mid + lines.length * lh / 2 - i * lh;
+                p.topText(lines[i], cw(lines[i], sz, k.u0(), k.u1()), top, DECK + 0.45, sz, color);
+            }
         }
 
         // level wheel: a drum in a recessed well, its ribs follow the wheel
