@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Middle click on a desk monitor zooms rather than picking the block. */
+/** Middle click on the desk zooms rather than picking the block. */
 @Mixin(Minecraft.class)
 public class MinecraftPickMixin {
 

@@ -38,7 +38,7 @@ public final class DeskHud {
         return h == null || h.kind().equals("none") ? null : new Target(be, h);
     }
 
-    /** Middle mouse held on a desk monitor: the view zooms in; it eases back when released. */
+    /** Middle mouse held on the desk (deck or monitors): the view zooms in; it eases back when released. */
     private static boolean zoomHeld;
     private static float zoom = 1F, prevZoom = 1F;
 
@@ -65,8 +65,7 @@ public final class DeskHud {
     private static boolean lookingAtMonitor(Minecraft mc) {
         return mc.screen == null && mc.player != null && mc.level != null && mc.hitResult instanceof BlockHitResult hit
                 && hit.getType() == HitResult.Type.BLOCK && mc.level.getBlockState(hit.getBlockPos()).is(StageDesk.DESK)
-                && mc.level.getBlockEntity(DeskBlock.mainPos(mc.level.getBlockState(hit.getBlockPos()), hit.getBlockPos())) instanceof DeskBlockEntity be
-                && DeskBlock.looksAtMonitor(be, mc.player);
+                && mc.level.getBlockEntity(DeskBlock.mainPos(mc.level.getBlockState(hit.getBlockPos()), hit.getBlockPos())) instanceof DeskBlockEntity;
     }
 
     /** One wheel notch: sent to the server if a scrollable control is under the crosshair. */
