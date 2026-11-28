@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -300,6 +301,8 @@ public class DeskBlock extends BaseEntityBlock {
                 if (e.displays.current(m) == Displays.PATCH && h.value() >= DeskLayout.TYPE_X0 && h.value() < DeskLayout.TYPE_X1 && row < DeskEngine.CHANNELS) {
                     e.type[row] = (e.type[row] + 1) % DeskEngine.LIBRARY.size();
                     e.message = "Chan " + (row + 1) + ": " + e.fixture(row).name();
+                } else if (e.displays.current(m) == Displays.FILE) {
+                    be.showFile(row + 1, h.value() >= 34);
                 } else {
                     listRow(e, m, row, h.value());
                 }
@@ -362,6 +365,66 @@ public class DeskBlock extends BaseEntityBlock {
                     } else {
                         fx.steps = fx.steps >= 8 ? 2 : fx.steps + 1;
                     }
+                }
+            }
+            case Displays.CHANNELS -> {
+                if (row < DeskEngine.CHANNELS) {
+                    e.tokens.clear();
+                    e.tapChannel(row);
+                }
+            }
+            case Displays.PARK -> {
+                int k = 0;
+                for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+                    if (e.parked[ch] >= 0 && k++ == row) {
+                        e.parked[ch] = -1;
+                        e.message = "Chan " + (ch + 1) + " unparked";
+                    }
+                }
+            }
+            case Displays.INUSE -> {
+                int k = 0;
+                for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+                    if (Math.round(e.output(ch)) > 0 && k++ == row) {
+                        e.tokens.clear();
+                        e.tapChannel(ch);
+                    }
+                }
+            }
+            case Displays.SNAPSHOTS -> {
+                if (row == 0) {
+                    int n = e.snapshots.isEmpty() ? 1 : e.snapshots.lastKey() + 1;
+                    CompoundTag t = new CompoundTag();
+                    e.displays.save(t);
+                    e.snapshots.put(n, t);
+                    e.message = "Snapshot " + n + " recorded";
+                } else {
+                    var keys = new java.util.ArrayList<>(e.snapshots.keySet());
+                    if (row - 1 < keys.size()) {
+                        e.displays.load(e.snapshots.get(keys.get(row - 1)).copy());
+                        e.message = "Snapshot " + keys.get(row - 1);
+                    }
+                }
+            }
+            case Displays.MACROS -> {
+                var keys = new java.util.ArrayList<>(e.macros.keySet());
+                if (row < keys.size()) {
+                    e.tokens.clear();
+                    e.tokens.add("MACRO");
+                    e.tokens.add(Integer.toString(keys.get(row)));
+                    e.key("ENTER");
+                }
+            }
+            case Displays.DIRECT -> {
+                // three banks side by side: groups, color palettes, presets
+                int bank = col < 15.6 ? 0 : col < 30.8 ? 1 : 2;
+                var map = bank == 0 ? e.groups.keySet() : e.palettes.get(bank == 1 ? "CP" : "PRESET").keySet();
+                var keys = new java.util.ArrayList<>(map);
+                if (row < keys.size()) {
+                    e.tokens.clear();
+                    e.tokens.add(bank == 0 ? "GROUP" : bank == 1 ? "CP" : "PRESET");
+                    e.tokens.add(Integer.toString(keys.get(row)));
+                    e.key("ENTER");
                 }
             }
             case Displays.FXSTATUS -> {

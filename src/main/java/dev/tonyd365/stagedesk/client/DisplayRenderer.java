@@ -70,7 +70,15 @@ final class DisplayRenderer {
         // the display
         switch (tab) {
             case Displays.BROWSER -> browser();
-            case Displays.CHANNELS -> channels(e);
+            case Displays.CHANNELS -> {
+                if (e.format) {
+                    String[] head = {"Chan", "Int", "Pan", "Tilt", "Red", "Grn", "Blue", "Focus", "Gobo", "Type"};
+                    list(e, m, (e.blind ? "Blind" : "Live") + ": Channels (Spreadsheet)", head, new double[] {1, 5, 9, 13, 17, 21, 25, 29, 33, 37},
+                            sheetRows(e));
+                } else {
+                    channels(e);
+                }
+            }
             case Displays.PSD -> psd(e);
             case Displays.PATCH -> {
                 list(e, m, "Patch", new String[] {"Chan", "Address", "Type (tap)", "Footprint"}, new double[] {1, 7, TYPE_X0, TYPE_X1 + 1}, patchRows(e));
@@ -91,6 +99,15 @@ final class DisplayRenderer {
                     new double[] {1, 5, 12, 18, 25, 31, 38}, effectRows(e));
             case Displays.FXSTATUS -> list(e, m, "Effect Status (tap to stop)", new String[] {"Effect", "Type", "Chans", "Running"},
                     new double[] {1, 9, 18, 30}, fxStatusRows(e));
+            case Displays.PARK -> list(e, m, "Park (tap to unpark)", new String[] {"Chan", "Parked at"}, new double[] {1, 8}, parkRows(e));
+            case Displays.INUSE -> list(e, m, "Channels In Use", new String[] {"Chan", "Level", "Type"}, new double[] {1, 8, 15}, inUseRows(e));
+            case Displays.SNAPSHOTS -> list(e, m, "Snapshots", new String[] {"#", "Monitor 1", "Monitor 2"}, new double[] {1, 6, 26}, snapRows(e));
+            case Displays.MACROS -> list(e, m, "Macros (Learn Macro n Enter ... Learn; tap to run)", new String[] {"#", "Keys"}, new double[] {1, 6},
+                    macroRows(e));
+            case Displays.DIRECT -> list(e, m, "Direct Selects", new String[] {"Groups", "Color Palettes", "Presets"}, new double[] {1, 16.3, 31.5},
+                    directRows(e));
+            case Displays.FILE -> list(e, m, "File: show files in this world", new String[] {"Slot", "Show", "", ""}, new double[] {1, 6, 34.5, 40.5},
+                    fileRows(be));
             case Displays.FADERS -> faders(e);
             case Displays.OUTPUT -> output(be);
             case Displays.VKEY -> vkeys();
@@ -116,8 +133,8 @@ final class DisplayRenderer {
         textC("+", px, px + PLUS_W, TAB_S1 - 0.2, 1.0, TXT);
         // command line
         frame(0, 46, CMD_S0, CMD_S1, 0xF0A030, 0x000000);
-        String cmd = (e.patchMode ? "PATCH: " : "LIVE: ") + e.commandLine() + "_";
-        text(cmd, 0.4, CMD_S1 - 0.3, 0.75, ORANGE);
+        String cmd = (e.patchMode ? "PATCH: " : e.blind ? "BLIND: " : "LIVE: ") + e.commandLine() + "_";
+        text(cmd, 0.4, CMD_S1 - 0.3, 0.75, e.blind ? 0xFF6EA8FF : ORANGE);
         if (!e.message.isEmpty()) {
             String msg = fit(e.message, 0.55, 20);
             textR(msg, 45.6, CMD_S1 - 0.4, 0.55, e.message.startsWith("Error") ? 0xFFFF5050 : DIM);
@@ -148,6 +165,9 @@ final class DisplayRenderer {
 
     private static void channels(DeskEngine e) {
         text(e.trackMode ? "Tracking" : "Cue Only", 0.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
+        if (e.blind) {
+            textC("BLIND: Cue " + e.list + "/" + (e.blindKey >= 0 ? DeskEngine.cueName(e.blindKey) : "-"), 0, 46, CONTENT_S1 - 0.05, 0.6, 0xFF6EA8FF);
+        }
         if (e.highlight) {
             textR(e.lowlight ? "Highlight / Lowlight" : "Highlight", 45.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
         }
@@ -170,7 +190,10 @@ final class DisplayRenderer {
             if (ft.has(DeskEngine.PAN) || ft.has(DeskEngine.FOCUS)) {
                 text((ft.has(DeskEngine.PAN) ? "F" : "") + (ft.has(DeskEngine.FOCUS) ? "B" : ""), x + 0.25, s - 0.2, 0.35, DIM);
             }
-            int out = Math.round(e.output(ch));
+            int out = level(e, ch);
+            if (e.parked[ch] >= 0) {
+                text("P", x + cw - 0.55, s - 0.2, 0.35, 0xFFFF8080);
+            }
             if (out > 0) {
                 String v = out >= 100 ? "Full" : Integer.toString(out);
                 int color;
@@ -355,6 +378,94 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         for (int i = e.history.size() - 1; i >= 0; i--) {
             r.add(new String[] {Integer.toString(i + 1), e.history.get(i)});
+        }
+        return r;
+    }
+
+    private static List<String[]> sheetRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            String[] row = new String[10];
+            row[0] = Integer.toString(ch + 1);
+            row[1] = Integer.toString(level(e, ch));
+            for (int q = 0; q < DeskEngine.NP; q++) {
+                row[2 + q] = e.fixture(ch).has(q) ? Integer.toString(Math.round(e.paramLive(ch, q))) : "";
+            }
+            row[9] = e.fixture(ch).name();
+            r.add(row);
+        }
+        return r;
+    }
+
+    /** The level a channel shows: the blind cue's value in Blind, else the output. */
+    static int level(DeskEngine e, int ch) {
+        return e.blind && e.blindKey >= 0 && e.cues.containsKey(e.blindKey) ? e.trackedLevel(e.cues, e.blindKey, ch) : Math.round(e.output(ch));
+    }
+
+    private static List<String[]> parkRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            if (e.parked[ch] >= 0) {
+                r.add(new String[] {Integer.toString(ch + 1), e.parked[ch] + "%"});
+            }
+        }
+        return r;
+    }
+
+    private static List<String[]> inUseRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            int v = Math.round(e.output(ch));
+            if (v > 0) {
+                r.add(new String[] {Integer.toString(ch + 1), v + "%", e.fixture(ch).name()});
+            }
+        }
+        return r;
+    }
+
+    private static String tabsOf(net.minecraft.nbt.CompoundTag t, int m) {
+        StringBuilder sb = new StringBuilder();
+        for (int tab : t.getIntArray("tabs" + m)) {
+            sb.append(sb.isEmpty() ? "" : ", ").append(Displays.tabName(tab));
+        }
+        return sb.toString();
+    }
+
+    private static List<String[]> snapRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        r.add(new String[] {"+", "New snapshot (records the current layout)", ""});
+        e.snapshots.forEach((n, t) -> r.add(new String[] {Integer.toString(n), tabsOf(t, 0), tabsOf(t, 1)}));
+        return r;
+    }
+
+    private static List<String[]> macroRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        e.macros.forEach((n, l) -> {
+            StringBuilder sb = new StringBuilder();
+            for (String k : l) {
+                sb.append(sb.isEmpty() ? "" : " ").append(DeskEngine.label(k));
+            }
+            r.add(new String[] {Integer.toString(n) + (e.learning == n ? " (learning)" : ""), sb.toString()});
+        });
+        return r;
+    }
+
+    private static List<String[]> directRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        var g = new ArrayList<>(e.groups.keySet());
+        var c = new ArrayList<>(e.palettes.get("CP").keySet());
+        var p = new ArrayList<>(e.palettes.get("PRESET").keySet());
+        for (int i = 0; i < Math.max(g.size(), Math.max(c.size(), p.size())); i++) {
+            r.add(new String[] {i < g.size() ? "Group " + g.get(i) : "", i < c.size() ? "CP " + c.get(i) : "", i < p.size() ? "Preset " + p.get(i) : ""});
+        }
+        return r;
+    }
+
+    private static List<String[]> fileRows(DeskBlockEntity be) {
+        List<String[]> r = new ArrayList<>();
+        for (int i = 0; i < be.showNames.length; i++) {
+            String n = be.showNames[i];
+            r.add(new String[] {Integer.toString(i + 1), n == null || n.isEmpty() ? "(empty)" : n, "[Save]", n == null || n.isEmpty() ? "" : "[Load]"});
         }
         return r;
     }
