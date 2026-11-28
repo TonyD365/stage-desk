@@ -6,6 +6,7 @@ import dev.imabad.theatrical.dmx.DMXNetworkData;
 import dev.tonyd365.stagedesk.StageDesk;
 import dev.tonyd365.stagedesk.desk.DeskBlock;
 import dev.tonyd365.stagedesk.desk.DeskBlockEntity;
+import dev.tonyd365.stagedesk.desk.DeskLayout;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -207,13 +208,33 @@ public final class SelfTest {
         expect("Lowlight", Math.round(e.output(0)) == Math.round(50 * dev.tonyd365.stagedesk.desk.DeskEngine.LOWLIGHT / 100F));
         keys(d, "LOWLT");
         keys(d, "HILITE");
+        keys(d, "CHAN 2 AT 2 0 ENTER");
+        DeskBlock.apply(d, new DeskLayout.Hit("wheel", 0, null, 5));
+        expect("Level wheel +5", e.prog[1] == 25);
+        DeskBlock.apply(d, new DeskLayout.Hit("gm", 0, null, 50));
+        expect("Grand Master 50%", Byte.toUnsignedInt(e.dmx()[1]) == Math.round(25 * 0.5F * 255 / 100F));
+        DeskBlock.apply(d, new DeskLayout.Hit("key", 0, "BO", 0));
+        expect("Blackout", e.dmx()[1] == 0);
+        DeskBlock.apply(d, new DeskLayout.Hit("key", 0, "BO", 0));
+        DeskBlock.apply(d, new DeskLayout.Hit("gm", 0, null, 100));
+        // a click on the tilted display: eye in front of the desk, aimed at u 10, 9.5 up the glass
+        double tu = 10, td = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * 23, th = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * 23;
+        DeskLayout.Hit hit = DeskLayout.ray(20, -12, 26, tu - 20, td + 12, th - 26);
+        expect("Monitor hit -> channel 3", hit != null && hit.kind().equals("grid") && hit.index() == 2);
+        // and a look at the Go button on the deck
+        DeskLayout.Hit go = DeskLayout.ray(55, -12, 26, 55.25 - 55, 10.35 + 12, DeskLayout.DECK - 26);
+        expect("Deck hit -> Go", go != null && "GO".equals(go.key()));
+        DeskBlock.apply(d, new DeskLayout.Hit("select", 0, null, 0));
+        expect("Fader 1 select", e.tokens.equals(List.of("SUB", "1")));
+        keys(d, "CLR CLR");
         // a look for the screenshot
         d.engine.setSub(0, 70);
         d.engine.setSub(3, 40);
+        d.engine.setSub(25, 55);
         keys(d, "CHAN 1 THRU 1 0 AT");
         ServerPlayer sp = level.getServer().getPlayerList().getPlayers().get(0);
         sp.getAbilities().flying = true;
         sp.onUpdateAbilities();
-        sp.teleportTo(level, -1.5, y + 0.45, -1.15, 0F, 40F);
+        sp.teleportTo(level, -2.0, y + 1.6, -3.4, 0F, 30F);
     }
 }

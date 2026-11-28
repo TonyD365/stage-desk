@@ -41,12 +41,13 @@ import org.jetbrains.annotations.Nullable;
  */
 public class DeskBlock extends BaseEntityBlock {
 
-    public static final int COLS = 4, ROWS = 2;
+    /** Rows 0-1: the desk; row 2: the monitors' stands behind it; row 3: the monitors' upper half, above row 2. */
+    public static final int COLS = DeskLayout.COLS, ROWS = 4;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final IntegerProperty COL = IntegerProperty.create("col", 0, COLS - 1);
     public static final IntegerProperty ROW = IntegerProperty.create("row", 0, ROWS - 1);
     private static final VoxelShape FRONT = box(0, 0, 0, 16, DeskLayout.DECK, 16);
-    private static final VoxelShape BACK = box(0, 0, 0, 16, 16, 16);
+    private static final VoxelShape FULL = box(0, 0, 0, 16, 16, 16);
     /** Debounce of held right-click: player -> last control and time. */
     private static final Map<UUID, String> LAST = new HashMap<>();
     private static final Map<UUID, Long> LAST_T = new HashMap<>();
@@ -68,7 +69,7 @@ public class DeskBlock extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return state.getValue(ROW) == 0 ? FRONT : BACK;
+        return state.getValue(ROW) <= 1 ? FRONT : FULL;
     }
 
     private static Direction right(Direction facing) {
@@ -77,11 +78,12 @@ public class DeskBlock extends BaseEntityBlock {
 
     public static BlockPos mainPos(BlockState s, BlockPos pos) {
         Direction f = s.getValue(FACING);
-        return pos.relative(right(f), -s.getValue(COL)).relative(f.getOpposite(), -s.getValue(ROW));
+        int r = s.getValue(ROW);
+        return pos.relative(right(f), -s.getValue(COL)).relative(f.getOpposite(), -Math.min(r, 2)).below(r == 3 ? 1 : 0);
     }
 
     private static BlockPos partPos(BlockPos main, Direction f, int c, int r) {
-        return main.relative(right(f), c).relative(f.getOpposite(), r);
+        return main.relative(right(f), c).relative(f.getOpposite(), Math.min(r, 2)).above(r == 3 ? 1 : 0);
     }
 
     @Nullable
@@ -157,23 +159,10 @@ public class DeskBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(main) instanceof DeskBlockEntity be)) {
             return InteractionResult.PASS;
         }
-        double x = hit.getLocation().x - main.getX(), y = hit.getLocation().y - main.getY(), z = hit.getLocation().z - main.getZ();
-        double u, d;
-        switch (f) {
-            case SOUTH -> { u = x; d = 1 - z; }
-            case EAST -> { u = 1 - z; d = 1 - x; }
-            case WEST -> { u = z; d = x; }
-            default -> { u = 1 - x; d = z; }
-        }
-        DeskLayout.Hit h;
-        if (hit.getDirection() == Direction.UP && state.getValue(ROW) == 0) {
-            h = DeskLayout.deck(u * 16, d * 16);
-        } else if (hit.getDirection() == f && state.getValue(ROW) == 1) {
-            h = DeskLayout.screen(u * 16, y * 16);
-        } else {
-            return InteractionResult.PASS;
-        }
-        if (h == null) {
+        double[] o = panel(f, player.getEyePosition().subtract(main.getX(), main.getY(), main.getZ()), true);
+        double[] v = panel(f, player.getViewVector(1F), false);
+        DeskLayout.Hit h = DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2]);
+        if (h == null || h.kind().equals("none")) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide && press(player, level.getGameTime(), h)) {
@@ -183,9 +172,21 @@ public class DeskBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** A point (or direction) relative to the front-left block, as panel (u, depth, h) in 1/16 block. */
+    static double[] panel(Direction f, net.minecraft.world.phys.Vec3 w, boolean point) {
+        double x = w.x, z = w.z, k = point ? 1 : 0, u, d;
+        switch (f) {
+            case SOUTH -> { u = x; d = k - z; }
+            case EAST -> { u = k - z; d = k - x; }
+            case WEST -> { u = z; d = x; }
+            default -> { u = k - x; d = z; }
+        }
+        return new double[] {u * 16, d * 16, w.y * 16};
+    }
+
     /** Held right-click repeats every 4 ticks: the same button only presses again after 6. */
     private static boolean press(Player p, long time, DeskLayout.Hit h) {
-        if (h.kind().equals("fader") || h.kind().equals("master")) {
+        if (h.kind().equals("fader") || h.kind().equals("master") || h.kind().equals("rate") || h.kind().equals("gm") || h.kind().equals("wheel")) {
             return true;
         }
         String id = h.kind() + h.index() + h.key();
@@ -201,6 +202,10 @@ public class DeskBlock extends BaseEntityBlock {
         switch (h.kind()) {
             case "fader" -> e.setSub(h.index(), (int) Math.round(h.value()));
             case "master" -> e.master = (int) Math.round(h.value());
+            case "rate" -> e.rate = (int) Math.round(h.value());
+            case "gm" -> e.grandMaster = (int) Math.round(h.value());
+            case "wheel" -> e.wheel((int) h.value());
+            case "select" -> e.selectSub(h.index());
             case "bump" -> e.subBump[h.index()] = !e.subBump[h.index()];
             case "grid" -> e.tapChannel(h.index());
             case "cue" -> {

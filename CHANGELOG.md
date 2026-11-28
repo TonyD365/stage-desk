@@ -6,5 +6,6 @@
 - Command line (`Chan 1 Thru 10 @ Full Enter`, `Record Cue 1 Time 2 Enter`, ...), live channel grid, cue list with fades, patch mode.
 - Outputs a DMX universe to Theatrical fixtures on its DMX network; show is saved with the desk.
 - Groups, Copy To / Move To (channels, cues, groups), Sneak, Undo, Highlight / Lowlight.
+- SD-1 surface laid out like a full-size two-monitor desk: 40 faders in two rows of four groups of five with select and bump buttons, centre column with paging knob, Master button, master fader pair, Stop/Back and Go, full keypad, Grand Master and Blackout keys, level wheel in its well, two monitors on stands; Live and Playback Status display layouts.
 - Self-test (`-Pselftest=true`).
 - Project set up: Fabric 1.20.1 mod that depends on Theatrical.
