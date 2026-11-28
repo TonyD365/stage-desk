@@ -51,7 +51,8 @@ public final class SelfTest {
     }
 
     private static void log(String s, Object... a) {
-        StageDesk.LOGGER.info("selftest: " + s, a);
+        // a constant format: what the self-test logs never becomes the format itself
+        StageDesk.LOGGER.info("selftest: {}", org.slf4j.helpers.MessageFormatter.arrayFormat(s, a).getMessage());
     }
 
     private static void tick(Minecraft mc) {
@@ -139,7 +140,7 @@ public final class SelfTest {
         f.setNetworkId(net.id());
         f.setUniverse(0);
         f.setChannelStartPoint(1);
-        log("placed SD-1 at {} and {} at {} on network {}", DESK.atY(y), BuiltInRegistries.BLOCK.getKey(fresnel), fx, net.name());
+        log("placed SD-1 at {} and {} at {} on one DMX network", DESK.atY(y), BuiltInRegistries.BLOCK.getKey(fresnel), fx);
         check("before", level, 0, 0);
         keys(d, "CHAN 1 AT FULL ENTER");
     }
