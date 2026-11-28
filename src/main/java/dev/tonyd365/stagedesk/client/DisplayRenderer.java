@@ -87,6 +87,10 @@ final class DisplayRenderer {
                 int k = Displays.paletteKind(tab);
                 list(e, m, Displays.def(tab).name(), new String[] {"#", "Chans", "Values"}, new double[] {1, 6, 12}, paletteRows(e, k));
             }
+            case Displays.EFFECTS -> list(e, m, "Effects (tap a field to change it)", new String[] {"#", "Type", "Pattern", "Param", "Size", "Cycle", "Steps"},
+                    new double[] {1, 5, 12, 18, 25, 31, 38}, effectRows(e));
+            case Displays.FXSTATUS -> list(e, m, "Effect Status (tap to stop)", new String[] {"Effect", "Type", "Chans", "Running"},
+                    new double[] {1, 9, 18, 30}, fxStatusRows(e));
             case Displays.FADERS -> faders(e);
             case Displays.OUTPUT -> output(be);
             case Displays.VKEY -> vkeys();
@@ -159,8 +163,8 @@ final class DisplayRenderer {
             textC(Integer.toString(ch + 1), x, x + cw, s - 0.2, 0.45, sel ? 0xFFF0D060 : GREY);
             var ft = e.fixture(ch);
             if (ft.has(DeskEngine.RED)) {
-                int swatch = (Math.round(e.paramOut(ch, DeskEngine.RED) * 2.55F) << 16) | (Math.round(e.paramOut(ch, DeskEngine.GREEN) * 2.55F) << 8)
-                        | Math.round(e.paramOut(ch, DeskEngine.BLUE) * 2.55F);
+                int swatch = (Math.round(e.paramLive(ch, DeskEngine.RED) * 2.55F) << 16) | (Math.round(e.paramLive(ch, DeskEngine.GREEN) * 2.55F) << 8)
+                        | Math.round(e.paramLive(ch, DeskEngine.BLUE) * 2.55F);
                 rect(x + 0.3, x + cw - 0.3, s - GRID_ROW_H + 0.25, s - GRID_ROW_H + 0.4, swatch);
             }
             if (ft.has(DeskEngine.PAN) || ft.has(DeskEngine.FOCUS)) {
@@ -351,6 +355,24 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         for (int i = e.history.size() - 1; i >= 0; i--) {
             r.add(new String[] {Integer.toString(i + 1), e.history.get(i)});
+        }
+        return r;
+    }
+
+    private static List<String[]> effectRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        e.fx.effects.forEach((n, f) -> r.add(new String[] {Integer.toString(n), dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
+            f.type == dev.tonyd365.stagedesk.desk.Effects.RELATIVE ? dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern] : "-",
+            dev.tonyd365.stagedesk.desk.Effects.PARAMS[f.param], f.size + "%", f.cycle / 10F + "s", Integer.toString(f.steps)}));
+        return r;
+    }
+
+    private static List<String[]> fxStatusRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (var run : e.fx.running) {
+            var f = e.fx.effects.get(run.effect());
+            r.add(new String[] {Integer.toString(run.effect()), f == null ? "?" : dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
+                Integer.toString(run.chans().length), (e.fx.ticks - run.start()) / 20 + "s"});
         }
         return r;
     }

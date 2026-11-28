@@ -374,6 +374,37 @@ public final class SelfTest {
         e.subInhibit[2] = false;
         e.setSub(2, 0);
         keys(d, "DEL SUB 3 ENTER");
+        // milestone 7: effects
+        keys(d, "SNEAK ENTER");
+        keys(d, "CHAN 2 1 THRU 2 4 EFFECT 3 ENTER");
+        int lit = 0;
+        for (int c = 20; c < 24; c++) {
+            lit += Math.round(e.output(c)) == 100 ? 1 : 0;
+        }
+        expect("Step effect: one of four at full", lit == 1);
+        for (int k = 0; k < 10; k++) {
+            e.tick();
+        }
+        int litAfter = -1;
+        for (int c = 20; c < 24; c++) {
+            if (Math.round(e.output(c)) == 100) {
+                litAfter = c;
+            }
+        }
+        expect("Step effect moves on", litAfter > 20);
+        keys(d, "CHAN 2 1 THRU 2 4 EFFECT 3 OUT ENTER");
+        expect("Effect out", !e.fx.active() && Math.round(e.output(21)) == 0);
+        keys(d, "CHAN 2 5 AT 5 0 ENTER");
+        keys(d, "CHAN 2 5 EFFECT 1 ENTER");
+        float lo = 100, hi = 0;
+        for (int k = 0; k < 40; k++) {
+            e.tick();
+            lo = Math.min(lo, e.output(24));
+            hi = Math.max(hi, e.output(24));
+        }
+        expect("Relative sine around 50", lo < 30 && hi > 70);
+        keys(d, "STOPFX");
+        keys(d, "SNEAK ENTER");
         e.useList(1);
         expect("Back on list 1", e.list == 1 && e.cues.containsKey(10));
         // scroll wheel and hover readout

@@ -251,6 +251,7 @@ public final class DeskEngine {
     /** Groups by number: their channels in order. */
     public final TreeMap<Integer, int[]> groups = new TreeMap<>();
     public final Displays displays = new Displays();
+    public final Effects fx = new Effects();
     /** Executed command lines, newest last. */
     public final List<String> history = new ArrayList<>();
     public boolean highlight;
@@ -298,6 +299,9 @@ public final class DeskEngine {
     /** Final output level (highest takes precedence between base and submasters). */
     public float output(int ch) {
         float v = Math.max(Math.max(base(ch), sub(ch)), chanFlash[ch] ? 100 : chanFader[ch]);
+        if (fx.active()) {
+            v = fx.apply(ch, -1, v);
+        }
         for (int s = 0; s < SUBS; s++) {
             if (subInhibit[s] && subContent[s][ch] != 0) {
                 v = Math.min(v, subContent[s][ch] * (subBump[s] ? 100 : subLevel[s]) / 100F);
@@ -321,6 +325,11 @@ public final class DeskEngine {
         return progP[ch][q] >= 0 ? progP[ch][q] : playP[ch][q];
     }
 
+    /** A parameter as it goes out, with running effects. */
+    public float paramLive(int ch, int q) {
+        return fx.active() ? fx.apply(ch, q, paramOut(ch, q)) : paramOut(ch, q);
+    }
+
     public FixtureType fixture(int ch) {
         return LIBRARY.get(Math.max(0, Math.min(LIBRARY.size() - 1, type[ch])));
     }
@@ -335,7 +344,7 @@ public final class DeskEngine {
                     continue;
                 }
                 int v = slots[k] == INT ? (blackout ? 0 : Math.round(output(ch) * grandMaster / 100F * 255 / 100F))
-                        : Math.round(paramOut(ch, slots[k]) * 255 / 100F);
+                        : Math.round(paramLive(ch, slots[k]) * 255 / 100F);
                 out[a - 1] = (byte) Math.max(v, Byte.toUnsignedInt(out[a - 1]));
             }
         }
@@ -381,8 +390,14 @@ public final class DeskEngine {
         return dur <= 0 ? 1 : Math.min(1, (elapsed - delay) / dur);
     }
 
-    /** Advances a running fade (and follow / hang timers) by one tick; true if levels changed. */
+    /** Advances effects, a running fade and follow / hang timers by one tick; true if the output changed. */
     public boolean tick() {
+        fx.ticks++;
+        boolean moved = tickFade();
+        return moved || fx.active();
+    }
+
+    private boolean tickFade() {
         if (autoGoAt >= 0 && !fadePaused && ++sinceGo >= autoGoAt) {
             autoGoAt = -1;
             go();
@@ -631,6 +646,7 @@ public final class DeskEngine {
             case "MOVE" -> "Move To";
             case "SNEAK" -> "Sneak";
             case "TAB" -> "Tab";
+            case "EFFECT" -> "Effect";
             case "RECONLY" -> "Record Only";
             case "UPDATE" -> "Update";
             case "QONLY" -> "Cue Only";
@@ -671,6 +687,10 @@ public final class DeskEngine {
                 message = "";
             }
             case "TIME2" -> key("TIME");
+            case "STOPFX" -> {
+                fx.stop(-1, null);
+                message = "All effects stopped";
+            }
             case "QONLY" -> {
                 if (tokens.isEmpty()) {
                     trackMode = !trackMode;
@@ -868,9 +888,27 @@ public final class DeskEngine {
         CompoundTag before = new CompoundTag();
         save(before, true);
         try {
-            int rec = t.indexOf("REC"), sneak = t.indexOf("SNEAK");
+            int rec = t.indexOf("REC"), sneak = t.indexOf("SNEAK"), effect = t.indexOf("EFFECT");
             int copy = Math.max(t.indexOf("COPY"), t.indexOf("MOVE"));
-            if (copy > 0) {
+            if (effect >= 0 && rec < 0) {
+                int[] sel = effect > 0 ? parseSelection(t.subList(0, effect)) : selection;
+                int n = (int) number(t, effect + 1);
+                if (!fx.effects.containsKey(n)) {
+                    throw new IllegalArgumentException("no effect " + n);
+                }
+                boolean out = effect + 2 < t.size() && t.get(effect + 2).equals("OUT");
+                if (out) {
+                    fx.stop(n, sel.length > 0 ? sel : null);
+                    message = "Effect " + n + " stopped";
+                } else {
+                    if (sel.length == 0) {
+                        throw new IllegalArgumentException("no channels selected");
+                    }
+                    fx.start(n, sel);
+                    message = "Effect " + n + " (" + Effects.TYPES[fx.effects.get(n).type] + ") on " + sel.length + " ch";
+                }
+                selection = sel;
+            } else if (copy > 0) {
                 copyMove(t.subList(0, copy), t.get(copy).equals("MOVE"), t.subList(copy + 1, t.size()));
             } else if (rec > 0) {
                 selection = parseSelection(t.subList(0, rec));
@@ -1453,6 +1491,7 @@ public final class DeskEngine {
         tag.putString("msg", message);
         tag.putIntArray("sel", selection);
         displays.save(tag);
+        fx.save(tag);
         tag.putString("history", String.join("\n", history));
         tag.putBoolean("highlight", highlight);
         tag.putBoolean("lowlight", lowlight);
@@ -1553,6 +1592,7 @@ public final class DeskEngine {
         message = tag.getString("msg");
         selection = tag.getIntArray("sel");
         displays.load(tag);
+        fx.load(tag);
         history.clear();
         if (!tag.getString("history").isEmpty()) {
             history.addAll(List.of(tag.getString("history").split("\n")));
