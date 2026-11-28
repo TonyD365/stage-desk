@@ -72,8 +72,11 @@ final class DisplayRenderer {
             case Displays.BROWSER -> browser();
             case Displays.CHANNELS -> channels(e);
             case Displays.PSD -> psd(e);
-            case Displays.PATCH -> list(e, m, "Patch", new String[] {"Chan", "Address", "Type", "Label"}, new double[] {1, 7, 16, 26},
-                    patchRows(e));
+            case Displays.PATCH -> {
+                list(e, m, "Patch", new String[] {"Chan", "Address", "Type (tap)", "Footprint"}, new double[] {1, 7, TYPE_X0, TYPE_X1 + 1}, patchRows(e));
+                frame(AP_X0, AP_X1, AP_S0, AP_S1, 0xF0A030, 0x2A2010);
+                textC("Auto Patch", AP_X0, AP_X1, AP_S1 - 0.25, 0.6, ORANGE);
+            }
             case Displays.CUES -> list(e, m, "Cue List Index: List 1", new String[] {"Cue", "Up", "Down", "Chans", "Label"},
                     new double[] {1, 8, 14, 20, 27}, cueRows(e));
             case Displays.GROUPS -> list(e, m, "Groups", new String[] {"Group", "Chans", "Channels"}, new double[] {1, 8, 14}, groupRows(e));
@@ -150,6 +153,15 @@ final class DisplayRenderer {
             }
             frame(x + 0.1, x + cw - 0.1, s - GRID_ROW_H + 0.15, s, sel ? 0xF0D060 : TILE_EDGE, TILE);
             textC(Integer.toString(ch + 1), x, x + cw, s - 0.25, 0.6, sel ? 0xFFF0D060 : GREY);
+            var ft = e.fixture(ch);
+            if (ft.has(DeskEngine.RED)) {
+                int swatch = (Math.round(e.paramOut(ch, DeskEngine.RED) * 2.55F) << 16) | (Math.round(e.paramOut(ch, DeskEngine.GREEN) * 2.55F) << 8)
+                        | Math.round(e.paramOut(ch, DeskEngine.BLUE) * 2.55F);
+                rect(x + 0.35, x + cw - 0.35, s - GRID_ROW_H + 0.35, s - GRID_ROW_H + 0.65, swatch);
+            }
+            if (ft.has(DeskEngine.PAN) || ft.has(DeskEngine.FOCUS)) {
+                text((ft.has(DeskEngine.PAN) ? "F" : "") + (ft.has(DeskEngine.FOCUS) ? "B" : ""), x + 0.3, s - GRID_ROW_H + 1.3, 0.45, DIM);
+            }
             int out = Math.round(e.output(ch));
             if (out > 0) {
                 String v = out >= 100 ? "Full" : Integer.toString(out);
@@ -217,8 +229,31 @@ final class DisplayRenderer {
         if (vis.isEmpty()) {
             text("No cues. Record Cue 1 Enter", 1, CUE_TOP - 0.35, 0.8, DIM);
         }
+        // encoders: page buttons, then the page's parameters as wheels
+        for (int i = 0; i < DeskEngine.ENC_PAGES.length; i++) {
+            boolean on = i == e.encPage;
+            double x0 = i * ENC_PAGE_W + 0.2;
+            frame(x0, x0 + ENC_PAGE_W - 0.3, ENC_S0, ENC_S1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x18191C);
+            textC(DeskEngine.ENC_PAGES[i], x0, x0 + ENC_PAGE_W - 0.3, (ENC_S0 + ENC_S1) / 2 + 0.3, 0.55, on ? ORANGE : TXT);
+        }
+        int[] ps = DeskEngine.ENC_PARAMS[e.encPage];
+        for (int i = 0; i < 4; i++) {
+            double x0 = ENC_X0 + i * ENC_W;
+            frame(x0, x0 + ENC_W - 0.3, ENC_S0, ENC_S1, 0x3A3B3E, 0x0E0E10);
+            if (i >= ps.length) {
+                continue;
+            }
+            String name = ps[i] == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[ps[i]];
+            String v = e.selection.length == 0 ? "-" : Math.round(ps[i] == DeskEngine.INT ? e.base(e.selection[0]) : e.paramOut(e.selection[0], ps[i])) + "";
+            textC(name, x0, x0 + ENC_W - 0.3, ENC_S1 - 0.3, 0.55, GREY);
+            textC(v, x0, x0 + ENC_W - 0.3, ENC_S1 - 1.3, 0.9, TXT);
+            // the wheel: ribs across the box
+            for (int k = 0; k < 5; k++) {
+                rect(x0 + 0.6 + k * (ENC_W - 1.5) / 4, x0 + 0.75 + k * (ENC_W - 1.5) / 4, ENC_S0 + 0.3, ENC_S0 + 1.3, 0x4A4B4E);
+            }
+        }
         String st = "Master " + e.master + "%   Rate " + e.rate + "%   GM " + e.grandMaster + "%" + (e.blackout ? "   BLACKOUT" : "");
-        text(st, 0.5, SOFT_S1 + 1.3, 0.65, e.blackout ? 0xFFFF5050 : GREY);
+        text(st, 0.5, ENC_S1 + 1.2, 0.65, e.blackout ? 0xFFFF5050 : GREY);
         double w = 46.0 / SOFTKEYS.length;
         for (int i = 0; i < SOFTKEYS.length; i++) {
             String k = SOFTKEYS[i];
@@ -247,14 +282,16 @@ final class DisplayRenderer {
             }
         }
         if (rows.size() > LIST_ROWS) {
-            textR((off + 1) + "-" + Math.min(rows.size(), off + LIST_ROWS) + " of " + rows.size() + " (scroll)", 45.5, CONTENT_S1 - 0.05, 0.55, DIM);
+            textR((off + 1) + "-" + Math.min(rows.size(), off + LIST_ROWS) + " of " + rows.size() + " (scroll)", 33, CONTENT_S1 - 0.05, 0.55, DIM);
         }
     }
 
     private static List<String[]> patchRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            r.add(new String[] {Integer.toString(ch + 1), e.patch[ch] == 0 ? "-" : (e.universe + 1) + "/" + e.patch[ch], "Dimmer", ""});
+            int len = e.fixture(ch).slots().length;
+            String addr = e.patch[ch] == 0 ? "-" : (e.universe + 1) + "/" + e.patch[ch] + (len > 1 ? "-" + (e.patch[ch] + len - 1) : "");
+            r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), len + " ch"});
         }
         return r;
     }

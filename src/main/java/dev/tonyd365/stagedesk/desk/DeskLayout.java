@@ -123,7 +123,7 @@ public final class DeskLayout {
     public static final java.util.Set<String> WORKING = java.util.Set.of(
         "REC", "CUE", "SUB", "GROUP", "COPY", "MOVE", "DEL", "TIME", "PATCH", "UNDO", "UNIV+", "UNIV-", "REL",
         "HILITE", "LOWLT", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT", "SNEAK",
-        "MINUSP", "PLUSP", "BKSP", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "SNEAK2", "BKSP2", "GO", "BACK",
+        "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "SNEAK2", "BKSP2", "GO", "BACK",
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
 
     public static String keyLabel(String k) {
@@ -223,7 +223,11 @@ public final class DeskLayout {
     public static final int GRID_COLS = 12, GRID_ROWS = 4;
     public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, GRID_ROW_H = 3.5, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
     // PSD cue rows and the softkey row
-    public static final int CUE_ROWS = 7;
+    public static final int CUE_ROWS = 5;
+    // PSD encoder band: page buttons, then four encoders
+    public static final double ENC_S0 = 6.3, ENC_S1 = 9.9, ENC_PAGE_W = 4.6, ENC_X0 = 19.6, ENC_W = 6.5;
+    // Patch display: Auto Patch button, and the Type column (tap to change the type)
+    public static final double AP_X0 = 34, AP_X1 = 45.5, AP_S0 = 23.9, AP_S1 = 25.0, TYPE_X0 = 16, TYPE_X1 = 26;
     public static final double CUE_TOP = 18.6, CUE_ROW_H = 1.7, SOFT_S0 = 4.2, SOFT_S1 = 5.7;
     public static final String[] SOFTKEYS = {"PATCH", "HILITE", "LOWLT", "REL", "UNIV-", "UNIV+"};
     // list displays
@@ -338,6 +342,17 @@ public final class DeskLayout {
         return null;
     }
 
+    /** Whether the ray meets the monitors' glass. */
+    public static boolean onGlass(double ou, double od, double oh, double vu, double vd, double vh) {
+        double nd = SCR_DH, nh = -SCR_DD, den = vd * nd + vh * nh;
+        if (Math.abs(den) < 1e-6) {
+            return false;
+        }
+        double t = ((SCR_D0 - od) * nd + (SCR_H0 - oh) * nh) / den;
+        double pu = ou + vu * t, s = (od + vd * t - SCR_D0) * SCR_DD + (oh + vh * t - SCR_H0) * SCR_DH;
+        return t > 0 && s >= GLASS_S0 && s <= GLASS_S1 && (pu >= S1_U0 && pu < S1_U1 || pu >= S2_U0 && pu < S2_U1);
+    }
+
     /** A point on the monitors: u across, s up the glass. */
     public static Hit screen(double u, double s, DeskEngine e) {
         int m = u >= S1_U0 && u < S1_U1 ? 0 : u >= S2_U0 && u < S2_U1 ? 1 : -1;
@@ -389,15 +404,29 @@ public final class DeskLayout {
                     int i = (int) (x / (46.0 / SOFTKEYS.length));
                     return new Hit("soft", i, SOFTKEYS[Math.min(i, SOFTKEYS.length - 1)], 0);
                 }
+                if (s >= ENC_S0 && s <= ENC_S1) {
+                    if (x < ENC_X0 - 0.4) {
+                        int pg = (int) (x / ENC_PAGE_W);
+                        return pg < DeskEngine.ENC_PAGES.length ? new Hit("encpage", pg, null, 0) : new Hit("none", 0, null, 0);
+                    }
+                    int i = (int) ((x - ENC_X0) / ENC_W);
+                    // upper half raises, lower half lowers; further from the middle is faster
+                    double mid = (ENC_S0 + ENC_S1) / 2;
+                    int step = (int) Math.ceil(Math.abs(s - mid) / 0.6);
+                    return new Hit("enc", i, null, s > mid ? step : -step);
+                }
                 int row = (int) Math.floor((CUE_TOP - s) / CUE_ROW_H);
                 if (row >= 0 && row < CUE_ROWS) {
                     return new Hit("cue", row, null, 0);
                 }
             }
             case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.SUBS, Displays.HISTORY -> {
+                if (tab == Displays.PATCH && x >= AP_X0 && x <= AP_X1 && s >= AP_S0 && s <= AP_S1) {
+                    return new Hit("autopatch", m, null, 0);
+                }
                 int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
                 if (row >= 0 && row < LIST_ROWS) {
-                    return new Hit("drow", m * 1000 + row + ds.scroll[m], null, 0);
+                    return new Hit("drow", m * 1000 + row + ds.scroll[m], null, x);
                 }
                 return new Hit("dlist", m, null, 0);
             }

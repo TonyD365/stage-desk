@@ -45,6 +45,55 @@ public class DeskBlockEntity extends BlockEntity {
         changed();
     }
 
+    /**
+     * Patches the Theatrical fixtures on the output universe: the channel already at a fixture's
+     * start address (else the first unpatched one) gets the matching type, and channels inside its
+     * footprint are unpatched.
+     */
+    public void autoPatch() {
+        DMXNetwork net = networkId == null || !(level instanceof ServerLevel sl) ? null
+                : DMXNetworkData.getInstance(sl.getServer().overworld()).getNetwork(networkId);
+        var consumers = net == null ? null : net.getConsumers(engine.universe);
+        int done = 0;
+        if (consumers != null) {
+            for (var c : java.util.List.copyOf(consumers)) {
+                String id = String.valueOf(c.getFixtureId());
+                int t = 0;
+                for (int i = 0; i < DeskEngine.LIBRARY.size(); i++) {
+                    if (id.equals(DeskEngine.LIBRARY.get(i).fixtureId())) {
+                        t = i;
+                    }
+                }
+                int start = Math.max(1, c.getChannelStart());
+                int ch = -1;
+                for (int i = 0; i < DeskEngine.CHANNELS && ch < 0; i++) {
+                    if (engine.patch[i] == start) {
+                        ch = i;
+                    }
+                }
+                for (int i = 0; i < DeskEngine.CHANNELS && ch < 0; i++) {
+                    if (engine.patch[i] == 0) {
+                        ch = i;
+                    }
+                }
+                if (ch < 0) {
+                    continue;
+                }
+                engine.patch[ch] = start;
+                engine.type[ch] = t;
+                int len = DeskEngine.LIBRARY.get(t).slots().length;
+                for (int i = 0; i < DeskEngine.CHANNELS; i++) {
+                    if (i != ch && engine.patch[i] >= start && engine.patch[i] < start + len) {
+                        engine.patch[i] = 0;
+                    }
+                }
+                done++;
+            }
+        }
+        engine.message = "Auto Patch: " + done + " fixture" + (done == 1 ? "" : "s");
+        changed();
+    }
+
     /** Networks a player may send DMX on: public ones and those where they have the send role. */
     public static boolean maySend(DMXNetwork n, net.minecraft.world.entity.player.Player p) {
         return n.mode() == dev.imabad.theatrical.dmx.DMXNetworkMode.PUBLIC || p != null && n.canSendDMX(p.getUUID());

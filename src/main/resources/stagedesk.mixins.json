@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.tonyd365.stagedesk.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["MouseHandlerMixin"],
+  "client": ["MouseHandlerMixin", "GameRendererMixin", "MinecraftPickMixin"],
   "injectors": {"defaultRequire": 1}
 }
