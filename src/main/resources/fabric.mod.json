@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "stagedesk",
+  "version": "${version}",
+  "name": "StageDesk",
+  "description": "A touch-panel DMX lighting console for Theatrical.",
+  "authors": ["TonyD365"],
+  "contact": {
+    "sources": "https://github.com/TonyD365/stage-desk",
+    "issues": "https://github.com/TonyD365/stage-desk/issues"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.tonyd365.stagedesk.StageDesk"]
+  },
+  "depends": {
+    "fabricloader": "${fabricloader}",
+    "minecraft": "${minecraft}",
+    "java": "${java}",
+    "fabric-api": "*",
+    "theatrical": "${theatrical}"
+  }
+}
