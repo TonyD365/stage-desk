@@ -203,9 +203,12 @@ public final class SelfTest {
         DeskBlock.apply(d, new DeskLayout.Hit("key", 0, "BO", 0));
         DeskBlock.apply(d, new DeskLayout.Hit("gm", 0, null, 100));
         // a click on the tilted display: eye in front of the desk, aimed at u 10, 9.5 up the glass
-        double tu = 10, td = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * 9.5, th = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * 9.5;
-        DeskLayout.Hit hit = DeskLayout.screenRay(20, -12, 26, tu - 20, td + 12, th - 26);
-        expect("Tilted screen hit -> channel 2", hit != null && hit.kind().equals("grid") && hit.index() == 1);
+        double tu = 10, td = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * 23, th = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * 23;
+        DeskLayout.Hit hit = DeskLayout.ray(20, -12, 26, tu - 20, td + 12, th - 26);
+        expect("Monitor hit -> channel 3", hit != null && hit.kind().equals("grid") && hit.index() == 2);
+        // and a look at the Go button on the deck
+        DeskLayout.Hit go = DeskLayout.ray(55, -12, 26, 55.25 - 55, 10.35 + 12, DeskLayout.DECK - 26);
+        expect("Deck hit -> Go", go != null && "GO".equals(go.key()));
         DeskBlock.apply(d, new DeskLayout.Hit("select", 0, null, 0));
         expect("Fader 1 select", e.tokens.equals(List.of("SUB", "1")));
         keys(d, "CLR CLR");
@@ -217,6 +220,6 @@ public final class SelfTest {
         ServerPlayer sp = level.getServer().getPlayerList().getPlayers().get(0);
         sp.getAbilities().flying = true;
         sp.onUpdateAbilities();
-        sp.teleportTo(level, -2.5, y + 1.3, -2.6, 0F, 38F);
+        sp.teleportTo(level, -2.0, y + 1.6, -3.4, 0F, 30F);
     }
 }

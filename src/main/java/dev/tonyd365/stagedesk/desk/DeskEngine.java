@@ -316,6 +316,15 @@ public final class DeskEngine {
                     message = "Undone";
                 }
             }
+            case "GM+", "GM-" -> {
+                grandMaster = Math.max(0, Math.min(100, grandMaster + (k.equals("GM+") ? 10 : -10)));
+                message = "Grand Master " + grandMaster + "%";
+            }
+            case "PLUSP", "MINUSP" -> wheel(k.equals("PLUSP") ? 10 : -10);
+            case "GOTOCUE" -> key("CUE");
+            case "SNEAK2" -> key("SNEAK");
+            case "BKSP2" -> key("BKSP");
+            case "MASTERBTN" -> message = "Master playback: cue list 1";
             case "BO" -> {
                 blackout = !blackout;
                 message = blackout ? "Blackout" : "Blackout off";
@@ -325,6 +334,10 @@ public final class DeskEngine {
                 message = "Programmer released";
             }
             default -> {
+                if (!DeskLayout.WORKING.contains(k)) {
+                    message = DeskLayout.keyLabel(k) + ": not in this version yet";
+                    return;
+                }
                 if (k.length() == 1 && (Character.isDigit(k.charAt(0)) || k.equals("."))) {
                     if (!tokens.isEmpty() && isNumber(tokens.get(tokens.size() - 1))) {
                         String last = tokens.remove(tokens.size() - 1);
