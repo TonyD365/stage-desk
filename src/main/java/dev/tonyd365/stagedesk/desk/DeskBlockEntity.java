@@ -64,9 +64,14 @@ public class DeskBlockEntity extends BlockEntity {
         if (networkId == null || !(level instanceof ServerLevel sl)) {
             return;
         }
-        DMXNetwork net = DMXNetworkData.getInstance(sl.getServer().overworld()).getNetwork(networkId);
-        if (net != null) {
-            net.getConsumers(engine.universe).forEach(c -> c.consume(dmx));
+        DMXNetworkData data = DMXNetworkData.getInstance(sl.getServer().overworld());
+        DMXNetwork net = data == null ? null : data.getNetwork(networkId);
+        // Theatrical returns null for a universe nothing is patched on
+        java.util.Collection<dev.imabad.theatrical.api.dmx.DMXConsumer> consumers = net == null ? null : net.getConsumers(engine.universe);
+        if (consumers != null) {
+            for (var c : java.util.List.copyOf(consumers)) {
+                c.consume(dmx);
+            }
         }
     }
 
