@@ -219,14 +219,37 @@ public final class SelfTest {
         DeskBlock.apply(d, new DeskLayout.Hit("gm", 0, null, 100));
         // a click on the tilted display: eye in front of the desk, aimed at u 10, 9.5 up the glass
         double tu = 10, td = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * 23, th = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * 23;
-        DeskLayout.Hit hit = DeskLayout.ray(20, -12, 26, tu - 20, td + 12, th - 26);
+        DeskLayout.Hit hit = DeskLayout.ray(20, -12, 26, tu - 20, td + 12, th - 26, 0);
         expect("Monitor hit -> channel 3", hit != null && hit.kind().equals("grid") && hit.index() == 2);
         // and a look at the Go button on the deck
-        DeskLayout.Hit go = DeskLayout.ray(55, -12, 26, 55.25 - 55, 10.35 + 12, DeskLayout.DECK - 26);
+        DeskLayout.Hit go = DeskLayout.ray(55, -12, 26, 55.25 - 55, 10.35 + 12, DeskLayout.DECK - 26, 0);
         expect("Deck hit -> Go", go != null && "GO".equals(go.key()));
         DeskBlock.apply(d, new DeskLayout.Hit("select", 0, null, 0));
         expect("Fader 1 select", e.tokens.equals(List.of("SUB", "1")));
         keys(d, "CLR CLR");
+        // scroll wheel and hover readout
+        DeskBlock.scroll(d, new DeskLayout.Hit("fader", 2, null, 0), 1);
+        expect("Scroll fader 3 up", e.subLevel[2] == 5);
+        expect("Hover readout", "Fader 3: 5%".equals(DeskHud.describe(d, new DeskLayout.Hit("fader", 2, null, 0))));
+        DeskBlock.scroll(d, new DeskLayout.Hit("fader", 2, null, 0), -1);
+        // network dropdown, then a private network whose only member is offline keeps getting DMX
+        ServerPlayer op = level.getServer().getPlayerList().getPlayers().get(0);
+        d.toggleNetworks(op);
+        expect("Network dropdown lists the player's network", d.netOpen && d.netIds.contains(d.networkId()));
+        d.pickNetwork(d.netIds.indexOf(d.networkId()), op);
+        expect("Network picked", !d.netOpen && !d.netName.isEmpty());
+        var data = dev.imabad.theatrical.dmx.DMXNetworkData.getInstance(level.getServer().overworld());
+        var priv = data.createNetwork("Offline rig", dev.imabad.theatrical.dmx.DMXNetworkMode.PRIVATE);
+        priv.addMember(java.util.UUID.randomUUID(), dev.imabad.theatrical.dmx.DMXNetworkMemberRole.ADMIN);
+        var oldNet = d.networkId();
+        d.setNetworkId(priv.id());
+        fixture(level).setNetworkId(priv.id());
+        keys(d, "CHAN 1 AT 3 0 ENTER");
+        d.serverTick();
+        expect("Private network, member offline: fixture at 30%", Math.round(fixture(level).getIntensity()) == Math.round(30 * 255 / 100F));
+        d.setNetworkId(oldNet);
+        fixture(level).setNetworkId(oldNet);
+        keys(d, "SNEAK ENTER");
         // a look for the screenshot
         d.engine.setSub(0, 70);
         d.engine.setSub(3, 40);

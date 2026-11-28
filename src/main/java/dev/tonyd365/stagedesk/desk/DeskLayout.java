@@ -63,6 +63,13 @@ public final class DeskLayout {
     public static final double WH_U0 = 87.6, WH_U1 = 90.7, WH_D0 = 7.2, WH_D1 = 13.2;
     public static final double PALM_D = 6;
 
+    // ---- DMX network dropdown, bottom right on the palm rest; its list opens upward ----
+    public static final double NET_U0 = 62, NET_U1 = 84, NET_D0 = 1.2, NET_D1 = 4.6, NET_ROW = 1.8;
+
+    public static double netRowD0(int i) {
+        return NET_D1 + 0.3 + i * NET_ROW;
+    }
+
     // ---- keys ----
     public record Key(String key, double u0, double u1, double d0, double d1) {
     }
@@ -225,7 +232,17 @@ public final class DeskLayout {
     }
 
     /** A point on the deck. */
-    public static Hit deck(double u, double d) {
+    public static Hit deck(double u, double d, int netRows) {
+        if (u >= NET_U0 && u <= NET_U1) {
+            for (int i = 0; i < netRows; i++) {
+                if (d >= netRowD0(i) && d < netRowD0(i) + NET_ROW) {
+                    return new Hit("netpick", i, null, 0);
+                }
+            }
+            if (d >= NET_D0 && d <= NET_D1) {
+                return new Hit("net", 0, null, 0);
+            }
+        }
         for (int i = 0; i < DeskEngine.SUBS; i++) {
             if (Math.abs(u - faderU(i)) <= 0.95) {
                 if (d >= bumpD0(i) && d < bumpD0(i) + BUMP_LEN) {
@@ -276,7 +293,7 @@ public final class DeskLayout {
      * A click from the eye ({@code o}) along {@code v}, both in panel coordinates (u, depth, h):
      * the monitors if the ray meets their glass, otherwise the deck.
      */
-    public static Hit ray(double ou, double od, double oh, double vu, double vd, double vh) {
+    public static Hit ray(double ou, double od, double oh, double vu, double vd, double vh, int netRows) {
         double nd = SCR_DH, nh = -SCR_DD;
         double den = vd * nd + vh * nh;
         if (Math.abs(den) > 1e-6) {
@@ -291,7 +308,7 @@ public final class DeskLayout {
         }
         if (vh < 0) {
             double t = (DECK - oh) / vh;
-            return deck(ou + vu * t, od + vd * t);
+            return deck(ou + vu * t, od + vd * t, netRows);
         }
         return null;
     }

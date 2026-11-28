@@ -159,17 +159,40 @@ public class DeskBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(main) instanceof DeskBlockEntity be)) {
             return InteractionResult.PASS;
         }
-        double[] o = panel(f, player.getEyePosition().subtract(main.getX(), main.getY(), main.getZ()), true);
-        double[] v = panel(f, player.getViewVector(1F), false);
-        DeskLayout.Hit h = DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2]);
+        DeskLayout.Hit h = hitFor(be, player);
         if (h == null || h.kind().equals("none")) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide && press(player, level.getGameTime(), h)) {
-            apply(be, h);
+            apply(be, h, player);
             level.playSound(null, main, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.25F, 1.8F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** The control the player's crosshair is on (eye ray onto the monitors, else the deck). */
+    public static DeskLayout.Hit hitFor(DeskBlockEntity be, Player player) {
+        Direction f = be.getBlockState().getValue(FACING);
+        BlockPos main = be.getBlockPos();
+        double[] o = panel(f, player.getEyePosition().subtract(main.getX(), main.getY(), main.getZ()), true);
+        double[] v = panel(f, player.getViewVector(1F), false);
+        return DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.netOpen ? be.netNames.size() : 0);
+    }
+
+    /** One notch of the mouse wheel on a control; false if the control doesn't scroll. */
+    public static boolean scroll(DeskBlockEntity be, DeskLayout.Hit h, int dir) {
+        DeskEngine e = be.engine;
+        switch (h.kind()) {
+            case "fader" -> e.setSub(h.index(), e.subLevel[h.index()] + 5 * dir);
+            case "master" -> e.master = Math.max(0, Math.min(100, e.master + 5 * dir));
+            case "rate" -> e.rate = Math.max(0, Math.min(100, e.rate + 5 * dir));
+            case "wheel" -> e.wheel(2 * dir);
+            default -> {
+                return false;
+            }
+        }
+        be.changed();
+        return true;
     }
 
     /** A point (or direction) relative to the front-left block, as panel (u, depth, h) in 1/16 block. */
@@ -198,6 +221,18 @@ public class DeskBlock extends BaseEntityBlock {
     }
 
     public static void apply(DeskBlockEntity be, DeskLayout.Hit h) {
+        apply(be, h, null);
+    }
+
+    public static void apply(DeskBlockEntity be, DeskLayout.Hit h, @Nullable Player player) {
+        if (h.kind().equals("net")) {
+            be.toggleNetworks(player);
+            return;
+        }
+        if (h.kind().equals("netpick")) {
+            be.pickNetwork(h.index(), player);
+            return;
+        }
         DeskEngine e = be.engine;
         switch (h.kind()) {
             case "fader" -> e.setSub(h.index(), (int) Math.round(h.value()));

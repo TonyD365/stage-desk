@@ -28,6 +28,9 @@ public final class StageDesk implements ModInitializer {
     public static final BlockEntityType<DeskBlockEntity> DESK_BE = FabricBlockEntityTypeBuilder.create(DeskBlockEntity::new, DESK).build();
     public static final Item DESK_ITEM = new BlockItem(DESK, new Item.Properties().stacksTo(1));
 
+    /** Client to server: one mouse-wheel notch on the desk at a position (the server finds the control). */
+    public static final ResourceLocation SCROLL = id("scroll");
+
     public static ResourceLocation id(String path) {
         return new ResourceLocation(MOD_ID, path);
     }
@@ -40,6 +43,18 @@ public final class StageDesk implements ModInitializer {
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("main"), FabricItemGroup.builder()
                 .icon(() -> new ItemStack(DESK_ITEM)).title(Component.translatable("itemGroup.stagedesk"))
                 .displayItems((p, out) -> out.accept(DESK_ITEM)).build());
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(SCROLL, (server, player, handler, buf, sender) -> {
+            var pos = buf.readBlockPos();
+            int dir = buf.readByte() > 0 ? 1 : -1;
+            server.execute(() -> {
+                if (player.distanceToSqr(pos.getCenter()) < 100 && player.level().getBlockEntity(pos) instanceof DeskBlockEntity be) {
+                    var h = DeskBlock.hitFor(be, player);
+                    if (h != null) {
+                        DeskBlock.scroll(be, h, dir);
+                    }
+                }
+            });
+        });
         LOGGER.info("StageDesk loaded");
     }
 }

@@ -93,6 +93,19 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
             p.box(WH_U0 - 0.05, WH_U1 + 0.05, d, d + 0.25, DECK + 2.2, DECK + 2.3, 0x4A4D52, light);
         }
 
+        // DMX network dropdown, bottom right; its list opens upward over the deck
+        p.box(NET_U0, NET_U1, NET_D0, NET_D1, DECK + 0.3, DECK + 0.6, 0x101114, light);
+        String nn = "DMX: " + (be.netName.isEmpty() ? "none" : be.netName);
+        p.topText(nn, NET_U0 + 0.5, NET_D1 - 1.0, DECK + 0.6, 0.8, 0xFFFFB070);
+        p.topText(be.netOpen ? "^" : "v", NET_U1 - 1.4, NET_D1 - 1.0, DECK + 0.6, 0.8, TXT);
+        if (be.netOpen) {
+            for (int i = 0; i < be.netNames.size(); i++) {
+                double d0 = netRowD0(i);
+                p.box(NET_U0, NET_U1, d0, d0 + NET_ROW - 0.1, DECK + 1.6, DECK + 1.8, 0x1E2A3A, FB);
+                p.topText(be.netNames.get(i), NET_U0 + 0.5, d0 + NET_ROW - 0.5, DECK + 1.8, 0.8, TXT);
+            }
+        }
+
         // monitors on stands behind the desk
         for (double[] m : new double[][] {{S1_U0, S1_U1}, {S2_U0, S2_U1}}) {
             double mu = (m[0] + m[1]) / 2;
