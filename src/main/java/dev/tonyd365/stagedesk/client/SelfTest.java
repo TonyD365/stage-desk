@@ -112,6 +112,13 @@ public final class SelfTest {
         return d.lastDmx() == null ? -1 : Byte.toUnsignedInt(d.lastDmx()[0]);
     }
 
+    private static void expect(String what, boolean ok) {
+        log("{}: {}", what, ok ? "ok" : "WRONG");
+        if (!ok) {
+            FAILS.add(what);
+        }
+    }
+
     private static void check(String what, ServerLevel level, int want, int tolerance) {
         DeskBlockEntity d = desk(level);
         int intensity = Math.round(fixture(level).getIntensity());
@@ -181,6 +188,25 @@ public final class SelfTest {
     private static void step4(ServerLevel level) {
         check("Go Cue 2 (1s fade)", level, 128, 1);
         DeskBlockEntity d = desk(level);
+        var e = d.engine;
+        keys(d, "CHAN 1 THRU 4 REC GROUP 1 ENTER");
+        keys(d, "GROUP 1 AT 2 0 ENTER");
+        expect("Group 1 @ 20", e.prog[3] == 20);
+        keys(d, "CHAN 1 COPY 6 ENTER");
+        expect("Chan 1 Copy To 6", e.prog[5] == 20);
+        keys(d, "UNDO");
+        expect("Undo", e.prog[5] == -1 && e.prog[0] == 20);
+        keys(d, "CUE 2 MOVE 5 ENTER");
+        expect("Cue 2 Move To 5", e.cues.containsKey(50) && !e.cues.containsKey(20));
+        keys(d, "SNEAK ENTER");
+        expect("Sneak", e.prog[0] == -1);
+        keys(d, "CHAN 9 ENTER");
+        keys(d, "HILITE");
+        expect("Highlight", e.output(8) == 100);
+        keys(d, "LOWLT");
+        expect("Lowlight", Math.round(e.output(0)) == Math.round(50 * dev.tonyd365.stagedesk.desk.DeskEngine.LOWLIGHT / 100F));
+        keys(d, "LOWLT");
+        keys(d, "HILITE");
         // a look for the screenshot
         d.engine.setSub(0, 70);
         d.engine.setSub(3, 40);

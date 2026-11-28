@@ -70,7 +70,7 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
                 int col = num ? 0x4A4E57 : k.equals("ENTER") ? 0x2C6E9E : k.equals("REC") ? 0xA23434 : 0x2F3238;
                 p.box(u0, u1, d0, d1, DECK, DECK + 0.45, col, light);
                 String l = keyLabel(k);
-                double s = l.length() > 3 ? 0.55 : 0.75;
+                double s = l.length() > 4 ? 0.45 : l.length() > 3 ? 0.55 : 0.75;
                 p.topText(l, (u0 + u1) / 2 - PanelDraw.width(l, s) / 2, (d0 + d1) / 2 + s / 2, DECK + 0.45, s, 0xFFE8ECF2);
             }
         }
@@ -147,7 +147,7 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         double w = (S2_U1 - S2_U0) / SOFTKEYS.length;
         for (int i = 0; i < SOFTKEYS.length; i++) {
             double u0 = S2_U0 + i * w + 0.2;
-            boolean on = SOFTKEYS[i].equals("PATCH") && e.patchMode;
+            boolean on = SOFTKEYS[i].equals("PATCH") && e.patchMode || SOFTKEYS[i].equals("HILITE") && e.highlight || SOFTKEYS[i].equals("LOWLT") && e.lowlight;
             p.box(u0, u0 + w - 0.4, fd - 0.02, fd, SOFT_H0, SOFT_H1, on ? 0x8A5A20 : 0x1E2A3A, FB);
             String l = SOFTKEYS[i];
             p.frontText(l, u0 + (w - 0.4) / 2 - PanelDraw.width(l, 0.55) / 2, SOFT_H1 - 0.3, fd - 0.03, 0.55, 0xFFE8ECF2);
