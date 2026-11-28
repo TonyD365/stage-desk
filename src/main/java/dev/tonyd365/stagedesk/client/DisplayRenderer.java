@@ -1,0 +1,374 @@
+package dev.tonyd365.stagedesk.client;
+
+import dev.tonyd365.stagedesk.desk.DeskBlockEntity;
+import dev.tonyd365.stagedesk.desk.DeskEngine;
+import dev.tonyd365.stagedesk.desk.DeskLayout;
+import dev.tonyd365.stagedesk.desk.Displays;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+
+import static dev.tonyd365.stagedesk.desk.DeskLayout.*;
+
+/**
+ * Draws one monitor in the tilted glass frame (u across, s up the glass): the top bar, the active
+ * display, the tab bar with "+", and the orange command line. Black background, grey tiles,
+ * orange accents.
+ */
+final class DisplayRenderer {
+
+    private DisplayRenderer() {
+    }
+
+    private static final int FB = PanelDraw.FULL_BRIGHT;
+    static final int ORANGE = 0xFFF0A030, TXT = 0xFFD8DCE2, DIM = 0xFF6E737B, GREY = 0xFF9AA0A8;
+    private static final int TILE = 0x1A1A1C, TILE_EDGE = 0x3A3B3E, BAR = 0x141416;
+    private static final double Z = -0.06, TZ = -0.08;
+
+    private static PanelDraw p;
+    private static double u0;
+
+    private static void rect(double x0, double x1, double s0, double s1, int rgb) {
+        p.box(u0 + x0, u0 + x1, Z - 0.01, Z, s0, s1, rgb, FB);
+    }
+
+    private static void frame(double x0, double x1, double s0, double s1, int edge, int fill) {
+        p.box(u0 + x0, u0 + x1, Z - 0.008, Z, s0, s1, edge, FB);
+        p.box(u0 + x0 + 0.1, u0 + x1 - 0.1, Z - 0.012, Z - 0.008, s0 + 0.1, s1 - 0.1, fill, FB);
+    }
+
+    private static void text(String t, double x, double sTop, double size, int argb) {
+        p.frontText(t, u0 + x, sTop, TZ, size, argb);
+    }
+
+    private static void textC(String t, double x0, double x1, double sTop, double size, int argb) {
+        text(t, (x0 + x1) / 2 - PanelDraw.width(t, size) / 2, sTop, size, argb);
+    }
+
+    private static void textR(String t, double x1, double sTop, double size, int argb) {
+        text(t, x1 - PanelDraw.width(t, size), sTop, size, argb);
+    }
+
+    static void draw(PanelDraw draw, DeskBlockEntity be, int m) {
+        p = draw;
+        u0 = monitorU0(m);
+        DeskEngine e = be.engine;
+        Displays ds = e.displays;
+        int tab = ds.current(m);
+        // top bar: monitor number, layout icons, show name, clock
+        rect(0, 46, TOP_S0, GLASS_S1, BAR);
+        frame(0.4, 1.6, TOP_S0 + 0.2, GLASS_S1 - 0.2, GREY, 0x000000);
+        textC(Integer.toString(m + 1), 0.4, 1.6, GLASS_S1 - 0.35, 0.6, TXT);
+        for (int i = 0; i < 3; i++) {
+            frame(2.2 + i * 1.6, 3.4 + i * 1.6, TOP_S0 + 0.3, GLASS_S1 - 0.3, i == 0 ? ORANGE : GREY, 0x000000);
+        }
+        textC("(show)*", 0, 46, GLASS_S1 - 0.3, 0.6, TXT);
+        long t = Minecraft.getInstance().level == null ? 0 : (Minecraft.getInstance().level.getDayTime() + 6000) % 24000;
+        textR(String.format("%d:%02d", t / 1000, (t % 1000) * 60 / 1000), 45.6, GLASS_S1 - 0.3, 0.7, TXT);
+        p.box(u0, u0 + 46, Z - 0.012, Z, TOP_S0 - 0.06, TOP_S0, 0xF0A030, FB);
+        // the display
+        switch (tab) {
+            case Displays.BROWSER -> browser();
+            case Displays.CHANNELS -> channels(e);
+            case Displays.PSD -> psd(e);
+            case Displays.PATCH -> list(e, m, "Patch", new String[] {"Chan", "Address", "Type", "Label"}, new double[] {1, 7, 16, 26},
+                    patchRows(e));
+            case Displays.CUES -> list(e, m, "Cue List Index: List 1", new String[] {"Cue", "Up", "Down", "Chans", "Label"},
+                    new double[] {1, 8, 14, 20, 27}, cueRows(e));
+            case Displays.GROUPS -> list(e, m, "Groups", new String[] {"Group", "Chans", "Channels"}, new double[] {1, 8, 14}, groupRows(e));
+            case Displays.SUBS -> list(e, m, "Submasters", new String[] {"Sub", "Level", "Mode", "Chans", "Bump"},
+                    new double[] {1, 7, 14, 22, 29}, subRows(e));
+            case Displays.HISTORY -> list(e, m, "Command History", new String[] {"#", "Command"}, new double[] {1, 5}, historyRows(e));
+            case Displays.FADERS -> faders(e);
+            case Displays.OUTPUT -> output(be);
+            case Displays.VKEY -> vkeys();
+            case Displays.ABOUT -> about(be);
+            default -> {
+                textC(Displays.def(tab).name() + " [Tab " + tab + "]", 0, 46, 16, 1.1, GREY);
+                textC("Not in this version yet", 0, 46, 14, 0.8, DIM);
+            }
+        }
+        // tab bar
+        rect(0, 46, TAB_S0 - 0.15, TAB_S1 + 0.15, BAR);
+        textC("*", 0.1, 1.3, TAB_S1 - 0.25, 0.8, GREY);
+        List<Integer> tabs = ds.tabs.get(m);
+        for (int i = 0; i < tabs.size(); i++) {
+            double x0 = TAB_X0 + i * TAB_W, x1 = x0 + TAB_W - 0.2;
+            boolean act = i == Math.min(ds.active[m], tabs.size() - 1);
+            frame(x0, x1, TAB_S0, TAB_S1, act ? 0xF0A030 : 0x3A3B3E, act ? 0x2A2010 : 0x101012);
+            String name = (m + 1) + "." + (i + 1) + " " + Displays.tabName(tabs.get(i));
+            text(fit(name, 0.6, TAB_W - 1.8), x0 + 0.3, TAB_S1 - 0.35, 0.6, act ? ORANGE : TXT);
+            text("x", x1 - 1.0, TAB_S1 - 0.35, 0.6, DIM);
+        }
+        double px = TAB_X0 + tabs.size() * TAB_W;
+        textC("+", px, px + PLUS_W, TAB_S1 - 0.2, 1.0, TXT);
+        // command line
+        frame(0, 46, CMD_S0, CMD_S1, 0xF0A030, 0x000000);
+        String cmd = (e.patchMode ? "PATCH: " : "LIVE: ") + e.commandLine() + "_";
+        text(cmd, 0.4, CMD_S1 - 0.3, 0.75, ORANGE);
+        if (!e.message.isEmpty()) {
+            String msg = fit(e.message, 0.55, 20);
+            textR(msg, 45.6, CMD_S1 - 0.4, 0.55, e.message.startsWith("Error") ? 0xFFFF5050 : DIM);
+        }
+    }
+
+    static String fit(String s, double size, double width) {
+        while (s.length() > 1 && PanelDraw.width(s, size) > width) {
+            s = s.substring(0, s.length() - 1);
+        }
+        return s;
+    }
+
+    private static void browser() {
+        text("Displays", 1, 24.6, 0.7, GREY);
+        text("Controls", 1 + 2 * BR_COL_W, 24.6, 0.7, GREY);
+        int[] row = new int[3];
+        for (Displays.Def d : Displays.ALL) {
+            int c = d.column(), r = row[c]++;
+            double x0 = 1 + c * BR_COL_W, s1 = BR_TOP - r * BR_ROW_H;
+            int icon = c == 2 ? 0x3A1E4A : c == 1 ? 0x1E2A44 : 0x1E3A3A;
+            rect(x0, x0 + 1.2, s1 - BR_ROW_H + 0.12, s1, icon);
+            rect(x0 + 1.2, x0 + BR_COL_W - 0.3, s1 - BR_ROW_H + 0.12, s1, 0x1C1D20);
+            String label = d.name() + " [Tab " + d.tab() + "]";
+            text(fit(label, 0.62, BR_COL_W - 2), x0 + 1.5, s1 - 0.35, 0.62, d.works() ? TXT : DIM);
+        }
+    }
+
+    private static void channels(DeskEngine e) {
+        text("Tracking", 0.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
+        if (e.highlight) {
+            textR(e.lowlight ? "Highlight / Lowlight" : "Highlight", 45.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
+        }
+        double cw = (GRID_X1 - GRID_X0) / GRID_COLS;
+        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            int row = ch / GRID_COLS, col = ch % GRID_COLS;
+            double x = GRID_X0 + col * cw, s = GRID_TOP - row * GRID_ROW_H;
+            boolean sel = false;
+            for (int i : e.selection) {
+                sel |= i == ch;
+            }
+            frame(x + 0.1, x + cw - 0.1, s - GRID_ROW_H + 0.15, s, sel ? 0xF0D060 : TILE_EDGE, TILE);
+            textC(Integer.toString(ch + 1), x, x + cw, s - 0.25, 0.6, sel ? 0xFFF0D060 : GREY);
+            int out = Math.round(e.output(ch));
+            if (out > 0) {
+                String v = out >= 100 ? "Full" : Integer.toString(out);
+                int color = e.prog[ch] >= 0 ? 0xFFFF4040 : e.sub(ch) > e.base(ch) ? 0xFFF0D060 : 0xFF5A8CFF;
+                textC(v, x, x + cw, s - 1.6, 0.95, color);
+            }
+        }
+        // cue strip: list header and the current cue
+        text("List 1", 0.5, STRIP_S1 + 0.1, 0.6, TXT);
+        String[] cols = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "M B A P", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Execute"};
+        double[] w = {2.6, 2.6, 2.8, 2.4, 2.4, 2.4, 2.2, 3.4, 2.6, 2.2, 2.2, 2.4, 2.2, 5, 2, 4.5};
+        frame(0.3, 45.7, STRIP_S0, STRIP_S1 - 0.6, 0x3A3B3E, 0x0C0C0E);
+        double x = 0.5;
+        DeskEngine.Cue c = e.current >= 0 ? e.cues.get(e.current) : null;
+        for (int i = 0; i < cols.length; i++) {
+            text(cols[i], x + 0.1, STRIP_S1 - 0.9, 0.5, GREY);
+            String v = "";
+            if (c != null) {
+                v = switch (i) {
+                    case 0 -> DeskEngine.cueName(e.current);
+                    case 1, 2 -> Float.toString(c.time / 10F);
+                    case 12 -> e.rate + "%";
+                    default -> "";
+                };
+            }
+            text(v, x + 0.1, STRIP_S1 - 2.3, 0.6, TXT);
+            x += w[i];
+        }
+    }
+
+    private static void psd(DeskEngine e) {
+        String cur = e.current >= 0 ? DeskEngine.cueName(e.current) : "-";
+        Integer next = e.current < 0 ? (e.cues.isEmpty() ? null : e.cues.firstKey()) : e.cues.higherKey(e.current);
+        text("Playback Status", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        text("Active: Cue " + cur, 0.5, 23.2, 1.1, 0xFF6CFF8E);
+        text("Pending: " + (next == null ? "-" : "Cue " + DeskEngine.cueName(next)), 24, 23.2, 1.1, 0xFFF0D060);
+        double pct = e.fading() ? e.fadeElapsed / Math.max(1, e.fadeTicks) : (e.current >= 0 ? 1 : 0);
+        rect(0.5, 45.5, 21.0, 21.5, 0x1A1E24);
+        rect(0.5, 0.5 + 45 * pct, 20.98, 21.52, e.fadePaused ? 0xE0A21E : 0x2FBF5A);
+        double[] col = {1, 7, 13, 19, 26, 34};
+        String[] head = {"Cue", "Up", "Down", "Chans", "Status", "Label"};
+        for (int i = 0; i < head.length; i++) {
+            text(head[i], col[i], CUE_TOP + 1.3, 0.6, GREY);
+        }
+        List<Integer> vis = DeskLayout.visibleCues(e);
+        for (int r = 0; r < vis.size(); r++) {
+            int k = vis.get(r);
+            DeskEngine.Cue c = e.cues.get(k);
+            int on = 0;
+            for (byte b : c.levels) {
+                on += b != 0 ? 1 : 0;
+            }
+            boolean isCur = k == e.current, isNext = next != null && k == next;
+            double s = CUE_TOP - r * CUE_ROW_H;
+            if (isCur) {
+                rect(0.3, 45.7, s - CUE_ROW_H + 0.1, s, 0x102A16);
+            }
+            int color = isCur ? 0xFF6CFF8E : isNext ? 0xFFF0D060 : TXT;
+            String tt = Float.toString(c.time / 10F);
+            String[] cells = {DeskEngine.cueName(k), tt, tt, Integer.toString(on), isCur ? (e.fading() ? "Fading" : "Active") : isNext ? "Pending" : "", ""};
+            for (int i = 0; i < cells.length; i++) {
+                text(cells[i], col[i], s - 0.35, 0.8, color);
+            }
+        }
+        if (vis.isEmpty()) {
+            text("No cues. Record Cue 1 Enter", 1, CUE_TOP - 0.35, 0.8, DIM);
+        }
+        String st = "Master " + e.master + "%   Rate " + e.rate + "%   GM " + e.grandMaster + "%" + (e.blackout ? "   BLACKOUT" : "");
+        text(st, 0.5, SOFT_S1 + 1.3, 0.65, e.blackout ? 0xFFFF5050 : GREY);
+        double w = 46.0 / SOFTKEYS.length;
+        for (int i = 0; i < SOFTKEYS.length; i++) {
+            String k = SOFTKEYS[i];
+            boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight || k.equals("LOWLT") && e.lowlight;
+            frame(i * w + 0.2, (i + 1) * w - 0.2, SOFT_S0, SOFT_S1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x18191C);
+            textC(DeskLayout.keyLabel(k), i * w, (i + 1) * w, SOFT_S1 - 0.4, 0.7, on ? ORANGE : TXT);
+        }
+    }
+
+    private static void list(DeskEngine e, int m, String title, String[] head, double[] col, List<String[]> rows) {
+        text(title, 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        for (int i = 0; i < head.length; i++) {
+            text(head[i], col[i], LIST_HEAD, 0.6, GREY);
+        }
+        rect(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8, 0x3A3B3E);
+        int off = e.displays.scroll[m];
+        for (int r = 0; r < LIST_ROWS && r + off < rows.size(); r++) {
+            String[] row = rows.get(r + off);
+            double s = LIST_TOP - r * LIST_ROW_H;
+            if (r % 2 == 1) {
+                rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
+            }
+            for (int i = 0; i < row.length && i < col.length; i++) {
+                double wMax = (i + 1 < col.length ? col[i + 1] : 45.5) - col[i] - 0.3;
+                text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, TXT);
+            }
+        }
+        if (rows.size() > LIST_ROWS) {
+            textR((off + 1) + "-" + Math.min(rows.size(), off + LIST_ROWS) + " of " + rows.size() + " (scroll)", 45.5, CONTENT_S1 - 0.05, 0.55, DIM);
+        }
+    }
+
+    private static List<String[]> patchRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            r.add(new String[] {Integer.toString(ch + 1), e.patch[ch] == 0 ? "-" : (e.universe + 1) + "/" + e.patch[ch], "Dimmer", ""});
+        }
+        return r;
+    }
+
+    private static List<String[]> cueRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (Map.Entry<Integer, DeskEngine.Cue> c : e.cues.entrySet()) {
+            int on = 0;
+            for (byte b : c.getValue().levels) {
+                on += b != 0 ? 1 : 0;
+            }
+            String t = Float.toString(c.getValue().time / 10F);
+            r.add(new String[] {DeskEngine.cueName(c.getKey()), t, t, Integer.toString(on), ""});
+        }
+        return r;
+    }
+
+    private static List<String[]> groupRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        e.groups.forEach((k, v) -> {
+            StringBuilder sb = new StringBuilder();
+            for (int c : v) {
+                sb.append(sb.isEmpty() ? "" : " ").append(c + 1);
+            }
+            r.add(new String[] {Integer.toString(k), Integer.toString(v.length), sb.toString()});
+        });
+        return r;
+    }
+
+    private static List<String[]> subRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (int s = 0; s < DeskEngine.SUBS; s++) {
+            int on = 0;
+            for (byte b : e.subContent[s]) {
+                on += b != 0 ? 1 : 0;
+            }
+            r.add(new String[] {Integer.toString(s + 1), e.subLevel[s] + "%", "Additive", Integer.toString(on), e.subBump[s] ? "On" : ""});
+        }
+        return r;
+    }
+
+    private static List<String[]> historyRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (int i = e.history.size() - 1; i >= 0; i--) {
+            r.add(new String[] {Integer.toString(i + 1), e.history.get(i)});
+        }
+        return r;
+    }
+
+    private static void faders(DeskEngine e) {
+        text("Faders", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        double w = 46.0 / PER_ROW;
+        for (int i = 0; i < DeskEngine.SUBS; i++) {
+            double x = (i % PER_ROW) * w, s0 = i < PER_ROW ? FD_TOP0 : FD_TOP1;
+            frame(x + 0.15, x + w - 0.15, s0, s0 + FD_H, 0x3A3B3E, 0x0E0E10);
+            int lvl = e.subBump[i] ? 100 : e.subLevel[i];
+            double t0 = s0 + 0.6, t1 = s0 + FD_H - 1.4;
+            rect(x + w / 2 - 0.08, x + w / 2 + 0.08, t0, t1, 0x2A2B2E);
+            double c = t0 + (t1 - t0) * lvl / 100.0;
+            rect(x + 0.45, x + w - 0.45, c - 0.25, c + 0.25, 0xF0A030);
+            textC("S" + (i + 1), x, x + w, s0 + FD_H - 0.2, 0.5, GREY);
+            textC(Integer.toString(lvl), x, x + w, s0 + 0.55, 0.5, TXT);
+        }
+    }
+
+    private static void output(DeskBlockEntity be) {
+        DeskEngine e = be.engine;
+        text("Output Viewer: Universe " + (e.universe + 1), 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        byte[] dmx = e.dmx();
+        int cols = 32;
+        double w = 45.6 / cols, h = 1.25;
+        for (int a = 0; a < 512; a++) {
+            int r = a / cols, c = a % cols;
+            int v = Byte.toUnsignedInt(dmx[a]);
+            double x = 0.2 + c * w, s = 23.6 - r * h;
+            if (v > 0) {
+                rect(x + 0.05, x + w - 0.05, s - h + 0.1, s, 0x10283A);
+            }
+            textC(v > 0 ? Integer.toString(v) : (c % 8 == 0 ? Integer.toString(a + 1) : "."), x, x + w, s - 0.3, 0.42, v > 0 ? TXT : DIM);
+        }
+    }
+
+    private static void vkeys() {
+        text("Virtual Keyboard", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        double w = 46.0 / VK_COLS;
+        for (int i = 0; i < VKEYS.length; i++) {
+            String k = VKEYS[i];
+            if (i % VK_COLS > 0 && VKEYS[i - 1].equals(k)) {
+                continue;
+            }
+            int span = 1;
+            while (i + span < VKEYS.length && (i + span) % VK_COLS > 0 && VKEYS[i + span].equals(k)) {
+                span++;
+            }
+            int r = i / VK_COLS, c = i % VK_COLS;
+            double x0 = c * w + 0.2, x1 = (c + span) * w - 0.2, s1 = VK_TOP - r * VK_ROW_H;
+            frame(x0, x1, s1 - VK_ROW_H + 0.3, s1, 0x4A4B4E, 0x1C1D20);
+            String l = k.equals("GO") ? "Go" : k.equals("BACK") ? "Stop/Back" : DeskLayout.keyLabel(k);
+            textC(l, x0, x1, s1 - VK_ROW_H / 2 + 0.2, 0.75, TXT);
+        }
+    }
+
+    private static void about(DeskBlockEntity be) {
+        DeskEngine e = be.engine;
+        text("About", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        String[] lines = {
+            "StageDesk SD-1 lighting console",
+            "Channels: " + DeskEngine.CHANNELS + "    Faders: " + DeskEngine.SUBS,
+            "Output: universe " + (e.universe + 1) + " on DMX network \"" + (be.netName.isEmpty() ? "none" : be.netName) + "\"",
+            "Cues: " + e.cues.size() + "    Groups: " + e.groups.size(),
+            "Grand Master: " + e.grandMaster + "%" + (e.blackout ? "  (Blackout)" : ""),
+        };
+        for (int i = 0; i < lines.length; i++) {
+            text(lines[i], 2, 21.5 - i * 1.8, 0.9, i == 0 ? TXT : GREY);
+        }
+    }
+}

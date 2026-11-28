@@ -9,5 +9,6 @@
 - SD-1 surface laid out like a full-size two-monitor desk: 40 faders in two rows of four groups of five with select and bump buttons, centre column with paging knob, Master button, master fader pair, Stop/Back and Go, full keypad, Grand Master and Blackout keys, level wheel in its well, two monitors on stands; Live and Playback Status display layouts.
 - Mouse wheel turns the fader, master, rate or level wheel under the crosshair (not the hotbar); hover readout shows the control and its value.
 - DMX network dropdown on the desk (networks you may send on); the desk keeps sending with nobody online.
+- Display framework: each monitor has a tab bar (m.n Name, close x, + opens the Displays / Controls browser with every display by tab number) and an orange command line. Working displays: Channels (Table) with cue strip, PSD with softkeys, Patch (puts the command line in patch mode), Cues, Groups, Submasters, Command History (scrollable lists), Faders, Output Viewer, Virtual Keyboard, About.
 - Self-test (`-Pselftest=true`).
 - Project set up: Fabric 1.20.1 mod that depends on Theatrical.

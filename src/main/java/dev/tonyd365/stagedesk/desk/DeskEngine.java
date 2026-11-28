@@ -65,6 +65,9 @@ public final class DeskEngine {
     public int[] selection = new int[0];
     /** Groups by number: their channels in order. */
     public final TreeMap<Integer, int[]> groups = new TreeMap<>();
+    public final Displays displays = new Displays();
+    /** Executed command lines, newest last. */
+    public final List<String> history = new ArrayList<>();
     public boolean highlight;
     public boolean lowlight;
     /** Level of the channels outside the selection while Lowlight is on (percent of their level). */
@@ -293,9 +296,8 @@ public final class DeskEngine {
             case "GO" -> go();
             case "BACK" -> stopBack();
             case "PATCH" -> {
-                patchMode = !patchMode;
-                tokens.clear();
-                message = patchMode ? "Patch: Chan n @ address Enter" : "Live";
+                displays.toggle(Displays.PATCH);
+                syncMode();
             }
             case "UNIV-" -> universe = Math.max(0, universe - 1);
             case "UNIV+" -> universe = Math.min(63, universe + 1);
@@ -355,6 +357,16 @@ public final class DeskEngine {
         }
     }
 
+    /** The command line is in patch mode while the Patch display is showing. */
+    public void syncMode() {
+        boolean p = displays.showing(Displays.PATCH);
+        if (p != patchMode) {
+            patchMode = p;
+            tokens.clear();
+            message = p ? "Patch: Chan n @ address Enter" : "";
+        }
+    }
+
     /** Appends "Chan n" (or "+ n" after a selection) for a tap on the channel grid. */
     public void tapChannel(int ch) {
         if (!tokens.isEmpty() && isNumber(tokens.get(tokens.size() - 1))) {
@@ -378,6 +390,10 @@ public final class DeskEngine {
         tokens.clear();
         if (t.isEmpty()) {
             return;
+        }
+        history.add((patchMode ? "PATCH: " : "LIVE: ") + cmd);
+        while (history.size() > 40) {
+            history.remove(0);
         }
         CompoundTag before = new CompoundTag();
         save(before, true);
@@ -749,6 +765,8 @@ public final class DeskEngine {
         tag.putString("cmd", String.join(" ", tokens));
         tag.putString("msg", message);
         tag.putIntArray("sel", selection);
+        displays.save(tag);
+        tag.putString("history", String.join("\n", history));
         tag.putBoolean("highlight", highlight);
         tag.putBoolean("lowlight", lowlight);
         tag.putIntArray("fade", new int[] {fadeTicks, Math.round(fadeElapsed * 100), fadePaused ? 1 : 0});
@@ -811,6 +829,11 @@ public final class DeskEngine {
         }
         message = tag.getString("msg");
         selection = tag.getIntArray("sel");
+        displays.load(tag);
+        history.clear();
+        if (!tag.getString("history").isEmpty()) {
+            history.addAll(List.of(tag.getString("history").split("\n")));
+        }
         int[] m = tag.getIntArray("masters");
         if (m.length == 4) {
             rate = m[0];

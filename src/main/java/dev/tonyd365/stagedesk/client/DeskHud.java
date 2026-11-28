@@ -46,7 +46,7 @@ public final class DeskHud {
         }
         Target t = target();
         if (t == null || !switch (t.hit().kind()) {
-            case "fader", "master", "rate", "wheel" -> true;
+            case "fader", "master", "rate", "wheel", "drow", "dlist" -> true;
             default -> false;
         }) {
             return false;
@@ -100,6 +100,11 @@ public final class DeskHud {
             }
             case "soft" -> "Softkey: " + DeskLayout.keyLabel(h.key());
             case "net" -> "DMX network: " + (be.netName.isEmpty() ? "none" : be.netName);
+            case "dtab" -> "Tab: " + dev.tonyd365.stagedesk.desk.Displays.tabName(e.displays.tabs.get(h.index() / 32).get(h.index() % 32));
+            case "dclose" -> "Close tab";
+            case "dplus" -> "Displays / Controls";
+            case "dopen" -> dev.tonyd365.stagedesk.desk.Displays.def(h.index() % 1000).name() + " [Tab " + h.index() % 1000 + "]";
+            case "dlist", "drow" -> "List (scroll to move)";
             case "netpick" -> h.index() < be.netNames.size() ? "Use network: " + be.netNames.get(h.index()) : null;
             default -> null;
         };

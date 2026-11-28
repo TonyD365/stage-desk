@@ -1,0 +1,145 @@
+package dev.tonyd365.stagedesk.desk;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+
+/**
+ * The two monitors' tabs. Every display has a fixed tab number (as listed in the Displays browser);
+ * each monitor has its own open tabs, the active one, and a scroll offset for list displays.
+ * The browser opens with the "+" at the end of a monitor's tab bar.
+ */
+public final class Displays {
+
+    /** A display: its tab number, name, browser column (0-1 displays, 2 controls), and whether it works yet. */
+    public record Def(int tab, String name, int column, boolean works) {
+    }
+
+    public static final int CHANNELS = 1, PSD = 2, VKEY = 7, PATCH = 12, SUBS = 15, CUES = 16, GROUPS = 17,
+            FADERS = 28, ABOUT = 29, HISTORY = 30, OUTPUT = 37;
+    /** Pseudo-tab: the Displays browser. */
+    public static final int BROWSER = 0;
+
+    public static final List<Def> ALL = List.of(
+        new Def(38, "3D View", 0, false), new Def(25, "Beam Palettes", 0, false), new Def(CHANNELS, "Channels (Table)", 0, true),
+        new Def(32, "Channels In Use", 0, false), new Def(24, "Color Palettes", 0, false), new Def(33, "Color Paths", 0, false),
+        new Def(CUES, "Cues", 0, true), new Def(21, "Curves", 0, false), new Def(39, "Custom Direct Selects", 0, false),
+        new Def(99, "Diagnostics", 0, false), new Def(8, "Effect Channels", 0, false), new Def(13, "Effects", 0, false),
+        new Def(40, "Encoder Maps", 0, false), new Def(35, "Fader List Display", 0, false), new Def(23, "Focus Palettes", 0, false),
+        new Def(GROUPS, "Groups", 1, true), new Def(22, "Intensity Palettes", 1, false), new Def(18, "Macros", 1, false),
+        new Def(3, "Layout Sheet", 1, false), new Def(14, "Layout Sheet List", 1, false), new Def(100, "Manual", 1, false),
+        new Def(20, "Park", 1, false), new Def(PATCH, "Patch", 1, true), new Def(9, "Pixel Maps", 1, false),
+        new Def(26, "Presets", 1, false), new Def(PSD, "PSD", 1, true), new Def(OUTPUT, "Output Viewer", 1, true),
+        new Def(11, "Show Control", 1, false), new Def(19, "Snapshots", 1, false), new Def(SUBS, "Submasters", 1, true),
+        new Def(ABOUT, "About", 2, true), new Def(27, "Color Picker", 2, false), new Def(HISTORY, "Command History", 2, true),
+        new Def(4, "Direct Selects", 2, false), new Def(6, "Effect Status", 2, false), new Def(36, "Fader Config", 2, false),
+        new Def(FADERS, "Faders", 2, true), new Def(31, "Lamp Controls", 2, false), new Def(5, "ML Controls", 2, false),
+        new Def(10, "Pixel Map Preview", 2, false), new Def(VKEY, "Virtual Keyboard", 2, true), new Def(41, "Video Stream", 2, false));
+
+    public static Def def(int tab) {
+        for (Def d : ALL) {
+            if (d.tab() == tab) {
+                return d;
+            }
+        }
+        return new Def(tab, tab == BROWSER ? "Displays / Controls" : "Tab " + tab, 0, tab == BROWSER);
+    }
+
+    /** Short tab-bar name. */
+    public static String tabName(int tab) {
+        return switch (tab) {
+            case CHANNELS -> "Live Table";
+            case BROWSER -> "Displays";
+            default -> def(tab).name();
+        };
+    }
+
+    public static final int MONITORS = 2, MAX_TABS = 6;
+    public final List<List<Integer>> tabs = new ArrayList<>();
+    public final int[] active = new int[MONITORS];
+    public final int[] scroll = new int[MONITORS];
+
+    public Displays() {
+        tabs.add(new ArrayList<>(List.of(CHANNELS)));
+        tabs.add(new ArrayList<>(List.of(PSD)));
+    }
+
+    public int current(int m) {
+        List<Integer> t = tabs.get(m);
+        return t.isEmpty() ? BROWSER : t.get(Math.min(active[m], t.size() - 1));
+    }
+
+    public boolean showing(int tab) {
+        for (int m = 0; m < MONITORS; m++) {
+            if (current(m) == tab) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Opens {@code tab} on monitor m (or brings it forward if it is already open there). */
+    public void open(int m, int tab) {
+        List<Integer> t = tabs.get(m);
+        t.remove(Integer.valueOf(BROWSER));
+        int i = t.indexOf(tab);
+        if (i < 0) {
+            if (t.size() >= MAX_TABS) {
+                t.remove(0);
+            }
+            t.add(tab);
+            i = t.size() - 1;
+        }
+        active[m] = i;
+        scroll[m] = 0;
+    }
+
+    public void select(int m, int i) {
+        if (i < tabs.get(m).size()) {
+            active[m] = i;
+            scroll[m] = 0;
+        }
+    }
+
+    public void close(int m, int i) {
+        List<Integer> t = tabs.get(m);
+        if (i < t.size()) {
+            t.remove(i);
+            active[m] = Math.max(0, Math.min(active[m], t.size() - 1));
+        }
+    }
+
+    /** Toggles a display: closes it where it is showing, else opens it on monitor 0. */
+    public void toggle(int tab) {
+        for (int m = 0; m < MONITORS; m++) {
+            if (current(m) == tab) {
+                close(m, active[m]);
+                return;
+            }
+        }
+        open(0, tab);
+    }
+
+    public void save(CompoundTag tag) {
+        for (int m = 0; m < MONITORS; m++) {
+            tag.putIntArray("tabs" + m, tabs.get(m).stream().mapToInt(Integer::intValue).toArray());
+        }
+        tag.putIntArray("tabActive", active);
+        tag.putIntArray("tabScroll", scroll);
+    }
+
+    public void load(CompoundTag tag) {
+        if (!tag.contains("tabs0")) {
+            return;
+        }
+        for (int m = 0; m < MONITORS; m++) {
+            List<Integer> t = tabs.get(m);
+            t.clear();
+            for (int x : tag.getIntArray("tabs" + m)) {
+                t.add(x);
+            }
+        }
+        System.arraycopy(tag.getIntArray("tabActive"), 0, active, 0, Math.min(MONITORS, tag.getIntArray("tabActive").length));
+        System.arraycopy(tag.getIntArray("tabScroll"), 0, scroll, 0, Math.min(MONITORS, tag.getIntArray("tabScroll").length));
+    }
+}

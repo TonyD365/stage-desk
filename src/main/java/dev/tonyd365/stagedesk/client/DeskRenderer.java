@@ -118,8 +118,8 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
             p.box(s[0] - 0.6, s[1] + 0.6, 0, 1.0, 0, SCR_LEN, 0x111214, light);
             p.box(s[0], s[1], -0.05, 0, GLASS_S0, GLASS_S1, GLASS, FB);
         }
-        live(p, e);
-        psd(p, e);
+        DisplayRenderer.draw(p, be, 0);
+        DisplayRenderer.draw(p, be, 1);
         p.untilt();
         p.end();
     }
@@ -128,101 +128,5 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         p.box(c - 0.15, c + 0.15, t0, t1, DECK, DECK + 0.05, 0x101114, light);
         double d = t0 + (t1 - t0) * level / 100.0;
         p.box(c - 0.55, c + 0.55, d - 0.5, d + 0.5, DECK, DECK + 1.4, cap, light);
-    }
-
-    private static final double Z = -0.06;
-
-    private static void bar(PanelDraw p, double u0, double u1, double s0, double s1, int rgb) {
-        p.box(u0, u1, Z - 0.01, Z, s0, s1, rgb, FB);
-    }
-
-    /** Live channel display: tab header, channel grid, command line, softkeys. */
-    private static void live(PanelDraw p, DeskEngine e) {
-        bar(p, S1_U0, S1_U1, TITLE_S - 1.4, GLASS_S1, 0x1C2733);
-        String tab = e.patchMode ? "Patch" : "Live";
-        p.frontText(tab + ": Channel", S1_U0 + 0.5, TITLE_S + 0.05, Z - 0.02, 1.1, CYAN);
-        String right = "Univ " + (e.universe + 1) + (e.highlight ? "  HIGHLIGHT" : "") + (e.blackout ? "  BLACKOUT" : "");
-        p.frontText(right, S1_U1 - 0.5 - PanelDraw.width(right, 0.9), TITLE_S, Z - 0.02, 0.9, e.blackout ? 0xFFFF5050 : DIM);
-        double cw = (S1_U1 - S1_U0) / GRID_COLS;
-        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            int row = ch / GRID_COLS, col = ch % GRID_COLS;
-            double u = S1_U0 + col * cw, s = GRID_TOP - row * GRID_ROW_H;
-            boolean sel = false;
-            for (int x : e.selection) {
-                sel |= x == ch;
-            }
-            bar(p, u + 0.15, u + cw - 0.15, s - GRID_ROW_H + 0.15, s - 0.1, sel ? 0x3A3410 : 0x101418);
-            p.frontText(Integer.toString(ch + 1), u + 0.35, s - 0.2, Z - 0.02, 0.8, sel ? 0xFFFFE070 : DIM);
-            String v;
-            int color;
-            if (e.patchMode) {
-                v = e.patch[ch] == 0 ? "--" : Integer.toString(e.patch[ch]);
-                color = 0xFFFFB070;
-            } else {
-                int out = Math.round(e.output(ch));
-                v = out == 0 ? "" : out >= 100 ? "Full" : Integer.toString(out);
-                color = e.prog[ch] >= 0 ? 0xFFFF5050 : e.sub(ch) > e.base(ch) ? 0xFFFFD54A : 0xFF6E9CFF;
-            }
-            p.frontText(v, u + cw - 0.4 - PanelDraw.width(v, 1.2), s - 1.7, Z - 0.02, 1.2, color);
-        }
-        // command line, as on the real software: the mode, then the command
-        bar(p, S1_U0, S1_U1, CMD_S - 1.7, CMD_S + 0.3, 0x0B0F14);
-        String cmd = (e.patchMode ? "PATCH: " : "LIVE: ") + e.commandLine() + "_";
-        p.frontText(cmd, S1_U0 + 0.5, CMD_S - 0.05, Z - 0.02, 1.3, TXT);
-        p.frontText(e.message, S1_U0 + 0.5, MSG_S - 0.1, Z - 0.02, 0.85, e.message.startsWith("Error") ? 0xFFFF6060 : DIM);
-        double w = (S1_U1 - S1_U0) / SOFTKEYS.length;
-        for (int i = 0; i < SOFTKEYS.length; i++) {
-            double u0 = S1_U0 + i * w + 0.25;
-            String k = SOFTKEYS[i];
-            boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight || k.equals("LOWLT") && e.lowlight;
-            bar(p, u0, u0 + w - 0.5, SOFT_S0, SOFT_S1, on ? 0x8A5A20 : 0x263445);
-            String l = keyLabel(k);
-            p.frontText(l, cw(l, 0.9, u0, u0 + w - 0.5), SOFT_S1 - 0.25, Z - 0.03, 0.9, TXT);
-        }
-    }
-
-    /** Playback status display: active/pending cue with fade progress, cue list, fader status. */
-    private static void psd(PanelDraw p, DeskEngine e) {
-        bar(p, S2_U0, S2_U1, TITLE_S - 1.4, GLASS_S1, 0x1C2733);
-        p.frontText("Playback Status", S2_U0 + 0.5, TITLE_S + 0.05, Z - 0.02, 1.1, CYAN);
-        String cur = e.current >= 0 ? DeskEngine.cueName(e.current) : "-";
-        Integer next = e.current < 0 ? (e.cues.isEmpty() ? null : e.cues.firstKey()) : e.cues.higherKey(e.current);
-        p.frontText("Active Cue " + cur, S2_U0 + 0.5, 23.2, Z - 0.02, 1.3, 0xFF6CFF8E);
-        p.frontText("Pending " + (next == null ? "-" : DeskEngine.cueName(next)), S2_U0 + 26, 23.2, Z - 0.02, 1.3, 0xFFFFD54A);
-        double pct = e.fading() ? e.fadeElapsed / Math.max(1, e.fadeTicks) : (e.current >= 0 ? 1 : 0);
-        bar(p, S2_U0 + 0.5, S2_U1 - 0.5, 21.3, 21.8, 0x1A1E24);
-        bar(p, S2_U0 + 0.5, S2_U0 + 0.5 + (S2_U1 - S2_U0 - 1) * pct, 21.25, 21.85, e.fadePaused ? 0xE0A21E : 0x2FBF5A);
-        // column header
-        double[] col = {S2_U0 + 1.5, S2_U0 + 11, S2_U0 + 19, S2_U0 + 28, S2_U0 + 36};
-        String[] head = {"Cue", "Up", "Down", "Chans", "Status"};
-        for (int i = 0; i < head.length; i++) {
-            p.frontText(head[i], col[i], CUE_TOP + 1.3, Z - 0.02, 0.85, DIM);
-        }
-        List<Integer> vis = DeskLayout.visibleCues(e);
-        for (int r = 0; r < vis.size(); r++) {
-            int k = vis.get(r);
-            DeskEngine.Cue c = e.cues.get(k);
-            int on = 0;
-            for (byte b : c.levels) {
-                on += b != 0 ? 1 : 0;
-            }
-            boolean isCur = k == e.current;
-            double s = CUE_TOP - r * CUE_ROW_H;
-            if (isCur) {
-                bar(p, S2_U0 + 0.3, S2_U1 - 0.3, s - CUE_ROW_H + 0.1, s, 0x103018);
-            }
-            int color = isCur ? 0xFF6CFF8E : next != null && k == next ? 0xFFFFD54A : TXT;
-            String t = (c.time / 10F) + "";
-            String[] cells = {DeskEngine.cueName(k), t, t, Integer.toString(on), isCur ? (e.fading() ? "Fading" : "Active") : next != null && k == next ? "Pending" : ""};
-            for (int i = 0; i < cells.length; i++) {
-                p.frontText(cells[i], col[i], s - 0.2, Z - 0.02, 1.0, color);
-            }
-        }
-        if (vis.isEmpty()) {
-            p.frontText("No cues. Record Cue 1 Enter", S2_U0 + 1.5, CUE_TOP - 0.2, Z - 0.02, 1.0, DIM);
-        }
-        String st = "Master " + e.master + "%   Rate " + e.rate + "%   GM " + e.grandMaster + "%" + (e.blackout ? "   B.O." : "");
-        bar(p, S2_U0, S2_U1, SOFT_S0, SOFT_S1, 0x0B0F14);
-        p.frontText(st, S2_U0 + 0.5, SOFT_S1 - 0.25, Z - 0.02, 0.9, TXT);
     }
 }

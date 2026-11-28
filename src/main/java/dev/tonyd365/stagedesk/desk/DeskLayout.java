@@ -216,12 +216,37 @@ public final class DeskLayout {
     public static final double SCR_D0 = 36, SCR_H0 = 4.5, SCR_DD = 0.139, SCR_DH = 0.990, SCR_LEN = 27.4;
     public static final double TILT_DEG = Math.toDegrees(Math.atan2(SCR_DD, SCR_DH));
     public static final double S1_U0 = 1.2, S1_U1 = 47.2, S2_U0 = 48.8, S2_U1 = 94.8, GLASS_S0 = 0.8, GLASS_S1 = 26.6;
+    // monitor regions, in s (up the glass)
+    public static final double TOP_S0 = 25.2, CONTENT_S0 = 3.9, CONTENT_S1 = 25.0, TAB_S0 = 2.3, TAB_S1 = 3.6, CMD_S0 = 0.8, CMD_S1 = 2.1;
+    public static final double TAB_X0 = 1.4, TAB_W = 8, PLUS_W = 1.6;
+    // Channels (Table): tiles, and the cue strip under them
     public static final int GRID_COLS = 12, GRID_ROWS = 4;
-    public static final double TITLE_S = 25.9, GRID_TOP = 24.2, GRID_ROW_H = 3.6, CMD_S = 8.8, MSG_S = 6.3;
-    public static final double SOFT_S0 = 1.3, SOFT_S1 = 3.4;
-    public static final String[] SOFTKEYS = {"PATCH", "HILITE", "LOWLT", "REL", "UNIV-", "UNIV+"};
+    public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, GRID_ROW_H = 3.5, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
+    // PSD cue rows and the softkey row
     public static final int CUE_ROWS = 7;
-    public static final double CUE_TOP = 19.2, CUE_ROW_H = 2.2;
+    public static final double CUE_TOP = 18.6, CUE_ROW_H = 1.7, SOFT_S0 = 4.2, SOFT_S1 = 5.7;
+    public static final String[] SOFTKEYS = {"PATCH", "HILITE", "LOWLT", "REL", "UNIV-", "UNIV+"};
+    // list displays
+    public static final int LIST_ROWS = 14;
+    public static final double LIST_HEAD = 23.6, LIST_TOP = 22.6, LIST_ROW_H = 1.3;
+    // Faders display: two banks of twenty strips
+    public static final double FD_TOP0 = 15.2, FD_TOP1 = 5.2, FD_H = 7.6;
+    // Displays browser
+    public static final double BR_TOP = 23.2, BR_ROW_H = 1.3, BR_COL_W = 14.8;
+    // Virtual keyboard
+    public static final String[] VKEYS = {
+        "REC", "CUE", "GROUP", "SUB", "TIME", "DEL", "COPY", "MOVE",
+        "CHAN", "AT", "THRU", "PLUS", "MINUS", "FULL", "OUT", "SNEAK",
+        "7", "8", "9", "+%", "4", "5", "6", "-%",
+        "1", "2", "3", "LAST", "0", ".", "BKSP", "NEXT",
+        "UNDO", "HILITE", "LOWLT", "REL", "PATCH", "UNIV-", "UNIV+", "CLR",
+        "GO", "BACK", "BO", "GM-", "GM+", "ENTER", "ENTER", "ENTER"};
+    public static final int VK_COLS = 8;
+    public static final double VK_TOP = 23.2, VK_ROW_H = 3.0;
+
+    public static double monitorU0(int m) {
+        return m == 0 ? S1_U0 : S2_U0;
+    }
 
     /** What a click hits. kind: fader, select, bump, master, rate, wheel, key, grid, cue, soft, none. */
     public record Hit(String kind, int index, String key, double value) {
@@ -293,14 +318,14 @@ public final class DeskLayout {
      * A click from the eye ({@code o}) along {@code v}, both in panel coordinates (u, depth, h):
      * the monitors if the ray meets their glass, otherwise the deck.
      */
-    public static Hit ray(double ou, double od, double oh, double vu, double vd, double vh, int netRows) {
+    public static Hit ray(double ou, double od, double oh, double vu, double vd, double vh, DeskEngine e, int netRows) {
         double nd = SCR_DH, nh = -SCR_DD;
         double den = vd * nd + vh * nh;
         if (Math.abs(den) > 1e-6) {
             double t = ((SCR_D0 - od) * nd + (SCR_H0 - oh) * nh) / den;
             if (t > 0) {
                 double pu = ou + vu * t, pd = od + vd * t, ph = oh + vh * t;
-                Hit h = screen(pu, (pd - SCR_D0) * SCR_DD + (ph - SCR_H0) * SCR_DH);
+                Hit h = screen(pu, (pd - SCR_D0) * SCR_DD + (ph - SCR_H0) * SCR_DH, e);
                 if (h != null) {
                     return h;
                 }
@@ -314,30 +339,90 @@ public final class DeskLayout {
     }
 
     /** A point on the monitors: u across, s up the glass. */
-    public static Hit screen(double u, double s) {
-        if (s < GLASS_S0 || s > GLASS_S1) {
+    public static Hit screen(double u, double s, DeskEngine e) {
+        int m = u >= S1_U0 && u < S1_U1 ? 0 : u >= S2_U0 && u < S2_U1 ? 1 : -1;
+        if (m < 0 || s < GLASS_S0 || s > GLASS_S1) {
             return null;
         }
-        if (u >= S1_U0 && u < S1_U1) {
-            if (s >= SOFT_S0 && s <= SOFT_S1) {
-                int i = (int) ((u - S1_U0) / ((S1_U1 - S1_U0) / SOFTKEYS.length));
-                return new Hit("soft", i, SOFTKEYS[Math.min(i, SOFTKEYS.length - 1)], 0);
+        double x = u - monitorU0(m);
+        Displays ds = e.displays;
+        if (s >= TAB_S0 && s <= TAB_S1) {
+            int n = ds.tabs.get(m).size();
+            for (int i = 0; i < n; i++) {
+                double t0 = TAB_X0 + i * TAB_W;
+                if (x >= t0 && x < t0 + TAB_W - 0.2) {
+                    return new Hit(x >= t0 + TAB_W - 1.4 ? "dclose" : "dtab", m * 32 + i, null, 0);
+                }
             }
-            int col = (int) ((u - S1_U0) / ((S1_U1 - S1_U0) / GRID_COLS));
-            int row = (int) Math.floor((GRID_TOP - s) / GRID_ROW_H);
-            if (row >= 0 && row < GRID_ROWS && col < GRID_COLS) {
-                return new Hit("grid", row * GRID_COLS + col, null, 0);
-            }
-            return new Hit("none", 0, null, 0);
-        }
-        if (u >= S2_U0 && u < S2_U1) {
-            int row = (int) Math.floor((CUE_TOP - s) / CUE_ROW_H);
-            if (row >= 0 && row < CUE_ROWS) {
-                return new Hit("cue", row, null, 0);
+            double p0 = TAB_X0 + n * TAB_W;
+            if (x >= p0 && x < p0 + PLUS_W) {
+                return new Hit("dplus", m, null, 0);
             }
             return new Hit("none", 0, null, 0);
         }
-        return null;
+        if (s < CONTENT_S0 || s > CONTENT_S1) {
+            return new Hit("none", 0, null, 0);
+        }
+        int tab = ds.current(m);
+        switch (tab) {
+            case Displays.BROWSER -> {
+                int col = (int) ((x - 1) / BR_COL_W);
+                int row = (int) Math.floor((BR_TOP - s) / BR_ROW_H);
+                if (col >= 0 && col < 3 && row >= 0) {
+                    int k = 0;
+                    for (Displays.Def d : Displays.ALL) {
+                        if (d.column() == col && k++ == row) {
+                            return new Hit("dopen", m * 1000 + d.tab(), null, 0);
+                        }
+                    }
+                }
+            }
+            case Displays.CHANNELS -> {
+                int col = (int) ((x - GRID_X0) / ((GRID_X1 - GRID_X0) / GRID_COLS));
+                int row = (int) Math.floor((GRID_TOP - s) / GRID_ROW_H);
+                if (x >= GRID_X0 && row >= 0 && row < GRID_ROWS && col < GRID_COLS) {
+                    return new Hit("grid", row * GRID_COLS + col, null, 0);
+                }
+            }
+            case Displays.PSD -> {
+                if (s >= SOFT_S0 && s <= SOFT_S1) {
+                    int i = (int) (x / (46.0 / SOFTKEYS.length));
+                    return new Hit("soft", i, SOFTKEYS[Math.min(i, SOFTKEYS.length - 1)], 0);
+                }
+                int row = (int) Math.floor((CUE_TOP - s) / CUE_ROW_H);
+                if (row >= 0 && row < CUE_ROWS) {
+                    return new Hit("cue", row, null, 0);
+                }
+            }
+            case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.SUBS, Displays.HISTORY -> {
+                int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
+                if (row >= 0 && row < LIST_ROWS) {
+                    return new Hit("drow", m * 1000 + row + ds.scroll[m], null, 0);
+                }
+                return new Hit("dlist", m, null, 0);
+            }
+            case Displays.FADERS -> {
+                int i = (int) (x / (46.0 / PER_ROW));
+                for (int bank = 0; bank < 2; bank++) {
+                    double s0 = bank == 0 ? FD_TOP0 : FD_TOP1;
+                    if (s >= s0 && s <= s0 + FD_H && i < PER_ROW) {
+                        return new Hit("fader", bank * PER_ROW + i, null, Math.max(0, Math.min(100, (s - s0 - 0.6) / (FD_H - 2.0) * 100)));
+                    }
+                }
+            }
+            case Displays.VKEY -> {
+                int col = (int) (x / (46.0 / VK_COLS));
+                int row = (int) Math.floor((VK_TOP - s) / VK_ROW_H);
+                int i = row * VK_COLS + col;
+                if (row >= 0 && col < VK_COLS && i < VKEYS.length) {
+                    String k = VKEYS[i];
+                    return new Hit("key", 0, k.equals("+%") ? "PLUSP" : k.equals("-%") ? "MINUSP" : k, 0);
+                }
+            }
+            default -> {
+            }
+        }
+        return new Hit("none", 0, null, 0);
     }
 
     /** Cues shown in the cue list (keeps the current cue in view). */

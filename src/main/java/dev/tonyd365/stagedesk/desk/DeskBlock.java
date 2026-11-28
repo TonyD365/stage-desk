@@ -176,7 +176,7 @@ public class DeskBlock extends BaseEntityBlock {
         BlockPos main = be.getBlockPos();
         double[] o = panel(f, player.getEyePosition().subtract(main.getX(), main.getY(), main.getZ()), true);
         double[] v = panel(f, player.getViewVector(1F), false);
-        return DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.netOpen ? be.netNames.size() : 0);
+        return DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, be.netOpen ? be.netNames.size() : 0);
     }
 
     /** One notch of the mouse wheel on a control; false if the control doesn't scroll. */
@@ -187,6 +187,10 @@ public class DeskBlock extends BaseEntityBlock {
             case "master" -> e.master = Math.max(0, Math.min(100, e.master + 5 * dir));
             case "rate" -> e.rate = Math.max(0, Math.min(100, e.rate + 5 * dir));
             case "wheel" -> e.wheel(2 * dir);
+            case "drow", "dlist" -> {
+                int m = h.kind().equals("dlist") ? h.index() : h.index() / 1000;
+                e.displays.scroll[m] = Math.max(0, e.displays.scroll[m] - dir * 2);
+            }
             default -> {
                 return false;
             }
@@ -243,6 +247,11 @@ public class DeskBlock extends BaseEntityBlock {
             case "select" -> e.selectSub(h.index());
             case "bump" -> e.subBump[h.index()] = !e.subBump[h.index()];
             case "grid" -> e.tapChannel(h.index());
+            case "dtab" -> e.displays.select(h.index() / 32, h.index() % 32);
+            case "dclose" -> e.displays.close(h.index() / 32, h.index() % 32);
+            case "dplus" -> e.displays.open(h.index(), Displays.BROWSER);
+            case "dopen" -> e.displays.open(h.index() / 1000, h.index() % 1000);
+            case "drow" -> listRow(e, h.index() / 1000, h.index() % 1000);
             case "cue" -> {
                 var vis = DeskLayout.visibleCues(e);
                 if (h.index() < vis.size()) {
@@ -251,6 +260,44 @@ public class DeskBlock extends BaseEntityBlock {
             }
             default -> e.key(h.key());
         }
+        e.syncMode();
         be.changed();
+    }
+
+    /** A tap on a row of a list display puts that item on the command line. */
+    private static void listRow(DeskEngine e, int m, int row) {
+        switch (e.displays.current(m)) {
+            case Displays.PATCH, Displays.SUBS -> {
+                if (row < (e.displays.current(m) == Displays.PATCH ? DeskEngine.CHANNELS : DeskEngine.SUBS)) {
+                    if (e.displays.current(m) == Displays.PATCH) {
+                        e.tapChannel(row);
+                    } else {
+                        e.selectSub(row);
+                    }
+                }
+            }
+            case Displays.CUES -> {
+                var keys = new java.util.ArrayList<>(e.cues.keySet());
+                if (row < keys.size()) {
+                    e.tapCue(keys.get(row));
+                }
+            }
+            case Displays.GROUPS -> {
+                var keys = new java.util.ArrayList<>(e.groups.keySet());
+                if (row < keys.size()) {
+                    e.tokens.clear();
+                    e.tokens.add("GROUP");
+                    e.tokens.add(Integer.toString(keys.get(row)));
+                }
+            }
+            case Displays.HISTORY -> {
+                if (row < e.history.size()) {
+                    String line = e.history.get(e.history.size() - 1 - row);
+                    e.message = line;
+                }
+            }
+            default -> {
+            }
+        }
     }
 }
