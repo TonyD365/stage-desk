@@ -60,7 +60,7 @@ game mode, but never through walls.
 - **Keypad:** laid out key for key like the reference facepanel.
 - **Other controls:** the level wheel, and a DMX network dropdown on the palm rest.
 
-**Output.** The desk drives 120 channels on one universe of a Theatrical DMX network (only networks
+**Output.** The desk drives 512 channels on one universe of a Theatrical DMX network (only networks
 you may send on are offered), from the server, even with nobody online. Patch Theatrical fixtures by
 hand or with **Auto Patch**. Several DMX channels can be one light:
 - Theatrical's own lights: LED Fresnel, LED Panel, Moving Light, Moving Wash.

@@ -116,7 +116,7 @@ final class DisplayRenderer {
                     list(e, m, (e.blind ? "Blind" : "Live") + ": Channels (Spreadsheet)", head, new double[] {1, 5, 9, 13, 17, 21, 25, 29, 33, 37},
                             sheetRows(e));
                 } else {
-                    channels(e);
+                    channels(e, m);
                 }
             }
             case Displays.PSD -> psd(e, m);
@@ -158,7 +158,7 @@ final class DisplayRenderer {
             case Displays.VIEW3D -> view3d(be);
             case Displays.PIXPREVIEW -> pixelPreview(e);
             case Displays.PIXMAPS -> list(e, m, "Pixel Maps (tap to preview)", new String[] {"#", "Map", "Channels", "Size"}, new double[] {1, 5, 20, 34},
-                    List.<String[]>of(new String[] {"1", "Desk map", "1-" + DeskEngine.CHANNELS, SHEET_COLS + " x " + (DeskEngine.CHANNELS / SHEET_COLS)}));
+                    List.<String[]>of(new String[] {"1", "Desk map", "1-" + LAYOUT_CELLS, SHEET_COLS + " x " + (LAYOUT_CELLS / SHEET_COLS)}));
             case Displays.SHOWCTRL -> list(e, m, "Show Control: real time clock (tap to change the trigger time)", new String[] {"Cue", "Trigger", "Label"},
                     new double[] {1, 9, 24}, rtcRows(e));
             case Displays.DIAG -> list(e, m, "Diagnostics", new String[] {"Item", "Value"}, new double[] {1, 18}, diagRows(be));
@@ -325,7 +325,7 @@ final class DisplayRenderer {
         }
     }
 
-    private static void channels(DeskEngine e) {
+    private static void channels(DeskEngine e, int m) {
         text(e.trackMode ? "Tracking" : "Cue Only", 0.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
         if (e.blind) {
             textC("BLIND: Cue " + e.list + "/" + (e.blindKey >= 0 ? DeskEngine.cueName(e.blindKey) : "-"), 0, 46, CONTENT_S1 - 0.05, 0.6, 0xFF6EA8FF);
@@ -333,13 +333,16 @@ final class DisplayRenderer {
         if (e.highlight) {
             textR(e.lowlight ? "Highlight / Lowlight" : "Highlight", 45.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
         }
-        if (e.flexi != 0) {
-            text("Flexi: " + DeskEngine.FLEXI[e.flexi], 8, CONTENT_S1 - 0.05, 0.6, 0xFF6EA8FF);
-        }
         double cw = (GRID_X1 - GRID_X0) / GRID_COLS;
         int[] shown = e.flexiChans();
-        for (int slot = 0; slot < shown.length && slot < GRID_COLS * GRID_ROWS; slot++) {
-            int ch = shown[slot];
+        int first = DeskLayout.gridTop(e, m) * GRID_COLS;
+        String range = shown.length > GRID_COLS * GRID_ROWS
+                ? (first + 1) + "-" + Math.min(shown.length, first + GRID_COLS * GRID_ROWS) + " of " + shown.length + " (scroll)" : "";
+        if (e.flexi != 0 || !range.isEmpty()) {
+            text((e.flexi != 0 ? "Flexi: " + DeskEngine.FLEXI[e.flexi] + "  " : "") + range, 8, CONTENT_S1 - 0.05, 0.6, 0xFF6EA8FF);
+        }
+        for (int slot = 0; slot + first < shown.length && slot < GRID_COLS * GRID_ROWS; slot++) {
+            int ch = shown[slot + first];
             int row = slot / GRID_COLS, col = slot % GRID_COLS;
             double x = GRID_X0 + col * cw, s = GRID_TOP - row * GRID_ROW_H;
             boolean sel = false;
@@ -769,6 +772,9 @@ final class DisplayRenderer {
     private static void pixelPreview(DeskEngine e) {
         text("Pixel Map Preview: Map 1" + (e.layoutEdit ? "  [EDIT: select, tap a cell]" : "  [tap here to edit]"), 0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            if (e.pixCell[ch] >= LAYOUT_CELLS) {
+                continue;
+            }
             int col = e.pixCell[ch] % SHEET_COLS, row = e.pixCell[ch] / SHEET_COLS;
             double x = 1 + col * PIX_W, t = SHEET_TOP - row * PIX_ROW;
             float lv = e.output(ch) / 100F;
@@ -820,6 +826,9 @@ final class DisplayRenderer {
         rect(1, 45, SHEET_TOP + 0.6, SHEET_TOP + 0.75, 0x404040);
         textC("Stage", 0, 46, SHEET_TOP + 0.55, 0.45, DIM);
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            if (e.sheetCell[ch] >= LAYOUT_CELLS) {
+                continue;
+            }
             int col = e.sheetCell[ch] % SHEET_COLS, row = e.sheetCell[ch] / SHEET_COLS;
             double x = 1 + col * SHEET_W + (row % 2) * SHEET_W / 2, t = SHEET_TOP - row * SHEET_ROW;
             boolean sel = false;

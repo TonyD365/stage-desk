@@ -112,7 +112,7 @@ section below says.
 
 **Multi-select:** press `Shift`, then tap channels: each tap adds that channel to the selection, and tapping a selected one takes it out. Shift stays on for further taps until you press another key. This works on every display where you tap channels (Live table and its spreadsheet, Layout Sheet, Pixel Map).
 
-**Table layout:** 120 tiles in 15 columns by 8 rows. A tile has the channel number in a header strip
+**Table layout:** 120 tiles in 15 columns by 8 rows at a time; the mouse wheel scrolls through all 512 channels (or the ones Flexi shows), and the title line counts them, like `1-120 of 512 (scroll)`. A tile has the channel number in a header strip
 (the number is orange when the channel is selected). Tiles of colour fixtures carry a small colour
 swatch along the bottom edge; moving lights carry `F` (focus: pan and tilt) and `B` (beam: focus and
 gobo) letters at the top left; `P` at the top right of a tile means *parked*, `C` at the bottom left
@@ -138,7 +138,7 @@ cue it fills in the cue number, up and down times, delay (under `Dur`), `M`, fol
 (`F2.0` / `H2.0`) and the rate (`%`). The other columns stay empty.
 
 **Spreadsheet layout:** after `Format` (key or softkey) the title becomes `Live: Channels
-(Spreadsheet)` (`Blind:` in Blind). It has 120 rows with the columns Chan, Int, Pan, Tilt, Red, Grn,
+(Spreadsheet)` (`Blind:` in Blind). It has 512 rows with the columns Chan, Int, Pan, Tilt, Red, Grn,
 Blue, Focus, Gobo, Type. In Blind, Int shows the blind cue's tracked level instead of the output.
 
 **Tap:**
@@ -190,7 +190,7 @@ submasters of the page the fader selection wheel is on (page 1 unless it is on *
 
 ![Layout Sheet, tab 3](../images/wiki/doc-tab3.jpg)
 
-**Layout:** a `Stage` line at the top, then all 120 channels as small lamp icons, 15 across in
+**Layout:** a `Stage` line at the top, then 120 cells of small lamp icons (channels 1-120 at first; edit mode moves any channel into a cell), 15 across in
 rows that are staggered by half an icon. Each is numbered. The icon is filled with what the channel
 outputs: its live colour for RGB fixtures, warm white for others, scaled by the level; dark grey when
 the channel has no output. A **yellow outline** marks selected channels.
@@ -214,7 +214,7 @@ slots are blank.
 | A bank's header | Cycles what the bank shows: Groups, Color Palettes, Presets, Intensity Palettes, Focus Palettes, Beam Palettes, Channels, Macros, Effects, Submasters. |
 | A button | Types and runs that item's command: `Group n Enter` selects the group, a palette is recalled with `CP n Enter`, `Chan n Enter`, `Macro n Enter` or `Effect n Enter`. A Submasters button selects the sub's channels (like a fader's Select). |
 
-Buttons are listed in numeric order. The list scrolls with the mouse wheel (the Channels bank has 120).
+Buttons are listed in numeric order. The list scrolls with the mouse wheel (the Channels bank shows 130).
 
 ## ML Controls (Tab 5)
 
@@ -288,7 +288,7 @@ Tapping the row opens the preview on the same monitor.
 
 **Edit:** tap the title bar to switch edit mode on (`[EDIT: select, tap a cell]`). In edit mode, select a channel and tap a cell to move it there; the channel already in that cell swaps places. Tap the title again to finish. The Layout Sheet (tab 3) is edited the same way. Positions are saved with the desk.
 
-**Pixel Map Preview** (`Pixel Map Preview: Map 1`) shows the 120 channels as a 15 by 8 grid of coloured cells,
+**Pixel Map Preview** (`Pixel Map Preview: Map 1`) shows 120 cells as a 15 by 8 grid (channels 1-120 at first; edit mode moves any channel in) of coloured cells,
 each in the channel's live colour (RGB fixtures) or white, scaled by its level. **Tap** a cell to select that
 channel (`grid`; hold and move for a range).
 
@@ -313,7 +313,7 @@ display is showing on either monitor the desk is in **patch mode**: the top bar 
 the command line says `Patch Channel:`, and typing a command patches. The line is cleared when the mode
 changes, with the hint `Patch: Chan n @ address Enter`. `Live` leaves patch mode and closes the display.
 
-**Layout:** `Patch`, with the columns `Chan`, `Address`, `Type (tap)` and `Footprint` (120 rows). Address reads
+**Layout:** `Patch`, with the columns `Chan`, `Address`, `Type (tap)` and `Footprint` (512 rows). Address reads
 `universe/start-end`, such as `1/101-104`, or `-` when not patched. Footprint is the number of DMX slots of the
 type, e.g. `4 ch`. A button **Auto Patch** sits at the top right.
 
@@ -511,7 +511,7 @@ moves a channel fader). Scroll over a strip: 5 % per notch.
 
 ![About, tab 29](../images/wiki/doc-tab29.jpg)
 
-Five lines: `StageDesk SD-1 lighting console`, `Channels: 120    Faders: 40 x 2 pages`,
+Five lines: `StageDesk SD-1 lighting console`, `Channels: 512    Faders: 40 x 2 pages`,
 `Output: universe n on DMX network "name"`, `Cues: n    Groups: n`, `Grand Master: n%` (and `(Blackout)`).
 `About` (the key) opens it and closes it again. Nothing to tap.
 
@@ -615,7 +615,7 @@ says `Error: show slot n is empty`.
 
 ![Diagnostics, tab 99](../images/wiki/doc-tab99.jpg)
 
-A two-column list: `DMX network`, `Universe`, `Fixtures on the universe`, `Channels patched` (`n of 120`),
+A two-column list: `DMX network`, `Universe`, `Fixtures on the universe`, `Channels patched` (`n of 512`),
 `Cue lists / cues`, `Effects running` and `Grand Master`. Nothing to tap.
 
 ## Manual (Tab 100)

@@ -28,7 +28,7 @@ import net.minecraft.nbt.Tag;
  */
 public final class DeskEngine {
 
-    public static final int CHANNELS = 120;
+    public static final int CHANNELS = 512;
     public static final int SUBS = 80;
     /** Physical faders on the deck. */
     public static final int FADERS = 40;
@@ -2496,7 +2496,7 @@ public final class DeskEngine {
         tag.putIntArray("subBumpMode", subBumpMode);
         CompoundTag sp = new CompoundTag();
         for (int s = 0; s < SUBS; s++) {
-            sp.putByteArray(Integer.toString(s), subParams[s]);
+            putSparse(sp, Integer.toString(s), subParams[s], null);
         }
         tag.put("subParams", sp);
         tag.putIntArray("dsBanks", dsBanks);
@@ -2550,7 +2550,7 @@ public final class DeskEngine {
                 c.putInt("n", e.getKey());
                 c.putIntArray("times", new int[] {q.up, q.down, q.delay, q.follow, q.hang, q.mark ? 1 : 0});
                 c.putByteArray("levels", q.levels);
-                c.putByteArray("params", q.params);
+                putSparse(c, "params", q.params, homeParams());
                 c.putByteArray("expl", bits(q.expl));
                 c.putByteArray("explP", bits(q.explP));
                 c.putIntArray("more", new int[] {q.asserted ? 1 : 0, q.ftime, q.ctime, q.btime, q.path});
@@ -2565,7 +2565,7 @@ public final class DeskEngine {
                     pa[pi++] = pe.getValue()[2];
                 }
                 c.putIntArray("parts", pa);
-                c.putIntArray("refs", q.refs);
+                putSparse(c, "refs", q.refs, -1);
                 cl.add(c);
             }
             ls.put(Integer.toString(l.getKey()), cl);
@@ -2584,7 +2584,7 @@ public final class DeskEngine {
         CompoundTag pals = new CompoundTag();
         palettes.forEach((k, m) -> {
             CompoundTag c = new CompoundTag();
-            m.forEach((n, v) -> c.putIntArray(Integer.toString(n), v));
+            m.forEach((n, v) -> putSparse(c, Integer.toString(n), v, -1));
             pals.put(k, c);
         });
         tag.put("palettes", pals);
@@ -2599,8 +2599,9 @@ public final class DeskEngine {
         copy(tag.getIntArray("type"), type);
         encPage = tag.getInt("encPage");
         byte[] pp = tag.getByteArray("progP"), pl2 = tag.getByteArray("playP");
-        if (pp.length == CHANNELS * NP && pl2.length == CHANNELS * NP) {
-            for (int i = 0; i < CHANNELS * NP; i++) {
+        if (pp.length == pl2.length && pp.length % NP == 0 && pp.length <= CHANNELS * NP) {
+            // shows saved before 1.4.0 hold 120 channels
+            for (int i = 0; i < pp.length; i++) {
                 progP[i / NP][i % NP] = pp[i];
                 playP[i / NP][i % NP] = pl2[i];
                 fadeFromP[i / NP][i % NP] = pl2[i];
@@ -2652,10 +2653,8 @@ public final class DeskEngine {
         copy(tag.getIntArray("subBumpMode"), subBumpMode);
         CompoundTag sp = tag.getCompound("subParams");
         for (int s = 0; s < SUBS; s++) {
-            byte[] b = sp.getByteArray(Integer.toString(s));
-            if (b.length == CHANNELS * NP) {
-                System.arraycopy(b, 0, subParams[s], 0, b.length);
-            }
+            Arrays.fill(subParams[s], (byte) -1);
+            getSparse(sp, Integer.toString(s), subParams[s]);
         }
         if (tag.contains("dsBanks")) {
             copy(tag.getIntArray("dsBanks"), dsBanks);
@@ -2719,7 +2718,10 @@ public final class DeskEngine {
                 pm.clear();
                 CompoundTag c = pals.getCompound(k);
                 for (String n : c.getAllKeys()) {
-                    pm.put(Integer.parseInt(n), c.getIntArray(n));
+                    String key = n.endsWith("S") ? n.substring(0, n.length() - 1) : n;
+                    int[] v = new int[CHANNELS * (NP + 1)];
+                    getSparse(c, key, v, -1);
+                    pm.put(Integer.parseInt(key), v);
                 }
             }
         }
@@ -2765,10 +2767,7 @@ public final class DeskEngine {
                     }
                     byte[] lv = c.getByteArray("levels");
                     System.arraycopy(lv, 0, cue.levels, 0, Math.min(lv.length, CHANNELS));
-                    byte[] cp = c.getByteArray("params");
-                    if (cp.length == cue.params.length) {
-                        System.arraycopy(cp, 0, cue.params, 0, cp.length);
-                    }
+                    getSparse(c, "params", cue.params);
                     if (c.contains("expl")) {
                         unbits(c.getByteArray("expl"), cue.expl);
                         unbits(c.getByteArray("explP"), cue.explP);
@@ -2792,10 +2791,7 @@ public final class DeskEngine {
                     for (int pi = 0; pi + 3 < pa.length; pi += 4) {
                         cue.parts.put(pa[pi], new int[] {pa[pi + 1], pa[pi + 2], pa[pi + 3]});
                     }
-                    int[] rf = c.getIntArray("refs");
-                    if (rf.length == cue.refs.length) {
-                        System.arraycopy(rf, 0, cue.refs, 0, rf.length);
-                    }
+                    getSparse(c, "refs", cue.refs, -1);
                     l.put(c.getInt("n"), cue);
                 }
                 lists.put(Integer.parseInt(ln), l);
@@ -2921,6 +2917,79 @@ public final class DeskEngine {
     private static void unbits(byte[] o, boolean[] b) {
         for (int i = 0; i < b.length && i / 8 < o.length; i++) {
             b[i] = (o[i / 8] & (1 << (i % 8))) != 0;
+        }
+    }
+
+    /**
+     * Stores {@code v} as index/value pairs under {@code key + "S"} when few entries differ from the default
+     * ({@code def} per index), else whole under {@code key}: a 512-channel show stays small on the wire.
+     */
+    private static void putSparse(CompoundTag c, String key, int[] v, int def) {
+        int n = 0;
+        for (int x : v) {
+            n += x != def ? 1 : 0;
+        }
+        if (n * 2 >= v.length) {
+            c.putIntArray(key, v);
+            return;
+        }
+        int[] p = new int[n * 2];
+        for (int i = 0, j = 0; i < v.length; i++) {
+            if (v[i] != def) {
+                p[j++] = i;
+                p[j++] = v[i];
+            }
+        }
+        c.putIntArray(key + "S", p);
+    }
+
+    /** Reads what {@link #putSparse(CompoundTag, String, int[], int)} wrote; a shorter whole array (an older show) fills the front. */
+    private static void getSparse(CompoundTag c, String key, int[] v, int def) {
+        Arrays.fill(v, def);
+        if (c.contains(key + "S")) {
+            int[] p = c.getIntArray(key + "S");
+            for (int i = 0; i + 1 < p.length; i += 2) {
+                if (p[i] >= 0 && p[i] < v.length) {
+                    v[p[i]] = p[i + 1];
+                }
+            }
+        } else {
+            copy(c.getIntArray(key), v);
+        }
+    }
+
+    /** Byte version; {@code def} gives the default per index (null: -1). */
+    private static void putSparse(CompoundTag c, String key, byte[] v, byte[] def) {
+        int n = 0;
+        for (int i = 0; i < v.length; i++) {
+            n += v[i] != (def == null ? -1 : def[i]) ? 1 : 0;
+        }
+        if (n * 4 >= v.length) {
+            c.putByteArray(key, v);
+            return;
+        }
+        int[] p = new int[n * 2];
+        for (int i = 0, j = 0; i < v.length; i++) {
+            if (v[i] != (def == null ? -1 : def[i])) {
+                p[j++] = i;
+                p[j++] = v[i];
+            }
+        }
+        c.putIntArray(key + "S", p);
+    }
+
+    /** Reads a byte array written by putSparse, keeping the current contents as the defaults. */
+    private static void getSparse(CompoundTag c, String key, byte[] v) {
+        if (c.contains(key + "S")) {
+            int[] p = c.getIntArray(key + "S");
+            for (int i = 0; i + 1 < p.length; i += 2) {
+                if (p[i] >= 0 && p[i] < v.length) {
+                    v[p[i]] = (byte) p[i + 1];
+                }
+            }
+        } else {
+            byte[] b = c.getByteArray(key);
+            System.arraycopy(b, 0, v, 0, Math.min(b.length, v.length));
         }
     }
 
