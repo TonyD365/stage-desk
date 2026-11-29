@@ -32,12 +32,12 @@ final class DisplayRenderer {
     private static double u0;
 
     private static void rect(double x0, double x1, double s0, double s1, int rgb) {
-        p.box(u0 + x0, u0 + x1, Z - 0.01, Z, s0, s1, rgb, FB);
+        p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.01, rgb, FB);
     }
 
     private static void frame(double x0, double x1, double s0, double s1, int edge, int fill) {
-        p.box(u0 + x0, u0 + x1, Z - 0.008, Z, s0, s1, edge, FB);
-        p.box(u0 + x0 + 0.1, u0 + x1 - 0.1, Z - 0.012, Z - 0.008, s0 + 0.1, s1 - 0.1, fill, FB);
+        p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.008, edge, FB);
+        p.face(u0 + x0 + 0.1, u0 + x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.012, fill, FB);
     }
 
     private static void text(String t, double x, double sTop, double size, int argb) {

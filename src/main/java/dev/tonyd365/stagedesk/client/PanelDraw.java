@@ -67,6 +67,18 @@ public final class PanelDraw {
         quad(vc, m, n, light, r * 7 / 10, g * 7 / 10, b * 7 / 10, -1, 0, 0, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1);
     }
 
+    /** One flat face looking at the operator (for screen content: a fifth of a box's faces). */
+    public void face(double u0, double u1, double h0, double h1, double depth, int rgb, int light) {
+        float x0 = (float) ((16 - u1) / 16), x1 = (float) ((16 - u0) / 16);
+        float y0 = (float) (h0 / 16), y1 = (float) (h1 / 16), z = (float) (depth / 16);
+        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+        quad(vc, pose.last().pose(), pose.last().normal(), light, r, g, b, 0, 0, -1, x1, y1, z, x1, y0, z, x0, y0, z, x0, y1, z);
+    }
+
+    /** Whether text is drawn (skipped from far away). */
+    public static boolean drawText = true;
+
     private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n, int light, int r, int g, int b, float nx, float ny, float nz,
                              float ax, float ay, float az, float bx, float by, float bz,
                              float cx, float cy, float cz, float dx, float dy, float dz) {
@@ -89,6 +101,9 @@ public final class PanelDraw {
 
     /** Text on a vertical face looking at the operator; (u, h) is its top-left corner. */
     public void frontText(String text, double u, double h, double depth, double size, int argb) {
+        if (!drawText) {
+            return;
+        }
         pose.pushPose();
         pose.translate((16 - u) / 16, h / 16, depth / 16 - 0.003);
         pose.mulPose(Axis.YP.rotationDegrees(180));
@@ -97,6 +112,9 @@ public final class PanelDraw {
 
     /** Text lying on a top face, readable by the operator; (u, depth) is its far-left corner. */
     public void topText(String text, double u, double depth, double h, double size, int argb) {
+        if (!drawText) {
+            return;
+        }
         pose.pushPose();
         pose.translate((16 - u) / 16, h / 16 + 0.002, depth / 16);
         pose.mulPose(Axis.XP.rotationDegrees(90));

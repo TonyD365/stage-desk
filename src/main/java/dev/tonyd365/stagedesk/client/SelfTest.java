@@ -85,7 +85,7 @@ public final class SelfTest {
         } else if (stage == 2 && tick == 85) {
             server.execute(() -> step4(server.overworld()));
             mc.options.hideGui = true;
-        } else if (stage == 2 && tick == 96) {
+        } else if (stage == 2 && tick == 90) {
             server.execute(() -> desk(server.overworld()).engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.COLOR));
         } else if (stage == 2 && tick == 100) {
             // a real client right-click: aim the client player at the green part of the chart and use
@@ -106,6 +106,7 @@ public final class SelfTest {
                         && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] < 60);
             });
         } else if (stage == 2 && tick == 140) {
+            log("desk render: {} ms per frame over {} frames (fps {})", String.format("%.2f", DeskRenderer.RENDER_NS / 1e6 / Math.max(1, DeskRenderer.RENDERS)), DeskRenderer.RENDERS, mc.getFps());
             Screenshot.grab(mc.gameDirectory, "stagedesk-sd1.png", mc.getMainRenderTarget(), m -> log("{}", m.getString()));
         } else if (stage == 2 && tick == 145) {
             server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F));
