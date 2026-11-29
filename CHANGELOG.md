@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.1 (2026-11-29)
 
 - The Layout Sheet and Pixel Map have a cell for every one of the 512 channels: 8 rows show at a time, the mouse wheel scrolls (also in edit mode), and the title counts the rows. Channels 121-512 no longer have to be swapped in to be seen.
 
