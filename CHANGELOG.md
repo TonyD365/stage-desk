@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta (2026-11-28)
 
 - StageDesk SD-1 lighting console: submaster faders, GO/STOP-BACK playback, command keypad and two touch screens, all clicked in the world.
 - Command line (`Chan 1 Thru 10 @ Full Enter`, `Record Cue 1 Time 2 Enter`, ...), live channel grid, cue list with fades, patch mode.
