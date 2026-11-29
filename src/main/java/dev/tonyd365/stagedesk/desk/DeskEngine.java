@@ -321,6 +321,8 @@ public final class DeskEngine {
     public final Effects fx = new Effects();
     /** Color Picker state: library (-1 none, -2 the show's colour palettes), sort (0 none, 1 hue, 2 similar), cone, gamut, brightness. */
     public int cpLib = -1, cpSort, cpGamut = -1, cpBright = 100;
+    /** The colour last picked (RGB 0-100), shown when no colour channel is selected. */
+    public float[] cpPicked = {100, 100, 100};
     public boolean cpCone;
 
     /** The gels the Color Picker shows now. */
@@ -362,11 +364,12 @@ public final class DeskEngine {
                 return new float[] {paramLive(ch, RED), paramLive(ch, GREEN), paramLive(ch, BLUE)};
             }
         }
-        return new float[] {100, 100, 100};
+        return cpPicked.clone();
     }
 
     /** Sets the selected channels' colour (RGB 0-100, scaled by the picker brightness). */
     public void setColor(double r, double g, double b) {
+        cpPicked = new float[] {(float) r * cpBright / 100F, (float) g * cpBright / 100F, (float) b * cpBright / 100F};
         int n = 0;
         for (int ch : selection) {
             if (fixture(ch).has(RED)) {
@@ -376,7 +379,7 @@ public final class DeskEngine {
                 n++;
             }
         }
-        message = n == 0 ? "Error: no colour channels selected" : "Color: " + n + " ch";
+        message = n == 0 ? "Colour picked - select a colour light (e.g. an LED Fresnel or RGB type in Patch) to apply it" : "Color: " + n + " ch";
     }
 
     /** Picks a chromaticity on the chart. */
