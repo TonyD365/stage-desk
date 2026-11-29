@@ -42,6 +42,16 @@ dependencies {
     // Theatrical's own libraries (nested in its jar, which the dev run does not unpack)
     "localRuntime"("org.yaml:snakeyaml:2.2")
     "localRuntime"("ch.bildspur:artnet4j:0.6.3")
+    // Sodium's vertex API, for the desk's cached drawing to accept Sodium's fast text path (optional at runtime)
+    if (findProperty("sodium") != "true") {
+        modCompileOnly("maven.modrinth:sodium:mc1.20.1-0.5.13-fabric")
+    } else {
+        modImplementation("maven.modrinth:sodium:mc1.20.1-0.5.13-fabric")
+        modLocalRuntime("maven.modrinth:iris:1.7.6+1.20.1")
+        "localRuntime"("org.antlr:antlr4-runtime:4.13.1")
+        "localRuntime"("io.github.douira:glsl-transformer:2.0.1")
+        "localRuntime"("org.anarres:jcpp:1.4.14")
+    }
 }
 
 tasks.processResources {
@@ -93,5 +103,12 @@ loom {
         named("server") {
             runDir = rootProject.file("run/$mc-server").relativeTo(projectDir).path
         }
+    }
+}
+
+// Sodium refuses the dev run's LWJGL 3.3.2 snapshot; the Sodium test run uses the game's own 3.3.1
+if (findProperty("sodium") == "true") {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency { if (requested.group == "org.lwjgl") useVersion("3.3.1") }
     }
 }

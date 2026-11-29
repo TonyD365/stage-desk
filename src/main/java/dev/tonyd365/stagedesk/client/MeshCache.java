@@ -19,7 +19,7 @@ import org.joml.Matrix4f;
 final class MeshCache implements MultiBufferSource {
 
     /** Vertices of one render type: x y z, colour, u v, overlay, light, normal x y z (11 values each). */
-    private static final class Mesh implements VertexConsumer {
+    static class Mesh implements VertexConsumer {
         final List<float[]> v = new ArrayList<>();
         float[] cur = new float[11];
         boolean overlay, normal;
@@ -84,13 +84,16 @@ final class MeshCache implements MultiBufferSource {
         }
     }
 
+    /** Sodium's text path writes raw vertices and needs its writer interface; that subclass loads only with Sodium. */
+    private static final boolean SODIUM = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium");
+
     private final Map<RenderType, Mesh> meshes = new LinkedHashMap<>();
     /** What the cached drawing shows; drawn again when it changes. */
     Object key;
 
     @Override
     public VertexConsumer getBuffer(RenderType type) {
-        return meshes.computeIfAbsent(type, t -> new Mesh());
+        return meshes.computeIfAbsent(type, t -> SODIUM ? new SodiumMesh() : new Mesh());
     }
 
     void clear() {
