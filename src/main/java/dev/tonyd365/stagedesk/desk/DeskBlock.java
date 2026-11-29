@@ -341,6 +341,36 @@ public class DeskBlock extends BaseEntityBlock {
                     }
                 }
             }
+            case Displays.EFFECTS -> {
+                var keys = new java.util.ArrayList<>(e.fx.effects.keySet());
+                if (row < keys.size()) {
+                    int n = keys.get(row);
+                    Effects.Effect fx = e.fx.effects.get(n);
+                    if (col < 5) {
+                        e.tokens.add("EFFECT");
+                        e.tokens.add(Integer.toString(n));
+                    } else if (col < 12) {
+                        fx.type = (fx.type + 1) % Effects.TYPES.length;
+                    } else if (col < 18) {
+                        fx.pattern = (fx.pattern + 1) % Effects.PATTERNS.length;
+                    } else if (col < 25) {
+                        fx.param = (fx.param + 1) % Effects.PARAMS.length;
+                    } else if (col < 31) {
+                        fx.size = fx.size % 100 + 25;
+                    } else if (col < 38) {
+                        fx.cycle = fx.cycle >= 80 ? 5 : fx.cycle * 2;
+                    } else {
+                        fx.steps = fx.steps >= 8 ? 2 : fx.steps + 1;
+                    }
+                }
+            }
+            case Displays.FXSTATUS -> {
+                if (row < e.fx.running.size()) {
+                    var r = e.fx.running.get(row);
+                    e.fx.stop(r.effect(), r.chans());
+                    e.message = "Effect " + r.effect() + " stopped";
+                }
+            }
             case Displays.CUES -> {
                 var keys = new java.util.ArrayList<>(e.cues.keySet());
                 if (row < keys.size()) {
