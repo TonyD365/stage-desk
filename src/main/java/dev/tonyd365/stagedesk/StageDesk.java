@@ -49,7 +49,8 @@ public final class StageDesk implements ModInitializer {
             var pos = buf.readBlockPos();
             int dir = buf.readByte() > 0 ? 1 : -1;
             server.execute(() -> {
-                if (player.distanceToSqr(pos.getCenter()) < 100 && player.level().getBlockEntity(pos) instanceof DeskBlockEntity be) {
+                if (player.distanceToSqr(pos.getCenter()) < 144 && player.level().getBlockEntity(pos) instanceof DeskBlockEntity be
+                        && DeskBlock.inSight(be, player.level(), player.getEyePosition(), player.getViewVector(1F), player)) {
                     var h = DeskBlock.hitFor(be, player);
                     if (h != null) {
                         DeskBlock.scroll(be, h, dir);

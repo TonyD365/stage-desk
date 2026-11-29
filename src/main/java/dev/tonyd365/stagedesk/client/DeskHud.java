@@ -45,19 +45,17 @@ public final class DeskHud {
     private static DeskBlockEntity deskInView(Minecraft mc) {
         var eye = mc.player.getEyePosition();
         var dir = mc.player.getViewVector(1F);
-        // stop at the first solid non-desk block in the way (no clicking through walls)
-        double block = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK ? mc.hitResult.getLocation().distanceTo(eye) : DeskBlock.REACH;
-        for (double t = 0; t <= DeskBlock.REACH; t += 0.2) {
-            var p = net.minecraft.core.BlockPos.containing(eye.add(dir.scale(t)));
-            var state = mc.level.getBlockState(p);
-            if (state.is(StageDesk.DESK)) {
-                return mc.level.getBlockEntity(DeskBlock.mainPos(state, p)) instanceof DeskBlockEntity be ? be : null;
-            }
-            if (t > block + 0.3) {
-                return null;
-            }
+        // the first block on the look ray must be a desk (no reaching through walls), as the server checks
+        BlockHitResult r = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(dir.scale(DeskBlock.REACH)),
+                net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+        if (r.getType() != HitResult.Type.BLOCK) {
+            return null;
         }
-        return null;
+        var state = mc.level.getBlockState(r.getBlockPos());
+        if (!state.is(StageDesk.DESK)) {
+            return null;
+        }
+        return mc.level.getBlockEntity(DeskBlock.mainPos(state, r.getBlockPos())) instanceof DeskBlockEntity be ? be : null;
     }
 
     /** Right-click on a desk control (any distance up to the desk reach): sent to the server. */

@@ -170,6 +170,22 @@ public class DeskBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /**
+     * Whether the first block the look ray meets (within reach) is part of this desk, so nothing
+     * stands between the eye and the control: no clicking through walls.
+     */
+    public static boolean inSight(DeskBlockEntity be, Level level, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 look,
+            @Nullable net.minecraft.world.entity.Entity who) {
+        var end = eye.add(look.normalize().scale(REACH));
+        BlockHitResult r = level.clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, who));
+        if (r.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            return false;
+        }
+        BlockState s = level.getBlockState(r.getBlockPos());
+        return s.getBlock() instanceof DeskBlock && mainPos(s, r.getBlockPos()).equals(be.getBlockPos());
+    }
+
     /** Longest reach to any part of the desk (the monitors stand behind it, beyond normal block reach). */
     public static final double REACH = 8;
 
@@ -180,6 +196,9 @@ public class DeskBlock extends BaseEntityBlock {
 
     /** As {@link #click(DeskBlockEntity, Player)}, aimed along {@code look} (the client's view when it clicked). */
     public static void click(DeskBlockEntity be, Player player, net.minecraft.world.phys.Vec3 look) {
+        if (!inSight(be, player.level(), player.getEyePosition(), look, player)) {
+            return;
+        }
         DeskLayout.Hit h = hitFor(be, player.getEyePosition(), look);
         if (h == null || h.kind().equals("none") || player.distanceToSqr(be.getBlockPos().getCenter()) > (REACH + 4) * (REACH + 4)) {
             return;

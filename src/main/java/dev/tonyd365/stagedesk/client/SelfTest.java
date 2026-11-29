@@ -489,6 +489,12 @@ public final class SelfTest {
             log("far aim: eye {} look {} hit {} {}", pl.getEyePosition(), pl.getViewVector(1F), farHit == null ? "null" : farHit.kind(), farHit == null ? 0 : farHit.index());
             DeskBlock.click(d, pl);
             expect("Far click in adventure mode reaches the chart", DeskBlock.hitFor(d, pl).kind().equals("cpick") && pl.getEyePosition().distanceTo(target) > 4.5);
+            // a wall between the player and the monitor: the click must not reach the desk
+            var wall = net.minecraft.core.BlockPos.containing(pl.getEyePosition().add(target.subtract(pl.getEyePosition()).scale(0.5)));
+            level.setBlock(wall, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            expect("No clicking through a wall", !DeskBlock.inSight(d, level, pl.getEyePosition(), pl.getViewVector(1F), pl));
+            level.setBlock(wall, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            expect("In sight again without the wall", DeskBlock.inSight(d, level, pl.getEyePosition(), pl.getViewVector(1F), pl));
             pl.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         }
         double gx = dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0 + 0.64 / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX
