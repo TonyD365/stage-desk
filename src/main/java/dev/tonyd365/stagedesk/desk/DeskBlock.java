@@ -318,6 +318,14 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             default -> {
+                int k = Displays.paletteKind(e.displays.current(m));
+                if (k >= 0) {
+                    var keys = new java.util.ArrayList<>(e.palettes.get(DeskEngine.PAL_KINDS[k]).keySet());
+                    if (row < keys.size()) {
+                        e.tokens.add(DeskEngine.PAL_KINDS[k]);
+                        e.tokens.add(Integer.toString(keys.get(row)));
+                    }
+                }
             }
         }
     }

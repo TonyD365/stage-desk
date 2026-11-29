@@ -16,20 +16,32 @@ public final class Displays {
     }
 
     public static final int CHANNELS = 1, PSD = 2, VKEY = 7, PATCH = 12, SUBS = 15, CUES = 16, GROUPS = 17,
-            FADERS = 28, ABOUT = 29, HISTORY = 30, OUTPUT = 37;
+            FADERS = 28, ABOUT = 29, HISTORY = 30, OUTPUT = 37, IP = 22, FP = 23, CP = 24, BP = 25, PRESETS = 26;
+
+    /** The palette kind (index in DeskEngine.PAL_KINDS) a display lists, or -1. */
+    public static int paletteKind(int tab) {
+        return switch (tab) {
+            case IP -> 0;
+            case FP -> 1;
+            case CP -> 2;
+            case BP -> 3;
+            case PRESETS -> 4;
+            default -> -1;
+        };
+    }
     /** Pseudo-tab: the Displays browser. */
     public static final int BROWSER = 0;
 
     public static final List<Def> ALL = List.of(
-        new Def(38, "3D View", 0, false), new Def(25, "Beam Palettes", 0, false), new Def(CHANNELS, "Channels (Table)", 0, true),
-        new Def(32, "Channels In Use", 0, false), new Def(24, "Color Palettes", 0, false), new Def(33, "Color Paths", 0, false),
+        new Def(38, "3D View", 0, false), new Def(BP, "Beam Palettes", 0, true), new Def(CHANNELS, "Channels (Table)", 0, true),
+        new Def(32, "Channels In Use", 0, false), new Def(CP, "Color Palettes", 0, true), new Def(33, "Color Paths", 0, false),
         new Def(CUES, "Cues", 0, true), new Def(21, "Curves", 0, false), new Def(39, "Custom Direct Selects", 0, false),
         new Def(99, "Diagnostics", 0, false), new Def(8, "Effect Channels", 0, false), new Def(13, "Effects", 0, false),
-        new Def(40, "Encoder Maps", 0, false), new Def(35, "Fader List Display", 0, false), new Def(23, "Focus Palettes", 0, false),
-        new Def(GROUPS, "Groups", 1, true), new Def(22, "Intensity Palettes", 1, false), new Def(18, "Macros", 1, false),
+        new Def(40, "Encoder Maps", 0, false), new Def(35, "Fader List Display", 0, false), new Def(FP, "Focus Palettes", 0, true),
+        new Def(GROUPS, "Groups", 1, true), new Def(IP, "Intensity Palettes", 1, true), new Def(18, "Macros", 1, false),
         new Def(3, "Layout Sheet", 1, false), new Def(14, "Layout Sheet List", 1, false), new Def(100, "Manual", 1, false),
         new Def(20, "Park", 1, false), new Def(PATCH, "Patch", 1, true), new Def(9, "Pixel Maps", 1, false),
-        new Def(26, "Presets", 1, false), new Def(PSD, "PSD", 1, true), new Def(OUTPUT, "Output Viewer", 1, true),
+        new Def(PRESETS, "Presets", 1, true), new Def(PSD, "PSD", 1, true), new Def(OUTPUT, "Output Viewer", 1, true),
         new Def(11, "Show Control", 1, false), new Def(19, "Snapshots", 1, false), new Def(SUBS, "Submasters", 1, true),
         new Def(ABOUT, "About", 2, true), new Def(27, "Color Picker", 2, false), new Def(HISTORY, "Command History", 2, true),
         new Def(4, "Direct Selects", 2, false), new Def(6, "Effect Status", 2, false), new Def(36, "Fader Config", 2, false),

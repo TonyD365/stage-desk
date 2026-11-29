@@ -121,7 +121,7 @@ public final class DeskLayout {
 
     /** Keys the SD-1 software runs today; the rest say so when pressed. */
     public static final java.util.Set<String> WORKING = java.util.Set.of(
-        "REC", "CUE", "SUB", "GROUP", "COPY", "MOVE", "DEL", "TIME", "PATCH", "UNDO", "UNIV+", "UNIV-", "REL",
+        "REC", "CUE", "SUB", "GROUP", "IP", "FP", "CP", "BP", "PRESET", "COPY", "MOVE", "DEL", "TIME", "PATCH", "UNDO", "UNIV+", "UNIV-", "REL",
         "HILITE", "LOWLT", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT", "SNEAK",
         "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "SNEAK2", "BKSP2", "GO", "BACK",
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
@@ -420,7 +420,8 @@ public final class DeskLayout {
                     return new Hit("cue", row, null, 0);
                 }
             }
-            case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.SUBS, Displays.HISTORY -> {
+            case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.SUBS, Displays.HISTORY,
+                    Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> {
                 if (tab == Displays.PATCH && x >= AP_X0 && x <= AP_X1 && s >= AP_S0 && s <= AP_S1) {
                     return new Hit("autopatch", m, null, 0);
                 }
