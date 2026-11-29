@@ -78,7 +78,7 @@ public final class DeskLayout {
     public static final List<Key> KEYS = new ArrayList<>();
 
     /** Key positions are taken from the reference facepanel drawing (pixels), scaled onto the deck. */
-    private static final double PX = 0.0138, PX_U0 = 62.3, PX_D0 = 26.6;
+    static final double PX = 0.0138, PX_U0 = 62.3, PX_D0 = 26.6;
 
     private static void key(String id, double x, double y, double w, double h) {
         KEYS.add(new Key(id, PX_U0 + (x - 90) * PX, PX_U0 + (x + w - 90) * PX, PX_D0 - (y + h - 85) * PX, PX_D0 - (y - 85) * PX));
@@ -385,21 +385,27 @@ public final class DeskLayout {
      * the monitors if the ray meets their glass, otherwise the deck.
      */
     public static Hit ray(double ou, double od, double oh, double vu, double vd, double vh, DeskEngine e, int netRows) {
+        Hit h = rayScreens(ou, od, oh, vu, vd, vh, e);
+        if (h != null) {
+            return h;
+        }
+        if (vh < 0) {
+            double t = (DECK - oh) / vh;
+            return deck(ou + vu * t, od + vd * t, netRows);
+        }
+        return null;
+    }
+
+    /** The monitors' part of a click, or null when the ray misses their glass. */
+    public static Hit rayScreens(double ou, double od, double oh, double vu, double vd, double vh, DeskEngine e) {
         double nd = SCR_DH, nh = -SCR_DD;
         double den = vd * nd + vh * nh;
         if (Math.abs(den) > 1e-6) {
             double t = ((SCR_D0 - od) * nd + (SCR_H0 - oh) * nh) / den;
             if (t > 0) {
                 double pu = ou + vu * t, pd = od + vd * t, ph = oh + vh * t;
-                Hit h = screen(pu, (pd - SCR_D0) * SCR_DD + (ph - SCR_H0) * SCR_DH, e);
-                if (h != null) {
-                    return h;
-                }
+                return screen(pu, (pd - SCR_D0) * SCR_DD + (ph - SCR_H0) * SCR_DH, e);
             }
-        }
-        if (vh < 0) {
-            double t = (DECK - oh) / vh;
-            return deck(ou + vu * t, od + vd * t, netRows);
         }
         return null;
     }

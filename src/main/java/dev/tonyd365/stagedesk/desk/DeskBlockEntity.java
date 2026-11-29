@@ -27,6 +27,12 @@ public class DeskBlockEntity extends BlockEntity {
     public final java.util.List<String> netNames = new java.util.ArrayList<>();
     /** Name of the output network, for the closed dropdown. */
     public String netName = "";
+    /** SD-X fader wing page (0-3: faders 1-10 ... 31-40). */
+    public int xPage;
+
+    public boolean sdx() {
+        return getBlockState().getBlock() instanceof SdxBlock;
+    }
 
     public DeskBlockEntity(BlockPos pos, BlockState state) {
         super(StageDesk.DESK_BE, pos, state);
@@ -259,6 +265,7 @@ public class DeskBlockEntity extends BlockEntity {
             tag.putUUID("network", networkId);
         }
         tag.putString("netName", netName);
+        tag.putInt("xPage", xPage);
         tag.putIntArray("rig", rig);
         tag.putInt("consumers", consumers);
         if (showNames[0] == null) {
@@ -288,6 +295,7 @@ public class DeskBlockEntity extends BlockEntity {
         engine.load(tag);
         networkId = tag.hasUUID("network") ? tag.getUUID("network") : null;
         netName = tag.getString("netName");
+        xPage = tag.getInt("xPage");
         rig = tag.getIntArray("rig");
         consumers = tag.getInt("consumers");
         for (int i = 0; i < ShowStore.SLOTS; i++) {

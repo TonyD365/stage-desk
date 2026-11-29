@@ -44,6 +44,12 @@ public final class PanelDraw {
         pose.mulPose(Axis.XP.rotationDegrees((float) deg));
     }
 
+    /** Moves what follows {@code du} across (u); undo with {@link #untilt()}. */
+    public void shift(double du) {
+        pose.pushPose();
+        pose.translate(-du / 16, 0, 0);
+    }
+
     public void untilt() {
         pose.popPose();
     }

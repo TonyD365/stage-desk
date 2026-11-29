@@ -75,7 +75,7 @@ public final class ColorPicker {
 
     /** Library buttons, as on the reference: number and name (the desk's own names). */
     public static final String[] LIBRARIES = {"3\nLumen", "5\nPrism\nClassic", "6\nPrism\nSuper", "7\nPrism\nE Color", "4\nPrism\nOther",
-        "2\nChroma\nColor", "1\nApex\nGel", "8\nPoly\nColor", "9\nLumen\nCL", "Standard\nColors"};
+        "2\nChroma\nColor", "1\nArc\nGel", "8\nPoly\nColor", "9\nLumen\nCL", "Standard\nColors"};
     public static final int SWATCHES = 24;
     private static final String[] STANDARD = {"Red", "Orange", "Amber", "Yellow", "Lime", "Green", "Cyan", "Sky", "Blue", "Indigo", "Violet",
         "Magenta", "Pink", "Rose", "Lavender", "Warm White", "White", "Cool White", "Straw", "Peach", "Mint", "Steel", "Congo", "Deep Red"};

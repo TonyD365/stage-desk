@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New desk: StageDesk SD-X, a larger console (8 blocks wide) running the same software. It has a ten-fader motorised wing with scroll wheels, fader displays, four pages, and 40 target keys (Direct Selects). It also has an encoder display with six large and eight mini encoders plus a navigation encoder, main playback with Go/Back, a keypad touchscreen for the softkeys, the full keypad and level wheel, and two touchscreens on one arm.
 - Displays browser: every display has a drawn pictogram icon instead of a text abbreviation.
 - Effect Channels display (tab 8): every channel an effect runs on; tap to stop the effect on that channel.
 - Fader Config: tap Chans to assign the selected channels to a fader at their current levels.

@@ -25,8 +25,10 @@ public final class StageDesk implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("StageDesk");
 
     public static final DeskBlock DESK = new DeskBlock(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion());
-    public static final BlockEntityType<DeskBlockEntity> DESK_BE = FabricBlockEntityTypeBuilder.create(DeskBlockEntity::new, DESK).build();
+    public static final DeskBlock SDX = new dev.tonyd365.stagedesk.desk.SdxBlock(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion());
+    public static final BlockEntityType<DeskBlockEntity> DESK_BE = FabricBlockEntityTypeBuilder.create(DeskBlockEntity::new, DESK, SDX).build();
     public static final Item DESK_ITEM = new BlockItem(DESK, new Item.Properties().stacksTo(1));
+    public static final Item SDX_ITEM = new BlockItem(SDX, new Item.Properties().stacksTo(1));
 
     /** Client to server: one mouse-wheel notch on the desk at a position (the server finds the control). */
     public static final ResourceLocation SCROLL = id("scroll");
@@ -41,10 +43,15 @@ public final class StageDesk implements ModInitializer {
     public void onInitialize() {
         Registry.register(BuiltInRegistries.BLOCK, id("sd1"), DESK);
         Registry.register(BuiltInRegistries.ITEM, id("sd1"), DESK_ITEM);
+        Registry.register(BuiltInRegistries.BLOCK, id("sdx"), SDX);
+        Registry.register(BuiltInRegistries.ITEM, id("sdx"), SDX_ITEM);
         Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("sd1"), DESK_BE);
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("main"), FabricItemGroup.builder()
                 .icon(() -> new ItemStack(DESK_ITEM)).title(Component.translatable("itemGroup.stagedesk"))
-                .displayItems((p, out) -> out.accept(DESK_ITEM)).build());
+                .displayItems((p, out) -> {
+                    out.accept(DESK_ITEM);
+                    out.accept(SDX_ITEM);
+                }).build());
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(SCROLL, (server, player, handler, buf, sender) -> {
             var pos = buf.readBlockPos();
             int dir = buf.readByte() > 0 ? 1 : -1;

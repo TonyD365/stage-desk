@@ -60,6 +60,11 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
     private void draw(DeskBlockEntity be, PoseStack pose, MultiBufferSource buf, int light, int tier) {
         DeskEngine e = be.engine;
         PanelDraw p = PanelDraw.begin(pose, buf, be.getBlockState().getValue(DeskBlock.FACING));
+        if (be.sdx()) {
+            SdxRenderer.draw(p, be, light, tier);
+            p.end();
+            return;
+        }
         // body: dark frame and palm rest, blue-grey top plate
         p.box(0, WIDTH, 0, 32, 0, DECK - 0.3, FRAME, light);
         p.box(0, WIDTH, 0, PALM_D, 0, DECK + 0.3, PALM, light);
@@ -172,7 +177,7 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         p.end();
     }
 
-    private static void fader(PanelDraw p, double c, double t0, double t1, int level, int cap, int light) {
+    static void fader(PanelDraw p, double c, double t0, double t1, int level, int cap, int light) {
         p.box(c - 0.15, c + 0.15, t0, t1, DECK, DECK + 0.05, 0x101114, light);
         double d = t0 + (t1 - t0) * level / 100.0;
         p.box(c - 0.55, c + 0.55, d - 0.5, d + 0.5, DECK, DECK + 1.4, cap, light);

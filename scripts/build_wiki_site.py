@@ -32,6 +32,7 @@ SECTIONS = [
     ("getting-started.md", "Getting started", "快速上手"),
     ("desk.md", "The desk surface", "控台面板"),
     ("displays.md", "The displays", "显示页"),
+    ("sdx.md", "The SD-X (large desk)", "SD-X 大型控台"),
     ("commands.md", "Command line", "命令行"),
     ("example-show.md", "Example show", "示例演出"),
     ("faq.md", "FAQ and troubleshooting", "常见问题与故障排除"),
