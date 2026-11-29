@@ -216,11 +216,17 @@ public final class SelfTest {
     }
 
     private static void step3(ServerLevel level) {
+        for (int k = 0; k < 200 && desk(level).engine.fading(); k++) {
+            desk(level).engine.tick();
+        }
         check("Back to Cue 1", level, 255, 0);
         keys(desk(level), "GO");
     }
 
     private static void step4(ServerLevel level) {
+        for (int k = 0; k < 200 && desk(level).engine.fading(); k++) {
+            desk(level).engine.tick();
+        }
         check("Go Cue 2 (1s fade)", level, 128, 1);
         DeskBlockEntity d = desk(level);
         var e = d.engine;
@@ -599,6 +605,37 @@ public final class SelfTest {
         e.encPage = 0;
         keys(d, "CUE 5 SLASH 2 BLOCK ENTER");
         expect("Block: cue 5/2 moves every channel", e.cues.get(20).expl[33]);
+        keys(d, "SNEAK ENTER");
+        // school workflow: a 3-channel RGB light on one channel, level and colour, Record + fader select stores it on the fader
+        e.tokens.clear();
+        keys(d, "SNEAK ENTER");
+        e.patch[89] = 300;
+        e.type[89] = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList().indexOf("RGB 3ch");
+        keys(d, "CHAN 9 0 AT 5 0 ENTER");
+        e.encPage = 2;
+        e.encoder(1, -100);
+        e.encoder(2, -100);
+        keys(d, "REC");
+        e.faderMode = 3;
+        DeskBlock.apply(d, new DeskLayout.Hit("select", 4, null, 0));
+        expect("Record + fader 5 select stores sub 5 with the colour", e.subContent[4][89] == 50 && e.subParams[4][89 * dev.tonyd365.stagedesk.desk.DeskEngine.NP + dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 0);
+        e.setSub(4, 100);
+        byte[] dm = e.dmx();
+        expect("Fader 5 up: RGB light red at half (virtual intensity)", Byte.toUnsignedInt(dm[299]) == 128 && dm[300] == 0 && dm[301] == 0);
+        e.setSub(4, 0);
+        e.subBumpMode[4] = 1;
+        e.subBump[4] = true;
+        expect("Solo bump keeps only the sub's channels", Math.round(e.output(0)) == 0 || e.output(0) == 0);
+        e.subBump[4] = false;
+        e.subBumpMode[4] = 0;
+        e.dsBanks[0] = 6;
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.DIRECT);
+        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + 3, null, 2));
+        expect("Direct Selects bank of channels: tap selects chan 3", e.selection.length == 1 && e.selection[0] == 2);
+        e.displays.close(1, e.displays.active[1]);
+        e.patch[89] = 90;
+        e.type[89] = 0;
+        keys(d, "DEL SUB 5 ENTER");
         keys(d, "SNEAK ENTER");
         // milestone 12: the look of the reference: softkeys under monitor 2's command line, encoders in ML Controls
         DeskLayout.Hit skh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 6.5, 1.4, e);

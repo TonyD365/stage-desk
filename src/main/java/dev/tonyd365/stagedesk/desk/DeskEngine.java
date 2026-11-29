@@ -60,7 +60,11 @@ public final class DeskEngine {
         new FixtureType("LED Panel", "theatrical:led_panel", new int[] {INT, RED, GREEN, BLUE}),
         new FixtureType("Moving Light", "theatrical:moving_light", new int[] {INT, RED, GREEN, BLUE, FOCUS, PAN, TILT}),
         new FixtureType("Moving Wash", "theatrical:moving_wash", new int[] {INT, RED, GREEN, BLUE, FOCUS, PAN, TILT}),
-        new FixtureType("Spot 8ch", null, new int[] {INT, PAN, TILT, RED, GREEN, BLUE, GOBO, FOCUS}));
+        new FixtureType("Spot 8ch", null, new int[] {INT, PAN, TILT, RED, GREEN, BLUE, GOBO, FOCUS}),
+        new FixtureType("RGB 3ch", null, new int[] {RED, GREEN, BLUE}),
+        new FixtureType("Dimmer + RGB 4ch", null, new int[] {INT, RED, GREEN, BLUE}),
+        new FixtureType("RGB + Dimmer 4ch", null, new int[] {RED, GREEN, BLUE, INT}),
+        new FixtureType("Moving Head 5ch", null, new int[] {INT, PAN, TILT, FOCUS, GOBO}));
 
     /** Encoder pages and the parameters on each (INT = intensity). */
     public static final String[] ENC_PAGES = {"Intensity", "Focus", "Color", "Beam"};
@@ -386,7 +390,9 @@ public final class DeskEngine {
     /** Live / Blind table in spreadsheet format. */
     public boolean format;
     /** Dimmer curves: how a channel's level maps to its DMX intensity. */
-    public static final String[] CURVES = {"Linear", "Square", "Inverse Square", "Preheat 10%", "Slow Top", "Switch at 50%"};
+    public static final String[] CURVES = {"Linear", "Square", "Inverse Square", "Preheat 10%", "Slow Top", "Switch at 50%", "User"};
+    /** The user curve: output at 0, 25, 50, 75 and 100 % in (straight lines between). */
+    public static final int[] USER_CURVE = {0, 25, 50, 75, 100};
     public final int[] curve = new int[CHANNELS];
 
     public static float curve(int c, float v) {
@@ -397,8 +403,71 @@ public final class DeskEngine {
             case 3 -> 0.1F + 0.9F * t;
             case 4 -> (float) Math.sin(t * Math.PI / 2);
             case 5 -> t >= 0.5F ? 1 : 0;
+            case 6 -> {
+                float x = Math.max(0, Math.min(1, t)) * 4;
+                int i = Math.min(3, (int) x);
+                yield (USER_CURVE[i] + (USER_CURVE[i + 1] - USER_CURVE[i]) * (x - i)) / 100F;
+            }
             default -> t;
         };
+    }
+
+    /** Direct Selects: what each of the three banks shows (index in {@link #DS_TYPES}). */
+    public static final String[] DS_TYPES = {"Groups", "Color Palettes", "Presets", "Intensity Palettes", "Focus Palettes", "Beam Palettes",
+        "Channels", "Macros", "Effects", "Submasters"};
+    public final int[] dsBanks = {0, 1, 2};
+
+    /** The buttons of a Direct Selects bank: label and the keys a tap sends. */
+    public List<String[]> dsItems(int bank) {
+        List<String[]> l = new ArrayList<>();
+        switch (dsBanks[bank]) {
+            case 0 -> groups.keySet().forEach(n -> l.add(new String[] {"Group " + n + lbl("GROUP " + n), "GROUP " + n + " ENTER"}));
+            case 1, 2, 3, 4, 5 -> {
+                String k = new String[] {"", "CP", "PRESET", "IP", "FP", "BP"}[dsBanks[bank]];
+                palettes.get(k).keySet().forEach(n -> l.add(new String[] {label(k) + " " + n + lbl(k + " " + n), k + " " + n + " ENTER"}));
+            }
+            case 6 -> {
+                for (int ch = 0; ch < CHANNELS; ch++) {
+                    l.add(new String[] {"Chan " + (ch + 1), "CHAN " + (ch + 1) + " ENTER"});
+                }
+            }
+            case 7 -> macros.keySet().forEach(n -> l.add(new String[] {"Macro " + n, "MACRO " + n + " ENTER"}));
+            case 8 -> fx.effects.keySet().forEach(n -> l.add(new String[] {"Effect " + n, "EFFECT " + n + " ENTER"}));
+            default -> {
+                for (int s = 0; s < SUBS; s++) {
+                    l.add(new String[] {"Sub " + (s + 1), "SUBSEL " + s});
+                }
+            }
+        }
+        return l;
+    }
+
+    private String lbl(String key) {
+        String v = labels.getOrDefault(key, "");
+        return v.isEmpty() ? "" : " " + v;
+    }
+
+    /** A tap on a Direct Selects button. */
+    public void directSelect(int bank, int i) {
+        List<String[]> items = dsItems(bank);
+        if (i >= items.size()) {
+            return;
+        }
+        String[] k = items.get(i)[1].split(" ");
+        if (k[0].equals("SUBSEL")) {
+            selectSub(Integer.parseInt(k[1]));
+            return;
+        }
+        tokens.clear();
+        for (String t : k) {
+            if (isNumber(t)) {
+                for (char c : t.toCharArray()) {
+                    key(String.valueOf(c));
+                }
+            } else {
+                key(t);
+            }
+        }
     }
 
     /** Parked levels (-1 not parked): they override everything. */
@@ -447,6 +516,11 @@ public final class DeskEngine {
     public float sub(int ch) {
         float v = 0;
         for (int s = 0; s < SUBS; s++) {
+            if (subBump[s] && subBumpMode[s] == 1 && subContent[s][ch] == 0) {
+                return 0; // a soloed sub keeps only its own channels
+            }
+        }
+        for (int s = 0; s < SUBS; s++) {
             if (subInhibit[s]) {
                 continue;
             }
@@ -458,7 +532,14 @@ public final class DeskEngine {
 
     /** Final output level (highest takes precedence between base and submasters). */
     public float output(int ch) {
-        float v = Math.max(Math.max(base(ch), sub(ch)), chanFlash[ch] ? 100 : chanFader[ch]);
+        boolean solo = false, inSolo = false;
+        for (int s = 0; s < SUBS; s++) {
+            if (subBump[s] && subBumpMode[s] == 1) {
+                solo = true;
+                inSolo |= subContent[s][ch] != 0;
+            }
+        }
+        float v = solo && !inSolo ? 0 : Math.max(Math.max(base(ch), sub(ch)), chanFlash[ch] ? 100 : chanFader[ch]);
         if (fx.active()) {
             v = fx.apply(ch, -1, v);
         }
@@ -484,8 +565,32 @@ public final class DeskEngine {
     }
 
     /** Output value of a parameter (programmer over playback). */
+    /** Parameter values stored in submasters ([sub][ch * NP + q], -1 none); the highest raised sub holding one wins. */
+    public final byte[][] subParams = newSubParams();
+    /** Bump button mode per submaster: 0 flash, 1 solo (only this sub's channels while bumped), 2 off. */
+    public final int[] subBumpMode = new int[SUBS];
+
+    static byte[][] newSubParams() {
+        byte[][] b = new byte[SUBS][CHANNELS * NP];
+        for (byte[] r : b) {
+            Arrays.fill(r, (byte) -1);
+        }
+        return b;
+    }
+
     public float paramOut(int ch, int q) {
-        return progP[ch][q] >= 0 ? progP[ch][q] : playP[ch][q];
+        if (progP[ch][q] >= 0) {
+            return progP[ch][q];
+        }
+        int best = 0, val = -1;
+        for (int s = 0; s < SUBS; s++) {
+            int f = subBump[s] ? 100 : subLevel[s];
+            if (f > best && subParams[s][ch * NP + q] >= 0) {
+                best = f;
+                val = subParams[s][ch * NP + q];
+            }
+        }
+        return val >= 0 ? val : playP[ch][q];
     }
 
     /** A parameter as it goes out, with running effects. */
@@ -506,8 +611,16 @@ public final class DeskEngine {
                 if (patch[ch] < 1 || a > 512) {
                     continue;
                 }
-                int v = slots[k] == INT ? (blackout ? 0 : Math.round(curve(curve[ch], output(ch)) * grandMaster / 100F * 255 / 100F))
-                        : Math.round(paramLive(ch, slots[k]) * 255 / 100F);
+                float lvl = blackout ? 0 : curve(curve[ch], output(ch)) * grandMaster / 100F;
+                int v;
+                if (slots[k] == INT) {
+                    v = Math.round(lvl * 255 / 100F);
+                } else if (!fixture(ch).has(INT) && category(slots[k]) == 1) {
+                    // no dimmer channel: the colour is scaled by the channel's intensity (virtual intensity)
+                    v = Math.round(paramLive(ch, slots[k]) * lvl / 100F * 255 / 100F);
+                } else {
+                    v = Math.round(paramLive(ch, slots[k]) * 255 / 100F);
+                }
                 out[a - 1] = (byte) Math.max(v, Byte.toUnsignedInt(out[a - 1]));
             }
         }
@@ -1674,8 +1787,13 @@ public final class DeskEngine {
             int s = subIndex(t, 1);
             for (int ch = 0; ch < CHANNELS; ch++) {
                 subContent[s][ch] = (byte) Math.max(0, prog[ch]);
+                for (int q = 0; q < NP; q++) {
+                    // colour, focus and beam come along for channels the sub holds
+                    subParams[s][ch * NP + q] = (byte) (prog[ch] > 0 && progP[ch][q] >= 0 ? progP[ch][q] : -1);
+                }
             }
             releaseLevels();
+            releaseParams(null);
             message = "Recorded Sub " + (s + 1);
             return;
         }
@@ -2101,6 +2219,14 @@ public final class DeskEngine {
         tag.putIntArray("picker", new int[] {cpLib, cpSort, cpGamut, cpBright, cpCone ? 1 : 0});
         tag.putIntArray("parked", parked);
         tag.putIntArray("curve", curve);
+        tag.putIntArray("userCurve", USER_CURVE);
+        tag.putIntArray("subBumpMode", subBumpMode);
+        CompoundTag sp = new CompoundTag();
+        for (int s = 0; s < SUBS; s++) {
+            sp.putByteArray(Integer.toString(s), subParams[s]);
+        }
+        tag.put("subParams", sp);
+        tag.putIntArray("dsBanks", dsBanks);
         CompoundTag rt = new CompoundTag();
         rtc.forEach((k, v) -> rt.putInt(Integer.toString(k), v));
         tag.put("rtc", rt);
@@ -2244,6 +2370,18 @@ public final class DeskEngine {
             cpCone = pk[4] != 0;
         }
         copy(tag.getIntArray("curve"), curve);
+        copy(tag.getIntArray("userCurve"), USER_CURVE);
+        copy(tag.getIntArray("subBumpMode"), subBumpMode);
+        CompoundTag sp = tag.getCompound("subParams");
+        for (int s = 0; s < SUBS; s++) {
+            byte[] b = sp.getByteArray(Integer.toString(s));
+            if (b.length == CHANNELS * NP) {
+                System.arraycopy(b, 0, subParams[s], 0, b.length);
+            }
+        }
+        if (tag.contains("dsBanks")) {
+            copy(tag.getIntArray("dsBanks"), dsBanks);
+        }
         rtc.clear();
         CompoundTag rt = tag.getCompound("rtc");
         for (String k : rt.getAllKeys()) {
