@@ -140,6 +140,8 @@ final class DisplayRenderer {
                     new double[] {1, 5, 12, 18, 25, 31, 38}, effectRows(e));
             case Displays.FXSTATUS -> list(e, m, "Effect Status (tap to stop)", new String[] {"Effect", "Type", "Chans", "Running"},
                     new double[] {1, 9, 18, 30}, fxStatusRows(e));
+            case Displays.FXCHANS -> list(e, m, "Effect Channels (tap to stop the effect on that channel)", new String[] {"Chan", "Effect", "Type", "Param", "Now"},
+                    new double[] {1, 8, 15, 24, 33}, fxChanRows(e));
             case Displays.PARK -> list(e, m, "Park (tap to unpark)", new String[] {"Chan", "Parked at"}, new double[] {1, 8}, parkRows(e));
             case Displays.INUSE -> list(e, m, "Channels In Use", new String[] {"Chan", "Level", "Type"}, new double[] {1, 8, 15}, inUseRows(e));
             case Displays.SNAPSHOTS -> list(e, m, "Snapshots", new String[] {"#", "Monitor 1", "Monitor 2"}, new double[] {1, 6, 26}, snapRows(e));
@@ -162,10 +164,11 @@ final class DisplayRenderer {
             case Displays.DIAG -> list(e, m, "Diagnostics", new String[] {"Item", "Value"}, new double[] {1, 18}, diagRows(be));
             case Displays.MANUAL -> list(e, m, "Manual (scroll)", new String[] {"Command", "Does"}, new double[] {1, 21}, MANUAL_ROWS);
             case Displays.ENCMAPS -> list(e, m, "Encoder Maps", new String[] {"Page", "Encoders"}, new double[] {1, 10}, encMapRows());
-            case Displays.FADERCFG, Displays.FADERLIST -> list(e, m, tab == Displays.FADERCFG ? "Fader Config (tap Mode to change)" : "Fader List",
+            case Displays.FADERCFG, Displays.FADERLIST -> list(e, m, tab == Displays.FADERCFG ? "Fader Config (tap Mode / Bump to change, Chans to assign the selection)" : "Fader List",
                     new String[] {"Fader", "Level", "Mode (tap)", "Chans", "Bank", "Bump (tap)"}, new double[] {1, 7, 14, 22, 29, 36}, faderRows(e));
             case Displays.PATHS -> list(e, m, "Color Paths (tap to use: Cue n Path p)", new String[] {"#", "Path"}, new double[] {1, 5},
-                    List.<String[]>of(new String[] {"0", "Linear (straight through RGB)"}, new String[] {"1", "Hue (around the colour circle)"}));
+                    List.<String[]>of(new String[] {"0", "Linear (straight through RGB)"}, new String[] {"1", "Hue (around the colour circle)"},
+                            new String[] {"2", "User: via " + e.pathVia[0] + " " + e.pathVia[1] + " " + e.pathVia[2] + "   [Set from picker]"}));
             case Displays.CUSTOMDS -> customDirect(e);
             case Displays.SHEETLIST -> list(e, m, "Layout Sheet List (tap to open)", new String[] {"#", "Sheet"}, new double[] {1, 5},
                     List.<String[]>of(new String[] {"1", "Layout Sheet: all channels, stage plan"}));
@@ -707,9 +710,9 @@ final class DisplayRenderer {
     }
 
     private static void pixelPreview(DeskEngine e) {
-        text("Pixel Map Preview: Map 1", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        text("Pixel Map Preview: Map 1" + (e.layoutEdit ? "  [EDIT: select, tap a cell]" : "  [tap here to edit]"), 0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            int col = ch % SHEET_COLS, row = ch / SHEET_COLS;
+            int col = e.pixCell[ch] % SHEET_COLS, row = e.pixCell[ch] / SHEET_COLS;
             double x = 1 + col * PIX_W, t = SHEET_TOP - row * PIX_ROW;
             float lv = e.output(ch) / 100F;
             float[] rgb = e.fixture(ch).has(DeskEngine.RED)
@@ -739,7 +742,7 @@ final class DisplayRenderer {
         for (int c = 0; c < DeskEngine.CURVES.length; c++) {
             StringBuilder shape = new StringBuilder();
             for (int k = 0; k <= 10; k++) {
-                int v = Math.round(DeskEngine.curve(c, k * 10) / 100F * 7);
+                int v = Math.round(DeskEngine.curve(c, k * 10, e.userCurve) / 100F * 7);
                 shape.append("_.,-~*'^".charAt(Math.max(0, Math.min(7, v))));
             }
             int n = 0;
@@ -747,7 +750,7 @@ final class DisplayRenderer {
                 n += e.curve[ch] == c ? 1 : 0;
             }
             String sh = c == DeskEngine.CURVES.length - 1
-                    ? DeskEngine.USER_CURVE[0] + "  " + DeskEngine.USER_CURVE[1] + "  " + DeskEngine.USER_CURVE[2] + "  " + DeskEngine.USER_CURVE[3] + "  " + DeskEngine.USER_CURVE[4] + " (tap)"
+                    ? e.userCurve[0] + "  " + e.userCurve[1] + "  " + e.userCurve[2] + "  " + e.userCurve[3] + "  " + e.userCurve[4] + " (tap)"
                     : shape.toString();
             r.add(new String[] {Integer.toString(c + 1), DeskEngine.CURVES[c], sh, Integer.toString(n)});
         }
@@ -756,11 +759,11 @@ final class DisplayRenderer {
 
     /** Layout sheet: each patched channel as a lamp icon in rows, coloured by what it outputs; tap to select. */
     private static void sheet(DeskEngine e) {
-        text("Layout Sheet", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        text("Layout Sheet" + (e.layoutEdit ? "  [EDIT: select, tap a cell]" : "  [tap here to edit]"), 0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
         rect(1, 45, SHEET_TOP + 0.6, SHEET_TOP + 0.75, 0x404040);
         textC("Stage", 0, 46, SHEET_TOP + 0.55, 0.45, DIM);
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            int col = ch % SHEET_COLS, row = ch / SHEET_COLS;
+            int col = e.sheetCell[ch] % SHEET_COLS, row = e.sheetCell[ch] / SHEET_COLS;
             double x = 1 + col * SHEET_W + (row % 2) * SHEET_W / 2, t = SHEET_TOP - row * SHEET_ROW;
             boolean sel = false;
             for (int i : e.selection) {
@@ -868,6 +871,16 @@ final class DisplayRenderer {
         e.fx.effects.forEach((n, f) -> r.add(new String[] {Integer.toString(n), dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
             f.type == dev.tonyd365.stagedesk.desk.Effects.RELATIVE ? dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern] : "-",
             dev.tonyd365.stagedesk.desk.Effects.PARAMS[f.param], f.size + "%", f.cycle / 10F + "s", Integer.toString(f.steps)}));
+        return r;
+    }
+
+    private static List<String[]> fxChanRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (int[] x : e.fx.channelRows()) {
+            var f = e.fx.effects.get(x[1]);
+            r.add(new String[] {Integer.toString(x[0] + 1), Integer.toString(x[1]), f == null ? "?" : dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
+                f == null ? "?" : dev.tonyd365.stagedesk.desk.Effects.PARAMS[f.param], Math.round(e.output(x[0])) + "%"});
+        }
         return r;
     }
 

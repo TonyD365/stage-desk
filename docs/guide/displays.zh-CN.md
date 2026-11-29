@@ -224,7 +224,9 @@
 
 ![Effect Channels, tab 8](../images/wiki/doc-tab8.jpg)
 
-占位页。它显示 `Effect Channels [Tab 8]` 和 `Not in this version yet`。
+**标题:** `Effect Channels (tap to stop the effect on that channel)`。每个正在运行效果的通道占一行,列为 `Chan`、`Effect`、`Type`、`Param` 和 `Now`(该通道的实时电平)。
+
+**点击:** 某一行只停止该通道上的这个效果(`Effect n stopped on channel c`),效果在其他通道上继续运行。
 
 ## Pixel Maps(Tab 9)与 Pixel Map Preview(Tab 10)
 
@@ -232,6 +234,8 @@
 ![Pixel Map Preview, tab 10](../images/wiki/doc-tab10.jpg)
 
 **Pixel Maps** 是一个列表,列为 `#`、`Map`、`Channels`、`Size`,只有一行:`1  Desk map  1-120  15 x 8`。点击这一行会在同一块显示器上打开预览。
+
+**编辑:** 点标题栏打开编辑模式(`[EDIT: select, tap a cell]`)。编辑模式下先选中一个通道,再点一个格子把它移过去;原来在那格的通道会互换位置。再点标题结束编辑。Layout Sheet(3 号标签)用同样的方式编辑。位置随控台保存。
 
 **Pixel Map Preview**(`Pixel Map Preview: Map 1`)把 120 个通道显示成 15 × 8 的彩色格子,每格是该通道的实时颜色(RGB 灯具)或白色,再乘以电平。**点击**一个格子选中该通道(`grid`;按住并移动可选范围)。
 
@@ -355,7 +359,7 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **标题:** `Curves (tap to apply to the selected channels)`。**列:** `#`、`Curve`、`Shape`、`Chans`(使用它的通道数)。七条曲线是 Linear、Square、Inverse Square、Preheat 10%、Slow Top、Switch at 50% 和 User。`Shape` 是一行 ASCII 字符,表示输出随电平如何上升。
 
-**点击:** 点某一行会把该曲线应用到选中的通道(`Curve Square: 5 ch`)。在 **User** 行上,Shape 列显示五个数字,即曲线在输入 0、25、50、75 和 100 % 处的值;点其中一个(x 约 18-38)可把该点提高 10(超过 100 后回到 0)。
+**点击:** 点某一行会把该曲线应用到选中的通道(`Curve Square: 5 ch`)。每台控台有自己的 User 曲线。在 **User** 行上,Shape 列显示五个数字,即曲线在输入 0、25、50、75 和 100 % 处的值;点其中一个(x 约 18-38)可把该点提高 10(超过 100 后回到 0)。
 
 ## Palettes 与 Presets(Tabs 22-26)
 
@@ -442,7 +446,7 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 ![Color Paths, tab 33](../images/wiki/doc-tab33.jpg)
 
-**标题:** `Color Paths (tap to use: Cue n Path p)`。两行:`0  Linear (straight through RGB)` 和 `1  Hue (around the colour circle)`。**点击:** 把 `Path 0` 或 `Path 1` 加入命令行。
+**标题:** `Color Paths (tap to use: Cue n Path p)`。两行:`0  Linear (straight through RGB)` 和 `1  Hue (around the colour circle)`。**点击:** 把 `Path 0`、`Path 1` 或 `Path 2` 加入命令行。第 `2` 行 `User: via R G B` 是可编辑的路径:渐变会在中途经过这个颜色。先在 Color Picker 上选好颜色,再点该行右侧的 `[Set from picker]`(x 30 以右)保存(`Path 2 via 0 100 0`)。用法:`Cue n Path 2 Enter`。该颜色随控台保存。
 
 ## Fader List Display(Tab 35)与 Fader Config(Tab 36)
 
@@ -450,6 +454,8 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 ![Fader Config, tab 36](../images/wiki/doc-tab36.jpg)
 
 两者显示同一张 80 个子推子的表,只是标题不同(`Fader List`、`Fader Config (tap Mode to change)`)。**列:** `Fader`、`Level`、`Mode (tap)`(Additive 或 Inhibitive)、`Chans`、`Bank`(`Page 1` 或 `Page 2`)、`Bump (tap)`(Flash、Solo 或 Off)。
+
+**指定通道:** 点 **Chans** 列(x 约 22-29)把当前选中的通道指定给该推子,每个通道取当前电平(电平为零的取满),替换推子原有内容(`Fader n: k ch assigned`)。
 
 **点击:**
 
