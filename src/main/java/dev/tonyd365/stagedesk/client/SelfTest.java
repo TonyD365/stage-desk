@@ -114,7 +114,53 @@ public final class SelfTest {
             Screenshot.grab(mc.gameDirectory, "stagedesk-monitor.png", mc.getMainRenderTarget(), m -> log("{}", m.getString()));
         } else if (stage == 2 && tick == 190) {
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
+            if (Boolean.getBoolean("stagedesk.docshots")) {
+                stage = 3;
+                tick = 0;
+            } else {
+                mc.stop();
+            }
+        } else if (stage == 3) {
+            docShots(mc, server);
+        }
+    }
+
+    /** Deck views for the wiki: name, x, height above the desk, z, yaw, pitch. */
+    private static final Object[][] DECK_SHOTS = {
+        {"deck-faders-left", -0.2, 1.5, -0.6, 0F, 50F}, {"deck-faders-right", -1.9, 1.5, -0.6, 0F, 50F},
+        {"deck-playback", -2.45, 1.3, -0.4, 0F, 55F}, {"deck-keypad", -3.6, 1.5, -0.6, 0F, 55F},
+        {"deck-wheel", -4.65, 1.3, -0.4, 0F, 55F}, {"deck-whole", -2.0, 3.2, -2.2, 0F, 40F}};
+
+    /** {@code -Pdocshots=true}: after the self-test, one screenshot per deck area and per display (doc-*.png). */
+    private static void docShots(Minecraft mc, net.minecraft.server.MinecraftServer server) {
+        int n = tick / 15, at = tick % 15;
+        var defs = dev.tonyd365.stagedesk.desk.Displays.ALL;
+        if (n < DECK_SHOTS.length) {
+            Object[] s = DECK_SHOTS[n];
+            if (at == 0) {
+                server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), (double) s[1], y + (double) s[2], (double) s[3], (float) s[4], (float) s[5]));
+            } else if (at == 12) {
+                Screenshot.grab(mc.gameDirectory, "doc-" + s[0] + ".png", mc.getMainRenderTarget(), m -> { });
+            }
+            return;
+        }
+        int i = n - DECK_SHOTS.length;
+        if (i >= defs.size()) {
+            log("docshots done");
             mc.stop();
+            return;
+        }
+        int tab = defs.get(i).tab();
+        if (at == 0) {
+            server.execute(() -> {
+                server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F);
+                var d = desk(server.overworld());
+                d.engine.displays.open(0, tab);
+                d.engine.syncMode();
+                d.changed();
+            });
+        } else if (at == 12) {
+            Screenshot.grab(mc.gameDirectory, "doc-tab" + tab + ".png", mc.getMainRenderTarget(), m -> { });
         }
     }
 
