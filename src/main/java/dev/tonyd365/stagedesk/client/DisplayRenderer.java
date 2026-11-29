@@ -634,7 +634,8 @@ final class DisplayRenderer {
 
     private static void customDirect(DeskEngine e) {
         text("Custom Direct Selects: channels", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-        for (int ch = 0; ch < DeskEngine.CHANNELS && ch < LIST_ROWS * 10; ch++) {
+        int shown = Math.min(DeskEngine.CHANNELS, LIST_ROWS * 10);
+        for (int ch = 0; ch < shown; ch++) {
             int row = ch / 10, col = ch % 10;
             double x = col * 4.6, t = LIST_TOP - row * LIST_ROW_H;
             boolean sel = false;
