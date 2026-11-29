@@ -272,7 +272,9 @@ One row per running effect.
 
 ![Effect Channels, tab 8](../images/wiki/doc-tab8.jpg)
 
-A placeholder. It shows `Effect Channels [Tab 8]` and `Not in this version yet`.
+**Title:** `Effect Channels (tap to stop the effect on that channel)`. One row per channel an effect runs on, with columns `Chan`, `Effect`, `Type`, `Param` and `Now` (the channel's live level).
+
+**Tap:** a row stops that effect on that channel only (`Effect n stopped on channel c`); the effect keeps running on its other channels.
 
 ## Pixel Maps (Tab 9) and Pixel Map Preview (Tab 10)
 
@@ -281,6 +283,8 @@ A placeholder. It shows `Effect Channels [Tab 8]` and `Not in this version yet`.
 
 **Pixel Maps** is a list with columns `#`, `Map`, `Channels`, `Size`, and one row: `1  Desk map  1-120  15 x 8`.
 Tapping the row opens the preview on the same monitor.
+
+**Edit:** tap the title bar to switch edit mode on (`[EDIT: select, tap a cell]`). In edit mode, select a channel and tap a cell to move it there; the channel already in that cell swaps places. Tap the title again to finish. The Layout Sheet (tab 3) is edited the same way. Positions are saved with the desk.
 
 **Pixel Map Preview** (`Pixel Map Preview: Map 1`) shows the 120 channels as a 15 by 8 grid of coloured cells,
 each in the channel's live colour (RGB fixtures) or white, scaled by its level. **Tap** a cell to select that
@@ -369,7 +373,7 @@ on the same monitor.
 
 **Columns:** `Sub`, `Level`, `Mode`, `Chans` (channels it holds), `Bump` (`On` while bumped); 80 rows.
 
-**Tap:** the **Mode** column (about x 14-22) toggles Additive / Inhibitive (`Sub n: Inhibitive`); any other part
+**Tap:** the **Chans** column (about x 22-29) assigns the current selection to that fader, each channel at its current level (full where it is at zero), replacing what the fader held (`Fader n: k ch assigned`). The **Mode** column (about x 14-22) toggles Additive / Inhibitive (`Sub n: Inhibitive`); any other part
 of a row selects that submaster (like a fader's Select: its channels are selected and `Sub n` is on the line).
 Aim at the list to see `List (scroll to move)`.
 
@@ -428,7 +432,7 @@ channels also show a red `P` in the Live Table.
 channels use it). The seven curves are Linear, Square, Inverse Square, Preheat 10%, Slow Top, Switch at
 50% and User. `Shape` is a row of ASCII characters showing how output rises with level.
 
-**Tap:** a row applies that curve to the selected channels (`Curve Square: 5 ch`). On the **User** row the Shape
+**Tap:** a row applies that curve to the selected channels (`Curve Square: 5 ch`). Each desk keeps its own User curve. On the **User** row the Shape
 column shows five numbers, the curve's value at 0, 25, 50, 75 and 100 % input; tap one (x about 18-38) to
 raise that point by 10 (it wraps to 0 after 100).
 
@@ -536,6 +540,9 @@ tilt to 50), `Open White` (full white, open gobo), `Flip` (pan half a turn, tilt
 
 **Title:** `Color Paths (tap to use: Cue n Path p)`. Two rows: `0  Linear (straight through RGB)` and
 `1  Hue (around the colour circle)`. **Tap:** adds `Path 0` or `Path 1` to the command line.
+
+
+Row `2  User: via R G B` is an editable path: fades on it pass through the via colour halfway. Pick a colour on the Color Picker, then tap `[Set from picker]` (right of the row, x 30 and over) to store it (`Path 2 via 0 100 0`). Use it with `Cue n Path 2 Enter`. The via colour is saved with the desk.
 
 ## Fader List Display (Tab 35) and Fader Config (Tab 36)
 

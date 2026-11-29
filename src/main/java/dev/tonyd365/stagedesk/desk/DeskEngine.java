@@ -395,10 +395,59 @@ public final class DeskEngine {
     /** Dimmer curves: how a channel's level maps to its DMX intensity. */
     public static final String[] CURVES = {"Linear", "Square", "Inverse Square", "Preheat 10%", "Slow Top", "Switch at 50%", "User"};
     /** The user curve: output at 0, 25, 50, 75 and 100 % in (straight lines between). */
-    public static final int[] USER_CURVE = {0, 25, 50, 75, 100};
+    public final int[] userCurve = {0, 25, 50, 75, 100};
+    /** Colour path 2 (user): fades pass through this colour (R G B, 0-100), set from the Color Picker. */
+    public final int[] pathVia = {100, 100, 100};
+    public static final String[] PATHS = {"Linear", "Hue", "User (via colour)"};
+    /** Layout Sheet and Pixel Map: the cell each channel sits in; edit mode moves channels between cells. */
+    public final int[] sheetCell = new int[CHANNELS], pixCell = new int[CHANNELS];
+    public boolean layoutEdit;
+
+    {
+        for (int i = 0; i < CHANNELS; i++) {
+            sheetCell[i] = i;
+            pixCell[i] = i;
+        }
+    }
+
+    /** The channel in a layout cell. */
+    public static int inCell(int[] cells, int cell) {
+        for (int i = 0; i < cells.length; i++) {
+            if (cells[i] == cell) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Edit mode: moves the first selected channel to a cell, swapping with the channel there. */
+    public void moveToCell(int[] cells, int cell) {
+        if (selection.length == 0) {
+            message = "Select a channel, then tap the cell to move it there";
+            return;
+        }
+        int ch = selection[0], other = inCell(cells, cell);
+        if (other >= 0) {
+            cells[other] = cells[ch];
+        }
+        cells[ch] = cell;
+        message = "Chan " + (ch + 1) + " moved to cell " + (cell + 1);
+    }
+
+    /** Colour path 2: the via colour from the Color Picker's current pick. */
+    public void setPathVia() {
+        for (int k = 0; k < 3; k++) {
+            pathVia[k] = Math.round(cpPicked[k]);
+        }
+        message = "Path 2 via " + pathVia[0] + " " + pathVia[1] + " " + pathVia[2];
+    }
     public final int[] curve = new int[CHANNELS];
 
-    public static float curve(int c, float v) {
+    public float curveOut(int c, float v) {
+        return curve(c, v, userCurve);
+    }
+
+    public static float curve(int c, float v, int[] user) {
         float t = v / 100F;
         return 100F * switch (c) {
             case 1 -> t * t;
@@ -409,7 +458,7 @@ public final class DeskEngine {
             case 6 -> {
                 float x = Math.max(0, Math.min(1, t)) * 4;
                 int i = Math.min(3, (int) x);
-                yield (USER_CURVE[i] + (USER_CURVE[i + 1] - USER_CURVE[i]) * (x - i)) / 100F;
+                yield (user[i] + (user[i + 1] - user[i]) * (x - i)) / 100F;
             }
             default -> t;
         };
@@ -614,7 +663,7 @@ public final class DeskEngine {
                 if (patch[ch] < 1 || a > 512) {
                     continue;
                 }
-                float lvl = blackout ? 0 : curve(curve[ch], output(ch)) * grandMaster / 100F;
+                float lvl = blackout ? 0 : curveOut(curve[ch], output(ch)) * grandMaster / 100F;
                 int v;
                 if (slots[k] == INT) {
                     v = Math.round(lvl * 255 / 100F);
@@ -731,6 +780,16 @@ public final class DeskEngine {
                 int cat = category(q), ct = cat == 0 ? catF : cat == 1 ? catC : catB;
                 float tp = part(fadeElapsed, chDelay[i], ct >= 0 ? ct : chUp[i]);
                 playP[i][q] = fadeFromP[i][q] + (fadeToP[i][q] - fadeFromP[i][q]) * tp;
+            }
+            if (fadePath == 2) {
+                // through the user's via colour: first half to it, second half on to the target
+                int ct = catC >= 0 ? catC : chUp[i];
+                float tp = part(fadeElapsed, chDelay[i], ct);
+                for (int k = 0; k < 3; k++) {
+                    float via = pathVia[k];
+                    playP[i][RED + k] = tp < 0.5F ? fadeFromP[i][RED + k] + (via - fadeFromP[i][RED + k]) * tp * 2
+                            : via + (fadeToP[i][RED + k] - via) * (tp * 2 - 1);
+                }
             }
             if (fadePath == 1) {
                 // around the hue circle
@@ -958,6 +1017,20 @@ public final class DeskEngine {
         tokens.add("SUB");
         tokens.add(Integer.toString(s + 1));
         message = "Sub " + (s + 1) + ": " + selection.length + " ch selected";
+    }
+
+    /** Fader Config: makes the selected channels the submaster's contents, at their current levels (full where at zero). */
+    public void assignSub(int s) {
+        if (selection.length == 0) {
+            message = "Select channels first, then tap Chans to assign them to fader " + (s + 1);
+            return;
+        }
+        java.util.Arrays.fill(subContent[s], (byte) 0);
+        for (int ch : selection) {
+            int lv = Math.round(base(ch));
+            subContent[s][ch] = (byte) (lv > 0 ? lv : 100);
+        }
+        message = "Fader " + (s + 1) + ": " + selection.length + " ch assigned";
     }
 
     /** Level wheel: raises or lowers the selected channels by {@code delta} percent. */
@@ -1937,7 +2010,7 @@ public final class DeskEngine {
                     i++;
                 }
                 case "PATH" -> {
-                    c.path = (int) number(t, i + 1) == 1 ? 1 : 0;
+                    c.path = Math.max(0, Math.min(PATHS.length - 1, (int) number(t, i + 1)));
                     i += 2;
                 }
                 case "TRACE" -> {
@@ -2222,7 +2295,10 @@ public final class DeskEngine {
         tag.putIntArray("picker", new int[] {cpLib, cpSort, cpGamut, cpBright, cpCone ? 1 : 0});
         tag.putIntArray("parked", parked);
         tag.putIntArray("curve", curve);
-        tag.putIntArray("userCurve", USER_CURVE);
+        tag.putIntArray("userCurve", userCurve);
+        tag.putIntArray("pathVia", pathVia);
+        tag.putIntArray("sheetCell", sheetCell);
+        tag.putIntArray("pixCell", pixCell);
         tag.putIntArray("subBumpMode", subBumpMode);
         CompoundTag sp = new CompoundTag();
         for (int s = 0; s < SUBS; s++) {
@@ -2373,7 +2449,10 @@ public final class DeskEngine {
             cpCone = pk[4] != 0;
         }
         copy(tag.getIntArray("curve"), curve);
-        copy(tag.getIntArray("userCurve"), USER_CURVE);
+        copy(tag.getIntArray("userCurve"), userCurve);
+        copy(tag.getIntArray("pathVia"), pathVia);
+        copy(tag.getIntArray("sheetCell"), sheetCell);
+        copy(tag.getIntArray("pixCell"), pixCell);
         copy(tag.getIntArray("subBumpMode"), subBumpMode);
         CompoundTag sp = tag.getCompound("subParams");
         for (int s = 0; s < SUBS; s++) {

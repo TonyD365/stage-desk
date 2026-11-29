@@ -2,6 +2,11 @@
 
 ## 0.1.2-beta (2026-11-29)
 
+- Effect Channels display (tab 8): every channel an effect runs on; tap to stop the effect on that channel.
+- Fader Config: tap Chans to assign the selected channels to a fader at their current levels.
+- Layout Sheet and Pixel Map Preview are editable: tap the title for edit mode, then select a channel and tap a cell to move it (saved with the desk).
+- Color Paths: a third, user path fades through a via colour set from the Color Picker (`Cue n Path 2`).
+- The User dimmer curve is kept per desk (it was shared by every desk).
 - Fixed a crash when drawing the desk without Sodium installed (0.1.1-beta): the Sodium support class is no longer loaded when Sodium is absent.
 
 ## 0.1.1-beta (2026-11-28)

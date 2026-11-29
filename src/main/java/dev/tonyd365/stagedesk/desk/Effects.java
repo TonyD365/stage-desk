@@ -151,6 +151,18 @@ public final class Effects {
         return Math.max(0, Math.min(100, v));
     }
 
+    /** Every channel an effect runs on, as {channel, effect}, by channel. */
+    public List<int[]> channelRows() {
+        List<int[]> r = new ArrayList<>();
+        for (Run run : running) {
+            for (int c : run.chans()) {
+                r.add(new int[] {c, run.effect()});
+            }
+        }
+        r.sort((a, b) -> a[0] != b[0] ? a[0] - b[0] : a[1] - b[1]);
+        return r;
+    }
+
     public boolean active() {
         return !running.isEmpty();
     }

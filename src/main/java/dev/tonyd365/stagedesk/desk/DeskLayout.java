@@ -505,20 +505,28 @@ public final class DeskLayout {
                 }
             }
             case Displays.PIXPREVIEW -> {
+                if (s > SHEET_TOP + 0.4) {
+                    return new Hit("ledit", 0, null, 0);
+                }
                 int row = (int) Math.floor((SHEET_TOP - s) / PIX_ROW);
                 int col = (int) Math.floor((x - 1) / PIX_W);
-                int ch = row * SHEET_COLS + col;
-                if (row >= 0 && col >= 0 && col < SHEET_COLS && ch < DeskEngine.CHANNELS) {
-                    return new Hit("grid", ch, null, 0);
+                int cell = row * SHEET_COLS + col;
+                if (row >= 0 && col >= 0 && col < SHEET_COLS && cell < DeskEngine.CHANNELS) {
+                    int ch = DeskEngine.inCell(e.pixCell, cell);
+                    return e.layoutEdit ? new Hit("lmove", cell, "pix", 0) : ch < 0 ? null : new Hit("grid", ch, null, 0);
                 }
             }
             case Displays.SHEET -> {
+                if (s > SHEET_TOP + 0.4) {
+                    return new Hit("ledit", 0, null, 0);
+                }
                 int row = (int) Math.floor((SHEET_TOP - s) / SHEET_ROW);
                 if (row >= 0) {
                     int col = (int) Math.floor((x - 1 - (row % 2) * SHEET_W / 2) / SHEET_W);
-                    int ch = row * SHEET_COLS + col;
-                    if (col >= 0 && col < SHEET_COLS && ch < DeskEngine.CHANNELS) {
-                        return new Hit("grid", ch, null, 0);
+                    int cell = row * SHEET_COLS + col;
+                    if (col >= 0 && col < SHEET_COLS && cell < DeskEngine.CHANNELS) {
+                        int ch = DeskEngine.inCell(e.sheetCell, cell);
+                        return e.layoutEdit ? new Hit("lmove", cell, "sheet", 0) : ch < 0 ? null : new Hit("grid", ch, null, 0);
                     }
                 }
             }

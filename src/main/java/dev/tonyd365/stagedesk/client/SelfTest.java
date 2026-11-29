@@ -704,6 +704,51 @@ public final class SelfTest {
             }
         }
         expect("Every display in the browser works", dev.tonyd365.stagedesk.desk.Displays.ALL.stream().allMatch(dev.tonyd365.stagedesk.desk.Displays.Def::works));
+        // remaining displays: per-desk user curve, Effect Channels, Fader Config assignment
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.CURVES);
+        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + dev.tonyd365.stagedesk.desk.DeskEngine.CURVES.length - 1, null, 19));
+        expect("User curve point is per desk", e.userCurve[0] == 10 && new dev.tonyd365.stagedesk.desk.DeskEngine().userCurve[0] == 0);
+        e.userCurve[0] = 0;
+        e.tokens.clear();
+        keys(d, "CHAN 3 THRU 4 ENTER");
+        e.fx.start(1, new int[] {2, 3});
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FXCHANS);
+        expect("Effect Channels lists both channels", e.fx.channelRows().size() == 2);
+        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000, null, 2));
+        expect("Effect Channels tap stops it on that channel", e.fx.channelRows().size() == 1 && e.fx.channelRows().get(0)[0] == 3);
+        e.fx.stop(-1, null);
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FADERCFG);
+        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + 9, null, 24));
+        expect("Fader Config assigns the selection to fader 10", e.subContent[9][2] == 100 && e.subContent[9][3] == 100 && e.subContent[9][0] == 0);
+        e.displays.close(1, e.displays.active[1]);
+        e.displays.close(1, e.displays.active[1]);
+        e.displays.close(1, e.displays.active[1]);
+        // Layout Sheet edit, Pixel Map edit, user colour path
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.SHEET);
+        DeskLayout.Hit lh = DeskLayout.screen(DeskLayout.S2_U0 + 10, DeskLayout.SHEET_TOP + 1, e);
+        expect("Layout Sheet title toggles edit", lh != null && lh.kind().equals("ledit"));
+        DeskBlock.apply(d, lh);
+        e.tokens.clear();
+        keys(d, "CHAN 5 ENTER");
+        DeskLayout.Hit mh = DeskLayout.screen(DeskLayout.S2_U0 + 1 + 0.5 * DeskLayout.SHEET_W, DeskLayout.SHEET_TOP - 0.5, e);
+        expect("Edit mode tap is a cell move", mh != null && mh.kind().equals("lmove") && mh.index() == 0);
+        DeskBlock.apply(d, mh);
+        expect("Chan 5 moved to cell 1, chan 1 swapped out", e.sheetCell[4] == 0 && e.sheetCell[0] == 4);
+        DeskBlock.apply(d, lh);
+        DeskLayout.Hit gh = DeskLayout.screen(DeskLayout.S2_U0 + 1 + 0.5 * DeskLayout.SHEET_W, DeskLayout.SHEET_TOP - 0.5, e);
+        expect("Out of edit, cell 1 selects chan 5", gh != null && gh.kind().equals("grid") && gh.index() == 4);
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.PIXPREVIEW);
+        e.layoutEdit = true;
+        DeskBlock.apply(d, DeskLayout.screen(DeskLayout.S2_U0 + 1 + 3.5 * DeskLayout.PIX_W, DeskLayout.SHEET_TOP - 0.5, e));
+        expect("Pixel Map edit moves chan 5 to cell 4", e.pixCell[4] == 3 && e.pixCell[3] == 4);
+        e.layoutEdit = false;
+        e.cpPicked = new float[] {0, 100, 0};
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.PATHS);
+        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + 2, null, 32));
+        expect("Path 2 via colour set from the picker", e.pathVia[0] == 0 && e.pathVia[1] == 100 && e.pathVia[2] == 0);
+        for (int i = 0; i < 3; i++) {
+            e.displays.close(1, e.displays.active[1]);
+        }
         e.tokens.clear();
         keys(d, "CHAN 7 0 ENTER");
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);

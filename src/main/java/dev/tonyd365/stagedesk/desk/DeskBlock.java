@@ -422,6 +422,11 @@ public class DeskBlock extends BaseEntityBlock {
             case "mlact" -> e.fixtureAction(DeskLayout.ML_ACTIONS[h.index()]);
             case "enc" -> e.encoder(h.index(), (int) h.value());
             case "autopatch" -> be.autoPatch();
+            case "ledit" -> {
+                e.layoutEdit = !e.layoutEdit;
+                e.message = e.layoutEdit ? "Layout edit: select a channel, tap a cell to move it" : "Layout edit off";
+            }
+            case "lmove" -> e.moveToCell("pix".equals(h.key()) ? e.pixCell : e.sheetCell, h.index());
             case "cue" -> {
                 var vis = DeskLayout.visibleCues(e);
                 if (h.index() < vis.size()) {
@@ -540,13 +545,21 @@ public class DeskBlock extends BaseEntityBlock {
                 if (row == DeskEngine.CURVES.length - 1 && col >= 18 && col < 38) {
                     // the user curve: tap a point to raise it by 10 (wraps to 0)
                     int pt = Math.min(4, (int) ((col - 18) / 4));
-                    DeskEngine.USER_CURVE[pt] = (DeskEngine.USER_CURVE[pt] + 10) % 110;
-                    e.message = "User curve point " + pt * 25 + "% -> " + DeskEngine.USER_CURVE[pt] + "%";
+                    e.userCurve[pt] = (e.userCurve[pt] + 10) % 110;
+                    e.message = "User curve point " + pt * 25 + "% -> " + e.userCurve[pt] + "%";
                 } else if (row < DeskEngine.CURVES.length) {
                     for (int ch : e.selection) {
                         e.curve[ch] = row;
                     }
                     e.message = "Curve " + DeskEngine.CURVES[row] + ": " + e.selection.length + " ch";
+                }
+            }
+            case Displays.FXCHANS -> {
+                var rows = e.fx.channelRows();
+                if (row < rows.size()) {
+                    int[] r = rows.get(row);
+                    e.fx.stop(r[1], new int[] {r[0]});
+                    e.message = "Effect " + r[1] + " stopped on channel " + (r[0] + 1);
                 }
             }
             case Displays.FXSTATUS -> {
@@ -588,7 +601,9 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.PATHS -> {
-                if (row < 2) {
+                if (row == 2 && col >= 30) {
+                    e.setPathVia();
+                } else if (row < DeskEngine.PATHS.length) {
                     e.tokens.add("PATH");
                     e.tokens.add(Integer.toString(row));
                 }
@@ -615,6 +630,8 @@ public class DeskBlock extends BaseEntityBlock {
                         e.subBumpMode[row] = (e.subBumpMode[row] + 1) % 3;
                     } else if (col >= 14 && col < 22) {
                         e.subInhibit[row] = !e.subInhibit[row];
+                    } else if (col >= 22 && col < 29) {
+                        e.assignSub(row);
                     } else {
                         e.selectSub(row);
                     }
