@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 (2026-11-29)
 
 - 512 channels per desk (was 120), one for every address of the universe. The panel is unchanged: the Live table scrolls with the mouse wheel and counts `1-120 of 512`; faders still reach channels 1-120; the Layout Sheet and Pixel Map keep 120 cells, and edit mode moves any channel in.
 - Shows are stored more compactly (palette references, parameters and submaster values only where set), so big shows stay well inside the network limit. Shows saved with 120 channels load as before.
