@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.2-beta (2026-11-29)
+## 1.0.0 (2026-11-29)
+
+First stable release: every display and control of the console works.
 
 - Displays browser: every display has a drawn pictogram icon instead of a text abbreviation.
 - Effect Channels display (tab 8): every channel an effect runs on; tap to stop the effect on that channel.
@@ -8,6 +10,9 @@
 - Layout Sheet and Pixel Map Preview are editable: tap the title for edit mode, then select a channel and tap a cell to move it (saved with the desk).
 - Color Paths: a third, user path fades through a via colour set from the Color Picker (`Cue n Path 2`).
 - The User dimmer curve is kept per desk (it was shared by every desk).
+
+## 0.1.2-beta (2026-11-29)
+
 - Fixed a crash when drawing the desk without Sodium installed (0.1.1-beta): the Sodium support class is no longer loaded when Sodium is absent.
 
 ## 0.1.1-beta (2026-11-28)
