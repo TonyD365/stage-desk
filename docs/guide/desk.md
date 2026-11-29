@@ -253,7 +253,8 @@ Six short keys sit above the level wheel; their names are printed on the plate a
 | `Tab` | `Tab n Enter` opens display `n` on monitor 1. |
 | `Time` | The same as the lower band's `Time`. |
 | `Format` | Switches the Channels display between tiles and a spreadsheet (`Spreadsheet` / `Table`). |
-| `Flexi`, `Expand`, `Data` | Not in this version yet. |
+| `Flexi` | Flexichannel: which channels the Live table shows. `Flexi` steps Patched, Selected and All channels; `Shift` `Flexi` steps through every state (All, Patched, Selected, Active, Manual, Show, In Use, View Channels). Stepping onto View Channels with channels selected makes them the view, in the order you typed them (`9 + 2 + 7` shows 9, 2, 7), and it stays until you set it again. The state shows at the top of the table. |
+| `Expand`, `Data` | Not in this version yet. |
 
 ### Softkeys and pages
 

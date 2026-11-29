@@ -14,7 +14,7 @@ network, or get the send role on one.
 - Check the Grand Master (`GM+`), Blackout (softkey page 2), and parked channels (Tab 20).
 - The Output Viewer (Tab 37) shows what is actually sent.
 
-**A key says it isn't used.** Help, Blank, Scroll Lock, ML Ctrl, Flexi, Expand and Data aren't
+**A key says it isn't used.** Help, Blank, Scroll Lock, ML Ctrl, Expand and Data aren't
 used by the software yet.
 
 **My command shows `Error: ...`.** The message says what was expected (for example

@@ -484,7 +484,9 @@ public final class DeskLayout {
                 int col = (int) ((x - GRID_X0) / ((GRID_X1 - GRID_X0) / GRID_COLS));
                 int row = (int) Math.floor((GRID_TOP - s) / GRID_ROW_H);
                 if (x >= GRID_X0 && row >= 0 && row < GRID_ROWS && col < GRID_COLS) {
-                    return new Hit("grid", row * GRID_COLS + col, null, 0);
+                    int[] shown = e.flexiChans();
+                    int slot = row * GRID_COLS + col;
+                    return slot < shown.length ? new Hit("grid", shown[slot], null, 0) : null;
                 }
             }
             case Displays.MLCTRL -> {

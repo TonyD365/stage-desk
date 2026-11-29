@@ -11,7 +11,7 @@
 - 检查 Grand Master(`GM+`)、Blackout(softkey 第 2 页)和被 park 的通道(Tab 20)。
 - Output Viewer(Tab 37)会显示实际发送的内容。
 
-**某个键提示未启用。** Help、Blank、Scroll Lock、ML Ctrl、Flexi、Expand 和 Data 在软件中
+**某个键提示未启用。** Help、Blank、Scroll Lock、ML Ctrl、Expand 和 Data 在软件中
 暂未启用。
 
 **我的命令显示 `Error: ...`。** 消息会说明期望什么(例如
