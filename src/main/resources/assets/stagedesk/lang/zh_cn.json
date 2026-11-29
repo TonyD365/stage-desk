@@ -1,4 +1,5 @@
 {
   "itemGroup.stagedesk": "StageDesk",
-  "block.stagedesk.sd1": "StageDesk SD-1 灯光控台"
+  "block.stagedesk.sd1": "StageDesk SD-1 灯光控台",
+  "block.stagedesk.sdx": "StageDesk SD-X 大型灯光控台"
 }

@@ -27,6 +27,8 @@ PAGES = {
     "desk.zh-CN.md": ("The-desk-surface-zh-CN", "控台面板"),
     "displays.md": ("The-displays", "The displays"),
     "displays.zh-CN.md": ("The-displays-zh-CN", "显示页"),
+    "sdx.md": ("The-SD-X", "The SD-X (large desk)"),
+    "sdx.zh-CN.md": ("The-SD-X-zh-CN", "SD-X 大型控台"),
     "commands.md": ("Command-line", "Command line"),
     "commands.zh-CN.md": ("Command-line-zh-CN", "命令行"),
     "example-show.md": ("Example-show", "Example show"),

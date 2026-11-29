@@ -10,6 +10,7 @@ StageDesk 为 Minecraft 1.20.1(Fabric)添加了 **SD-1**,一台全尺寸触控 D
 | [快速上手](getting-started.zh-CN.md) | 安装、放置控台、选择网络、补丁(Patch) |
 | [控台面板](desk.zh-CN.md) | 推子、播放区、每一个键盘按键、电平轮、网络下拉菜单 |
 | [显示页面](displays.zh-CN.md) | 两块显示器上的每一个显示页面 |
+| [SD-X(大型控台)](sdx.zh-CN.md) | 更大的控台:推子翼、target 键、编码器、键盘触摸屏 |
 | [命令行](commands.zh-CN.md) | 语法参考与示例 |
 | [示例演出](example-show.zh-CN.md) | 从空白控台到 GO 的完整示例 |
 | [常见问题与故障排除](faq.zh-CN.md) | 常见问题 |

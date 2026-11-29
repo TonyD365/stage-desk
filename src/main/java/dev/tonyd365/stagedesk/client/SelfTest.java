@@ -112,7 +112,12 @@ public final class SelfTest {
             server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F));
         } else if (stage == 2 && tick == 175) {
             Screenshot.grab(mc.gameDirectory, "stagedesk-monitor.png", mc.getMainRenderTarget(), m -> log("{}", m.getString()));
-        } else if (stage == 2 && tick == 190) {
+        } else if (stage == 2 && tick == 178) {
+            server.execute(() -> sdxTest(server.overworld()));
+        } else if (stage == 2 && tick == 200) {
+            Screenshot.grab(mc.gameDirectory, "stagedesk-sdx.png", mc.getMainRenderTarget(), m -> log("{}", m.getString()));
+        } else if (stage == 2 && tick == 210) {
+            log("desk render (with SD-X): {} ms per frame", String.format("%.2f", DeskRenderer.RENDER_NS / 1e6 / Math.max(1, DeskRenderer.RENDERS)));
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
             if (Boolean.getBoolean("stagedesk.docshots")) {
                 stage = 3;
@@ -208,6 +213,55 @@ public final class SelfTest {
         if (Math.abs(intensity - want) > tolerance) {
             FAILS.add(what);
         }
+    }
+
+    /** The SD-X: placed, its parts, the fader wing pages, target keys, keypad, and clicks on the deck and monitors. */
+    private static void sdxTest(ServerLevel level) {
+        BlockPos at = new BlockPos(30, y, 0);
+        var state = StageDesk.SDX.defaultBlockState().setValue(DeskBlock.FACING, Direction.NORTH);
+        level.setBlock(at, state, 3);
+        DeskBlock.place(level, at, state);
+        expect("SD-X places eight blocks across", level.getBlockState(at.west(7)).is(StageDesk.SDX) && level.getBlockState(at.west(7).south(2).above()).is(StageDesk.SDX));
+        DeskBlockEntity x = level.getBlockEntity(at) instanceof DeskBlockEntity b ? b : null;
+        expect("SD-X has the desk block entity and is an SD-X", x != null && x.sdx() && !desk(level).sdx());
+        if (x == null) {
+            return;
+        }
+        var e = x.engine;
+        e.faderMode = 3;
+        // clicks from an eye in the world, straight down onto a control or ahead onto the panel
+        java.util.function.BiFunction<double[], double[], DeskLayout.Hit> ray = (eye, v) -> DeskBlock.hitFor(x,
+                new net.minecraft.world.phys.Vec3(at.getX() + 1 - eye[0] / 16, at.getY() + eye[2] / 16, at.getZ() + eye[1] / 16),
+                new net.minecraft.world.phys.Vec3(-v[0], v[2], v[1]));
+        java.util.function.BiFunction<Double, Double, DeskLayout.Hit> down = (u, dd) -> ray.apply(new double[] {u, dd, 30}, new double[] {0, 0, -1});
+        DeskLayout.Hit h = down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.TK_U0[0] + 1, dev.tonyd365.stagedesk.desk.SdxLayout.TK_D1 - 1.9);
+        expect("SD-X left target column, first key", h != null && h.kind().equals("target") && h.index() == 0 && h.value() == 0);
+        h = down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.MC_U0 + 1, dev.tonyd365.stagedesk.desk.SdxLayout.MK_D1 - 0.5);
+        DeskBlock.apply(x, h);
+        expect("SD-X Page Up key shows faders 11-20", h != null && h.kind().equals("xpage") && x.xPage == 1);
+        h = down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.faderU(0), dev.tonyd365.stagedesk.desk.SdxLayout.TRACK_D0 + dev.tonyd365.stagedesk.desk.SdxLayout.TRACK_LEN);
+        expect("SD-X wing fader 1 on page 2 is fader 11", h != null && h.kind().equals("fader") && h.index() == 10);
+        DeskBlock.apply(x, h);
+        expect("SD-X fader drives submaster 11", e.subLevel[10] == 100);
+        DeskBlock.scroll(x, down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.faderU(0), dev.tonyd365.stagedesk.desk.SdxLayout.WHEEL_D0 + 0.4), -1);
+        expect("SD-X lit scroll wheel lowers the fader", e.subLevel[10] == 95);
+        h = down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.B_U + 1, (dev.tonyd365.stagedesk.desk.SdxLayout.PB_D0 + dev.tonyd365.stagedesk.desk.SdxLayout.PB_D1) / 2);
+        expect("SD-X GO key", h != null && "GO".equals(h.key()));
+        var k = dev.tonyd365.stagedesk.desk.SdxLayout.KEYS.stream().filter(q -> q.key().equals("ENTER")).findFirst().orElseThrow();
+        h = down.apply((k.u0() + k.u1()) / 2, (k.d0() + k.d1()) / 2);
+        expect("SD-X keypad Enter", h != null && "ENTER".equals(h.key()));
+        h = down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.KT_U0 + 1, 29.0);
+        expect("SD-X keypad touchscreen softkey", h != null && h.kind().equals("soft"));
+        double[] en = dev.tonyd365.stagedesk.desk.SdxLayout.ENC_POS[0];
+        h = down.apply(en[0], en[1] + 1);
+        expect("SD-X large encoder 1", h != null && h.kind().equals("enc") && h.index() == 0);
+        h = ray.apply(new double[] {30, 10, 24}, new double[] {0, 1, 0.1});
+        expect("SD-X click ahead hits monitor 1", h != null && !h.kind().equals("fader") && !h.kind().equals("key") && !h.kind().equals("target"));
+        h = ray.apply(new double[] {124, 10, 22}, new double[] {0, 1, 0.1});
+        expect("SD-X panel target column", h != null && (h.kind().equals("target") || h.kind().equals("tkpage")) && h.index() == 3);
+        expect("SD-X top row of parts placed", level.getBlockState(at.west(7).south(2).above(2)).is(StageDesk.SDX));
+        // look at it for the screenshot
+        level.getServer().getPlayerList().getPlayers().get(0).teleportTo(level, at.getX() - 3.0, y + 3.6, at.getZ() - 4.4, 0F, 34F);
     }
 
     private static void build(ServerLevel level) {
@@ -542,7 +596,7 @@ public final class SelfTest {
             var target = new net.minecraft.world.phys.Vec3(1 - gu / 16, y + hh / 16, dd / 16);
             pl.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target);
             var pick = pl.pick(pl.isCreative() ? 5 : 4.5, 1F, false);
-            boolean onDesk = pick instanceof net.minecraft.world.phys.BlockHitResult bh && level.getBlockState(bh.getBlockPos()).is(StageDesk.DESK);
+            boolean onDesk = pick instanceof net.minecraft.world.phys.BlockHitResult bh && level.getBlockState(bh.getBlockPos()).getBlock() instanceof DeskBlock;
             DeskLayout.Hit ph = DeskBlock.hitFor(d, pl);
             log("player aim: eye {} target {} pick {} hit {}", pl.getEyePosition(), target, pick.getLocation(), ph == null ? "null" : ph.kind());
             expect("Crosshair reaches the Color Picker chart", onDesk && ph != null && ph.kind().equals("cpick"));

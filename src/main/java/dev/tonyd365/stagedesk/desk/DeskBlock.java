@@ -45,8 +45,8 @@ public class DeskBlock extends BaseEntityBlock {
     /** Rows 0-1: the desk; row 2: the monitors' stands behind it; row 3: the monitors' upper half, above row 2. */
     public static final int COLS = DeskLayout.COLS, ROWS = 4;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    public static final IntegerProperty COL = IntegerProperty.create("col", 0, COLS - 1);
-    public static final IntegerProperty ROW = IntegerProperty.create("row", 0, ROWS - 1);
+    public static final IntegerProperty COL = IntegerProperty.create("col", 0, SdxLayout.COLS - 1);
+    public static final IntegerProperty ROW = IntegerProperty.create("row", 0, SdxLayout.ROWS - 1);
     private static final VoxelShape FRONT = box(0, 0, 0, 16, DeskLayout.DECK, 16);
     private static final VoxelShape FULL = box(0, 0, 0, 16, 16, 16);
     /** Debounce of held right-click: player -> last control and time. */
@@ -75,6 +75,24 @@ public class DeskBlock extends BaseEntityBlock {
         return state.getValue(ROW) <= 1 ? FRONT : FULL;
     }
 
+    /** Blocks across (the SD-X is wider). */
+    public int cols() {
+        return COLS;
+    }
+
+    /** Rows of parts: desk (2), stands behind, then the monitors above them. */
+    public int rows() {
+        return ROWS;
+    }
+
+    private static int rows(BlockState s) {
+        return s.getBlock() instanceof DeskBlock d ? d.rows() : ROWS;
+    }
+
+    private static int cols(BlockState s) {
+        return s.getBlock() instanceof DeskBlock d ? d.cols() : COLS;
+    }
+
     private static Direction right(Direction facing) {
         return facing.getCounterClockWise();
     }
@@ -82,19 +100,19 @@ public class DeskBlock extends BaseEntityBlock {
     public static BlockPos mainPos(BlockState s, BlockPos pos) {
         Direction f = s.getValue(FACING);
         int r = s.getValue(ROW);
-        return pos.relative(right(f), -s.getValue(COL)).relative(f.getOpposite(), -Math.min(r, 2)).below(r == 3 ? 1 : 0);
+        return pos.relative(right(f), -s.getValue(COL)).relative(f.getOpposite(), -Math.min(r, 2)).below(Math.max(0, r - 2));
     }
 
     private static BlockPos partPos(BlockPos main, Direction f, int c, int r) {
-        return main.relative(right(f), c).relative(f.getOpposite(), Math.min(r, 2)).above(r == 3 ? 1 : 0);
+        return main.relative(right(f), c).relative(f.getOpposite(), Math.min(r, 2)).above(Math.max(0, r - 2));
     }
 
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Direction f = ctx.getHorizontalDirection().getOpposite();
-        for (int c = 0; c < COLS; c++) {
-            for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < cols(); c++) {
+            for (int r = 0; r < rows(); r++) {
                 BlockPos p = partPos(ctx.getClickedPos(), f, c, r);
                 if (!ctx.getLevel().getBlockState(p).canBeReplaced(ctx)) {
                     return null;
@@ -115,8 +133,8 @@ public class DeskBlock extends BaseEntityBlock {
     /** Places the other seven parts around the front-left block. */
     public static void place(Level level, BlockPos pos, BlockState state) {
         Direction f = state.getValue(FACING);
-        for (int c = 0; c < COLS; c++) {
-            for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < cols(state); c++) {
+            for (int r = 0; r < rows(state); r++) {
                 if (c != 0 || r != 0) {
                     level.setBlock(partPos(pos, f, c, r), state.setValue(COL, c).setValue(ROW, r), 3);
                 }
@@ -130,8 +148,8 @@ public class DeskBlock extends BaseEntityBlock {
         if (!state.is(newState.getBlock())) {
             BlockPos main = mainPos(state, pos);
             Direction f = state.getValue(FACING);
-            for (int c = 0; c < COLS; c++) {
-                for (int r = 0; r < ROWS; r++) {
+            for (int c = 0; c < cols(state); c++) {
+                for (int r = 0; r < rows(state); r++) {
                     BlockPos p = partPos(main, f, c, r);
                     if (!p.equals(pos) && level.getBlockState(p).is(this)) {
                         level.setBlock(p, Blocks.AIR.defaultBlockState(), 35);
@@ -221,7 +239,14 @@ public class DeskBlock extends BaseEntityBlock {
         BlockPos main = be.getBlockPos();
         double[] o = panel(f, eye.subtract(main.getX(), main.getY(), main.getZ()), true);
         double[] v = panel(f, look, false);
-        return DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, be.netOpen ? be.netNames.size() : 0);
+        int nets = be.netOpen ? be.netNames.size() : 0;
+        if (!be.sdx()) {
+            return DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, nets);
+        }
+        DeskLayout.Hit h = SdxLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, nets);
+        // the wing's ten faders stand for the engine faders on the current page
+        return h != null && java.util.Set.of("fader", "select", "bump", "fscroll").contains(h.kind())
+                ? new DeskLayout.Hit(h.kind(), SdxLayout.engineFader(be.xPage, h.index()), h.key(), h.value()) : h;
     }
 
     /** Whether the player looks at the desk's monitors. */
@@ -230,7 +255,7 @@ public class DeskBlock extends BaseEntityBlock {
         BlockPos main = be.getBlockPos();
         double[] o = panel(f, player.getEyePosition().subtract(main.getX(), main.getY(), main.getZ()), true);
         double[] v = panel(f, player.getViewVector(1F), false);
-        return DeskLayout.onGlass(o[0], o[1], o[2], v[0], v[1], v[2]);
+        return be.sdx() ? SdxLayout.onGlass(o[0], o[1], o[2], v[0], v[1], v[2]) : DeskLayout.onGlass(o[0], o[1], o[2], v[0], v[1], v[2]);
     }
 
     /** One notch of the mouse wheel on a control; false if the control doesn't scroll. */
@@ -246,6 +271,10 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "fswitch" -> e.faderMode = Math.floorMod(e.faderMode + dir, 5);
+            case "xpage" -> be.xPage = Math.floorMod(be.xPage + dir, DeskEngine.FADERS / SdxLayout.FADERS);
+            case "fscroll" -> {
+                return scroll(be, new DeskLayout.Hit("fader", h.index(), null, 0), dir);
+            }
             case "master" -> e.setMaster(0, e.master + 5 * dir);
             case "rate" -> e.setMaster(1, e.masterB + 5 * dir);
             case "wheel" -> e.wheel(2 * dir);
@@ -276,7 +305,7 @@ public class DeskBlock extends BaseEntityBlock {
 
     /** Held right-click repeats every 4 ticks: the same button only presses again after 6. */
     private static boolean press(Player p, long time, DeskLayout.Hit h) {
-        if (h.kind().equals("fader") || h.kind().equals("master") || h.kind().equals("rate") || h.kind().equals("gm") || h.kind().equals("wheel") || h.kind().equals("enc")) {
+        if (h.kind().equals("fader") || h.kind().equals("fscroll") || h.kind().equals("master") || h.kind().equals("rate") || h.kind().equals("gm") || h.kind().equals("wheel") || h.kind().equals("enc")) {
             return true;
         }
         String id = h.kind() + h.index() + h.key();
@@ -314,6 +343,20 @@ public class DeskBlock extends BaseEntityBlock {
                 e.faderMode = (e.faderMode + 1) % 5;
                 e.message = "Faders: " + DeskEngine.FADER_MODES[e.faderMode];
             }
+            case "xpage" -> {
+                be.xPage = Math.floorMod(be.xPage + (int) h.value(), DeskEngine.FADERS / SdxLayout.FADERS);
+                e.message = "Fader page " + (be.xPage + 1) + ": faders " + (be.xPage * SdxLayout.FADERS + 1) + "-" + (be.xPage + 1) * SdxLayout.FADERS;
+            }
+            case "fscroll" -> {
+                scroll(be, new DeskLayout.Hit("fader", h.index(), null, 0), (int) Math.signum(h.value()));
+                return;
+            }
+            case "target" -> e.directSelect(h.index() % 3, be.tkPage[h.index()] * 10 + (int) h.value());
+            case "tkpage" -> {
+                be.tkPage[h.index()] = Math.max(0, be.tkPage[h.index()] + (int) h.value());
+                e.message = "Target bank " + (h.index() + 1) + ": items " + (be.tkPage[h.index()] * 10 + 1) + "-" + (be.tkPage[h.index()] + 1) * 10;
+            }
+            case "encstep" -> e.encPage = Math.floorMod(e.encPage + (int) h.value(), DeskEngine.ENC_PAGES.length);
             case "master" -> e.setMaster(0, (int) Math.round(h.value()));
             case "rate" -> e.setMaster(1, (int) Math.round(h.value()));
             case "gm" -> e.grandMaster = (int) Math.round(h.value());

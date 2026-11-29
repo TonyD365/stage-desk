@@ -52,7 +52,7 @@ public final class DeskHud {
             return null;
         }
         var state = mc.level.getBlockState(r.getBlockPos());
-        if (!state.is(StageDesk.DESK)) {
+        if (!(state.getBlock() instanceof DeskBlock)) {
             return null;
         }
         return mc.level.getBlockEntity(DeskBlock.mainPos(state, r.getBlockPos())) instanceof DeskBlockEntity be ? be : null;
