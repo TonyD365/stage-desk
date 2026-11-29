@@ -172,7 +172,7 @@ public final class DeskHud {
             case "dclose" -> "Close tab";
             case "encpage" -> "Encoder page: " + DeskEngine.ENC_PAGES[h.index()];
             case "enc" -> {
-                int[] ps = DeskEngine.ENC_PARAMS[e.encPage];
+                int[] ps = e.encParams();
                 if (h.index() >= ps.length) {
                     yield null;
                 }

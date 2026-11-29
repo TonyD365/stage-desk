@@ -68,8 +68,29 @@ final class DisplayRenderer {
         long t = Minecraft.getInstance().level == null ? 0 : (Minecraft.getInstance().level.getDayTime() + 6000) % 24000;
         textR(String.format("%d:%02d", t / 1000, (t % 1000) * 60 / 1000), 45.6, GLASS_S1 - 0.3, 0.7, TXT);
         p.box(u0, u0 + 46, Z - 0.012, Z, TOP_S0 - 0.06, TOP_S0, 0xF0A030, FB);
-        // the display
-        switch (tab) {
+        // the display (or the label keyboard while a label is typed on monitor 1)
+        if (!e.labelTarget.isEmpty() && m == 0) {
+            text("Label " + e.labelTarget.replace("CUE ", "Cue "), 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+            frame(0.5, 45.5, 21.0, 23.0, 0xF0A030, 0x000000);
+            text(e.labelBuf + "_", 1.0, 22.5, 1.1, TXT);
+            for (int r = 0; r < LABEL_KEYS.length; r++) {
+                String[] row = LABEL_KEYS[r];
+                double kw = 46.0 / row.length;
+                for (int c = 0; c < row.length; c++) {
+                    if (c > 0 && row[c - 1].equals(row[c])) {
+                        continue;
+                    }
+                    int span = 1;
+                    while (c + span < row.length && row[c + span].equals(row[c])) {
+                        span++;
+                    }
+                    double x0 = c * kw + 0.2, x1 = (c + span) * kw - 0.2, kt = LK_TOP - r * LK_ROW_H;
+                    frame(x0, x1, kt - LK_ROW_H + 0.3, kt, 0x4A4B4E, 0x1C1D20);
+                    String l = row[c].equals(" ") ? "Space" : row[c].equals("BKSP") ? "<-" : row[c].equals("ESC") ? "Escape" : row[c].equals("ENTER") ? "Enter" : row[c];
+                    textC(l, x0, x1, kt - LK_ROW_H / 2 + 0.3, 0.8, TXT);
+                }
+            }
+        } else switch (tab) {
             case Displays.BROWSER -> browser();
             case Displays.CHANNELS -> {
                 if (e.format) {
@@ -87,7 +108,7 @@ final class DisplayRenderer {
                 textC("Auto Patch", AP_X0, AP_X1, AP_S1 - 0.25, 0.6, ORANGE);
             }
             case Displays.CUES -> list(e, m, "Cue List Index: List " + e.list + " (" + e.lists.size() + " lists)",
-                    new String[] {"Cue", "Up", "Down", "Delay", "Fw/Hg", "M", "Moves"}, new double[] {1, 7, 13, 19, 25, 32, 36}, cueRows(e));
+                    new String[] {"Cue", "Up", "Down", "Delay", "Fw/Hg", "M", "Moves", "Label"}, new double[] {1, 6, 10.5, 15, 19.5, 25, 27.5, 32}, cueRows(e));
             case Displays.GROUPS -> list(e, m, "Groups", new String[] {"Group", "Chans", "Channels"}, new double[] {1, 8, 14}, groupRows(e));
             case Displays.SUBS -> list(e, m, "Submasters", new String[] {"Sub", "Level", "Mode", "Chans", "Bump"},
                     new double[] {1, 7, 14, 22, 29}, subRows(e));
@@ -199,6 +220,9 @@ final class DisplayRenderer {
             if (e.parked[ch] >= 0) {
                 text("P", x + cw - 0.55, s - 0.2, 0.35, 0xFFFF8080);
             }
+            if (e.captured[ch]) {
+                text("C", x + 0.2, s - GRID_ROW_H + 0.55, 0.35, 0xFFFF8080);
+            }
             if (out > 0) {
                 String v = out >= 100 ? "Full" : Integer.toString(out);
                 int color;
@@ -284,7 +308,7 @@ final class DisplayRenderer {
             frame(x0, x0 + ENC_PAGE_W - 0.3, ENC_S0, ENC_S1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x18191C);
             textC(DeskEngine.ENC_PAGES[i], x0, x0 + ENC_PAGE_W - 0.3, (ENC_S0 + ENC_S1) / 2 + 0.3, 0.55, on ? ORANGE : TXT);
         }
-        int[] ps = DeskEngine.ENC_PARAMS[e.encPage];
+        int[] ps = e.encParams();
         for (int i = 0; i < 4; i++) {
             double x0 = ENC_X0 + i * ENC_W;
             frame(x0, x0 + ENC_W - 0.3, ENC_S0, ENC_S1, 0x3A3B3E, 0x0E0E10);
@@ -302,9 +326,10 @@ final class DisplayRenderer {
         }
         String st = "Master A " + e.master + "%   B " + e.masterB + "%" + (e.manual ? " (manual)" : "") + "   GM " + e.grandMaster + "%" + (e.blackout ? "   BLACKOUT" : "");
         text(st, 0.5, ENC_S1 + 1.2, 0.65, e.blackout ? 0xFFFF5050 : GREY);
-        double w = 46.0 / SOFTKEYS.length;
-        for (int i = 0; i < SOFTKEYS.length; i++) {
-            String k = SOFTKEYS[i];
+        String[] sk = DeskLayout.softkeys(e);
+        double w = 46.0 / sk.length;
+        for (int i = 0; i < sk.length; i++) {
+            String k = sk[i];
             boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight || k.equals("LOWLT") && e.lowlight;
             frame(i * w + 0.2, (i + 1) * w - 0.2, SOFT_S0, SOFT_S1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x18191C);
             textC(DeskLayout.keyLabel(k).replace("\n", " "), i * w, (i + 1) * w, SOFT_S1 - 0.4, 0.7, on ? ORANGE : TXT);
@@ -350,7 +375,7 @@ final class DisplayRenderer {
             DeskEngine.Cue q = c.getValue();
             r.add(new String[] {e.list + "/" + DeskEngine.cueName(c.getKey()), Float.toString(q.up / 10F), Float.toString(q.down / 10F),
                 q.delay > 0 ? Float.toString(q.delay / 10F) : "", q.follow >= 0 ? "F " + q.follow / 10F : q.hang >= 0 ? "H " + q.hang / 10F : "",
-                q.mark ? "M" : "", Integer.toString(q.moves())});
+                q.mark ? "M" : "", Integer.toString(q.moves()), q.label});
         }
         return r;
     }
@@ -362,7 +387,8 @@ final class DisplayRenderer {
             for (int c : v) {
                 sb.append(sb.isEmpty() ? "" : " ").append(c + 1);
             }
-            r.add(new String[] {Integer.toString(k), Integer.toString(v.length), sb.toString()});
+            String lb = e.labels.getOrDefault("GROUP " + k, "");
+            r.add(new String[] {Integer.toString(k) + (lb.isEmpty() ? "" : " " + lb), Integer.toString(v.length), sb.toString()});
         });
         return r;
     }
@@ -631,7 +657,8 @@ final class DisplayRenderer {
                     }
                 }
             }
-            r.add(new String[] {Integer.toString(n), Integer.toString(chans), first + (chans > 1 ? " ..." : "")});
+            String lb = e.labels.getOrDefault(DeskEngine.PAL_KINDS[k] + " " + n, "");
+            r.add(new String[] {Integer.toString(n), Integer.toString(chans), (lb.isEmpty() ? "" : lb + "  ") + first + (chans > 1 ? " ..." : "")});
         });
         return r;
     }
