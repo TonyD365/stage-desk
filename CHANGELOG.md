@@ -19,6 +19,7 @@
 - Effects: step (channels take turns), absolute (a parameter or colour steps through values) and relative (sine, ramp, square, circle on pan/tilt, spread across the channels); `Chan 21 Thru 24 Effect 3 Enter`, `Effect 3 Out`, Stop FX; six ready-made effects editable in the Effects display (tab 13), running ones in Effect Status (tab 6).
 - Blind (edit the pending cue without touching the stage; `Cue n Enter` picks the cue), Format (spreadsheet view with all parameters), Park (`Chan 11 @ 70 Park Enter`, Park display), Macros (`Learn Macro 5 Enter` … Learn, `Macro 5 Enter`), Snapshots of the display layout, Direct Selects (groups, colour palettes, presets), Channels In Use, and show files saved in the world (File display: eight slots, Save / Load).
 - Color Picker (tab 27) laid out like the reference: CIE xy chart with crosshair at the selected channel's colour, brightness bar, 2020 / 709 / ProPhoto gamut outlines, Brightest / Sort Hue / Similar / cone / Show tools, gel libraries (own names) and Standard Colors, Brightness / x / y fields; all clickable. Curves (tab 21) applied to the DMX intensity; Layout Sheet (tab 3) with channel icons coloured by their output.
+- Clicking, scrolling and the hover readout reach every part of the desk, monitors included, up to 8 blocks and in any game mode; the click carries the view it was aimed with.
 - Hold the middle mouse button while looking at the desk (deck or monitors) to zoom in; release to zoom back.
 - Self-test (`-Pselftest=true`).
 - Project set up: Fabric 1.20.1 mod that depends on Theatrical.

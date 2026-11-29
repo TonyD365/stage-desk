@@ -85,6 +85,23 @@ public final class SelfTest {
         } else if (stage == 2 && tick == 85) {
             server.execute(() -> step4(server.overworld()));
             mc.options.hideGui = true;
+        } else if (stage == 2 && tick == 100) {
+            // a real client right-click: aim the client player at the green part of the chart and use
+            var cp = dev.tonyd365.stagedesk.desk.ColorPicker.class;
+            double px = 0.2, py = 0.7;
+            double gu = DeskLayout.S1_U0 + dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0
+                    + px / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_X1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0);
+            double gsv = dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0
+                    + py / dev.tonyd365.stagedesk.desk.ColorPicker.YMAX * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_S1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0);
+            double dd = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * gsv, hh = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * gsv;
+            mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(1 - gu / 16, y + hh / 16, dd / 16));
+            log("client click sent: {}", DeskHud.use());
+        } else if (stage == 2 && tick == 110) {
+            server.execute(() -> {
+                var e = desk(server.overworld()).engine;
+                expect("Client right-click on the chart turns chan 1 green", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 100
+                        && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] < 60);
+            });
         } else if (stage == 2 && tick == 140) {
             Screenshot.grab(mc.gameDirectory, "stagedesk-sd1.png", mc.getMainRenderTarget(), m -> log("{}", m.getString()));
         } else if (stage == 2 && tick == 145) {
@@ -463,6 +480,16 @@ public final class SelfTest {
             DeskLayout.Hit ph = DeskBlock.hitFor(d, pl);
             log("player aim: eye {} target {} pick {} hit {}", pl.getEyePosition(), target, pick.getLocation(), ph == null ? "null" : ph.kind());
             expect("Crosshair reaches the Color Picker chart", onDesk && ph != null && ph.kind().equals("cpick"));
+            // and from further back in adventure mode (beyond vanilla reach): the desk click still finds the chart
+            pl.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+            pl.teleportTo(level, -1.5, y, -3.5, 0F, 0F);
+            pl.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target);
+            int before = e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED];
+            var farHit = DeskBlock.hitFor(d, pl);
+            log("far aim: eye {} look {} hit {} {}", pl.getEyePosition(), pl.getViewVector(1F), farHit == null ? "null" : farHit.kind(), farHit == null ? 0 : farHit.index());
+            DeskBlock.click(d, pl);
+            expect("Far click in adventure mode reaches the chart", DeskBlock.hitFor(d, pl).kind().equals("cpick") && pl.getEyePosition().distanceTo(target) > 4.5);
+            pl.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         }
         double gx = dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0 + 0.64 / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX
                 * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_X1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0);

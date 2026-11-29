@@ -164,19 +164,42 @@ public class DeskBlock extends BaseEntityBlock {
         if (h == null || h.kind().equals("none")) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide && press(player, level.getGameTime(), h)) {
-            apply(be, h, player);
-            level.playSound(null, main, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.25F, 1.8F);
+        if (!level.isClientSide) {
+            click(be, player);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** Longest reach to any part of the desk (the monitors stand behind it, beyond normal block reach). */
+    public static final double REACH = 8;
+
+    /** A right-click on the desk by a player (from a block use, or the client's own desk ray): runs the control. */
+    public static void click(DeskBlockEntity be, Player player) {
+        click(be, player, player.getViewVector(1F));
+    }
+
+    /** As {@link #click(DeskBlockEntity, Player)}, aimed along {@code look} (the client's view when it clicked). */
+    public static void click(DeskBlockEntity be, Player player, net.minecraft.world.phys.Vec3 look) {
+        DeskLayout.Hit h = hitFor(be, player.getEyePosition(), look);
+        if (h == null || h.kind().equals("none") || player.distanceToSqr(be.getBlockPos().getCenter()) > (REACH + 4) * (REACH + 4)) {
+            return;
+        }
+        if (press(player, be.getLevel().getGameTime(), h)) {
+            apply(be, h, player);
+            be.getLevel().playSound(null, be.getBlockPos(), SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.25F, 1.8F);
+        }
+    }
+
     /** The control the player's crosshair is on (eye ray onto the monitors, else the deck). */
     public static DeskLayout.Hit hitFor(DeskBlockEntity be, Player player) {
+        return hitFor(be, player.getEyePosition(), player.getViewVector(1F));
+    }
+
+    public static DeskLayout.Hit hitFor(DeskBlockEntity be, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 look) {
         Direction f = be.getBlockState().getValue(FACING);
         BlockPos main = be.getBlockPos();
-        double[] o = panel(f, player.getEyePosition().subtract(main.getX(), main.getY(), main.getZ()), true);
-        double[] v = panel(f, player.getViewVector(1F), false);
+        double[] o = panel(f, eye.subtract(main.getX(), main.getY(), main.getZ()), true);
+        double[] v = panel(f, look, false);
         return DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, be.netOpen ? be.netNames.size() : 0);
     }
 
