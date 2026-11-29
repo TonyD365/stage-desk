@@ -185,8 +185,16 @@ public class DeskBlockEntity extends BlockEntity {
         }
     }
 
+    /** Fixtures on the output universe as seen from the desk: x, z (1/16 block, desk frame), channel; for the 3D View. */
+    public int[] rig = new int[0];
+    public int consumers, sends;
+
     public void serverTick() {
         ticks++;
+        engine.dayTime(level.getDayTime());
+        if (ticks % 40 == 0) {
+            scanRig();
+        }
         if (engine.tick() && (ticks % 2 == 0 || !engine.fading())) {
             changed();
         }
@@ -196,8 +204,39 @@ public class DeskBlockEntity extends BlockEntity {
         }
     }
 
+    private void scanRig() {
+        if (networkId == null || !(level instanceof ServerLevel sl)) {
+            return;
+        }
+        DMXNetwork net = DMXNetworkData.getInstance(sl.getServer().overworld()).getNetwork(networkId);
+        var cs = net == null ? null : net.getConsumers(engine.universe);
+        java.util.List<Integer> r = new java.util.ArrayList<>();
+        consumers = cs == null ? 0 : cs.size();
+        if (cs != null) {
+            for (var c : java.util.List.copyOf(cs)) {
+                if (c instanceof BlockEntity b) {
+                    int ch = -1;
+                    for (int i = 0; i < DeskEngine.CHANNELS; i++) {
+                        if (engine.patch[i] == Math.max(1, c.getChannelStart())) {
+                            ch = i;
+                        }
+                    }
+                    r.add(b.getBlockPos().getX() - worldPosition.getX());
+                    r.add(b.getBlockPos().getZ() - worldPosition.getZ());
+                    r.add(ch);
+                }
+            }
+        }
+        int[] n = r.stream().mapToInt(Integer::intValue).toArray();
+        if (!java.util.Arrays.equals(n, rig)) {
+            rig = n;
+            changed();
+        }
+    }
+
     private void send(byte[] dmx) {
         lastDmx = dmx;
+        sends++;
         if (networkId == null || !(level instanceof ServerLevel sl)) {
             return;
         }
@@ -220,6 +259,8 @@ public class DeskBlockEntity extends BlockEntity {
             tag.putUUID("network", networkId);
         }
         tag.putString("netName", netName);
+        tag.putIntArray("rig", rig);
+        tag.putInt("consumers", consumers);
         if (showNames[0] == null) {
             refreshShows();
         }
@@ -243,6 +284,8 @@ public class DeskBlockEntity extends BlockEntity {
         engine.load(tag);
         networkId = tag.hasUUID("network") ? tag.getUUID("network") : null;
         netName = tag.getString("netName");
+        rig = tag.getIntArray("rig");
+        consumers = tag.getInt("consumers");
         for (int i = 0; i < ShowStore.SLOTS; i++) {
             showNames[i] = tag.getString("show" + i);
         }

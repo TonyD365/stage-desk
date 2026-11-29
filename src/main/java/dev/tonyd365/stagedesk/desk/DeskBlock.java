@@ -52,6 +52,8 @@ public class DeskBlock extends BaseEntityBlock {
     /** Debounce of held right-click: player -> last control and time. */
     private static final Map<UUID, String> LAST = new HashMap<>();
     private static final Map<UUID, Long> LAST_T = new HashMap<>();
+    private static final Map<UUID, Integer> DRAG_A = new HashMap<>();
+    private static final Map<UUID, Long> DRAG_T = new HashMap<>();
 
     public DeskBlock(Properties p) {
         super(p);
@@ -333,7 +335,22 @@ public class DeskBlock extends BaseEntityBlock {
                     e.subBump[e.faderSub(h.index())] = !e.subBump[e.faderSub(h.index())];
                 }
             }
-            case "grid" -> e.tapChannel(h.index());
+            case "grid" -> {
+                // tap selects; holding right-click across tiles drags a range
+                Long dt = player == null ? null : DRAG_T.get(player.getUUID());
+                long now = be.getLevel() == null ? 0 : be.getLevel().getGameTime();
+                if (dt != null && now - dt <= 6 && DRAG_A.containsKey(player.getUUID())) {
+                    e.touchRange(DRAG_A.get(player.getUUID()), h.index());
+                } else {
+                    e.touchChannel(h.index());
+                    if (player != null) {
+                        DRAG_A.put(player.getUUID(), h.index());
+                    }
+                }
+                if (player != null) {
+                    DRAG_T.put(player.getUUID(), now);
+                }
+            }
             case "dtab" -> e.displays.select(h.index() / 32, h.index() % 32);
             case "dclose" -> e.displays.close(h.index() / 32, h.index() % 32);
             case "dplus" -> e.displays.open(h.index(), Displays.BROWSER);
@@ -540,6 +557,54 @@ public class DeskBlock extends BaseEntityBlock {
                     e.tokens.clear();
                     e.tokens.add("GROUP");
                     e.tokens.add(Integer.toString(keys.get(row)));
+                    e.key("ENTER");
+                }
+            }
+            case Displays.SHOWCTRL -> {
+                var keys = new java.util.ArrayList<>(e.cues.keySet());
+                if (row < keys.size()) {
+                    int[] times = {-1, 0, 6000, 12000, 13000, 18000, 23000};
+                    int cur = e.rtc.getOrDefault(keys.get(row), -1), i = 0;
+                    while (i < times.length && times[i] != cur) {
+                        i++;
+                    }
+                    int next = times[(i + 1) % times.length];
+                    if (next < 0) {
+                        e.rtc.remove(keys.get(row));
+                    } else {
+                        e.rtc.put(keys.get(row), next);
+                    }
+                }
+            }
+            case Displays.PATHS -> {
+                if (row < 2) {
+                    e.tokens.add("PATH");
+                    e.tokens.add(Integer.toString(row));
+                }
+            }
+            case Displays.CUSTOMDS -> {
+                // ten channel buttons per row
+                int ch = row * 10 + (int) (col / 4.6);
+                if (ch < DeskEngine.CHANNELS) {
+                    e.touchChannel(ch);
+                }
+            }
+            case Displays.SHEETLIST -> e.displays.open(m, Displays.SHEET);
+            case Displays.PIXMAPS -> e.displays.open(m, Displays.PIXPREVIEW);
+            case Displays.LAMP, Displays.MLCTRL -> {
+                // fixture controls for the selection: Home, Center, Open White, Flip
+                String[] acts = {"HOME", "CENTER", "WHITE", "FLIP"};
+                if (row < acts.length) {
+                    e.fixtureAction(acts[row]);
+                }
+            }
+            case Displays.FADERCFG, Displays.FADERLIST -> {
+                if (row < DeskEngine.SUBS) {
+                    if (col >= 14 && col < 22) {
+                        e.subInhibit[row] = !e.subInhibit[row];
+                    } else {
+                        e.selectSub(row);
+                    }
                 }
             }
             case Displays.HISTORY -> {
@@ -553,8 +618,12 @@ public class DeskBlock extends BaseEntityBlock {
                 if (k >= 0) {
                     var keys = new java.util.ArrayList<>(e.palettes.get(DeskEngine.PAL_KINDS[k]).keySet());
                     if (row < keys.size()) {
+                        boolean apply = e.selection.length > 0 && e.tokens.isEmpty();
                         e.tokens.add(DeskEngine.PAL_KINDS[k]);
                         e.tokens.add(Integer.toString(keys.get(row)));
+                        if (apply) {
+                            e.key("ENTER");
+                        }
                     }
                 }
             }

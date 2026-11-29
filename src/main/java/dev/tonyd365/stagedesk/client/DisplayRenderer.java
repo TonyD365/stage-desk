@@ -134,6 +134,31 @@ final class DisplayRenderer {
             case Displays.CURVES -> list(e, m, "Curves (tap to apply to the selected channels)", new String[] {"#", "Curve", "Shape", "Chans"},
                     new double[] {1, 5, 18, 38}, curveRows(e));
             case Displays.SHEET -> sheet(e);
+            case Displays.VIEW3D -> view3d(be);
+            case Displays.PIXPREVIEW -> pixelPreview(e);
+            case Displays.PIXMAPS -> list(e, m, "Pixel Maps (tap to preview)", new String[] {"#", "Map", "Channels", "Size"}, new double[] {1, 5, 20, 34},
+                    List.<String[]>of(new String[] {"1", "Desk map", "1-" + DeskEngine.CHANNELS, SHEET_COLS + " x " + (DeskEngine.CHANNELS / SHEET_COLS)}));
+            case Displays.SHOWCTRL -> list(e, m, "Show Control: real time clock (tap to change the trigger time)", new String[] {"Cue", "Trigger", "Label"},
+                    new double[] {1, 9, 24}, rtcRows(e));
+            case Displays.DIAG -> list(e, m, "Diagnostics", new String[] {"Item", "Value"}, new double[] {1, 18}, diagRows(be));
+            case Displays.MANUAL -> list(e, m, "Manual (scroll)", new String[] {"Command", "Does"}, new double[] {1, 21}, MANUAL_ROWS);
+            case Displays.ENCMAPS -> list(e, m, "Encoder Maps", new String[] {"Page", "Encoders"}, new double[] {1, 10}, encMapRows());
+            case Displays.FADERCFG, Displays.FADERLIST -> list(e, m, tab == Displays.FADERCFG ? "Fader Config (tap Mode to change)" : "Fader List",
+                    new String[] {"Fader", "Level", "Mode", "Chans", "Bank"}, new double[] {1, 7, 14, 22, 29}, faderRows(e));
+            case Displays.PATHS -> list(e, m, "Color Paths (tap to use: Cue n Path p)", new String[] {"#", "Path"}, new double[] {1, 5},
+                    List.<String[]>of(new String[] {"0", "Linear (straight through RGB)"}, new String[] {"1", "Hue (around the colour circle)"}));
+            case Displays.CUSTOMDS -> customDirect(e);
+            case Displays.SHEETLIST -> list(e, m, "Layout Sheet List (tap to open)", new String[] {"#", "Sheet"}, new double[] {1, 5},
+                    List.<String[]>of(new String[] {"1", "Layout Sheet: all channels, stage plan"}));
+            case Displays.LAMP, Displays.MLCTRL -> list(e, m, tab == Displays.LAMP ? "Lamp Controls (selected fixtures)" : "ML Controls (selected fixtures)",
+                    new String[] {"Action", "Does"}, new double[] {1, 12}, List.<String[]>of(new String[] {"Home", "every parameter to home"},
+                            new String[] {"Center", "pan and tilt to 50"}, new String[] {"Open White", "full white, open gobo"},
+                            new String[] {"Flip", "pan half a turn, tilt mirrored"}));
+            case Displays.VIDEO -> {
+                text("Video Stream", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+                frame(3, 43, 6, 22, 0x3A3B3E, 0x050506);
+                textC("No video source connected", 0, 46, 14.5, 0.9, DIM);
+            }
             case Displays.FADERS -> faders(e);
             case Displays.OUTPUT -> output(be);
             case Displays.VKEY -> vkeys();
@@ -490,6 +515,134 @@ final class DisplayRenderer {
             rect(2.6, 2.6 + (ColorPicker.BR_X1 - 2.6) * Math.min(1, vals[f]), t - ColorPicker.FIELD_ROW + 0.12, t - 0.04, 0x2E2E32);
             textR(names[f], 2.4, t - 0.25, 0.4, f == 0 ? ORANGE : DIM);
             text(shown[f], 2.8, t - 0.25, 0.4, TXT);
+        }
+    }
+
+    private static final List<String[]> MANUAL_ROWS = List.of(
+        new String[] {"1 Thru 10 @ Full Enter", "levels; + and - add / remove channels"},
+        new String[] {"@ 0 Thru 100", "fan levels across the selection"},
+        new String[] {"Record Cue 5 Time 3 / 5", "record with up / down times"},
+        new String[] {"Update [Trace] [Q Only]", "manual values into the current cue"},
+        new String[] {"Cue 2 / 5 Enter", "go to cue 5 of list 2"},
+        new String[] {"Cue 5 Part 1 Time 8", "part timing"},
+        new String[] {"Cue 5 Color Palette Time 6", "colour time"},
+        new String[] {"Cue 5 Follow 2 / Hang 2", "automatic go"},
+        new String[] {"Cue 5 Mark / Block / Assert", "cue flags"},
+        new String[] {"Record Group 1 / CP 1", "groups and palettes from the selection"},
+        new String[] {"@ CP 1 Enter", "recall a palette"},
+        new String[] {"Effect 3 [Out]", "run / stop an effect"},
+        new String[] {"Query Full", "select by what is on stage"},
+        new String[] {"Recall From Cue 5", "take a cue's values"},
+        new String[] {"Park, Capture, Rem Dim, Sneak", "manual control"},
+        new String[] {"Learn Macro 5 ... Learn", "record keys; Macro 5 plays them"},
+        new String[] {"Cue 5 Label", "type a label on monitor 1"},
+        new String[] {"Blind, Format, Live", "edit without output, spreadsheet"},
+        new String[] {"Tab 27 Enter", "open a display by number"},
+        new String[] {"Shift + Clear / Undo", "clear the line / redo"});
+
+    private static List<String[]> rtcRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (var c : e.cues.entrySet()) {
+            Integer t = e.rtc.get(c.getKey());
+            String when = t == null ? "-" : String.format("%02d:00 %s", (t / 1000 + 6) % 24, t == 0 ? "(morning)" : t == 6000 ? "(noon)"
+                    : t == 12000 ? "(dusk)" : t == 13000 ? "(night)" : t == 18000 ? "(midnight)" : "(dawn)");
+            r.add(new String[] {e.list + "/" + DeskEngine.cueName(c.getKey()), when, c.getValue().label});
+        }
+        return r;
+    }
+
+    private static List<String[]> diagRows(DeskBlockEntity be) {
+        DeskEngine e = be.engine;
+        int patched = 0;
+        for (int a : e.patch) {
+            patched += a > 0 ? 1 : 0;
+        }
+        return List.of(new String[] {"DMX network", be.netName.isEmpty() ? "none" : be.netName},
+                new String[] {"Universe", Integer.toString(e.universe + 1)},
+                new String[] {"Fixtures on the universe", Integer.toString(be.consumers)},
+                new String[] {"Channels patched", patched + " of " + DeskEngine.CHANNELS},
+                new String[] {"Cue lists / cues", e.lists.size() + " / " + e.cues.size()},
+                new String[] {"Effects running", Integer.toString(e.fx.running.size())},
+                new String[] {"Grand Master", e.grandMaster + "%" + (e.blackout ? " (blackout)" : "")});
+    }
+
+    private static List<String[]> encMapRows() {
+        List<String[]> r = new ArrayList<>();
+        for (int i = 0; i < DeskEngine.ENC_PAGES.length; i++) {
+            StringBuilder sb = new StringBuilder();
+            for (int q : DeskEngine.ENC_PARAMS[i]) {
+                sb.append(sb.isEmpty() ? "" : ", ").append(q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]);
+            }
+            r.add(new String[] {DeskEngine.ENC_PAGES[i], sb.toString()});
+        }
+        return r;
+    }
+
+    private static List<String[]> faderRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (int s = 0; s < DeskEngine.SUBS; s++) {
+            int on = 0;
+            for (byte b : e.subContent[s]) {
+                on += b != 0 ? 1 : 0;
+            }
+            r.add(new String[] {Integer.toString(s + 1), e.subLevel[s] + "%", e.subInhibit[s] ? "Inhibitive" : "Additive", Integer.toString(on),
+                "Page " + (s / DeskEngine.FADERS + 1)});
+        }
+        return r;
+    }
+
+    /** Top view of the fixtures on the universe, around the desk, lit by their output. */
+    private static void view3d(DeskBlockEntity be) {
+        DeskEngine e = be.engine;
+        text("3D View (plan)", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        frame(1, 45, 4.2, 24.0, 0x2A2B2E, 0x08090A);
+        double cx = 23, cs = 13, sc = 0.9;
+        // the desk
+        rect(cx - 6 * sc * 0.9, cx, cs - 0.4, cs + 0.4, 0x8E9BAD);
+        textC("desk", cx - 3, cx, cs - 0.6, 0.4, DIM);
+        int[] r = be.rig;
+        for (int i = 0; i + 2 < r.length; i += 3) {
+            double x = cx - r[i] * sc, s = cs + r[i + 1] * sc;
+            if (x < 1.5 || x > 44.5 || s < 4.6 || s > 23.6) {
+                continue;
+            }
+            int ch = r[i + 2];
+            float lv = ch < 0 ? 0 : e.output(ch) / 100F;
+            int c = ch >= 0 && e.fixture(ch).has(DeskEngine.RED)
+                    ? ((int) (e.paramLive(ch, DeskEngine.RED) * 2.55F * lv) << 16) | ((int) (e.paramLive(ch, DeskEngine.GREEN) * 2.55F * lv) << 8) | (int) (e.paramLive(ch, DeskEngine.BLUE) * 2.55F * lv)
+                    : ((int) (255 * lv) << 16) | ((int) (235 * lv) << 8) | (int) (190 * lv);
+            frame(x - 0.5, x + 0.5, s - 0.5, s + 0.5, 0x808080, c);
+            textC(ch < 0 ? "?" : Integer.toString(ch + 1), x - 1, x + 1, s - 0.6, 0.4, GREY);
+        }
+        if (r.length == 0) {
+            textC("No fixtures on this universe", 0, 46, 18, 0.7, DIM);
+        }
+    }
+
+    private static void pixelPreview(DeskEngine e) {
+        text("Pixel Map Preview: Map 1", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            int col = ch % SHEET_COLS, row = ch / SHEET_COLS;
+            double x = 1 + col * PIX_W, t = SHEET_TOP - row * PIX_ROW;
+            float lv = e.output(ch) / 100F;
+            float[] rgb = e.fixture(ch).has(DeskEngine.RED)
+                    ? new float[] {e.paramLive(ch, DeskEngine.RED), e.paramLive(ch, DeskEngine.GREEN), e.paramLive(ch, DeskEngine.BLUE)}
+                    : new float[] {100, 100, 100};
+            rect(x + 0.05, x + PIX_W - 0.05, t - PIX_ROW + 0.05, t, ((int) (rgb[0] * 2.55F * lv) << 16) | ((int) (rgb[1] * 2.55F * lv) << 8) | (int) (rgb[2] * 2.55F * lv));
+        }
+    }
+
+    private static void customDirect(DeskEngine e) {
+        text("Custom Direct Selects: channels", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        for (int ch = 0; ch < DeskEngine.CHANNELS && ch < LIST_ROWS * 10; ch++) {
+            int row = ch / 10, col = ch % 10;
+            double x = col * 4.6, t = LIST_TOP - row * LIST_ROW_H;
+            boolean sel = false;
+            for (int i : e.selection) {
+                sel |= i == ch;
+            }
+            frame(x + 0.15, x + 4.45, t - LIST_ROW_H + 0.1, t, sel ? 0xF0D060 : 0x3A3B3E, Math.round(e.output(ch)) > 0 ? 0x22324A : 0x18191C);
+            textC("Ch " + (ch + 1), x, x + 4.6, t - 0.3, 0.6, sel ? 0xFFF0D060 : TXT);
         }
     }
 

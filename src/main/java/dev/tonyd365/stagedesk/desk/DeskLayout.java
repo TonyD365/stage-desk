@@ -294,7 +294,7 @@ public final class DeskLayout {
     public static final double LK_TOP = 19.5, LK_ROW_H = 3.0;
     // Layout sheet
     public static final int SHEET_COLS = 15;
-    public static final double SHEET_TOP = 23.2, SHEET_ROW = 2.3, SHEET_W = 2.85;
+    public static final double SHEET_TOP = 23.2, SHEET_ROW = 2.3, SHEET_W = 2.85, PIX_ROW = 2.2, PIX_W = 2.93;
     public static final double VK_TOP = 23.2, VK_ROW_H = 3.0;
 
     public static double monitorU0(int m) {
@@ -486,6 +486,14 @@ public final class DeskLayout {
                     return new Hit("cue", row, null, 0);
                 }
             }
+            case Displays.PIXPREVIEW -> {
+                int row = (int) Math.floor((SHEET_TOP - s) / PIX_ROW);
+                int col = (int) Math.floor((x - 1) / PIX_W);
+                int ch = row * SHEET_COLS + col;
+                if (row >= 0 && col >= 0 && col < SHEET_COLS && ch < DeskEngine.CHANNELS) {
+                    return new Hit("grid", ch, null, 0);
+                }
+            }
             case Displays.SHEET -> {
                 int row = (int) Math.floor((SHEET_TOP - s) / SHEET_ROW);
                 if (row >= 0) {
@@ -498,6 +506,8 @@ public final class DeskLayout {
             }
             case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.CURVES, Displays.SUBS, Displays.HISTORY, Displays.EFFECTS, Displays.FXSTATUS,
                     Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS, Displays.DIRECT, Displays.INUSE, Displays.FILE,
+                    Displays.PIXMAPS, Displays.SHOWCTRL, Displays.DIAG, Displays.MANUAL, Displays.ENCMAPS, Displays.FADERCFG, Displays.FADERLIST,
+                    Displays.PATHS, Displays.CUSTOMDS, Displays.SHEETLIST, Displays.LAMP, Displays.MLCTRL, Displays.VIDEO,
                     Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> {
                 if (tab == Displays.PATCH && x >= AP_X0 && x <= AP_X1 && s >= AP_S0 && s <= AP_S1) {
                     return new Hit("autopatch", m, null, 0);
