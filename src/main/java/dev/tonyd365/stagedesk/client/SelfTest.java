@@ -596,6 +596,30 @@ public final class SelfTest {
         keys(d, "CUE 5 SLASH 2 BLOCK ENTER");
         expect("Block: cue 5/2 moves every channel", e.cues.get(20).expl[33]);
         keys(d, "SNEAK ENTER");
+        // milestone 11: display interaction and the remaining displays
+        e.tokens.clear();
+        DeskBlock.apply(d, new DeskLayout.Hit("grid", 59, null, 0), level.getServer().getPlayerList().getPlayers().get(0));
+        DeskBlock.apply(d, new DeskLayout.Hit("grid", 63, null, 0), level.getServer().getPlayerList().getPlayers().get(0));
+        expect("Dragging over tiles selects 60 thru 64", e.selection.length == 5 && e.selection[0] == 59);
+        for (var def : dev.tonyd365.stagedesk.desk.Displays.ALL) {
+            if (!def.works()) {
+                FAILS.add("display not built: " + def.name());
+            }
+        }
+        expect("Every display in the browser works", dev.tonyd365.stagedesk.desk.Displays.ALL.stream().allMatch(dev.tonyd365.stagedesk.desk.Displays.Def::works));
+        e.tokens.clear();
+        keys(d, "CHAN 7 0 ENTER");
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
+        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + 1, null, 2));
+        expect("ML Controls: Center", e.progP[69][dev.tonyd365.stagedesk.desk.DeskEngine.PAN] == 50);
+        e.displays.close(1, e.displays.active[1]);
+        e.rtc.put(10, (int) ((level.getDayTime() + 2) % 24000));
+        for (int k = 0; k < 4; k++) {
+            e.dayTime(level.getDayTime() + k);
+        }
+        expect("Show control fires cue 1 at its time", e.current == 10);
+        e.rtc.clear();
+        keys(d, "SNEAK ENTER");
         e.useList(1);
         expect("Back on list 1", e.list == 1 && e.cues.containsKey(10));
         // scroll wheel and hover readout

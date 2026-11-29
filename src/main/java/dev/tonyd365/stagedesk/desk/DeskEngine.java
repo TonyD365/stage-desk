@@ -521,6 +521,34 @@ public final class DeskEngine {
         }
     }
 
+    /** Moving light controls for the selection: Home, Center (pan/tilt 50), Open White, Flip (pan + 50, tilt mirrored). */
+    public void fixtureAction(String a) {
+        for (int ch : selection) {
+            switch (a) {
+                case "HOME" -> {
+                    for (int q = 0; q < NP; q++) {
+                        progP[ch][q] = HOME[q];
+                    }
+                }
+                case "CENTER" -> {
+                    progP[ch][PAN] = 50;
+                    progP[ch][TILT] = 50;
+                }
+                case "WHITE" -> {
+                    progP[ch][RED] = 100;
+                    progP[ch][GREEN] = 100;
+                    progP[ch][BLUE] = 100;
+                    progP[ch][GOBO] = 0;
+                }
+                default -> {
+                    progP[ch][PAN] = Math.round(paramOut(ch, PAN) + 50) % 100;
+                    progP[ch][TILT] = 100 - Math.round(paramOut(ch, TILT));
+                }
+            }
+        }
+        message = a.charAt(0) + a.substring(1).toLowerCase() + ": " + selection.length + " ch";
+    }
+
     /** One encoder on the current page: moves that parameter of the selected channels. */
     /** The parameters on the current encoder page that the first selected fixture has. */
     public int[] encParams() {
@@ -1157,6 +1185,46 @@ public final class DeskEngine {
     }
 
     /** Appends "Chan n" (or "+ n" after a selection) for a tap on the channel grid. */
+    /** A tap on a channel tile: selects just that channel (or adds to a command in progress), as on the real displays. */
+    public void touchChannel(int ch) {
+        boolean selectionOnly = tokens.stream().allMatch(t -> isNumber(t) || t.equals("CHAN") || t.equals("THRU") || t.equals("PLUS") || t.equals("MINUS"));
+        if (selectionOnly) {
+            tokens.clear();
+        }
+        tapChannel(ch);
+    }
+
+    /** Dragging across tiles: the range from where the drag started. */
+    public void touchRange(int a, int b) {
+        tokens.clear();
+        tokens.add("CHAN");
+        tokens.add(Integer.toString(Math.min(a, b) + 1));
+        tokens.add("THRU");
+        tokens.add(Integer.toString(Math.max(a, b) + 1));
+        lastSelection = selection;
+        selection = java.util.stream.IntStream.rangeClosed(Math.min(a, b), Math.max(a, b)).toArray();
+    }
+
+    /** Real-time clock triggers: cue number (tenths) by time of day in ticks (0-23999), list 1..n; -1 off. */
+    public final TreeMap<Integer, Integer> rtc = new TreeMap<>();
+    private long lastDay = -1;
+
+    /** Runs show control: a cue whose trigger time has just passed goes. */
+    public void dayTime(long t) {
+        long d = t % 24000;
+        if (lastDay >= 0 && d != lastDay) {
+            for (var en : rtc.entrySet()) {
+                long at = en.getValue();
+                boolean passed = lastDay < d ? at > lastDay && at <= d : at > lastDay || at <= d;
+                if (passed && cues.containsKey(en.getKey())) {
+                    fadeTo(en.getKey());
+                    message = "Show control: Go Cue " + list + "/" + cueName(en.getKey());
+                }
+            }
+        }
+        lastDay = d;
+    }
+
     public void tapChannel(int ch) {
         if (!tokens.isEmpty() && isNumber(tokens.get(tokens.size() - 1))) {
             tokens.add("PLUS");
@@ -2031,6 +2099,9 @@ public final class DeskEngine {
         tag.putIntArray("picker", new int[] {cpLib, cpSort, cpGamut, cpBright, cpCone ? 1 : 0});
         tag.putIntArray("parked", parked);
         tag.putIntArray("curve", curve);
+        CompoundTag rt = new CompoundTag();
+        rtc.forEach((k, v) -> rt.putInt(Integer.toString(k), v));
+        tag.put("rtc", rt);
         tag.putByteArray("captured", bits(captured));
         tag.putInt("softPage", softPage);
         tag.putString("labelTarget", labelTarget);
@@ -2171,6 +2242,11 @@ public final class DeskEngine {
             cpCone = pk[4] != 0;
         }
         copy(tag.getIntArray("curve"), curve);
+        rtc.clear();
+        CompoundTag rt = tag.getCompound("rtc");
+        for (String k : rt.getAllKeys()) {
+            rtc.put(Integer.parseInt(k), rt.getInt(k));
+        }
         unbits(tag.getByteArray("captured"), captured);
         softPage = tag.getInt("softPage") % DeskLayout.SOFT_PAGES.length;
         labelTarget = tag.getString("labelTarget");

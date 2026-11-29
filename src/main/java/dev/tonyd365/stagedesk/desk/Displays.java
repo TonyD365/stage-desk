@@ -17,7 +17,9 @@ public final class Displays {
 
     public static final int CHANNELS = 1, PSD = 2, VKEY = 7, PATCH = 12, SUBS = 15, CUES = 16, GROUPS = 17,
             FADERS = 28, ABOUT = 29, HISTORY = 30, OUTPUT = 37, IP = 22, FP = 23, CP = 24, BP = 25, PRESETS = 26, EFFECTS = 13, FXSTATUS = 6, PARK = 20, SNAPSHOTS = 19,
-            MACROS = 18, DIRECT = 4, INUSE = 32, FILE = 42, COLOR = 27, CURVES = 21, SHEET = 3;
+            MACROS = 18, DIRECT = 4, INUSE = 32, FILE = 42, COLOR = 27, CURVES = 21, SHEET = 3, VIEW3D = 38, PIXMAPS = 9, PIXPREVIEW = 10,
+            SHOWCTRL = 11, DIAG = 99, MANUAL = 100, ENCMAPS = 40, FADERCFG = 36, FADERLIST = 35, PATHS = 33, CUSTOMDS = 39, SHEETLIST = 14,
+            LAMP = 31, MLCTRL = 5, VIDEO = 41;
 
     /** The palette kind (index in DeskEngine.PAL_KINDS) a display lists, or -1. */
     public static int paletteKind(int tab) {
@@ -34,20 +36,20 @@ public final class Displays {
     public static final int BROWSER = 0;
 
     public static final List<Def> ALL = List.of(
-        new Def(38, "3D View", 0, false), new Def(BP, "Beam Palettes", 0, true), new Def(CHANNELS, "Channels (Table)", 0, true),
-        new Def(INUSE, "Channels In Use", 0, true), new Def(CP, "Color Palettes", 0, true), new Def(33, "Color Paths", 0, false),
-        new Def(CUES, "Cues", 0, true), new Def(CURVES, "Curves", 0, true), new Def(39, "Custom Direct Selects", 0, false),
-        new Def(99, "Diagnostics", 0, false), new Def(8, "Effect Channels", 0, false), new Def(EFFECTS, "Effects", 0, true),
-        new Def(40, "Encoder Maps", 0, false), new Def(35, "Fader List Display", 0, false), new Def(FP, "Focus Palettes", 0, true),
+        new Def(38, "3D View", 0, true), new Def(BP, "Beam Palettes", 0, true), new Def(CHANNELS, "Channels (Table)", 0, true),
+        new Def(INUSE, "Channels In Use", 0, true), new Def(CP, "Color Palettes", 0, true), new Def(33, "Color Paths", 0, true),
+        new Def(CUES, "Cues", 0, true), new Def(CURVES, "Curves", 0, true), new Def(39, "Custom Direct Selects", 0, true),
+        new Def(99, "Diagnostics", 0, true), new Def(8, "Effect Channels", 0, true), new Def(EFFECTS, "Effects", 0, true),
+        new Def(40, "Encoder Maps", 0, true), new Def(35, "Fader List Display", 0, true), new Def(FP, "Focus Palettes", 0, true),
         new Def(GROUPS, "Groups", 1, true), new Def(IP, "Intensity Palettes", 1, true), new Def(MACROS, "Macros", 1, true),
-        new Def(SHEET, "Layout Sheet", 1, true), new Def(14, "Layout Sheet List", 1, false), new Def(100, "Manual", 1, false),
-        new Def(PARK, "Park", 1, true), new Def(PATCH, "Patch", 1, true), new Def(9, "Pixel Maps", 1, false),
+        new Def(SHEET, "Layout Sheet", 1, true), new Def(14, "Layout Sheet List", 1, true), new Def(100, "Manual", 1, true),
+        new Def(PARK, "Park", 1, true), new Def(PATCH, "Patch", 1, true), new Def(9, "Pixel Maps", 1, true),
         new Def(PRESETS, "Presets", 1, true), new Def(PSD, "PSD", 1, true), new Def(OUTPUT, "Output Viewer", 1, true),
-        new Def(11, "Show Control", 1, false), new Def(SNAPSHOTS, "Snapshots", 1, true), new Def(SUBS, "Submasters", 1, true),
+        new Def(11, "Show Control", 1, true), new Def(SNAPSHOTS, "Snapshots", 1, true), new Def(SUBS, "Submasters", 1, true),
         new Def(ABOUT, "About", 2, true), new Def(COLOR, "Color Picker", 2, true), new Def(HISTORY, "Command History", 2, true),
-        new Def(DIRECT, "Direct Selects", 2, true), new Def(FXSTATUS, "Effect Status", 2, true), new Def(36, "Fader Config", 2, false),
-        new Def(FADERS, "Faders", 2, true), new Def(31, "Lamp Controls", 2, false), new Def(5, "ML Controls", 2, false),
-        new Def(10, "Pixel Map Preview", 2, false), new Def(VKEY, "Virtual Keyboard", 2, true), new Def(41, "Video Stream", 2, false), new Def(FILE, "File: Save / Load Show", 2, true));
+        new Def(DIRECT, "Direct Selects", 2, true), new Def(FXSTATUS, "Effect Status", 2, true), new Def(36, "Fader Config", 2, true),
+        new Def(FADERS, "Faders", 2, true), new Def(31, "Lamp Controls", 2, true), new Def(5, "ML Controls", 2, true),
+        new Def(10, "Pixel Map Preview", 2, true), new Def(VKEY, "Virtual Keyboard", 2, true), new Def(41, "Video Stream", 2, true), new Def(FILE, "File: Save / Load Show", 2, true));
 
     public static Def def(int tab) {
         for (Def d : ALL) {
