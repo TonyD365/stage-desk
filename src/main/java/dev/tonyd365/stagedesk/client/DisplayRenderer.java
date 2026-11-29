@@ -28,6 +28,7 @@ final class DisplayRenderer {
     private static final double Z = -0.06, TZ = -0.08;
 
     private static PanelDraw p;
+    private static double stripOff;
     private static double u0;
 
     private static void rect(double x0, double x1, double s0, double s1, int rgb) {
@@ -58,13 +59,19 @@ final class DisplayRenderer {
         Displays ds = e.displays;
         int tab = ds.current(m);
         // top bar: monitor number, layout icons, show name, clock
-        rect(0, 46, TOP_S0, GLASS_S1, BAR);
-        frame(0.4, 1.6, TOP_S0 + 0.2, GLASS_S1 - 0.2, GREY, 0x000000);
-        textC(Integer.toString(m + 1), 0.4, 1.6, GLASS_S1 - 0.35, 0.6, TXT);
-        for (int i = 0; i < 3; i++) {
-            frame(2.2 + i * 1.6, 3.4 + i * 1.6, TOP_S0 + 0.3, GLASS_S1 - 0.3, i == 0 ? ORANGE : GREY, 0x000000);
+        boolean blue = e.blind || e.patchMode;
+        rect(0, 46, TOP_S0, GLASS_S1, blue ? 0x10283C : BAR);
+        double ix = 0.4;
+        if (blue) {
+            text("BLIND", 0.4, GLASS_S1 - 0.35, 0.6, 0xFF4AA8FF);
+            ix = 3.0;
         }
-        textC("(show)*", 0, 46, GLASS_S1 - 0.3, 0.6, TXT);
+        frame(ix, ix + 1.2, TOP_S0 + 0.2, GLASS_S1 - 0.2, GREY, 0x000000);
+        textC(Integer.toString(m + 1), ix, ix + 1.2, GLASS_S1 - 0.35, 0.6, TXT);
+        for (int i = 0; i < 3; i++) {
+            frame(ix + 1.8 + i * 1.6, ix + 3.0 + i * 1.6, TOP_S0 + 0.3, GLASS_S1 - 0.3, i == 0 ? ORANGE : GREY, 0x000000);
+        }
+        textC("(show)*", 0, 46, GLASS_S1 - 0.3, 0.6, blue ? 0xFF4AA8FF : TXT);
         long t = Minecraft.getInstance().level == null ? 0 : (Minecraft.getInstance().level.getDayTime() + 6000) % 24000;
         textR(String.format("%d:%02d", t / 1000, (t % 1000) * 60 / 1000), 45.6, GLASS_S1 - 0.3, 0.7, TXT);
         p.box(u0, u0 + 46, Z - 0.012, Z, TOP_S0 - 0.06, TOP_S0, 0xF0A030, FB);
@@ -86,13 +93,24 @@ final class DisplayRenderer {
                     }
                     double x0 = c * kw + 0.2, x1 = (c + span) * kw - 0.2, kt = LK_TOP - r * LK_ROW_H;
                     frame(x0, x1, kt - LK_ROW_H + 0.3, kt, 0x4A4B4E, 0x1C1D20);
-                    String l = row[c].equals(" ") ? "Space" : row[c].equals("BKSP") ? "<-" : row[c].equals("ESC") ? "Escape" : row[c].equals("ENTER") ? "Enter" : row[c];
-                    textC(l, x0, x1, kt - LK_ROW_H / 2 + 0.3, 0.8, TXT);
+                    String l = switch (row[c]) {
+                        case " " -> "";
+                        case "BKSP" -> "Back space";
+                        case "ESC" -> "Esc";
+                        case "ENTER" -> "Enter";
+                        case "TAB" -> "Tab";
+                        case "CAPS" -> e.labelCaps ? "CAPS" : "Caps";
+                        case "SHIFT", "SHIFT2" -> e.labelShift ? "SHIFT" : "Shift";
+                        case "SYM" -> "Sym";
+                        default -> (e.labelCaps ^ e.labelShift) ? row[c].toUpperCase() : row[c];
+                    };
+                    textC(l, x0, x1, kt - LK_ROW_H / 2 + 0.3, 0.7, 0xFFF0A030);
                 }
             }
         } else switch (tab) {
             case Displays.BROWSER -> browser();
             case Displays.CHANNELS -> {
+                stripOff = off(m);
                 if (e.format) {
                     String[] head = {"Chan", "Int", "Pan", "Tilt", "Red", "Grn", "Blue", "Focus", "Gobo", "Type"};
                     list(e, m, (e.blind ? "Blind" : "Live") + ": Channels (Spreadsheet)", head, new double[] {1, 5, 9, 13, 17, 21, 25, 29, 33, 37},
@@ -101,7 +119,8 @@ final class DisplayRenderer {
                     channels(e);
                 }
             }
-            case Displays.PSD -> psd(e);
+            case Displays.PSD -> psd(e, m);
+            case Displays.MLCTRL -> mlControls(e);
             case Displays.PATCH -> {
                 list(e, m, "Patch", new String[] {"Chan", "Address", "Type (tap)", "Footprint"}, new double[] {1, 7, TYPE_X0, TYPE_X1 + 1}, patchRows(e));
                 frame(AP_X0, AP_X1, AP_S0, AP_S1, 0xF0A030, 0x2A2010);
@@ -150,7 +169,7 @@ final class DisplayRenderer {
             case Displays.CUSTOMDS -> customDirect(e);
             case Displays.SHEETLIST -> list(e, m, "Layout Sheet List (tap to open)", new String[] {"#", "Sheet"}, new double[] {1, 5},
                     List.<String[]>of(new String[] {"1", "Layout Sheet: all channels, stage plan"}));
-            case Displays.LAMP, Displays.MLCTRL -> list(e, m, tab == Displays.LAMP ? "Lamp Controls (selected fixtures)" : "ML Controls (selected fixtures)",
+            case Displays.LAMP -> list(e, m, "Lamp Controls (selected fixtures)",
                     new String[] {"Action", "Does"}, new double[] {1, 12}, List.<String[]>of(new String[] {"Home", "every parameter to home"},
                             new String[] {"Center", "pan and tilt to 50"}, new String[] {"Open White", "full white, open gobo"},
                             new String[] {"Flip", "pan half a turn, tilt mirrored"}));
@@ -168,27 +187,45 @@ final class DisplayRenderer {
                 textC("Not in this version yet", 0, 46, 14, 0.8, DIM);
             }
         }
-        // tab bar
-        rect(0, 46, TAB_S0 - 0.15, TAB_S1 + 0.15, BAR);
-        textC("*", 0.1, 1.3, TAB_S1 - 0.25, 0.8, GREY);
+        // tab bar (monitor 2: above its softkey row)
+        double o = off(m);
+        rect(0, 46, TAB_S0 + o - 0.15, TAB_S1 + o + 0.15, BAR);
+        textC("*", 0.1, 1.3, TAB_S1 + o - 0.25, 0.8, GREY);
         List<Integer> tabs = ds.tabs.get(m);
         for (int i = 0; i < tabs.size(); i++) {
             double x0 = TAB_X0 + i * TAB_W, x1 = x0 + TAB_W - 0.2;
             boolean act = i == Math.min(ds.active[m], tabs.size() - 1);
-            frame(x0, x1, TAB_S0, TAB_S1, act ? 0xF0A030 : 0x3A3B3E, act ? 0x2A2010 : 0x101012);
-            String name = (m + 1) + "." + (i + 1) + " " + Displays.tabName(tabs.get(i));
-            text(fit(name, 0.6, TAB_W - 1.8), x0 + 0.3, TAB_S1 - 0.35, 0.6, act ? ORANGE : TXT);
-            text("x", x1 - 1.0, TAB_S1 - 0.35, 0.6, DIM);
+            int tb = tabs.get(i);
+            boolean popup = tb == Displays.VKEY || tb == Displays.MLCTRL || tb == Displays.FADERS;
+            frame(x0, x1, TAB_S0 + o, TAB_S1 + o, act ? 0xF0A030 : 0x3A3B3E, act ? 0x2A2010 : 0x101012);
+            String name = (popup ? "" : (m + 1) + "." + (i + 1) + " ") + tb + " " + Displays.tabName(tb);
+            text(fit(name, 0.6, TAB_W - 1.8), x0 + 0.3, TAB_S1 + o - 0.35, 0.6, act ? ORANGE : popup ? 0xFFC040A0 : TXT);
+            text("x", x1 - 1.0, TAB_S1 + o - 0.35, 0.6, DIM);
         }
         double px = TAB_X0 + tabs.size() * TAB_W;
-        textC("+", px, px + PLUS_W, TAB_S1 - 0.2, 1.0, TXT);
-        // command line
-        frame(0, 46, CMD_S0, CMD_S1, 0xF0A030, 0x000000);
-        String cmd = (e.patchMode ? "PATCH: " : e.blind ? "BLIND: " : "LIVE: ") + e.commandLine() + "_";
-        text(cmd, 0.4, CMD_S1 - 0.3, 0.75, e.blind ? 0xFF6EA8FF : ORANGE);
+        textC("+", px, px + PLUS_W, TAB_S1 + o - 0.2, 1.0, TXT);
+        // command line (blue in Blind and Patch)
+        boolean blueCmd = e.blind || e.patchMode;
+        frame(0, 46, CMD_S0 + o, CMD_S1 + o, blueCmd ? 0x2A6AB0 : 0xF0A030, 0x000000);
+        String mode = e.patchMode ? "Patch Channel: " : e.blind ? "BLIND: " : "LIVE: ";
+        text(mode, 0.4, CMD_S1 + o - 0.3, 0.75, blueCmd ? 0xFF4AA8FF : ORANGE);
+        text(e.commandLine() + "_", 0.4 + PanelDraw.width(mode, 0.75), CMD_S1 + o - 0.3, 0.75, blueCmd ? TXT : ORANGE);
         if (!e.message.isEmpty()) {
             String msg = fit(e.message, 0.55, 20);
-            textR(msg, 45.6, CMD_S1 - 0.4, 0.55, e.message.startsWith("Error") ? 0xFFFF5050 : DIM);
+            textR(msg, 45.6, CMD_S1 + o - 0.4, 0.55, e.message.startsWith("Error") ? 0xFFFF5050 : DIM);
+        }
+        // softkeys under the command line of monitor 2
+        if (m == 1) {
+            String[] sk = DeskLayout.softkeys(e);
+            double w = 46.0 / (sk.length + 1);
+            for (int i = 0; i <= sk.length; i++) {
+                String k = i < sk.length ? sk[i] : "MORESK";
+                boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight || k.equals("LOWLT") && e.lowlight
+                        || k.equals("BLIND") && e.blind || k.equals("FORMAT") && e.format;
+                frame(i * w + 0.15, (i + 1) * w - 0.15, SOFT_S0, SOFT_S1 - 0.1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x141518);
+                textC(DeskLayout.keyLabel(k).replace("\n", " "), i * w, (i + 1) * w, SOFT_S0 + 0.75, 0.55, on ? ORANGE : TXT);
+                textR(i < sk.length ? "S" + (i + 1) : "", (i + 1) * w - 0.3, SOFT_S0 + 0.45, 0.3, DIM);
+            }
         }
     }
 
@@ -199,6 +236,24 @@ final class DisplayRenderer {
         return s;
     }
 
+    /** Icon tile colour and glyph of each display in the browser, after the reference. */
+    private static final java.util.Map<Integer, Object[]> ICONS = new java.util.HashMap<>();
+
+    static {
+        int teal = 0x0E2A3A, purple = 0x3E1A5E, green = 0x0E4020, maroon = 0x4A0A1E, fx = 0x2E1840;
+        Object[][] t = {
+            {38, teal, "3d"}, {25, 0x0E2A4A, "BP"}, {1, teal, "="}, {32, teal, "[][]"}, {24, 0x2A2C30, "CP"}, {33, teal, "/\\"}, {16, green, "=>"},
+            {21, teal, "_/"}, {39, teal, "[*]"}, {99, teal, "(~)"}, {8, fx, "~="}, {13, fx, "~"}, {40, teal, "(o)"}, {35, 0x5A1A10, "|="},
+            {23, 0x0E3A24, "FP"}, {17, 0x1E3A44, "oo"}, {22, 0x6A1A10, "IP"}, {18, 0x2A2A2E, "[>]"}, {3, maroon, "/*"}, {14, maroon, "[/]"},
+            {100, teal, "[=]"}, {20, 0x2A2A2E, "(n)"}, {12, teal, ">-<"}, {9, 0x5A3A10, "##"}, {26, 0x0E3A3A, "Pr"}, {2, green, "|>"},
+            {37, teal, "@"}, {11, teal, "(i)"}, {19, maroon, "[o]"}, {15, green, "SUB"}, {29, purple, "?"}, {27, purple, "|>"},
+            {30, purple, "{=}"}, {4, purple, "25"}, {6, purple, "~/"}, {36, purple, "[*]"}, {28, purple, "|||"}, {31, purple, "-*-"},
+            {5, purple, "XX"}, {10, purple, "[]"}, {7, purple, "kb"}, {41, purple, "(>)"}, {42, purple, "[F]"}};
+        for (Object[] r : t) {
+            ICONS.put((Integer) r[0], new Object[] {r[1], r[2]});
+        }
+    }
+
     private static void browser() {
         text("Displays", 1, 24.6, 0.7, GREY);
         text("Controls", 1 + 2 * BR_COL_W, 24.6, 0.7, GREY);
@@ -206,8 +261,9 @@ final class DisplayRenderer {
         for (Displays.Def d : Displays.ALL) {
             int c = d.column(), r = row[c]++;
             double x0 = 1 + c * BR_COL_W, s1 = BR_TOP - r * BR_ROW_H;
-            int icon = c == 2 ? 0x3A1E4A : c == 1 ? 0x1E2A44 : 0x1E3A3A;
-            rect(x0, x0 + 1.2, s1 - BR_ROW_H + 0.12, s1, icon);
+            Object[] ic = ICONS.getOrDefault(d.tab(), new Object[] {c == 2 ? 0x3E1A5E : 0x0E2A3A, ""});
+            rect(x0, x0 + 1.2, s1 - BR_ROW_H + 0.12, s1, (Integer) ic[0]);
+            textC((String) ic[1], x0, x0 + 1.2, s1 - 0.33, ((String) ic[1]).length() > 2 ? 0.42 : 0.62, 0xFFD8DCE2);
             rect(x0 + 1.2, x0 + BR_COL_W - 0.3, s1 - BR_ROW_H + 0.12, s1, 0x1C1D20);
             String label = d.name() + " [Tab " + d.tab() + "]";
             text(fit(label, 0.62, BR_COL_W - 2), x0 + 1.5, s1 - 0.35, 0.62, d.works() ? TXT : DIM);
@@ -230,8 +286,11 @@ final class DisplayRenderer {
             for (int i : e.selection) {
                 sel |= i == ch;
             }
-            frame(x + 0.1, x + cw - 0.1, s - GRID_ROW_H + 0.15, s, sel ? 0xF0D060 : TILE_EDGE, TILE);
-            textC(Integer.toString(ch + 1), x, x + cw, s - 0.2, 0.45, sel ? 0xFFF0D060 : GREY);
+            // tile as on the reference: number in a header strip, a divider, a dark body; selected = orange outline
+            frame(x + 0.1, x + cw - 0.1, s - GRID_ROW_H + 0.15, s, sel ? 0xF0A030 : 0x55555F, 0x0A0A0B);
+            rect(x + 0.2, x + cw - 0.2, s - 0.62, s - 0.1, 0x1A1A1C);
+            rect(x + 0.2, x + cw - 0.2, s - 0.66, s - 0.62, sel ? 0xF0A030 : 0x55555F);
+            textC(Integer.toString(ch + 1), x, x + cw, s - 0.18, 0.45, sel ? 0xFFF0A030 : 0xFF8A8A94);
             var ft = e.fixture(ch);
             if (ft.has(DeskEngine.RED)) {
                 int swatch = (Math.round(e.paramLive(ch, DeskEngine.RED) * 2.55F) << 16) | (Math.round(e.paramLive(ch, DeskEngine.GREEN) * 2.55F) << 8)
@@ -265,14 +324,15 @@ final class DisplayRenderer {
             }
         }
         // cue strip: list header and the current cue
-        text("List " + e.list, 0.5, STRIP_S1 + 0.1, 0.6, TXT);
+        double so = stripOff;
+        text("List " + e.list, 0.5, STRIP_S1 + so + 0.1, 0.6, TXT);
         String[] cols = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "M B A P", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Execute"};
         double[] w = {2.6, 2.6, 2.8, 2.4, 2.4, 2.4, 2.2, 3.4, 2.6, 2.2, 2.2, 2.4, 2.2, 5, 2, 4.5};
-        frame(0.3, 45.7, STRIP_S0, STRIP_S1 - 0.6, 0x3A3B3E, 0x0C0C0E);
+        frame(0.3, 45.7, STRIP_S0 + so, STRIP_S1 + so - 0.6, 0x3A3B3E, 0x0C0C0E);
         double x = 0.5;
         DeskEngine.Cue c = e.current >= 0 ? e.cues.get(e.current) : null;
         for (int i = 0; i < cols.length; i++) {
-            text(cols[i], x + 0.1, STRIP_S1 - 0.9, 0.5, GREY);
+            text(cols[i], x + 0.1, STRIP_S1 + so - 0.9, 0.5, GREY);
             String v = "";
             if (c != null) {
                 v = switch (i) {
@@ -286,47 +346,83 @@ final class DisplayRenderer {
                     default -> "";
                 };
             }
-            text(v, x + 0.1, STRIP_S1 - 2.3, 0.6, TXT);
+            text(v, x + 0.1, STRIP_S1 + so - 2.3, 0.6, TXT);
             x += w[i];
         }
     }
 
-    private static void psd(DeskEngine e) {
-        String cur = e.current >= 0 ? DeskEngine.cueName(e.current) : "-";
+    /** PSD as on the reference: the cue list as a full table, the master fader strip at the bottom. */
+    private static void psd(DeskEngine e, int m) {
+        String cur = e.current >= 0 ? DeskEngine.cueName(e.current) : "";
         Integer next = e.current < 0 ? (e.cues.isEmpty() ? null : e.cues.firstKey()) : e.cues.higherKey(e.current);
-        text("Playback Status  -  List " + e.list + "  (" + (e.trackMode ? "Tracking" : "Cue Only") + ")", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-        text("Active: Cue " + cur, 0.5, 23.2, 1.1, 0xFF6CFF8E);
-        text("Pending: " + (next == null ? "-" : "Cue " + DeskEngine.cueName(next)), 24, 23.2, 1.1, 0xFFF0D060);
-        double pct = e.fading() ? e.fadeElapsed / Math.max(1, e.fadeTicks) : (e.current >= 0 ? 1 : 0);
-        rect(0.5, 45.5, 21.0, 21.5, 0x1A1E24);
-        rect(0.5, 0.5 + 45 * pct, 20.98, 21.52, e.fadePaused ? 0xE0A21E : 0x2FBF5A);
-        double[] col = {1, 6.5, 11.5, 16.5, 21.5, 28, 31, 36.5};
-        String[] head = {"Cue", "Up", "Down", "Delay", "Fw/Hg", "M", "Moves", "Status"};
+        text("List " + e.list, 0.5, CONTENT_S1 - 0.05, 0.6, TXT);
+        textC(e.trackMode ? "Tracking" : "Cue Only", 0, 46, CONTENT_S1 - 0.05, 0.55, GREY);
+        textR("Proportional", 45.5, CONTENT_S1 - 0.05, 0.55, GREY);
+        String[] head = {"Cue", "Int Up", "Int Dn", "Focus", "Color", "Beam", "Dur", "MBAP", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Execute", "Timecode"};
+        double[] w = {3, 2.6, 2.6, 2.3, 2.3, 2.3, 2, 2.8, 2.6, 2, 2, 2.2, 2, 6, 1.8, 3.4, 3.1};
+        double top = CUE_TOP + 1.2, bottom = CUE_TOP - CUE_ROWS * CUE_ROW_H;
+        rect(0.3, 45.7, CUE_TOP + 0.05, top, 0x161618);
+        double x = 0.4;
         for (int i = 0; i < head.length; i++) {
-            text(head[i], col[i], CUE_TOP + 1.3, 0.6, GREY);
+            text(head[i], x + 0.15, top - 0.3, 0.48, GREY);
+            if (i > 0) {
+                rect(x - 0.05, x, bottom, top, 0x2A2B2E);
+            }
+            x += w[i];
         }
         List<Integer> vis = DeskLayout.visibleCues(e);
         for (int r = 0; r < vis.size(); r++) {
             int k = vis.get(r);
             DeskEngine.Cue c = e.cues.get(k);
-            int on = c.moves();
             boolean isCur = k == e.current, isNext = next != null && k == next;
             double s = CUE_TOP - r * CUE_ROW_H;
-            if (isCur) {
-                rect(0.3, 45.7, s - CUE_ROW_H + 0.1, s, 0x102A16);
+            if (isCur || isNext) {
+                rect(0.3, 45.7, s - CUE_ROW_H + 0.06, s, isCur ? 0x0F3018 : 0x2C2810);
             }
             int color = isCur ? 0xFF6CFF8E : isNext ? 0xFFF0D060 : TXT;
-            String[] cells = {DeskEngine.cueName(k), Float.toString(c.up / 10F), Float.toString(c.down / 10F), c.delay > 0 ? Float.toString(c.delay / 10F) : "",
-                c.follow >= 0 ? "F " + c.follow / 10F : c.hang >= 0 ? "H " + c.hang / 10F : "", c.mark ? "M" : "", Integer.toString(on),
-                isCur ? (e.fading() ? "Fading" : "Active") : isNext ? "Pending" : ""};
+            String pct = isCur && e.fading() ? Math.round(100 * e.fadeElapsed / Math.max(1, e.fadeTicks)) + "%" : "";
+            Integer rt = e.rtc.get(k);
+            String[] cells = {DeskEngine.cueName(k), pct.isEmpty() ? Float.toString(c.up / 10F) : pct, Float.toString(c.down / 10F),
+                c.ftime >= 0 ? Float.toString(c.ftime / 10F) : "", c.ctime >= 0 ? Float.toString(c.ctime / 10F) : "",
+                c.btime >= 0 ? Float.toString(c.btime / 10F) : "", c.delay > 0 ? Float.toString(c.delay / 10F) : "",
+                (c.mark ? "M" : "") + (c.asserted ? "A" : "") + (c.parts.isEmpty() ? "" : "P"),
+                c.follow >= 0 ? "F" + c.follow / 10F : c.hang >= 0 ? "H" + c.hang / 10F : "", "", "", "", "", c.label, "", "",
+                rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24)};
+            x = 0.4;
             for (int i = 0; i < cells.length; i++) {
-                text(cells[i], col[i], s - 0.35, 0.8, color);
+                text(fit(cells[i], 0.62, w[i] - 0.2), x + 0.15, s - 0.3, 0.62, color);
+                x += w[i];
             }
         }
         if (vis.isEmpty()) {
-            text("No cues. Record Cue 1 Enter", 1, CUE_TOP - 0.35, 0.8, DIM);
+            text("No cues. Record Cue 1 Enter", 1, CUE_TOP - 0.3, 0.7, DIM);
         }
-        // encoders: page buttons, then the page's parameters as wheels
+        // master strip: the first ten faders of the current page
+        double o = off(m);
+        text("Master:" + (cur.isEmpty() ? "" : "  Cue " + cur) + (e.manual ? "  (manual)" : "") + "   A " + e.master + "%  B " + e.masterB + "%   GM "
+                + e.grandMaster + "%" + (e.blackout ? "  BLACKOUT" : ""), 0.5, MASTER_S1 + o + 0.9, 0.5, e.blackout ? 0xFFFF5050 : GREY);
+        double fw = 45.4 / 10;
+        int page = Math.max(0, e.faderMode - 3);
+        for (int i = 0; i < 10; i++) {
+            int sub = page * DeskEngine.FADERS + i;
+            double fx0 = 0.3 + i * fw;
+            frame(fx0 + 0.1, fx0 + fw - 0.1, MASTER_S0 + o + 0.6, MASTER_S1 + o, 0x3A3B3E, 0x0C0C0E);
+            int lvl = e.subBump[sub] ? 100 : e.subLevel[sub];
+            rect(fx0 + 0.2, fx0 + 0.2 + (fw - 0.4) * lvl / 100.0, MASTER_S0 + o + 0.7, MASTER_S0 + o + 1.0, 0xF0A030);
+            textC("F" + (i + 1), fx0, fx0 + fw, MASTER_S0 + o + 0.5, 0.42, GREY);
+        }
+    }
+
+    /** ML Controls: actions for the selected fixtures and the encoders. */
+    private static void mlControls(DeskEngine e) {
+        text("ML Controls" + (e.selection.length == 0 ? "  (no channels selected)" : "  Chan " + (e.selection[0] + 1)
+                + (e.selection.length > 1 ? " + " + (e.selection.length - 1) : "") + "  " + e.fixture(e.selection[0]).name()), 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        String[] names = {"Home", "Center", "Open White", "Flip"};
+        double aw = 46.0 / names.length;
+        for (int i = 0; i < names.length; i++) {
+            frame(i * aw + 0.2, (i + 1) * aw - 0.2, ML_S0, ML_S1, 0x4A4B4E, 0x1C1D20);
+            textC(names[i], i * aw, (i + 1) * aw, (ML_S0 + ML_S1) / 2 + 0.35, 0.75, TXT);
+        }
         for (int i = 0; i < DeskEngine.ENC_PAGES.length; i++) {
             boolean on = i == e.encPage;
             double x0 = i * ENC_PAGE_W + 0.2;
@@ -342,22 +438,13 @@ final class DisplayRenderer {
             }
             String name = ps[i] == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[ps[i]];
             String v = e.selection.length == 0 ? "-" : Math.round(ps[i] == DeskEngine.INT ? e.base(e.selection[0]) : e.paramOut(e.selection[0], ps[i])) + "";
-            textC(name, x0, x0 + ENC_W - 0.3, ENC_S1 - 0.3, 0.55, GREY);
-            textC(v, x0, x0 + ENC_W - 0.3, ENC_S1 - 1.3, 0.9, TXT);
-            // the wheel: ribs across the box
-            for (int k = 0; k < 5; k++) {
-                rect(x0 + 0.6 + k * (ENC_W - 1.5) / 4, x0 + 0.75 + k * (ENC_W - 1.5) / 4, ENC_S0 + 0.3, ENC_S0 + 1.3, 0x4A4B4E);
+            textC(name, x0, x0 + ENC_W - 0.3, ENC_S1 - 0.4, 0.6, GREY);
+            textC(v, x0, x0 + ENC_W - 0.3, ENC_S1 - 2.0, 1.2, TXT);
+            for (int k = 0; k < 7; k++) {
+                rect(x0 + 0.6 + k * (ENC_W - 1.5) / 6, x0 + 0.75 + k * (ENC_W - 1.5) / 6, ENC_S0 + 0.5, ENC_S0 + 3.5, 0x4A4B4E);
             }
-        }
-        String st = "Master A " + e.master + "%   B " + e.masterB + "%" + (e.manual ? " (manual)" : "") + "   GM " + e.grandMaster + "%" + (e.blackout ? "   BLACKOUT" : "");
-        text(st, 0.5, ENC_S1 + 1.2, 0.65, e.blackout ? 0xFFFF5050 : GREY);
-        String[] sk = DeskLayout.softkeys(e);
-        double w = 46.0 / sk.length;
-        for (int i = 0; i < sk.length; i++) {
-            String k = sk[i];
-            boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight || k.equals("LOWLT") && e.lowlight;
-            frame(i * w + 0.2, (i + 1) * w - 0.2, SOFT_S0, SOFT_S1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x18191C);
-            textC(DeskLayout.keyLabel(k).replace("\n", " "), i * w, (i + 1) * w, SOFT_S1 - 0.4, 0.7, on ? ORANGE : TXT);
+            textC("+", x0, x0 + ENC_W - 0.3, ENC_S1 - 3.0, 0.6, DIM);
+            textC("-", x0, x0 + ENC_W - 0.3, ENC_S0 + 4.6, 0.6, DIM);
         }
     }
 

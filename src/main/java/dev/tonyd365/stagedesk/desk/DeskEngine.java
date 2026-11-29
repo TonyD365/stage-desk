@@ -241,6 +241,8 @@ public final class DeskEngine {
     public final java.util.Map<String, String> labels = new java.util.HashMap<>();
     /** Label entry: what is being labelled ("" none) and the text so far. */
     public String labelTarget = "", labelBuf = "";
+    /** Label keyboard: Caps lock and a one-key Shift. */
+    public boolean labelCaps, labelShift;
     /** Shift held for the next key; softkey page. */
     public boolean shift;
     public int softPage;
@@ -2476,9 +2478,15 @@ public final class DeskEngine {
                 message = "Label cancelled";
             }
             case "BKSP" -> labelBuf = labelBuf.isEmpty() ? "" : labelBuf.substring(0, labelBuf.length() - 1);
+            case "CAPS" -> labelCaps = !labelCaps;
+            case "SHIFT", "SHIFT2" -> labelShift = !labelShift;
+            case "TAB", "SYM" -> {
+            }
             default -> {
                 if (labelBuf.length() < 24 && k.length() == 1) {
-                    labelBuf += k;
+                    boolean upper = labelCaps ^ labelShift;
+                    labelBuf += Character.isLowerCase(k.charAt(0)) && upper ? k.toUpperCase() : k;
+                    labelShift = false;
                 }
             }
         }

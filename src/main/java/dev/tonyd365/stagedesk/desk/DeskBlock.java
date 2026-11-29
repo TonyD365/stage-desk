@@ -411,6 +411,7 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "encpage" -> e.encPage = h.index();
+            case "mlact" -> e.fixtureAction(DeskLayout.ML_ACTIONS[h.index()]);
             case "enc" -> e.encoder(h.index(), (int) h.value());
             case "autopatch" -> be.autoPatch();
             case "cue" -> {

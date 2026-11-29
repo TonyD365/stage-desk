@@ -85,6 +85,8 @@ public final class SelfTest {
         } else if (stage == 2 && tick == 85) {
             server.execute(() -> step4(server.overworld()));
             mc.options.hideGui = true;
+        } else if (stage == 2 && tick == 96) {
+            server.execute(() -> desk(server.overworld()).engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.COLOR));
         } else if (stage == 2 && tick == 100) {
             // a real client right-click: aim the client player at the green part of the chart and use
             var cp = dev.tonyd365.stagedesk.desk.ColorPicker.class;
@@ -99,6 +101,7 @@ public final class SelfTest {
         } else if (stage == 2 && tick == 110) {
             server.execute(() -> {
                 var e = desk(server.overworld()).engine;
+                e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.BROWSER);
                 expect("Client right-click on the chart turns chan 1 green", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 100
                         && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] < 60);
             });
@@ -152,6 +155,7 @@ public final class SelfTest {
 
     private static void check(String what, ServerLevel level, int want, int tolerance) {
         DeskBlockEntity d = desk(level);
+        d.serverTick();
         int intensity = Math.round(fixture(level).getIntensity());
         log("{}: desk DMX addr 1 = {}, fixture intensity = {} (want {})", what, dmx(d), intensity, want);
         if (Math.abs(intensity - want) > tolerance) {
@@ -596,6 +600,15 @@ public final class SelfTest {
         keys(d, "CUE 5 SLASH 2 BLOCK ENTER");
         expect("Block: cue 5/2 moves every channel", e.cues.get(20).expl[33]);
         keys(d, "SNEAK ENTER");
+        // milestone 12: the look of the reference: softkeys under monitor 2's command line, encoders in ML Controls
+        DeskLayout.Hit skh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 6.5, 1.4, e);
+        expect("Monitor 2 bottom row: More SK", skh != null && "MORESK".equals(skh.key()));
+        DeskLayout.Hit skh1 = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 0.5, 1.4, e);
+        expect("Monitor 2 bottom row: S1 softkey", skh1 != null && skh1.kind().equals("soft"));
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
+        DeskLayout.Hit eh = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.ENC_X0 + 1, DeskLayout.ENC_S1 - 0.5, e);
+        expect("ML Controls has the encoders", eh != null && eh.kind().equals("enc") && eh.value() > 0);
+        e.displays.close(1, e.displays.active[1]);
         // milestone 11: display interaction and the remaining displays
         e.tokens.clear();
         DeskBlock.apply(d, new DeskLayout.Hit("grid", 59, null, 0), level.getServer().getPlayerList().getPlayers().get(0));
@@ -650,8 +663,7 @@ public final class SelfTest {
         d.engine.setSub(3, 40);
         d.engine.setSub(25, 55);
         d.engine.selection = new int[] {0};
-        d.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.COLOR);
-        d.engine.cpLib = 9;
+        d.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.BROWSER);
         keys(d, "CHAN 1 THRU 1 0 AT");
         ServerPlayer sp = level.getServer().getPlayerList().getPlayers().get(0);
         sp.getAbilities().flying = true;
