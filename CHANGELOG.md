@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed a crash when placing or viewing the desk with Sodium (and Iris) installed: the desk's cached drawing now accepts Sodium's fast text and vertex path. Self-test also runs with Sodium and Iris (`-Psodium=true`).
+
 ## 0.1.0-beta (2026-11-28)
 
 - StageDesk SD-1 lighting console: submaster faders, GO/STOP-BACK playback, command keypad and two touch screens, all clicked in the world.
