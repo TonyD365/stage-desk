@@ -723,6 +723,8 @@ public final class SelfTest {
         e.displays.close(1, e.displays.active[1]);
         e.displays.close(1, e.displays.active[1]);
         e.displays.close(1, e.displays.active[1]);
+        expect("Every browser display has a drawn icon", dev.tonyd365.stagedesk.desk.Displays.ALL.stream()
+                .allMatch(x -> DisplayRenderer.GLYPHS.containsKey(DisplayRenderer.GLYPH_OF.get(x.tab()))));
         // Layout Sheet edit, Pixel Map edit, user colour path
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.SHEET);
         DeskLayout.Hit lh = DeskLayout.screen(DeskLayout.S2_U0 + 10, DeskLayout.SHEET_TOP + 1, e);

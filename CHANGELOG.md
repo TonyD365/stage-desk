@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Displays browser: every display has a drawn pictogram icon instead of a text abbreviation.
 - Effect Channels display (tab 8): every channel an effect runs on; tap to stop the effect on that channel.
 - Fader Config: tap Chans to assign the selected channels to a fader at their current levels.
 - Layout Sheet and Pixel Map Preview are editable: tap the title for edit mode, then select a channel and tap a cell to move it (saved with the desk).

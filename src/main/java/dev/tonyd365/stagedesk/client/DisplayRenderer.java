@@ -257,6 +257,50 @@ final class DisplayRenderer {
         }
     }
 
+    /** Small pictograms (5 by 5) for the Displays browser icons. */
+    static final java.util.Map<String, String[]> GLYPHS = java.util.Map.ofEntries(
+        java.util.Map.entry("grid", new String[] {"#.#.#", ".....", "#.#.#", ".....", "#.#.#"}),
+        java.util.Map.entry("list", new String[] {"#####", ".....", "#####", ".....", "#####"}),
+        java.util.Map.entry("cube", new String[] {".###.", "#..##", "####.", "#..#.", "###.."}),
+        java.util.Map.entry("bulb", new String[] {".###.", "#...#", "#...#", ".###.", "..#.."}),
+        java.util.Map.entry("swatch", new String[] {"##.##", "##.##", ".....", "##.##", "##.##"}),
+        java.util.Map.entry("path", new String[] {"....#", "...#.", "..#..", ".#...", "#...."}),
+        java.util.Map.entry("play", new String[] {"#....", "###..", "#####", "###..", "#...."}),
+        java.util.Map.entry("curve", new String[] {"....#", "...#.", "...#.", "..#..", "##..."}),
+        java.util.Map.entry("star", new String[] {"..#..", "#####", ".###.", ".#.#.", "#...#"}),
+        java.util.Map.entry("pulse", new String[] {".....", "..#..", "#.#.#", "...#.", "....."}),
+        java.util.Map.entry("wave", new String[] {".#...", "#.#..", "...#.", "....#", "....."}),
+        java.util.Map.entry("knob", new String[] {".###.", "#.#.#", "#.#.#", "#...#", ".###."}),
+        java.util.Map.entry("fader", new String[] {"#.#.#", "#.###", "###.#", "#.#.#", "#.#.#"}),
+        java.util.Map.entry("target", new String[] {"#####", "#...#", "#.#.#", "#...#", "#####"}),
+        java.util.Map.entry("group", new String[] {"##.##", "##.##", ".....", "##...", "##..."}),
+        java.util.Map.entry("macro", new String[] {"#...#", "##.##", "#.#.#", "#...#", "#...#"}),
+        java.util.Map.entry("sheet", new String[] {"#.#.#", ".#.#.", "#.#.#", ".#.#.", "#.#.#"}),
+        java.util.Map.entry("book", new String[] {"##.##", "#.#.#", "#.#.#", "#.#.#", "#####"}),
+        java.util.Map.entry("park", new String[] {"###..", "#..#.", "###..", "#....", "#...."}),
+        java.util.Map.entry("patch", new String[] {"#...#", ".#.#.", "..#..", ".#.#.", "#...#"}),
+        java.util.Map.entry("pixels", new String[] {"##.##", "#.##.", ".##.#", "##.##", "#.#.#"}),
+        java.util.Map.entry("clock", new String[] {".###.", "#.#.#", "#.###", "#...#", ".###."}),
+        java.util.Map.entry("camera", new String[] {".....", "####.", "#####", "####.", "....."}),
+        java.util.Map.entry("info", new String[] {"..#..", ".....", "..#..", "..#..", "..#.."}),
+        java.util.Map.entry("history", new String[] {"####.", ".....", "###..", ".....", "##..."}),
+        java.util.Map.entry("keys", new String[] {"#.#.#", ".....", "#.#.#", ".....", ".###."}),
+        java.util.Map.entry("lamp", new String[] {"#.#.#", ".###.", "##.##", ".###.", "#.#.#"}),
+        java.util.Map.entry("move", new String[] {"..#..", ".###.", "#.#.#", "..#..", "..#.."}),
+        java.util.Map.entry("disk", new String[] {"####.", "#..##", "#####", "#.#.#", "#####"}));
+    static final java.util.Map<Integer, String> GLYPH_OF = new java.util.HashMap<>();
+
+    static {
+        Object[][] m = {{38, "cube"}, {25, "swatch"}, {1, "grid"}, {32, "grid"}, {24, "swatch"}, {33, "path"}, {16, "play"}, {21, "curve"},
+            {39, "star"}, {99, "pulse"}, {8, "wave"}, {13, "wave"}, {40, "knob"}, {35, "fader"}, {23, "target"}, {17, "group"}, {22, "bulb"},
+            {18, "macro"}, {3, "sheet"}, {14, "sheet"}, {100, "book"}, {20, "park"}, {12, "patch"}, {9, "pixels"}, {26, "swatch"}, {2, "play"},
+            {37, "bulb"}, {11, "clock"}, {19, "camera"}, {15, "fader"}, {29, "info"}, {27, "target"}, {30, "history"}, {4, "grid"}, {6, "wave"},
+            {36, "fader"}, {28, "fader"}, {31, "lamp"}, {5, "move"}, {10, "pixels"}, {7, "keys"}, {41, "camera"}, {42, "disk"}};
+        for (Object[] r : m) {
+            GLYPH_OF.put((Integer) r[0], (String) r[1]);
+        }
+    }
+
     private static void browser() {
         text("Displays", 1, 24.6, 0.7, GREY);
         text("Controls", 1 + 2 * BR_COL_W, 24.6, 0.7, GREY);
@@ -266,7 +310,15 @@ final class DisplayRenderer {
             double x0 = 1 + c * BR_COL_W, s1 = BR_TOP - r * BR_ROW_H;
             Object[] ic = ICONS.getOrDefault(d.tab(), new Object[] {c == 2 ? 0x3E1A5E : 0x0E2A3A, ""});
             rect(x0, x0 + 1.2, s1 - BR_ROW_H + 0.12, s1, (Integer) ic[0]);
-            textC((String) ic[1], x0, x0 + 1.2, s1 - 0.33, ((String) ic[1]).length() > 2 ? 0.42 : 0.62, 0xFFD8DCE2);
+            String[] g = GLYPHS.get(GLYPH_OF.getOrDefault(d.tab(), "list"));
+            double px = 0.17, gx = x0 + 0.6 - 2.5 * px, gs = s1 - 0.06 - (BR_ROW_H - 0.12 - 5 * px) / 2;
+            for (int gy = 0; gy < 5; gy++) {
+                for (int gxi = 0; gxi < 5; gxi++) {
+                    if (g[gy].charAt(gxi) == '#') {
+                        rect(gx + gxi * px, gx + (gxi + 1) * px, gs - (gy + 1) * px, gs - gy * px, 0xD8DCE2);
+                    }
+                }
+            }
             rect(x0 + 1.2, x0 + BR_COL_W - 0.3, s1 - BR_ROW_H + 0.12, s1, 0x1C1D20);
             String label = d.name() + " [Tab " + d.tab() + "]";
             text(fit(label, 0.62, BR_COL_W - 2), x0 + 1.5, s1 - 0.35, 0.62, d.works() ? TXT : DIM);

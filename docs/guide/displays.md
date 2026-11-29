@@ -78,7 +78,7 @@ more than 13 rows shows a counter like `1-13 of 120 (scroll)`.
 
 ### The Displays browser
 
-The browser is tab 0. It has three columns of entries. Each entry is a coloured icon tile and
+The browser is tab 0. It has three columns of entries. Each entry is a coloured icon tile with a small pictogram (grid, faders, wave, bulb, ...) and
 `<name> [Tab n]`. The left column is headed `Displays` and the right one `Controls`.
 
 | Left column | Middle column | `Controls` column |
