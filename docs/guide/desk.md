@@ -110,6 +110,14 @@ The desk starts on *Faders 1-40*.
 The PSD's strip of ten mini faders and the Faders display show the submaster page the
 wheel is on (page 1 unless it is on *Faders 41-80*).
 
+**Moves and submasters.** Pan and tilt never jump: every move glides to its new position
+(a full sweep takes about 1.5 s, slowing down at the end), whether it comes from a cue, a
+submaster, an encoder or a command. A cue's own time still sets how long its move takes.
+When a submaster that holds positions, colours or beam is raised, those parameters move to
+the submaster's values and stay there after the fader goes back to 0 (latest takes
+precedence): only the intensity follows the fader. The next cue or submaster that sets them
+moves them on.
+
 ### Try it: store and play back a submaster
 
 1. Check the wheel is on *Faders 1-40*.

@@ -206,7 +206,7 @@ public class DeskBlockEntity extends BlockEntity {
         if (engine.tick() && (ticks % 4 == 0 || !engine.fading() && !engine.fx.active())) {
             changed();
         }
-        byte[] dmx = engine.dmx();
+        byte[] dmx = engine.dmxGlide();
         if (lastDmx == null || !Arrays.equals(dmx, lastDmx) || ticks % 20 == 0) {
             send(dmx);
         }

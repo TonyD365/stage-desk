@@ -836,7 +836,70 @@ public final class DeskEngine {
     public boolean tick() {
         fx.ticks++;
         boolean moved = tickFade();
+        moved |= latchSubParams();
         return moved || fx.active();
+    }
+
+    /** A sub that is up takes its parameters (position, colour, beam) into the playback, so they stay where the sub put
+     * them after it goes back to 0 (latest takes precedence), until a cue or another sub moves them. */
+    private boolean latchSubParams() {
+        boolean changed = false;
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            for (int q = 0; q < NP; q++) {
+                int best = 0, val = -1;
+                for (int s = 0; s < SUBS; s++) {
+                    int f = subBump[s] ? 100 : subLevel[s];
+                    if (f > best && subParams[s][ch * NP + q] >= 0) {
+                        best = f;
+                        val = subParams[s][ch * NP + q];
+                    }
+                }
+                if (val >= 0 && playP[ch][q] != val) {
+                    playP[ch][q] = val;
+                    fadeFromP[ch][q] = val;
+                    fadeToP[ch][q] = val;
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    /** Last position sent per DMX address, for gliding pan and tilt (-1 = not sent yet). */
+    private final float[] glide = new float[512];
+    {
+        Arrays.fill(glide, -1);
+    }
+    /** Fastest glide: DMX steps per tick (a full sweep takes about 1.5 s). */
+    public static final float GLIDE_MAX = 255F / 30F;
+
+    /** {@link #dmx()} with pan and tilt gliding to their targets instead of jumping, so every move is seen travelling.
+     * Call once per tick. */
+    public byte[] dmxGlide() {
+        byte[] out = dmx();
+        boolean[] moving = new boolean[512];
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            int[] slots = fixture(ch).slots();
+            for (int k = 0; k < slots.length; k++) {
+                int a = patch[ch] + k - 1;
+                if (patch[ch] >= 1 && a < 512 && (slots[k] == PAN || slots[k] == TILT)) {
+                    moving[a] = true;
+                }
+            }
+        }
+        for (int a = 0; a < 512; a++) {
+            float target = Byte.toUnsignedInt(out[a]);
+            if (!moving[a] || glide[a] < 0) {
+                glide[a] = target;
+                continue;
+            }
+            float d = target - glide[a];
+            // ease out: big moves travel at the top speed, the last part slows down
+            float step = Math.min(GLIDE_MAX, Math.max(0.5F, Math.abs(d) * 0.2F));
+            glide[a] = Math.abs(d) <= step ? target : glide[a] + Math.signum(d) * step;
+            out[a] = (byte) Math.round(glide[a]);
+        }
+        return out;
     }
 
     private boolean tickFade() {
