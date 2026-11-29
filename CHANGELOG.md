@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Shift + tap multi-selects: press Shift, then tap channels on a display to add each to the selection (tap a selected one to take it out). Shift stays on until another key.
+- Moving lights never jump: pan and tilt glide to every new position (about 1.5 s for a full sweep, easing out at the end), whether the move comes from a cue, a submaster, an encoder or a command. Cue times still set how long a cue's move takes.
+- Submasters latch their parameters: raising a submaster that holds positions, colours or beam moves them to its values, and they stay there when the fader goes back to 0 (latest takes precedence). Only the intensity follows the fader.
+
 ## 1.2.0 (2026-11-29)
 
 - Flexichannel: the Flexi key now chooses which channels the Live table (and its spreadsheet format) shows. Flexi steps Patched, Selected and All; Shift Flexi steps through All, Patched, Selected, Active, Manual, Show, In Use and View Channels. View Channels is a custom set kept in the order you typed it, so you can sort the table yourself. The state is saved with the desk.
