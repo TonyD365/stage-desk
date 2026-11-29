@@ -15,6 +15,6 @@ StageDesk 为 Minecraft 1.20.1(Fabric)添加了 **SD-1**,一台全尺寸触控 D
 | [示例演出](example-show.zh-CN.md) | 从空白控台到 GO 的完整示例 |
 | [常见问题与故障排除](faq.zh-CN.md) | 常见问题 |
 
-速览:单个 Universe 120 个通道,80 个子推子(submaster,2 页共 40 个实体推子),
+速览:单个 Universe 512 个通道,80 个子推子(submaster,2 页共 40 个实体推子),
 多个带跟踪(tracking)的 cue 列表,五类调色板(强度、焦点、颜色、光束、预设),
 效果、宏、快照,以及保存在世界中的演出文件。

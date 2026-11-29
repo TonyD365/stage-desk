@@ -56,7 +56,7 @@
 - **键盘：** 逐键照参考面板布置。
 - **其他：** 亮度轮，掌托上的 DMX 网络下拉框。
 
-**输出。** 在 Theatrical DMX 网络的一个 Universe 上输出 120 个通道，只列出你有权发送的网络。由服务器端发送，没人在线也照常工作。
+**输出。** 在 Theatrical DMX 网络的一个 Universe 上输出 512 个通道，只列出你有权发送的网络。由服务器端发送，没人在线也照常工作。
 - **配接：** Theatrical 灯具可手动配接，也可以用 **Auto Patch** 自动配接。
 - **多个 DMX 通道合成一盏灯：** Theatrical 自带的 LED Fresnel、LED Panel、Moving Light、Moving Wash，以及 RGB 3ch、Dimmer + RGB、Moving Head 等通用类型。
 - **虚拟亮度：** 没有调光通道的灯，用颜色深浅来做亮度。

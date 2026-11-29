@@ -96,7 +96,7 @@
 
 **多选:** 先按 `Shift`,再点通道:每点一个就把它加进选择,点已选中的则把它移出。按下其他键之前 Shift 一直有效,可以连续点。所有能点通道的显示页都适用(Live 表格及其表格格式、Layout Sheet、Pixel Map)。
 
-**图块布局:** 120 个图块,15 列 8 行。图块的标题条里是通道编号(通道被选中时编号为橙色)。彩色灯具的图块底边带一小条颜色样本;摇头灯在左上角带 `F`(focus:pan 和 tilt)和 `B`(beam:focus 和 gobo)字母;图块右上角的 `P` 表示已 *park*,左下角的 `C` 表示已 *capture*。被选中的通道带**橙色外框**。
+**图块布局:** 一屏 120 个图块,15 列 8 行;鼠标滚轮可以滚动浏览全部 512 个通道(或 Flexi 显示的那些),标题行会显示类似 `1-120 of 512 (scroll)` 的计数。图块的标题条里是通道编号(通道被选中时编号为橙色)。彩色灯具的图块底边带一小条颜色样本;摇头灯在左上角带 `F`(focus:pan 和 tilt)和 `B`(beam:focus 和 gobo)字母;图块右上角的 `P` 表示已 *park*,左下角的 `C` 表示已 *capture*。被选中的通道带**橙色外框**。
 
 图块里的电平是输出值,100 时显示 `Full`,通道不亮时不显示。**数字的颜色说明它的来源:**
 
@@ -112,7 +112,7 @@
 
 图块下方是 **cue 条**:`List n` 和一行 16 个列标题(Cue、Int Up、Int Down、Focus、Color、Beam、Dur、M B A P、Fw/Hg、Link、Loop、Curve、Rate、Label、FX、Execute)。对于当前 cue,它会填入 cue 编号、上升和下降时间、延迟(在 `Dur` 下)、`M`、follow 或 hang(`F2.0` / `H2.0`)以及速率(`%`)。其余各列为空。
 
-**电子表格布局:** 按 `Format`(按键或 softkey)之后,标题变为 `Live: Channels (Spreadsheet)`(Blind 下为 `Blind:`)。共 120 行,列为 Chan、Int、Pan、Tilt、Red、Grn、Blue、Focus、Gobo、Type。在 Blind 中,Int 显示的是 blind cue 的追踪电平,而不是输出值。
+**电子表格布局:** 按 `Format`(按键或 softkey)之后,标题变为 `Live: Channels (Spreadsheet)`(Blind 下为 `Blind:`)。共 512 行,列为 Chan、Int、Pan、Tilt、Red、Grn、Blue、Focus、Gobo、Type。在 Blind 中,Int 显示的是 blind cue 的追踪电平,而不是输出值。
 
 **点击:**
 
@@ -154,7 +154,7 @@
 
 ![Layout Sheet, tab 3](../images/wiki/doc-tab3.jpg)
 
-**布局:** 顶部是一条 `Stage` 线,下面是全部 120 个通道,画成小灯具图标,每行 15 个,相邻行错开半个图标。每个都带编号。图标的填充色就是该通道的输出:RGB 灯具用其实时颜色,其他灯具为暖白色,再乘以电平;通道没有输出时为深灰色。**黄色外框**标出被选中的通道。
+**布局:** 顶部是一条 `Stage` 线,下面是 120 个格子,画成小灯具图标(初始为通道 1-120,编辑模式可以把任意通道移进格子),每行 15 个,相邻行错开半个图标。每个都带编号。图标的填充色就是该通道的输出:RGB 灯具用其实时颜色,其他灯具为暖白色,再乘以电平;通道没有输出时为深灰色。**黄色外框**标出被选中的通道。
 
 **点击:** 点击图标选中该通道(按住并移动可选中一个范围),与 Live Table 相同。
 
@@ -173,7 +173,7 @@
 | bank 的标题 | 循环切换这个 bank 显示的内容:Groups、Color Palettes、Presets、Intensity Palettes、Focus Palettes、Beam Palettes、Channels、Macros、Effects、Submasters。 |
 | 按钮 | 输入并执行该项的命令:`Group n Enter` 选中编组,调色板用 `CP n Enter` 调用,另有 `Chan n Enter`、`Macro n Enter` 或 `Effect n Enter`。Submasters 按钮会选中该子推子的通道(与推子的 Select 相同)。 |
 
-按钮按编号顺序排列。列表可用鼠标滚轮滚动(Channels bank 有 120 个)。
+按钮按编号顺序排列。列表可用鼠标滚轮滚动(Channels bank 显示 130 个)。
 
 ## ML Controls(Tab 5)
 
@@ -239,7 +239,7 @@
 
 **编辑:** 点标题栏打开编辑模式(`[EDIT: select, tap a cell]`)。编辑模式下先选中一个通道,再点一个格子把它移过去;原来在那格的通道会互换位置。再点标题结束编辑。Layout Sheet(3 号标签)用同样的方式编辑。位置随控台保存。
 
-**Pixel Map Preview**(`Pixel Map Preview: Map 1`)把 120 个通道显示成 15 × 8 的彩色格子,每格是该通道的实时颜色(RGB 灯具)或白色,再乘以电平。**点击**一个格子选中该通道(`grid`;按住并移动可选范围)。
+**Pixel Map Preview**(`Pixel Map Preview: Map 1`)把 120 个格子显示成 15 × 8 的彩色格子(初始为通道 1-120,编辑模式可以把任意通道移进来),每格是该通道的实时颜色(RGB 灯具)或白色,再乘以电平。**点击**一个格子选中该通道(`grid`;按住并移动可选范围)。
 
 ## Show Control(Tab 11)
 
@@ -255,7 +255,7 @@
 
 **打开方式:** `Address Patch` 键(切换)、softkey `Patch`、`Tab 12 Enter`,或浏览器。只要 Patch 显示页在任一块显示器上显示,控台就处于**补丁模式**:顶栏和命令行变为蓝色,命令行显示 `Patch Channel:`,输入命令即进行补丁。模式改变时命令行会被清空,并提示 `Patch: Chan n @ address Enter`。`Live` 会退出补丁模式并关闭该显示页。
 
-**布局:** `Patch`,列为 `Chan`、`Address`、`Type (tap)` 和 `Footprint`(120 行)。Address 的写法是 `universe/起始-结束`,如 `1/101-104`,未补丁时为 `-`。Footprint 是该类型占用的 DMX 通道数,如 `4 ch`。右上角有一个 **Auto Patch** 按钮。
+**布局:** `Patch`,列为 `Chan`、`Address`、`Type (tap)` 和 `Footprint`(512 行)。Address 的写法是 `universe/起始-结束`,如 `1/101-104`,未补丁时为 `-`。Footprint 是该类型占用的 DMX 通道数,如 `4 ch`。右上角有一个 **Auto Patch** 按钮。
 
 **命令:** `1 @ 101 Enter` 设置通道 1 的地址(1-512);对一个范围,会依次给出连续地址(`1 Thru 4 @ 101 Enter` 得到 101-104);`@ Out Enter` 取消补丁。`Univ-` 和 `Univ+` 选择 universe。
 
@@ -422,7 +422,7 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 ![About, tab 29](../images/wiki/doc-tab29.jpg)
 
-五行:`StageDesk SD-1 lighting console`、`Channels: 120    Faders: 40 x 2 pages`、`Output: universe n on DMX network "name"`、`Cues: n    Groups: n`、`Grand Master: n%`(以及 `(Blackout)`)。`About` 键会打开它,再按一次关闭它。没有可点击的东西。
+五行:`StageDesk SD-1 lighting console`、`Channels: 512    Faders: 40 x 2 pages`、`Output: universe n on DMX network "name"`、`Cues: n    Groups: n`、`Grand Master: n%`(以及 `(Blackout)`)。`About` 键会打开它,再按一次关闭它。没有可点击的东西。
 
 ## Command History(Tab 30)
 
@@ -509,7 +509,7 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 ![Diagnostics, tab 99](../images/wiki/doc-tab99.jpg)
 
-一个两列的列表:`DMX network`、`Universe`、`Fixtures on the universe`、`Channels patched`(`n of 120`)、`Cue lists / cues`、`Effects running` 和 `Grand Master`。没有可点击的东西。
+一个两列的列表:`DMX network`、`Universe`、`Fixtures on the universe`、`Channels patched`(`n of 512`)、`Cue lists / cues`、`Effects running` 和 `Grand Master`。没有可点击的东西。
 
 ## Manual(Tab 100)
 

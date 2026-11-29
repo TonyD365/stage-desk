@@ -334,7 +334,7 @@ Digits and `.` are the dark keys.
 | `Select Last` | Swaps the selection with the previous one (`n ch selected`). |
 | `Select Manual` | Selects every channel with manual values (`Manual: n ch`). |
 | `Select Active` | Selects every channel whose output is above 0 (`Active: n ch`). |
-| `Last`, `Next` | Select the channel before or after the last selected one, wrapping through 1-120; the line shows `Chan n`. |
+| `Last`, `Next` | Select the channel before or after the last selected one, wrapping through 1-512; the line shows `Chan n`. |
 
 ### Try it: set levels from the keypad
 

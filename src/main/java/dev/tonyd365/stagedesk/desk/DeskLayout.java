@@ -250,6 +250,8 @@ public final class DeskLayout {
     public static final double TAB_X0 = 1.4, TAB_W = 8, PLUS_W = 1.6;
     // Channels (Table): tiles, and the cue strip under them
     public static final int GRID_COLS = 15, GRID_ROWS = 8;
+    /** Cells on the Layout Sheet and the Pixel Map (15 x 8); channels in later cells are not drawn until moved in. */
+    public static final int LAYOUT_CELLS = 120;
     public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, GRID_ROW_H = 1.75, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
     // PSD cue rows and the softkey row
     public static final int CUE_ROWS = 11;
@@ -312,6 +314,12 @@ public final class DeskLayout {
     }
 
     /** What a click hits. kind: fader, select, bump, master, rate, wheel, key, grid, cue, soft, none. */
+    /** First grid row shown on the Live table of display {@code m}, clamped to the channels Flexi shows. */
+    public static int gridTop(DeskEngine e, int m) {
+        int rows = (e.flexiChans().length + GRID_COLS - 1) / GRID_COLS;
+        return Math.max(0, Math.min(e.displays.scroll[m], rows - GRID_ROWS));
+    }
+
     public record Hit(String kind, int index, String key, double value) {
     }
 
@@ -485,8 +493,9 @@ public final class DeskLayout {
                 int row = (int) Math.floor((GRID_TOP - s) / GRID_ROW_H);
                 if (x >= GRID_X0 && row >= 0 && row < GRID_ROWS && col < GRID_COLS) {
                     int[] shown = e.flexiChans();
-                    int slot = row * GRID_COLS + col;
-                    return slot < shown.length ? new Hit("grid", shown[slot], null, 0) : null;
+                    int slot = (gridTop(e, m) + row) * GRID_COLS + col;
+                    // the key names the display, so the wheel scrolls the grid
+                    return slot < shown.length ? new Hit("grid", shown[slot], Integer.toString(m), 0) : new Hit("dlist", m, null, 0);
                 }
             }
             case Displays.MLCTRL -> {
@@ -519,7 +528,7 @@ public final class DeskLayout {
                 int row = (int) Math.floor((SHEET_TOP - s) / PIX_ROW);
                 int col = (int) Math.floor((x - 1) / PIX_W);
                 int cell = row * SHEET_COLS + col;
-                if (row >= 0 && col >= 0 && col < SHEET_COLS && cell < DeskEngine.CHANNELS) {
+                if (row >= 0 && col >= 0 && col < SHEET_COLS && cell < LAYOUT_CELLS) {
                     int ch = DeskEngine.inCell(e.pixCell, cell);
                     return e.layoutEdit ? new Hit("lmove", cell, "pix", 0) : ch < 0 ? null : new Hit("grid", ch, null, 0);
                 }
@@ -532,7 +541,7 @@ public final class DeskLayout {
                 if (row >= 0) {
                     int col = (int) Math.floor((x - 1 - (row % 2) * SHEET_W / 2) / SHEET_W);
                     int cell = row * SHEET_COLS + col;
-                    if (col >= 0 && col < SHEET_COLS && cell < DeskEngine.CHANNELS) {
+                    if (col >= 0 && col < SHEET_COLS && cell < LAYOUT_CELLS) {
                         int ch = DeskEngine.inCell(e.sheetCell, cell);
                         return e.layoutEdit ? new Hit("lmove", cell, "sheet", 0) : ch < 0 ? null : new Hit("grid", ch, null, 0);
                     }

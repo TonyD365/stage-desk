@@ -111,6 +111,7 @@ public final class DeskHud {
         Target t = target();
         if (t == null || !switch (t.hit().kind()) {
             case "fader", "master", "rate", "wheel", "enc", "drow", "dlist", "fswitch" -> true;
+            case "grid" -> t.hit().key() != null;
             default -> false;
         }) {
             return false;
