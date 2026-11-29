@@ -245,6 +245,24 @@ public final class SelfTest {
         expect("Faders display: fader 25 at 50%", fh != null && fh.kind().equals("fader") && fh.index() == 24 && Math.round(fh.value()) == 50);
         e.displays.close(1, e.displays.active[1]);
         expect("History recorded", e.history.stream().anyMatch(l -> l.contains("Chan 47 @ 101")));
+        // milestone 3: auto patch from the network, fixture types, encoders, Home
+        d.autoPatch();
+        log("auto patch: {} (fixture id {}, start {}, type {}, patch {} {})", e.message, fixture(level).getFixtureId(), fixture(level).getChannelStart(), e.fixture(0).name(), e.patch[0], e.patch[1]);
+        expect("Auto Patch: chan 1 is an LED Fresnel at 1", "LED Fresnel".equals(e.fixture(0).name()) && e.patch[0] == 1 && e.patch[1] == 0);
+        keys(d, "CHAN 1 AT FULL ENTER");
+        e.encPage = 2;
+        e.encoder(1, -100);
+        d.serverTick();
+        expect("Color encoder: green 0 -> fixture green 0, red 255", fixture(level).getGreen() == 0 && fixture(level).getRed() == 255);
+        keys(d, "REC CUE 9 ENTER");
+        expect("Cue 9 keeps the colour", e.cues.get(90).params[dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 0);
+        keys(d, "CHAN 1 ENTER");
+        keys(d, "HOME");
+        d.serverTick();
+        expect("Home: green back to full", fixture(level).getGreen() == 255);
+        keys(d, "DEL CUE 9 ENTER");
+        keys(d, "SNEAK ENTER");
+        expect("Looking at the monitor glass", DeskLayout.onGlass(20, -12, 26, tu - 20, td + 12, th - 26) && !DeskLayout.onGlass(55, -12, 26, 0.25, 22.35, DeskLayout.DECK - 26));
         // scroll wheel and hover readout
         DeskBlock.scroll(d, new DeskLayout.Hit("fader", 2, null, 0), 1);
         expect("Scroll fader 3 up", e.subLevel[2] == 5);

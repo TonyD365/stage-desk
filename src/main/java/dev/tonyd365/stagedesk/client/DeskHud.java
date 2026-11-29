@@ -38,6 +38,36 @@ public final class DeskHud {
         return h == null || h.kind().equals("none") ? null : new Target(be, h);
     }
 
+    /** Middle mouse held on the desk (deck or monitors): the view zooms in; it eases back when released. */
+    private static boolean zoomHeld;
+    private static float zoom = 1F, prevZoom = 1F;
+
+    public static void tick(Minecraft mc) {
+        if (!mc.options.keyPickItem.isDown()) {
+            zoomHeld = false;
+        } else if (!zoomHeld && lookingAtMonitor(mc)) {
+            zoomHeld = true;
+        }
+        prevZoom = zoom;
+        zoom += ((zoomHeld ? 0.28F : 1F) - zoom) * 0.5F;
+    }
+
+    /** Field of view factor (1 = normal). */
+    public static float zoomFactor(float partial) {
+        return prevZoom + (zoom - prevZoom) * partial;
+    }
+
+    /** Middle click on a monitor zooms instead of picking the block. */
+    public static boolean zooming() {
+        return zoomHeld || lookingAtMonitor(Minecraft.getInstance());
+    }
+
+    private static boolean lookingAtMonitor(Minecraft mc) {
+        return mc.screen == null && mc.player != null && mc.level != null && mc.hitResult instanceof BlockHitResult hit
+                && hit.getType() == HitResult.Type.BLOCK && mc.level.getBlockState(hit.getBlockPos()).is(StageDesk.DESK)
+                && mc.level.getBlockEntity(DeskBlock.mainPos(mc.level.getBlockState(hit.getBlockPos()), hit.getBlockPos())) instanceof DeskBlockEntity;
+    }
+
     /** One wheel notch: sent to the server if a scrollable control is under the crosshair. */
     public static boolean scroll(long window, int dir) {
         Minecraft mc = Minecraft.getInstance();
@@ -46,7 +76,7 @@ public final class DeskHud {
         }
         Target t = target();
         if (t == null || !switch (t.hit().kind()) {
-            case "fader", "master", "rate", "wheel", "drow", "dlist" -> true;
+            case "fader", "master", "rate", "wheel", "enc", "drow", "dlist" -> true;
             default -> false;
         }) {
             return false;
@@ -102,6 +132,18 @@ public final class DeskHud {
             case "net" -> "DMX network: " + (be.netName.isEmpty() ? "none" : be.netName);
             case "dtab" -> "Tab: " + dev.tonyd365.stagedesk.desk.Displays.tabName(e.displays.tabs.get(h.index() / 32).get(h.index() % 32));
             case "dclose" -> "Close tab";
+            case "encpage" -> "Encoder page: " + DeskEngine.ENC_PAGES[h.index()];
+            case "enc" -> {
+                int[] ps = DeskEngine.ENC_PARAMS[e.encPage];
+                if (h.index() >= ps.length) {
+                    yield null;
+                }
+                int q = ps[h.index()];
+                String v = e.selection.length == 0 ? "no channels selected"
+                        : q == DeskEngine.INT ? Math.round(e.base(e.selection[0])) + "%" : Math.round(e.paramOut(e.selection[0], q)) + "%";
+                yield (q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]) + ": " + v;
+            }
+            case "autopatch" -> "Auto Patch from the DMX network";
             case "dplus" -> "Displays / Controls";
             case "dopen" -> dev.tonyd365.stagedesk.desk.Displays.def(h.index() % 1000).name() + " [Tab " + h.index() % 1000 + "]";
             case "dlist", "drow" -> "List (scroll to move)";

@@ -10,5 +10,7 @@
 - Mouse wheel turns the fader, master, rate or level wheel under the crosshair (not the hotbar); hover readout shows the control and its value.
 - DMX network dropdown on the desk (networks you may send on); the desk keeps sending with nobody online.
 - Display framework: each monitor has a tab bar (m.n Name, close x, + opens the Displays / Controls browser with every display by tab number) and an orange command line. Working displays: Channels (Table) with cue strip, PSD with softkeys, Patch (puts the command line in patch mode), Cues, Groups, Submasters, Command History (scrollable lists), Faders, Output Viewer, Virtual Keyboard, About.
+- Fixture library (Dimmer, LED Fresnel, LED Panel, Moving Light, Moving Wash matching Theatrical's channel layouts, plus a Spot with gobo); typed patch with footprints, Auto Patch from the fixtures on the DMX network; Pan, Tilt, Red, Green, Blue, Focus and Gobo in the programmer, cues and fades; encoders with Intensity / Focus / Color / Beam pages on the PSD; Home.
+- Hold the middle mouse button while looking at the desk (deck or monitors) to zoom in; release to zoom back.
 - Self-test (`-Pselftest=true`).
 - Project set up: Fabric 1.20.1 mod that depends on Theatrical.

@@ -33,11 +33,61 @@ public final class DeskEngine {
     /** Fade used by Back, in tenths of a second. */
     public static final int BACK_TIME = 10;
 
+    /** Non-intensity parameters, 0-100 %; their home values. */
+    public static final String[] PARAMS = {"Pan", "Tilt", "Red", "Green", "Blue", "Focus", "Gobo"};
+    public static final int NP = PARAMS.length, PAN = 0, TILT = 1, RED = 2, GREEN = 3, BLUE = 4, FOCUS = 5, GOBO = 6;
+    public static final int[] HOME = {50, 50, 100, 100, 100, 50, 0};
+    /** A DMX slot that carries intensity rather than a parameter. */
+    public static final int INT = -1;
+
+    /** A fixture type: its name, the Theatrical block it matches (or null), and what each DMX slot carries. */
+    public record FixtureType(String name, String fixtureId, int[] slots) {
+        public boolean has(int param) {
+            for (int x : slots) {
+                if (x == param) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    public static final List<FixtureType> LIBRARY = List.of(
+        new FixtureType("Dimmer", null, new int[] {INT}),
+        new FixtureType("LED Fresnel", "theatrical:fresnel", new int[] {INT, RED, GREEN, BLUE}),
+        new FixtureType("LED Panel", "theatrical:led_panel", new int[] {INT, RED, GREEN, BLUE}),
+        new FixtureType("Moving Light", "theatrical:moving_light", new int[] {INT, RED, GREEN, BLUE, FOCUS, PAN, TILT}),
+        new FixtureType("Moving Wash", "theatrical:moving_wash", new int[] {INT, RED, GREEN, BLUE, FOCUS, PAN, TILT}),
+        new FixtureType("Spot 8ch", null, new int[] {INT, PAN, TILT, RED, GREEN, BLUE, GOBO, FOCUS}));
+
+    /** Encoder pages and the parameters on each (INT = intensity). */
+    public static final String[] ENC_PAGES = {"Intensity", "Focus", "Color", "Beam"};
+    public static final int[][] ENC_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {FOCUS, GOBO}};
+
     public static final class Cue {
         public final byte[] levels = new byte[CHANNELS];
+        /** Parameter values, [channel * NP + param]. */
+        public final byte[] params = homeParams();
         /** Fade time in tenths of a second. */
         public int time = 30;
     }
+
+    static byte[] homeParams() {
+        byte[] b = new byte[CHANNELS * NP];
+        for (int i = 0; i < b.length; i++) {
+            b[i] = (byte) HOME[i % NP];
+        }
+        return b;
+    }
+
+    /** Fixture type of each channel (index in {@link #LIBRARY}). */
+    public final int[] type = new int[CHANNELS];
+    /** Manual parameter values, -1 = not in the programmer. */
+    public final int[][] progP = new int[CHANNELS][NP];
+    public final float[][] playP = new float[CHANNELS][NP];
+    private final float[][] fadeFromP = new float[CHANNELS][NP];
+    private final float[][] fadeToP = new float[CHANNELS][NP];
+    public int encPage;
 
     /** Manual levels, -1 = not in the programmer. */
     public final int[] prog = new int[CHANNELS];
@@ -84,6 +134,10 @@ public final class DeskEngine {
         Arrays.fill(prog, -1);
         for (int i = 0; i < CHANNELS; i++) {
             patch[i] = i + 1;
+            Arrays.fill(progP[i], -1);
+            for (int q = 0; q < NP; q++) {
+                playP[i][q] = HOME[q];
+            }
         }
     }
 
@@ -119,16 +173,58 @@ public final class DeskEngine {
         return v;
     }
 
+    /** Output value of a parameter (programmer over playback). */
+    public float paramOut(int ch, int q) {
+        return progP[ch][q] >= 0 ? progP[ch][q] : playP[ch][q];
+    }
+
+    public FixtureType fixture(int ch) {
+        return LIBRARY.get(Math.max(0, Math.min(LIBRARY.size() - 1, type[ch])));
+    }
+
     public byte[] dmx() {
         byte[] out = new byte[512];
         for (int ch = 0; ch < CHANNELS; ch++) {
-            int a = patch[ch];
-            if (a >= 1 && a <= 512) {
-                int v = blackout ? 0 : Math.round(output(ch) * grandMaster / 100F * 255 / 100F);
+            int[] slots = fixture(ch).slots();
+            for (int k = 0; k < slots.length; k++) {
+                int a = patch[ch] + k;
+                if (patch[ch] < 1 || a > 512) {
+                    continue;
+                }
+                int v = slots[k] == INT ? (blackout ? 0 : Math.round(output(ch) * grandMaster / 100F * 255 / 100F))
+                        : Math.round(paramOut(ch, slots[k]) * 255 / 100F);
                 out[a - 1] = (byte) Math.max(v, Byte.toUnsignedInt(out[a - 1]));
             }
         }
         return out;
+    }
+
+    /** Clears manual parameter values (all channels, or those in {@code chans}). */
+    void releaseParams(int[] chans) {
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            if (chans == null || contains(chans, ch)) {
+                Arrays.fill(progP[ch], -1);
+            }
+        }
+    }
+
+    /** One encoder on the current page: moves that parameter of the selected channels. */
+    public void encoder(int i, int delta) {
+        int[] ps = ENC_PARAMS[Math.max(0, Math.min(ENC_PARAMS.length - 1, encPage))];
+        if (i >= ps.length) {
+            return;
+        }
+        if (ps[i] == INT) {
+            wheel(delta);
+            return;
+        }
+        int q = ps[i];
+        for (int ch : selection) {
+            progP[ch][q] = Math.max(0, Math.min(100, Math.round(paramOut(ch, q)) + delta));
+        }
+        if (selection.length > 0) {
+            message = PARAMS[q] + ": " + progP[selection[0]][q] + "%";
+        }
     }
 
     public boolean fading() {
@@ -144,6 +240,9 @@ public final class DeskEngine {
         float t = fadeElapsed / fadeTicks;
         for (int i = 0; i < CHANNELS; i++) {
             play[i] = fadeFrom[i] + (fadeTo[i] - fadeFrom[i]) * t;
+            for (int q = 0; q < NP; q++) {
+                playP[i][q] = fadeFromP[i][q] + (fadeToP[i][q] - fadeFromP[i][q]) * t;
+            }
         }
         return true;
     }
@@ -155,6 +254,10 @@ public final class DeskEngine {
         for (int i = 0; i < CHANNELS; i++) {
             fadeFrom[i] = play[i];
             fadeTo[i] = c.levels[i];
+            for (int q = 0; q < NP; q++) {
+                fadeFromP[i][q] = playP[i][q];
+                fadeToP[i][q] = c.params[i * NP + q];
+            }
         }
         fadeTicks = Math.max(1, tenths * 2);
         fadeElapsed = 0;
@@ -271,6 +374,7 @@ public final class DeskEngine {
             case "CLR" -> {
                 if (tokens.isEmpty()) {
                     Arrays.fill(prog, -1);
+                    releaseParams(null);
                     message = "Programmer released";
                 } else {
                     tokens.clear();
@@ -331,8 +435,17 @@ public final class DeskEngine {
                 blackout = !blackout;
                 message = blackout ? "Blackout" : "Blackout off";
             }
+            case "HOME" -> {
+                for (int ch : selection) {
+                    for (int q = 0; q < NP; q++) {
+                        progP[ch][q] = HOME[q];
+                    }
+                }
+                message = "Home: " + selection.length + " ch";
+            }
             case "REL" -> {
                 Arrays.fill(prog, -1);
+                releaseParams(null);
                 message = "Programmer released";
             }
             default -> {
@@ -412,6 +525,7 @@ public final class DeskEngine {
                         prog[ch] = -1;
                     }
                 }
+                releaseParams(chans);
                 message = "Sneak: released " + (chans == null ? "all" : chans.length + " ch");
             } else switch (t.get(0)) {
                 case "REC" -> record(t.subList(1, t.size()));
@@ -532,6 +646,7 @@ public final class DeskEngine {
             Cue n = new Cue();
             n.time = c.time;
             System.arraycopy(c.levels, 0, n.levels, 0, CHANNELS);
+            System.arraycopy(c.params, 0, n.params, 0, n.params.length);
             cues.put(to, n);
             if (move) {
                 cues.remove(from);
@@ -679,7 +794,12 @@ public final class DeskEngine {
         for (int ch = 0; ch < CHANNELS; ch++) {
             c.levels[ch] = (byte) Math.round(base(ch) * (prog[ch] >= 0 ? 1 : 100F / Math.max(1, master)));
             play[ch] = c.levels[ch];
+            for (int q = 0; q < NP; q++) {
+                c.params[ch * NP + q] = (byte) Math.round(paramOut(ch, q));
+                playP[ch][q] = c.params[ch * NP + q];
+            }
         }
+        releaseParams(null);
         cues.put(key, c);
         current = key;
         fadeTicks = 0;
@@ -747,6 +867,16 @@ public final class DeskEngine {
         }
         tag.putByteArray("prog", p);
         tag.putIntArray("patch", patch);
+        tag.putIntArray("type", type);
+        tag.putInt("encPage", encPage);
+        byte[] pp = new byte[CHANNELS * NP];
+        byte[] pl2 = new byte[CHANNELS * NP];
+        for (int i = 0; i < CHANNELS * NP; i++) {
+            pp[i] = (byte) progP[i / NP][i % NP];
+            pl2[i] = (byte) Math.round(playP[i / NP][i % NP]);
+        }
+        tag.putByteArray("progP", pp);
+        tag.putByteArray("playP", pl2);
         int[] pl = new int[CHANNELS];
         for (int i = 0; i < CHANNELS; i++) {
             pl[i] = Math.round(play[i] * 10);
@@ -788,6 +918,7 @@ public final class DeskEngine {
             c.putInt("n", e.getKey());
             c.putInt("time", e.getValue().time);
             c.putByteArray("levels", e.getValue().levels);
+            c.putByteArray("params", e.getValue().params);
             list.add(c);
         }
         tag.put("cues", list);
@@ -809,6 +940,17 @@ public final class DeskEngine {
             prog[i] = p[i];
         }
         copy(tag.getIntArray("patch"), patch);
+        copy(tag.getIntArray("type"), type);
+        encPage = tag.getInt("encPage");
+        byte[] pp = tag.getByteArray("progP"), pl2 = tag.getByteArray("playP");
+        if (pp.length == CHANNELS * NP && pl2.length == CHANNELS * NP) {
+            for (int i = 0; i < CHANNELS * NP; i++) {
+                progP[i / NP][i % NP] = pp[i];
+                playP[i / NP][i % NP] = pl2[i];
+                fadeFromP[i / NP][i % NP] = pl2[i];
+                fadeToP[i / NP][i % NP] = pl2[i];
+            }
+        }
         int[] pl = tag.getIntArray("play");
         for (int i = 0; i < CHANNELS && i < pl.length; i++) {
             play[i] = pl[i] / 10F;
@@ -869,6 +1011,10 @@ public final class DeskEngine {
                 cue.time = c.getInt("time");
                 byte[] l = c.getByteArray("levels");
                 System.arraycopy(l, 0, cue.levels, 0, Math.min(l.length, CHANNELS));
+                byte[] cp = c.getByteArray("params");
+                if (cp.length == cue.params.length) {
+                    System.arraycopy(cp, 0, cue.params, 0, cp.length);
+                }
                 cues.put(c.getInt("n"), cue);
             }
         }

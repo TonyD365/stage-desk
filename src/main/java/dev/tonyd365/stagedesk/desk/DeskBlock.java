@@ -179,6 +179,15 @@ public class DeskBlock extends BaseEntityBlock {
         return DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, be.netOpen ? be.netNames.size() : 0);
     }
 
+    /** Whether the player looks at the desk's monitors. */
+    public static boolean looksAtMonitor(DeskBlockEntity be, Player player) {
+        Direction f = be.getBlockState().getValue(FACING);
+        BlockPos main = be.getBlockPos();
+        double[] o = panel(f, player.getEyePosition().subtract(main.getX(), main.getY(), main.getZ()), true);
+        double[] v = panel(f, player.getViewVector(1F), false);
+        return DeskLayout.onGlass(o[0], o[1], o[2], v[0], v[1], v[2]);
+    }
+
     /** One notch of the mouse wheel on a control; false if the control doesn't scroll. */
     public static boolean scroll(DeskBlockEntity be, DeskLayout.Hit h, int dir) {
         DeskEngine e = be.engine;
@@ -187,6 +196,7 @@ public class DeskBlock extends BaseEntityBlock {
             case "master" -> e.master = Math.max(0, Math.min(100, e.master + 5 * dir));
             case "rate" -> e.rate = Math.max(0, Math.min(100, e.rate + 5 * dir));
             case "wheel" -> e.wheel(2 * dir);
+            case "enc" -> e.encoder(h.index(), 2 * dir);
             case "drow", "dlist" -> {
                 int m = h.kind().equals("dlist") ? h.index() : h.index() / 1000;
                 e.displays.scroll[m] = Math.max(0, e.displays.scroll[m] - dir * 2);
@@ -213,7 +223,7 @@ public class DeskBlock extends BaseEntityBlock {
 
     /** Held right-click repeats every 4 ticks: the same button only presses again after 6. */
     private static boolean press(Player p, long time, DeskLayout.Hit h) {
-        if (h.kind().equals("fader") || h.kind().equals("master") || h.kind().equals("rate") || h.kind().equals("gm") || h.kind().equals("wheel")) {
+        if (h.kind().equals("fader") || h.kind().equals("master") || h.kind().equals("rate") || h.kind().equals("gm") || h.kind().equals("wheel") || h.kind().equals("enc")) {
             return true;
         }
         String id = h.kind() + h.index() + h.key();
@@ -251,7 +261,18 @@ public class DeskBlock extends BaseEntityBlock {
             case "dclose" -> e.displays.close(h.index() / 32, h.index() % 32);
             case "dplus" -> e.displays.open(h.index(), Displays.BROWSER);
             case "dopen" -> e.displays.open(h.index() / 1000, h.index() % 1000);
-            case "drow" -> listRow(e, h.index() / 1000, h.index() % 1000);
+            case "drow" -> {
+                int m = h.index() / 1000, row = h.index() % 1000;
+                if (e.displays.current(m) == Displays.PATCH && h.value() >= DeskLayout.TYPE_X0 && h.value() < DeskLayout.TYPE_X1 && row < DeskEngine.CHANNELS) {
+                    e.type[row] = (e.type[row] + 1) % DeskEngine.LIBRARY.size();
+                    e.message = "Chan " + (row + 1) + ": " + e.fixture(row).name();
+                } else {
+                    listRow(e, m, row);
+                }
+            }
+            case "encpage" -> e.encPage = h.index();
+            case "enc" -> e.encoder(h.index(), (int) h.value());
+            case "autopatch" -> be.autoPatch();
             case "cue" -> {
                 var vis = DeskLayout.visibleCues(e);
                 if (h.index() < vis.size()) {
