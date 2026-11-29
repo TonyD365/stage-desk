@@ -252,12 +252,22 @@ public final class DeskLayout {
     public static final int GRID_COLS = 15, GRID_ROWS = 8;
     public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, GRID_ROW_H = 1.75, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
     // PSD cue rows and the softkey row
-    public static final int CUE_ROWS = 5;
+    public static final int CUE_ROWS = 11;
+    /** Monitor 2 has the softkey row under its command line; its bottom bars sit this much higher. */
+    public static final double SK_H = 1.45;
+    public static final double MASTER_S0 = 4.0, MASTER_S1 = 6.0;
+    // ML Controls: action buttons and the encoders
+    public static final double ML_S0 = 20.6, ML_S1 = 22.6;
+    public static final String[] ML_ACTIONS = {"HOME", "CENTER", "WHITE", "FLIP"};
+
+    public static double off(int m) {
+        return m == 1 ? SK_H : 0;
+    }
     // PSD encoder band: page buttons, then four encoders
-    public static final double ENC_S0 = 6.3, ENC_S1 = 9.9, ENC_PAGE_W = 4.6, ENC_X0 = 19.6, ENC_W = 6.5;
+    public static final double ENC_S0 = 11.0, ENC_S1 = 19.0, ENC_PAGE_W = 4.6, ENC_X0 = 19.6, ENC_W = 6.5;
     // Patch display: Auto Patch button, and the Type column (tap to change the type)
-    public static final double AP_X0 = 34, AP_X1 = 45.5, AP_S0 = 23.9, AP_S1 = 25.0, TYPE_X0 = 16, TYPE_X1 = 26;
-    public static final double CUE_TOP = 18.6, CUE_ROW_H = 1.7, SOFT_S0 = 4.2, SOFT_S1 = 5.7;
+    public static final double AP_X0 = 34, AP_X1 = 45.5, AP_S0 = 23.9, AP_S1 = 25.0, TYPE_X0 = 10, TYPE_X1 = 22;
+    public static final double CUE_TOP = 22.4, CUE_ROW_H = 1.3, SOFT_S0 = 0.8, SOFT_S1 = 2.1;
     /** Softkey pages (More SK steps through them). */
     public static final String[][] SOFT_PAGES = {
         {"PATCH", "HILITE", "LOWLT", "REL", "UNIV-", "UNIV+"},
@@ -269,7 +279,7 @@ public final class DeskLayout {
         return SOFT_PAGES[Math.max(0, Math.min(SOFT_PAGES.length - 1, e.softPage))];
     }
     // list displays
-    public static final int LIST_ROWS = 14;
+    public static final int LIST_ROWS = 13;
     public static final double LIST_HEAD = 23.6, LIST_TOP = 22.6, LIST_ROW_H = 1.3;
     // Faders display: two banks of twenty strips
     public static final double FD_TOP0 = 15.2, FD_TOP1 = 5.2, FD_H = 7.6;
@@ -286,12 +296,12 @@ public final class DeskLayout {
     public static final int VK_COLS = 8;
     /** Label keyboard (shown on monitor 1 while a label is typed). */
     public static final String[][] LABEL_KEYS = {
-        {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
-        {"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"},
-        {"A", "S", "D", "F", "G", "H", "J", "K", "L", "-"},
-        {"Z", "X", "C", "V", "B", "N", "M", ".", "/", "BKSP"},
-        {"ESC", " ", " ", " ", " ", " ", " ", "ENTER", "ENTER", "ENTER"}};
-    public static final double LK_TOP = 19.5, LK_ROW_H = 3.0;
+        {"ESC", "`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "BKSP", "BKSP"},
+        {"TAB", "TAB", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\", "\\"},
+        {"CAPS", "CAPS", "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "ENTER", "ENTER", "ENTER"},
+        {"SHIFT", "SHIFT", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", "SHIFT2", "SHIFT2", "SHIFT2", "SHIFT2"},
+        {"SYM", "SYM", " ", " ", " ", " ", " ", " ", " ", " ", " ", " ", " ", " ", " ", " "}};
+    public static final double LK_TOP = 19.0, LK_ROW_H = 2.6;
     // Layout sheet
     public static final int SHEET_COLS = 15;
     public static final double SHEET_TOP = 23.2, SHEET_ROW = 2.3, SHEET_W = 2.85, PIX_ROW = 2.2, PIX_W = 2.93;
@@ -413,7 +423,14 @@ public final class DeskLayout {
         }
         double x = u - monitorU0(m);
         Displays ds = e.displays;
-        if (s >= TAB_S0 && s <= TAB_S1) {
+        if (m == 1 && s < SOFT_S1) {
+            // softkey row under the command line: six softkeys and More SK
+            String[] sk = softkeys(e);
+            int i = (int) (x / (46.0 / (sk.length + 1)));
+            return i >= sk.length ? new Hit("key", 0, "MORESK", 0) : new Hit("soft", i, sk[i], 0);
+        }
+        double so = s - off(m);
+        if (so >= TAB_S0 && so <= TAB_S1) {
             int n = ds.tabs.get(m).size();
             for (int i = 0; i < n; i++) {
                 double t0 = TAB_X0 + i * TAB_W;
@@ -427,7 +444,7 @@ public final class DeskLayout {
             }
             return new Hit("none", 0, null, 0);
         }
-        if (s < CONTENT_S0 || s > CONTENT_S1) {
+        if (so < CONTENT_S0 || s > CONTENT_S1) {
             return new Hit("none", 0, null, 0);
         }
         int tab = ds.current(m);
@@ -464,11 +481,10 @@ public final class DeskLayout {
                     return new Hit("grid", row * GRID_COLS + col, null, 0);
                 }
             }
-            case Displays.PSD -> {
-                if (s >= SOFT_S0 && s <= SOFT_S1) {
-                    String[] sk = softkeys(e);
-                    int i = (int) (x / (46.0 / sk.length));
-                    return new Hit("soft", i, sk[Math.min(i, sk.length - 1)], 0);
+            case Displays.MLCTRL -> {
+                if (s >= ML_S0 && s <= ML_S1) {
+                    int i = (int) (x / (46.0 / ML_ACTIONS.length));
+                    return new Hit("mlact", Math.min(i, ML_ACTIONS.length - 1), null, 0);
                 }
                 if (s >= ENC_S0 && s <= ENC_S1) {
                     if (x < ENC_X0 - 0.4) {
@@ -481,6 +497,8 @@ public final class DeskLayout {
                     int step = (int) Math.ceil(Math.abs(s - mid) / 0.6);
                     return new Hit("enc", i, null, s > mid ? step : -step);
                 }
+            }
+            case Displays.PSD -> {
                 int row = (int) Math.floor((CUE_TOP - s) / CUE_ROW_H);
                 if (row >= 0 && row < CUE_ROWS) {
                     return new Hit("cue", row, null, 0);
@@ -507,7 +525,7 @@ public final class DeskLayout {
             case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.CURVES, Displays.SUBS, Displays.HISTORY, Displays.EFFECTS, Displays.FXSTATUS,
                     Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS, Displays.DIRECT, Displays.INUSE, Displays.FILE,
                     Displays.PIXMAPS, Displays.SHOWCTRL, Displays.DIAG, Displays.MANUAL, Displays.ENCMAPS, Displays.FADERCFG, Displays.FADERLIST,
-                    Displays.PATHS, Displays.CUSTOMDS, Displays.SHEETLIST, Displays.LAMP, Displays.MLCTRL, Displays.VIDEO,
+                    Displays.PATHS, Displays.CUSTOMDS, Displays.SHEETLIST, Displays.LAMP, Displays.VIDEO,
                     Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> {
                 if (tab == Displays.PATCH && x >= AP_X0 && x <= AP_X1 && s >= AP_S0 && s <= AP_S1) {
                     return new Hit("autopatch", m, null, 0);
