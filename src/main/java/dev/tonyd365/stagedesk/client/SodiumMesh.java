@@ -9,6 +9,11 @@ import org.lwjgl.system.MemoryUtil;
 /** A cache mesh that also takes Sodium's raw vertex writes (its glyph and quad paths), decoding them by the format. */
 final class SodiumMesh extends MeshCache.Mesh implements VertexBufferWriter {
 
+    /** Typed as Mesh so MeshCache never has to load this class (or Sodium's) when Sodium is absent. */
+    static MeshCache.Mesh create() {
+        return new SodiumMesh();
+    }
+
     @Override
     public void push(MemoryStack stack, long ptr, int count, VertexFormatDescription f) {
         int stride = f.stride();
