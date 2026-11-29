@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1-beta (2026-11-28)
 
 - Fixed a crash when placing or viewing the desk with Sodium (and Iris) installed: the desk's cached drawing now accepts Sodium's fast text and vertex path. Self-test also runs with Sodium and Iris (`-Psodium=true`).
 
