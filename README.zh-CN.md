@@ -31,11 +31,56 @@
 
 ## 功能
 
-<!-- 每个阶段完成后在这里补充。 -->
+![StageDesk SD-1](docs/images/sd1.png)
 
-- 命令行编程、通道显示、带 GO/BACK 的 Cue、Submaster 推子。
-- 通过 DMX 控制 Theatrical 的灯具。
-- 每个阶段都会加更多功能，见[更新日志](CHANGELOG.md)。
+**控台。** 6×2 方块的灯光控台，后方支架上立着两台显示器，造型参照全尺寸双屏控台（不使用任何品牌名）。
+- **操作方式：** 右键点按键、推子或屏幕即可操作；鼠标滚轮可以转动推子、编码器和亮度轮。
+- **悬停读数：** 准星下方显示控件名称和数值。
+- **放大：** 按住鼠标中键放大控台。
+- **触及范围：** 任何游戏模式下 8 格内都能点到，但不能隔墙点击。
+
+- **推子：** 两排共 40 个推子，每个都带 Select 键和 Bump 键。五档推子选择轮在通道 1–40、41–80、81–120 与推子第 1、2 页之间切换。
+- **主放：** 主推子对是分离交叉推子（把推子拉下再推上就是手动渐变），另有 Go 和 Stop/Back。
+- **键盘：** 逐键照参考面板布置。
+- **其他：** 亮度轮，掌托上的 DMX 网络下拉框。
+
+**输出。** 在 Theatrical DMX 网络的一个 Universe 上输出 120 个通道，只列出你有权发送的网络。由服务器端发送，没人在线也照常工作。
+- **配接：** Theatrical 灯具可手动配接，也可以用 **Auto Patch** 自动配接。
+- **多个 DMX 通道合成一盏灯：** Theatrical 自带的 LED Fresnel、LED Panel、Moving Light、Moving Wash，以及 RGB 3ch、Dimmer + RGB、Moving Head 等通用类型。
+- **虚拟亮度：** 没有调光通道的灯，用颜色深浅来做亮度。
+
+**编程**（在键盘、屏幕上的虚拟键盘输入，或直接点屏幕）：
+
+| 命令 | 作用 |
+| --- | --- |
+| `1 Thru 10 @ Full Enter`、`@ 0 Thru 100` | 设置亮度；在选中通道上铺开 |
+| `Group 1 @ 70`、`Chan 1 Record Group 1` | 组 |
+| `Record Cue 5 Time 3 / 5`、`Update [Trace] [Q Only]` | 录制（跟踪或仅本 Cue） |
+| `Cue 5 Delay 2`、`Follow 4`、`Hang 4`、`Part 1 Time 8` | Cue 时间 |
+| `Cue 5 Color Palette Time 6` | 颜色时间 |
+| `Cue 5 Mark`、`Block`、`Assert`、`Path 1`、`Label` | Cue 选项 |
+| `Cue 2 / 5 Enter`、`Cue Out` | 多个 Cue 列表；跳到指定 Cue |
+| `Record CP 1`、`@ CP 1`、`Record Preset 2` | 亮度 / Focus / 颜色 / Beam 调色板和预设 |
+| `Record Sub 3`，或按 Record 再按推子的 Select 键 | 把当前状态存到推子上 |
+| `Effect 3`、`Effect 3 Out` | 步进、绝对、相对效果 |
+| `Query Full`、`Recall From Cue 5`、`Copy To`、`Move To`、`Delete` | 编辑 |
+| Sneak、Park、Capture、Rem Dim、Highlight、Lowlight、Undo、Shift | 手动控制 |
+| `Learn Macro 5` … Learn、`Macro 5` | 宏 |
+| Blind、Format、Live、`Tab 27` | 显示 |
+
+**显示页。** 每块屏都有标签栏，Displays 浏览器按标签号列出所有显示页：
+- Live 表格：选中的通道带橙框，点选或拖选通道。
+- PSD、Patch、Cues、Groups、Submasters、Faders、Fader Config。
+- 调色板与预设、Effects 与 Effect Status。
+- Color Picker（CIE 色度图、滤色片库）。
+- Curves、Layout Sheet、3D View、Pixel Maps、Direct Selects、Park、Macros、Snapshots。
+- Show Control（按游戏时间触发 Cue）、带编码器的 ML Controls。
+- Output Viewer、Command History、Diagnostics、Manual、虚拟键盘。
+- File：演出文件保存在世界里。
+
+![显示器](docs/images/sd1-monitor.png)
+
+完整列表见[更新日志](CHANGELOG.md)。
 
 ## 安装
 

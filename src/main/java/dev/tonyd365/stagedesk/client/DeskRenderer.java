@@ -34,6 +34,30 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
 
     @Override
     public void render(DeskBlockEntity be, float partial, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
+        var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double dist = cam.distanceTo(be.getBlockPos().getCenter());
+        int tier = dist < 16 ? 0 : dist < 32 ? 1 : 2;
+        long minute = be.getLevel() == null ? 0 : be.getLevel().getDayTime() / 17;
+        java.util.List<Object> key = java.util.List.of(be.version, light, tier, minute);
+        long t0 = System.nanoTime();
+        MeshCache cache = CACHES.computeIfAbsent(be, b -> new MeshCache());
+        if (!key.equals(cache.key)) {
+            cache.clear();
+            draw(be, new PoseStack(), cache, light, tier);
+            cache.key = key;
+        }
+        cache.replay(pose, buf);
+        RENDER_NS += System.nanoTime() - t0;
+        RENDERS++;
+    }
+
+    /** Time spent drawing desks (for the self-test's performance line). */
+    static long RENDER_NS, RENDERS;
+
+    /** Kept drawings per desk (dropped with the desk). */
+    private static final java.util.Map<DeskBlockEntity, MeshCache> CACHES = new java.util.WeakHashMap<>();
+
+    private void draw(DeskBlockEntity be, PoseStack pose, MultiBufferSource buf, int light, int tier) {
         DeskEngine e = be.engine;
         PanelDraw p = PanelDraw.begin(pose, buf, be.getBlockState().getValue(DeskBlock.FACING));
         // body: dark frame and palm rest, blue-grey top plate
@@ -137,8 +161,13 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
             p.box(s[0] - 0.6, s[1] + 0.6, 0, 1.0, 0, SCR_LEN, 0x111214, light);
             p.box(s[0], s[1], -0.05, 0, GLASS_S0, GLASS_S1, GLASS, FB);
         }
-        DisplayRenderer.draw(p, be, 0);
-        DisplayRenderer.draw(p, be, 1);
+        // what is on the monitors is only drawn near the desk, and its text only closer still
+        if (tier < 2) {
+            PanelDraw.drawText = tier == 0;
+            DisplayRenderer.draw(p, be, 0);
+            DisplayRenderer.draw(p, be, 1);
+            PanelDraw.drawText = true;
+        }
         p.untilt();
         p.end();
     }

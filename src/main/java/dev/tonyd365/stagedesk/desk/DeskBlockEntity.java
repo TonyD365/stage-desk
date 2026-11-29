@@ -195,7 +195,7 @@ public class DeskBlockEntity extends BlockEntity {
         if (ticks % 40 == 0) {
             scanRig();
         }
-        if (engine.tick() && (ticks % 2 == 0 || !engine.fading())) {
+        if (engine.tick() && (ticks % 4 == 0 || !engine.fading() && !engine.fx.active())) {
             changed();
         }
         byte[] dmx = engine.dmx();
@@ -278,9 +278,13 @@ public class DeskBlockEntity extends BlockEntity {
         tag.put("netList", l);
     }
 
+    /** Bumped each time the desk's data arrives or changes (the client redraws its kept picture then). */
+    public int version;
+
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        version++;
         engine.load(tag);
         networkId = tag.hasUUID("network") ? tag.getUUID("network") : null;
         netName = tag.getString("netName");
