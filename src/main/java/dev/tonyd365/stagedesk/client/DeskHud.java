@@ -116,8 +116,8 @@ public final class DeskHud {
             case "bump" -> e.faderSub(h.index()) >= 0 ? "Fader " + (e.faderSub(h.index()) + 1) + " bump" + (e.subBump[e.faderSub(h.index())] ? ": on" : "")
                     : "Chan " + (e.faderChannel(h.index()) + 1) + " flash";
             case "select" -> "Fader " + (h.index() + 1) + " select";
-            case "master" -> "Master: " + e.master + "%";
-            case "rate" -> String.format("Rate: %d%% (%.2fx)", e.rate, Math.pow(2, (e.rate - 50) / 25.0));
+            case "master" -> "Master A (up): " + e.master + "%" + (e.manual ? "  manual" : "");
+            case "rate" -> "Master B (down): " + e.masterB + "%" + (e.manual ? "  manual" : "");
             case "wheel" -> "Level wheel: " + selection(e);
             case "key" -> switch (h.key()) {
                 case "GO" -> "Go";

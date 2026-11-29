@@ -201,8 +201,8 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "fswitch" -> e.faderMode = Math.floorMod(e.faderMode + dir, 5);
-            case "master" -> e.master = Math.max(0, Math.min(100, e.master + 5 * dir));
-            case "rate" -> e.rate = Math.max(0, Math.min(100, e.rate + 5 * dir));
+            case "master" -> e.setMaster(0, e.master + 5 * dir);
+            case "rate" -> e.setMaster(1, e.masterB + 5 * dir);
             case "wheel" -> e.wheel(2 * dir);
             case "enc" -> e.encoder(h.index(), 2 * dir);
             case "drow", "dlist" -> {
@@ -269,8 +269,8 @@ public class DeskBlock extends BaseEntityBlock {
                 e.faderMode = (e.faderMode + 1) % 5;
                 e.message = "Faders: " + DeskEngine.FADER_MODES[e.faderMode];
             }
-            case "master" -> e.master = (int) Math.round(h.value());
-            case "rate" -> e.rate = (int) Math.round(h.value());
+            case "master" -> e.setMaster(0, (int) Math.round(h.value()));
+            case "rate" -> e.setMaster(1, (int) Math.round(h.value()));
             case "gm" -> e.grandMaster = (int) Math.round(h.value());
             case "wheel" -> e.wheel((int) h.value());
             case "select" -> {
@@ -301,7 +301,7 @@ public class DeskBlock extends BaseEntityBlock {
                     e.type[row] = (e.type[row] + 1) % DeskEngine.LIBRARY.size();
                     e.message = "Chan " + (row + 1) + ": " + e.fixture(row).name();
                 } else {
-                    listRow(e, m, row);
+                    listRow(e, m, row, h.value());
                 }
             }
             case "encpage" -> e.encPage = h.index();
@@ -320,9 +320,19 @@ public class DeskBlock extends BaseEntityBlock {
     }
 
     /** A tap on a row of a list display puts that item on the command line. */
-    private static void listRow(DeskEngine e, int m, int row) {
+    private static void listRow(DeskEngine e, int m, int row, double col) {
         switch (e.displays.current(m)) {
-            case Displays.PATCH, Displays.SUBS -> {
+            case Displays.SUBS -> {
+                if (row < DeskEngine.SUBS) {
+                    if (col >= 14 && col < 22) {
+                        e.subInhibit[row] = !e.subInhibit[row];
+                        e.message = "Sub " + (row + 1) + ": " + (e.subInhibit[row] ? "Inhibitive" : "Additive");
+                    } else {
+                        e.selectSub(row);
+                    }
+                }
+            }
+            case Displays.PATCH -> {
                 if (row < (e.displays.current(m) == Displays.PATCH ? DeskEngine.CHANNELS : DeskEngine.SUBS)) {
                     if (e.displays.current(m) == Displays.PATCH) {
                         e.tapChannel(row);

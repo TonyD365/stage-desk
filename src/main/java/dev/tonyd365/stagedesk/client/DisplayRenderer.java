@@ -268,7 +268,7 @@ final class DisplayRenderer {
                 rect(x0 + 0.6 + k * (ENC_W - 1.5) / 4, x0 + 0.75 + k * (ENC_W - 1.5) / 4, ENC_S0 + 0.3, ENC_S0 + 1.3, 0x4A4B4E);
             }
         }
-        String st = "Master " + e.master + "%   Rate " + e.rate + "%   GM " + e.grandMaster + "%" + (e.blackout ? "   BLACKOUT" : "");
+        String st = "Master A " + e.master + "%   B " + e.masterB + "%" + (e.manual ? " (manual)" : "") + "   GM " + e.grandMaster + "%" + (e.blackout ? "   BLACKOUT" : "");
         text(st, 0.5, ENC_S1 + 1.2, 0.65, e.blackout ? 0xFFFF5050 : GREY);
         double w = 46.0 / SOFTKEYS.length;
         for (int i = 0; i < SOFTKEYS.length; i++) {
@@ -342,7 +342,7 @@ final class DisplayRenderer {
             for (byte b : e.subContent[s]) {
                 on += b != 0 ? 1 : 0;
             }
-            r.add(new String[] {Integer.toString(s + 1), e.subLevel[s] + "%", "Additive", Integer.toString(on), e.subBump[s] ? "On" : ""});
+            r.add(new String[] {Integer.toString(s + 1), e.subLevel[s] + "%", e.subInhibit[s] ? "Inhibitive" : "Additive", Integer.toString(on), e.subBump[s] ? "On" : ""});
         }
         return r;
     }
