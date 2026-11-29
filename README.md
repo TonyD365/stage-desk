@@ -34,11 +34,61 @@ wheel and the touch screens, just like the consoles in
 
 ## Features
 
-<!-- This section is filled in as each milestone of the console lands. -->
+![The StageDesk SD-1](docs/images/sd1.png)
 
-- Command-line programming, channel display, cues with GO/BACK, submaster faders.
-- Drives Theatrical fixtures through DMX.
-- More with every milestone: see the [changelog](CHANGELOG.md).
+**The desk.** A 6×2-block lighting console with two monitors on stands behind it, modelled on a
+full-size two-monitor desk (no brand names). Right-click any key, fader or screen; the mouse wheel
+turns faders, encoders and the level wheel; a readout under the crosshair names the control and its
+value; hold the middle mouse button to zoom in on the desk. Clicks work up to 8 blocks away in any
+game mode, but never through walls.
+
+- **Faders:** 40 faders in two rows, each with a select and a bump button. The five-position fader
+  selection wheel switches them between channels 1-40, 41-80, 81-120 and fader pages 1-40, 41-80.
+- **Playback:** the master fader pair (a split crossfader: take a handle down and back up to fade by
+  hand), Go and Stop/Back.
+- **Keypad:** laid out key for key like the reference facepanel.
+- **Other controls:** the level wheel, and a DMX network dropdown on the palm rest.
+
+**Output.** The desk drives 120 channels on one universe of a Theatrical DMX network (only networks
+you may send on are offered), from the server, even with nobody online. Patch Theatrical fixtures by
+hand or with **Auto Patch**. Several DMX channels can be one light:
+- Theatrical's own lights: LED Fresnel, LED Panel, Moving Light, Moving Wash.
+- Generic types: RGB 3ch, Dimmer + RGB, Moving Head and others.
+
+Lights without a dimmer channel get virtual intensity.
+
+**Programming** (type on the keypad, the monitor's Virtual Keyboard, or tap the screens):
+
+| Command | Does |
+| --- | --- |
+| `1 Thru 10 @ Full Enter`, `@ 0 Thru 100` | levels; fan across the selection |
+| `Group 1 @ 70`, `Chan 1 Record Group 1` | groups |
+| `Record Cue 5 Time 3 / 5`, `Update [Trace] [Q Only]` | record (tracking or cue only) |
+| `Cue 5 Delay 2`, `Follow 4`, `Hang 4`, `Part 1 Time 8` | cue timing |
+| `Cue 5 Color Palette Time 6` | colour time |
+| `Cue 5 Mark`, `Block`, `Assert`, `Path 1`, `Label` | cue options |
+| `Cue 2 / 5 Enter`, `Cue Out` | cue lists; go to cue |
+| `Record CP 1`, `@ CP 1`, `Record Preset 2` | intensity / focus / colour / beam palettes and presets |
+| `Record Sub 3`, or Record then a fader's select button | store the stage on a fader |
+| `Effect 3`, `Effect 3 Out` | step, absolute and relative effects |
+| `Query Full`, `Recall From Cue 5`, `Copy To`, `Move To`, `Delete` | editing |
+| Sneak, Park, Capture, Rem Dim, Highlight, Lowlight, Undo, Shift | manual control |
+| `Learn Macro 5` ... Learn, `Macro 5` | macros |
+| Blind, Format, Live, `Tab 27` | displays |
+
+**Displays.** Each monitor has tabs and a Displays browser with every display by tab number:
+- Live table with an orange-outlined selection, tap or drag to select channels.
+- PSD, Patch, Cues, Groups, Submasters, Faders, Fader Config.
+- Palettes and Presets, Effects and Effect Status.
+- Color Picker (CIE chart, gel libraries).
+- Curves, Layout Sheet, 3D View, Pixel Maps, Direct Selects, Park, Macros, Snapshots.
+- Show Control (cues fired by the time of day), ML Controls with encoders.
+- Output Viewer, Command History, Diagnostics, Manual, Virtual Keyboard.
+- File: shows saved in the world.
+
+![Monitor](docs/images/sd1-monitor.png)
+
+See the [changelog](CHANGELOG.md) for the full list.
 
 ## Install
 
