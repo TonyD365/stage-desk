@@ -282,15 +282,15 @@ public class DeskBlock extends BaseEntityBlock {
             case "drow", "dlist" -> {
                 int m = h.kind().equals("dlist") ? h.index() : h.index() / 1000;
                 e.displays.scroll[m] = Math.max(0, e.displays.scroll[m] - dir * 2);
-                if (e.displays.current(m) == Displays.CHANNELS && !e.format) {
+                if (DeskLayout.gridScroll(e, m)) {
                     e.displays.scroll[m] = DeskLayout.gridTop(e, m);
                 }
             }
-            case "grid" -> {
-                if (h.key() == null) {
+            case "grid", "lmove" -> {
+                if (h.kind().equals("grid") && h.key() == null) {
                     return false;
                 }
-                int m = Integer.parseInt(h.key());
+                int m = h.kind().equals("grid") ? Integer.parseInt(h.key()) : (int) h.value();
                 e.displays.scroll[m] = DeskLayout.gridTop(e, m);
                 e.displays.scroll[m] = Math.max(0, e.displays.scroll[m] - dir * 2);
                 e.displays.scroll[m] = DeskLayout.gridTop(e, m);

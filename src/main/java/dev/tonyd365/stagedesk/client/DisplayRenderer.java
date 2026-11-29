@@ -154,11 +154,11 @@ final class DisplayRenderer {
             case Displays.COLOR -> colorPicker(e);
             case Displays.CURVES -> list(e, m, "Curves (tap to apply to the selected channels)", new String[] {"#", "Curve", "Shape", "Chans"},
                     new double[] {1, 5, 18, 38}, curveRows(e));
-            case Displays.SHEET -> sheet(e);
+            case Displays.SHEET -> sheet(e, m);
             case Displays.VIEW3D -> view3d(be);
-            case Displays.PIXPREVIEW -> pixelPreview(e);
+            case Displays.PIXPREVIEW -> pixelPreview(e, m);
             case Displays.PIXMAPS -> list(e, m, "Pixel Maps (tap to preview)", new String[] {"#", "Map", "Channels", "Size"}, new double[] {1, 5, 20, 34},
-                    List.<String[]>of(new String[] {"1", "Desk map", "1-" + LAYOUT_CELLS, SHEET_COLS + " x " + (LAYOUT_CELLS / SHEET_COLS)}));
+                    List.<String[]>of(new String[] {"1", "Desk map", "1-" + LAYOUT_CELLS, SHEET_COLS + " x " + ((LAYOUT_CELLS + SHEET_COLS - 1) / SHEET_COLS)}));
             case Displays.SHOWCTRL -> list(e, m, "Show Control: real time clock (tap to change the trigger time)", new String[] {"Cue", "Trigger", "Label"},
                     new double[] {1, 9, 24}, rtcRows(e));
             case Displays.DIAG -> list(e, m, "Diagnostics", new String[] {"Item", "Value"}, new double[] {1, 18}, diagRows(be));
@@ -769,13 +769,20 @@ final class DisplayRenderer {
         }
     }
 
-    private static void pixelPreview(DeskEngine e) {
-        text("Pixel Map Preview: Map 1" + (e.layoutEdit ? "  [EDIT: select, tap a cell]" : "  [tap here to edit]"), 0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
+    /** "Rows a-b of n (scroll)" for a layout display scrolled to grid row {@code top}. */
+    private static String layoutRange(int top) {
+        int rows = (LAYOUT_CELLS + SHEET_COLS - 1) / SHEET_COLS;
+        return "  Rows " + (top + 1) + "-" + (top + LAYOUT_ROWS) + " of " + rows + " (scroll)";
+    }
+
+    private static void pixelPreview(DeskEngine e, int m) {
+        int top = gridTop(e, m);
+        text("Pixel Map Preview: Map 1" + (e.layoutEdit ? "  [EDIT: select, tap a cell]" : "  [tap here to edit]") + layoutRange(top), 0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            if (e.pixCell[ch] >= LAYOUT_CELLS) {
+            int col = e.pixCell[ch] % SHEET_COLS, row = e.pixCell[ch] / SHEET_COLS - top;
+            if (row < 0 || row >= LAYOUT_ROWS) {
                 continue;
             }
-            int col = e.pixCell[ch] % SHEET_COLS, row = e.pixCell[ch] / SHEET_COLS;
             double x = 1 + col * PIX_W, t = SHEET_TOP - row * PIX_ROW;
             float lv = e.output(ch) / 100F;
             float[] rgb = e.fixture(ch).has(DeskEngine.RED)
@@ -821,16 +828,18 @@ final class DisplayRenderer {
     }
 
     /** Layout sheet: each patched channel as a lamp icon in rows, coloured by what it outputs; tap to select. */
-    private static void sheet(DeskEngine e) {
-        text("Layout Sheet" + (e.layoutEdit ? "  [EDIT: select, tap a cell]" : "  [tap here to edit]"), 0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
+    private static void sheet(DeskEngine e, int m) {
+        int top = gridTop(e, m);
+        text("Layout Sheet" + (e.layoutEdit ? "  [EDIT: select, tap a cell]" : "  [tap here to edit]") + layoutRange(top), 0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
         rect(1, 45, SHEET_TOP + 0.6, SHEET_TOP + 0.75, 0x404040);
         textC("Stage", 0, 46, SHEET_TOP + 0.55, 0.45, DIM);
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            if (e.sheetCell[ch] >= LAYOUT_CELLS) {
+            int col = e.sheetCell[ch] % SHEET_COLS, abs = e.sheetCell[ch] / SHEET_COLS, row = abs - top;
+            if (row < 0 || row >= LAYOUT_ROWS) {
                 continue;
             }
-            int col = e.sheetCell[ch] % SHEET_COLS, row = e.sheetCell[ch] / SHEET_COLS;
-            double x = 1 + col * SHEET_W + (row % 2) * SHEET_W / 2, t = SHEET_TOP - row * SHEET_ROW;
+            // the half-tile stagger follows the sheet row, so it stays put while scrolling
+            double x = 1 + col * SHEET_W + (abs % 2) * SHEET_W / 2, t = SHEET_TOP - row * SHEET_ROW;
             boolean sel = false;
             for (int i : e.selection) {
                 sel |= i == ch;

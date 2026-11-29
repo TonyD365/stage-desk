@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Layout Sheet and Pixel Map have a cell for every one of the 512 channels: 8 rows show at a time, the mouse wheel scrolls (also in edit mode), and the title counts the rows. Channels 121-512 no longer have to be swapped in to be seen.
+
 ## 1.4.0 (2026-11-29)
 
 - 512 channels per desk (was 120), one for every address of the universe. The panel is unchanged: the Live table scrolls with the mouse wheel and counts `1-120 of 512`; faders still reach channels 1-120; the Layout Sheet and Pixel Map keep 120 cells, and edit mode moves any channel in.

@@ -190,7 +190,7 @@ submasters of the page the fader selection wheel is on (page 1 unless it is on *
 
 ![Layout Sheet, tab 3](../images/wiki/doc-tab3.jpg)
 
-**Layout:** a `Stage` line at the top, then 120 cells of small lamp icons (channels 1-120 at first; edit mode moves any channel into a cell), 15 across in
+**Layout:** a `Stage` line at the top, then one cell per channel (512) as small lamp icons, 8 rows at a time; the mouse wheel scrolls and the title shows `Rows 1-8 of 35 (scroll)`, 15 across in
 rows that are staggered by half an icon. Each is numbered. The icon is filled with what the channel
 outputs: its live colour for RGB fixtures, warm white for others, scaled by the level; dark grey when
 the channel has no output. A **yellow outline** marks selected channels.
@@ -283,12 +283,12 @@ One row per running effect.
 ![Pixel Maps, tab 9](../images/wiki/doc-tab9.jpg)
 ![Pixel Map Preview, tab 10](../images/wiki/doc-tab10.jpg)
 
-**Pixel Maps** is a list with columns `#`, `Map`, `Channels`, `Size`, and one row: `1  Desk map  1-120  15 x 8`.
+**Pixel Maps** is a list with columns `#`, `Map`, `Channels`, `Size`, and one row: `1  Desk map  1-512  15 x 35`.
 Tapping the row opens the preview on the same monitor.
 
 **Edit:** tap the title bar to switch edit mode on (`[EDIT: select, tap a cell]`). In edit mode, select a channel and tap a cell to move it there; the channel already in that cell swaps places. Tap the title again to finish. The Layout Sheet (tab 3) is edited the same way. Positions are saved with the desk.
 
-**Pixel Map Preview** (`Pixel Map Preview: Map 1`) shows 120 cells as a 15 by 8 grid (channels 1-120 at first; edit mode moves any channel in) of coloured cells,
+**Pixel Map Preview** (`Pixel Map Preview: Map 1`) shows one cell per channel (512) as a grid 15 across, 8 rows at a time (the mouse wheel scrolls) of coloured cells,
 each in the channel's live colour (RGB fixtures) or white, scaled by its level. **Tap** a cell to select that
 channel (`grid`; hold and move for a range).
 
