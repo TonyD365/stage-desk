@@ -229,36 +229,39 @@ public final class SelfTest {
         }
         var e = x.engine;
         e.faderMode = 3;
-        var h = dev.tonyd365.stagedesk.desk.SdxLayout.deck(dev.tonyd365.stagedesk.desk.SdxLayout.faderU(0), 30, 0, 0);
-        expect("SD-X top target key is Direct Selects bank 1 item 1", h != null && h.kind().equals("target") && h.index() == 0);
-        DeskBlock.apply(x, new DeskLayout.Hit("xpage", 0, null, 1));
-        expect("SD-X Page Up shows faders 11-20", x.xPage == 1);
-        h = dev.tonyd365.stagedesk.desk.SdxLayout.deck(dev.tonyd365.stagedesk.desk.SdxLayout.faderU(0),
-                dev.tonyd365.stagedesk.desk.SdxLayout.TRACK_D0 + dev.tonyd365.stagedesk.desk.SdxLayout.TRACK_LEN, 0, x.xPage);
-        expect("SD-X wing fader 1 on page 2 is fader 11", h != null && h.kind().equals("fader") && h.index() == 10);
-        DeskBlock.apply(x, h);
-        expect("SD-X fader drives submaster 11", e.subLevel[10] == 100);
-        DeskBlock.scroll(x, dev.tonyd365.stagedesk.desk.SdxLayout.deck(dev.tonyd365.stagedesk.desk.SdxLayout.faderU(0),
-                dev.tonyd365.stagedesk.desk.SdxLayout.SCROLL_D0 + 0.4, 0, x.xPage), -1);
-        expect("SD-X scroll wheel lowers the fader", e.subLevel[10] == 95);
-        // clicks from an eye in the world: straight down onto GO, and ahead onto monitor 1
+        // clicks from an eye in the world, straight down onto a control or ahead onto the panel
         java.util.function.BiFunction<double[], double[], DeskLayout.Hit> ray = (eye, v) -> DeskBlock.hitFor(x,
                 new net.minecraft.world.phys.Vec3(at.getX() + 1 - eye[0] / 16, at.getY() + eye[2] / 16, at.getZ() + eye[1] / 16),
                 new net.minecraft.world.phys.Vec3(-v[0], v[2], v[1]));
-        double go = (dev.tonyd365.stagedesk.desk.SdxLayout.GO_U0 + dev.tonyd365.stagedesk.desk.SdxLayout.GO_U1) / 2;
-        h = ray.apply(new double[] {go, 9.4, 40}, new double[] {0, 0, -1});
-        expect("SD-X click from above hits GO", h != null && "GO".equals(h.key()));
+        java.util.function.BiFunction<Double, Double, DeskLayout.Hit> down = (u, dd) -> ray.apply(new double[] {u, dd, 30}, new double[] {0, 0, -1});
+        DeskLayout.Hit h = down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.TK_U0[0] + 1, dev.tonyd365.stagedesk.desk.SdxLayout.TK_D1 - 1.9);
+        expect("SD-X left target column, first key", h != null && h.kind().equals("target") && h.index() == 0 && h.value() == 0);
+        h = down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.MC_U0 + 1, dev.tonyd365.stagedesk.desk.SdxLayout.MK_D1 - 0.5);
+        DeskBlock.apply(x, h);
+        expect("SD-X Page Up key shows faders 11-20", h != null && h.kind().equals("xpage") && x.xPage == 1);
+        h = down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.faderU(0), dev.tonyd365.stagedesk.desk.SdxLayout.TRACK_D0 + dev.tonyd365.stagedesk.desk.SdxLayout.TRACK_LEN);
+        expect("SD-X wing fader 1 on page 2 is fader 11", h != null && h.kind().equals("fader") && h.index() == 10);
+        DeskBlock.apply(x, h);
+        expect("SD-X fader drives submaster 11", e.subLevel[10] == 100);
+        DeskBlock.scroll(x, down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.faderU(0), dev.tonyd365.stagedesk.desk.SdxLayout.WHEEL_D0 + 0.4), -1);
+        expect("SD-X lit scroll wheel lowers the fader", e.subLevel[10] == 95);
+        h = down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.B_U + 1, (dev.tonyd365.stagedesk.desk.SdxLayout.PB_D0 + dev.tonyd365.stagedesk.desk.SdxLayout.PB_D1) / 2);
+        expect("SD-X GO key", h != null && "GO".equals(h.key()));
         var k = dev.tonyd365.stagedesk.desk.SdxLayout.KEYS.stream().filter(q -> q.key().equals("ENTER")).findFirst().orElseThrow();
-        h = ray.apply(new double[] {(k.u0() + k.u1()) / 2, (k.d0() + k.d1()) / 2, 40}, new double[] {0, 0, -1});
+        h = down.apply((k.u0() + k.u1()) / 2, (k.d0() + k.d1()) / 2);
         expect("SD-X keypad Enter", h != null && "ENTER".equals(h.key()));
-        h = ray.apply(new double[] {dev.tonyd365.stagedesk.desk.SdxLayout.KT_U0 + 1, 29, 40}, new double[] {0, 0, -1});
+        h = down.apply(dev.tonyd365.stagedesk.desk.SdxLayout.KT_U0 + 1, 29.0);
         expect("SD-X keypad touchscreen softkey", h != null && h.kind().equals("soft"));
-        h = ray.apply(new double[] {dev.tonyd365.stagedesk.desk.SdxLayout.SCR_SHIFT + 24, 10, 24}, new double[] {0, 1, 0.1});
-        expect("SD-X click ahead hits monitor 1", h != null && !h.kind().equals("fader") && !h.kind().equals("key"));
-        e.tokens.clear();
-        h = ray.apply(new double[] {(k.u0() + k.u1()) / 2, (k.d0() + k.d1()) / 2, 40}, new double[] {0, 0, -1});
+        double[] en = dev.tonyd365.stagedesk.desk.SdxLayout.ENC_POS[0];
+        h = down.apply(en[0], en[1] + 1);
+        expect("SD-X large encoder 1", h != null && h.kind().equals("enc") && h.index() == 0);
+        h = ray.apply(new double[] {30, 10, 24}, new double[] {0, 1, 0.1});
+        expect("SD-X click ahead hits monitor 1", h != null && !h.kind().equals("fader") && !h.kind().equals("key") && !h.kind().equals("target"));
+        h = ray.apply(new double[] {124, 10, 22}, new double[] {0, 1, 0.1});
+        expect("SD-X panel target column", h != null && (h.kind().equals("target") || h.kind().equals("tkpage")) && h.index() == 3);
+        expect("SD-X top row of parts placed", level.getBlockState(at.west(7).south(2).above(2)).is(StageDesk.SDX));
         // look at it for the screenshot
-        level.getServer().getPlayerList().getPlayers().get(0).teleportTo(level, at.getX() - 3, y + 2.2, at.getZ() - 3.2, 0F, 38F);
+        level.getServer().getPlayerList().getPlayers().get(0).teleportTo(level, at.getX() - 3.0, y + 3.6, at.getZ() - 4.4, 0F, 34F);
     }
 
     private static void build(ServerLevel level) {

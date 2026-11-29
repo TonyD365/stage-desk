@@ -50,6 +50,15 @@ public final class PanelDraw {
         pose.translate(-du / 16, 0, 0);
     }
 
+    /** What follows is moved by (du, dd, dh) and scaled by k about the origin; undo with {@link #untilt()}. */
+    public void frame(double du, double dd, double dh, double k) {
+        pose.pushPose();
+        pose.translate(-du / 16, dh / 16, dd / 16);
+        pose.translate(1, 0, 0);
+        pose.scale((float) k, (float) k, (float) k);
+        pose.translate(-1, 0, 0);
+    }
+
     public void untilt() {
         pose.popPose();
     }

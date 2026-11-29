@@ -6,30 +6,26 @@ The **StageDesk SD-X** is the larger console. It runs exactly the same software 
 command line, cues, submasters, palettes, effects and every display. Only the surface is different.
 Find it in the creative tab next to the SD-1.
 
-**Footprint:** 8 blocks wide. Like the SD-1 it is 2 blocks deep for the desk, with one more row behind it
-and one above that for the monitors, so 8 x 3 blocks of floor and 2 blocks high at the back. It needs that
-space free to place, and breaking any part removes the whole desk. Clicks reach up to 8 blocks, and the
-server checks line of sight just as on the SD-1.
+**Footprint:** 8 blocks wide and 3 deep: the desk is 2 blocks deep, with one more row behind it for the
+display panel. At the back it is 3 blocks high. It needs that space free to place, and breaking any part
+removes the whole desk. Clicks reach up to 8 blocks, and the server checks line of sight just as on the SD-1.
 
 ## Layout, left to right
 
 | Area | What it has |
 | --- | --- |
-| **Fader wing** (left) | Ten motorised faders. Under each is a **bump** key, and above each is a **scroll wheel** and a **select** key. The wheel moves the fader 5 % per click, or follows the mouse wheel. Above them are two **fader displays** that show what each fader holds (`Ch n` or `S n`) and its level, plus the page and fader mode. At the top are **four rows of ten target keys**. |
-| **Page keys** | `Page Up` and `Page Down` step the wing through pages 1-4. These are faders 1-10, 11-20, 21-30 and 31-40, so the ten faders reach all forty. `Fader Mode` steps through the same five positions as the SD-1's selection wheel: channels 1-40, 41-80 or 81-120, then sub pages 1 or 2. |
-| **Encoders** (centre) | An **encoder display** shows the page name, and under each of the six large encoders its parameter and the first selected channel's value. The **six large encoders** step the value with a click above or below the centre, or with the mouse wheel. Of the **eight mini encoders**, 1-4 pick the encoder page (Intensity, Focus, Color, Beam) and 5-8 run Home, Center, Open White and Flip on the selection. The **Nav** encoder nudges the level by 1. |
-| **Main playback** | The main fader pair (master and rate), then `Back` and `GO`. `GO` lights up while a fade runs. |
-| **Keypad touchscreen** | The six softkeys and `More` (the SD-1 shows these on monitor 2). |
-| **Keypad** | Every key of the SD-1 keypad, in the same arrangement, with the level wheel in its well at the right. |
-| **Network dropdown** | On the palm rest, in the middle. It works as on the SD-1. |
-| **Monitors** | Two touchscreens on one arm across the back, the same displays as the SD-1's two monitors. |
+| **Display panel** (back) | One wide panel on an arm. It holds the two touchscreens (the SD-1's two monitors, larger) side by side, with a fourth **target column** (red) down its right edge. |
+| **Target columns** | Four columns of ten lit keys, each with an up and a down arrow. They are at the far left (red), between the main playback and the keypad (blue), right of the keypad (purple), and on the display panel (red). Every key runs a Direct Selects button. The first three columns are banks 1, 2 and 3, and the panel column is bank 1 again with its own page. The arrows page a column by ten items. |
+| **Playback modules** | Two modules of five motorised faders. Each has a row of **lit scroll wheels** on top (orange in the first, green in the second). A wheel moves its fader 5 % per click, or follows the mouse wheel. Below the wheels is a **fader display** that shows what each fader holds (`Ch n` or `S n`), its level as a bar, and the page and fader mode. Each fader has a **select** key above it and two keys below: **bump**, then **off**, which sets the fader to 0. |
+| **Main playback column** | Eight small keys: `Page Up` and `Page Down` step the modules through pages 1-4 (faders 1-10 up to 31-40), `Fader Mode` steps the same five positions as the SD-1's selection wheel, then `Master`, `Sneak`, `Highlight`, `Block` and `Assert`. Below them are a **load display** showing the current cue, the **main fader pair** (master and rate), and `Back` and `Go`. |
+| **Keypad** | Every key of the SD-1 keypad, with the **softkey touchscreen** set into its top, the **level wheel** in its well at the lower right, and a wrist rest in front. |
+| **Encoders** (right) | **Eight mini encoders** with coloured rings: 1-6 fine-tune the six large encoders by 1, and 7-8 step the encoder page. Below them is the **Nav** encoder, which nudges the level. Next is the portrait **encoder screen**, with four keys above it (Home, Center, Open White, Flip). It shows the page name and, beside each of the **six large encoders** (four down its right side, two below), that encoder's parameter and value. |
+| **Network dropdown** | Front left on the palm rest. It works as on the SD-1. |
 
 ## Target keys
 
-Each target key shows and runs a Direct Selects button. The top row is bank 1, items 1-10. The second row
-is bank 2, items 1-10, and the third is bank 3, items 1-10. The bottom row is bank 1, items 11-20. Change
-what a bank holds (groups, palettes, presets, channels, macros, effects or subs) on the **Direct Selects**
-display (tab 4) by tapping its top row. Empty keys are dark.
+Change what a bank holds (groups, palettes, presets, channels, macros, effects or subs) on the **Direct
+Selects** display (tab 4) by tapping its top row. Keys with nothing on them are dim.
 
 ## Same show, either desk
 

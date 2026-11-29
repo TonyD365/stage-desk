@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- New desk: StageDesk SD-X, a larger console (8 blocks wide) running the same software. It has a ten-fader motorised wing with scroll wheels, fader displays, four pages, and 40 target keys (Direct Selects). It also has an encoder display with six large and eight mini encoders plus a navigation encoder, main playback with Go/Back, a keypad touchscreen for the softkeys, the full keypad and level wheel, and two touchscreens on one arm.
+- New desk: StageDesk SD-X, a larger console (8 blocks wide) on the same software, laid out like a flagship desk. It has one wide display panel with the two touchscreens, four target columns of ten keys, two playback modules of five motorised faders with lit scroll wheels and fader displays, a main playback column, the keypad with its softkey touchscreen and level wheel, eight mini encoders, and a portrait encoder screen with six large encoders.
 
 ## 1.0.0 (2026-11-29)
 

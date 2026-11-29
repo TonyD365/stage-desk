@@ -29,6 +29,8 @@ public class DeskBlockEntity extends BlockEntity {
     public String netName = "";
     /** SD-X fader wing page (0-3: faders 1-10 ... 31-40). */
     public int xPage;
+    /** SD-X target columns: the page (of ten) each shows. */
+    public final int[] tkPage = new int[4];
 
     public boolean sdx() {
         return getBlockState().getBlock() instanceof SdxBlock;
@@ -266,6 +268,7 @@ public class DeskBlockEntity extends BlockEntity {
         }
         tag.putString("netName", netName);
         tag.putInt("xPage", xPage);
+        tag.putIntArray("tkPage", tkPage);
         tag.putIntArray("rig", rig);
         tag.putInt("consumers", consumers);
         if (showNames[0] == null) {
@@ -296,6 +299,8 @@ public class DeskBlockEntity extends BlockEntity {
         networkId = tag.hasUUID("network") ? tag.getUUID("network") : null;
         netName = tag.getString("netName");
         xPage = tag.getInt("xPage");
+        int[] tp = tag.getIntArray("tkPage");
+        System.arraycopy(tp, 0, tkPage, 0, Math.min(tp.length, tkPage.length));
         rig = tag.getIntArray("rig");
         consumers = tag.getInt("consumers");
         for (int i = 0; i < ShowStore.SLOTS; i++) {

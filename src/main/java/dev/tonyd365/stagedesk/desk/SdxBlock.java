@@ -11,4 +11,9 @@ public class SdxBlock extends DeskBlock {
     public int cols() {
         return SdxLayout.COLS;
     }
+
+    @Override
+    public int rows() {
+        return SdxLayout.ROWS;
+    }
 }
