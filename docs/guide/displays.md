@@ -110,6 +110,8 @@ section below says.
 
 **Open:** it is monitor 1's first display; `Live` opens it; `Blind` opens it in Blind; `Tab 1 Enter`.
 
+**Multi-select:** press `Shift`, then tap channels: each tap adds that channel to the selection, and tapping a selected one takes it out. Shift stays on for further taps until you press another key. This works on every display where you tap channels (Live table and its spreadsheet, Layout Sheet, Pixel Map).
+
 **Table layout:** 120 tiles in 15 columns by 8 rows. A tile has the channel number in a header strip
 (the number is orange when the channel is selected). Tiles of colour fixtures carry a small colour
 swatch along the bottom edge; moving lights carry `F` (focus: pan and tilt) and `B` (beam: focus and

@@ -1523,6 +1523,32 @@ public final class DeskEngine {
     /** A tap on a channel tile: selects just that channel (or adds to a command in progress), as on the real displays. */
     public void touchChannel(int ch) {
         boolean selectionOnly = tokens.stream().allMatch(t -> isNumber(t) || t.equals("CHAN") || t.equals("THRU") || t.equals("PLUS") || t.equals("MINUS"));
+        if (shift && selectionOnly) {
+            // Shift held: taps add to the selection (or take a selected channel out); Shift stays on for more taps
+            boolean had = contains(selection, ch);
+            tokens.clear();
+            tokens.add("CHAN");
+            for (int c : selection) {
+                if (c != ch) {
+                    if (tokens.size() > 1) {
+                        tokens.add("PLUS");
+                    }
+                    tokens.add(Integer.toString(c + 1));
+                }
+            }
+            if (!had) {
+                tapChannel(ch);
+            } else if (tokens.size() > 1) {
+                lastSelection = selection;
+                selection = parseSelection(tokens);
+            } else {
+                tokens.clear();
+                lastSelection = selection;
+                selection = new int[0];
+            }
+            message = had ? "Chan " + (ch + 1) + " removed" : "Chan " + (ch + 1) + " added (" + selection.length + " ch)";
+            return;
+        }
         if (selectionOnly) {
             tokens.clear();
         }

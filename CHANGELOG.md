@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Shift + tap multi-selects: press Shift, then tap channels on a display to add each to the selection (tap a selected one to take it out). Shift stays on until another key.
 - Moving lights never jump: pan and tilt glide to every new position (about 1.5 s for a full sweep, easing out at the end), whether the move comes from a cue, a submaster, an encoder or a command. Cue times still set how long a cue's move takes.
 - Submasters latch their parameters: raising a submaster that holds positions, colours or beam moves them to its values, and they stay there when the fader goes back to 0 (latest takes precedence). Only the intensity follows the fader.
 
