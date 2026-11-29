@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2-beta (2026-11-29)
 
 - Fixed a crash when drawing the desk without Sodium installed (0.1.1-beta): the Sodium support class is no longer loaded when Sodium is absent.
 
