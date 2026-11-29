@@ -164,19 +164,61 @@ public class DeskBlock extends BaseEntityBlock {
         if (h == null || h.kind().equals("none")) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide && press(player, level.getGameTime(), h)) {
-            apply(be, h, player);
-            level.playSound(null, main, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.25F, 1.8F);
+        if (!level.isClientSide) {
+            click(be, player);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /**
+     * Whether the first block the look ray meets (within reach) is part of this desk, so nothing
+     * stands between the eye and the control: no clicking through walls.
+     */
+    public static boolean inSight(DeskBlockEntity be, Level level, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 look,
+            @Nullable net.minecraft.world.entity.Entity who) {
+        var end = eye.add(look.normalize().scale(REACH));
+        BlockHitResult r = level.clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, who));
+        if (r.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            return false;
+        }
+        BlockState s = level.getBlockState(r.getBlockPos());
+        return s.getBlock() instanceof DeskBlock && mainPos(s, r.getBlockPos()).equals(be.getBlockPos());
+    }
+
+    /** Longest reach to any part of the desk (the monitors stand behind it, beyond normal block reach). */
+    public static final double REACH = 8;
+
+    /** A right-click on the desk by a player (from a block use, or the client's own desk ray): runs the control. */
+    public static void click(DeskBlockEntity be, Player player) {
+        click(be, player, player.getViewVector(1F));
+    }
+
+    /** As {@link #click(DeskBlockEntity, Player)}, aimed along {@code look} (the client's view when it clicked). */
+    public static void click(DeskBlockEntity be, Player player, net.minecraft.world.phys.Vec3 look) {
+        if (!inSight(be, player.level(), player.getEyePosition(), look, player)) {
+            return;
+        }
+        DeskLayout.Hit h = hitFor(be, player.getEyePosition(), look);
+        if (h == null || h.kind().equals("none") || player.distanceToSqr(be.getBlockPos().getCenter()) > (REACH + 4) * (REACH + 4)) {
+            return;
+        }
+        if (press(player, be.getLevel().getGameTime(), h)) {
+            apply(be, h, player);
+            be.getLevel().playSound(null, be.getBlockPos(), SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.25F, 1.8F);
+        }
+    }
+
     /** The control the player's crosshair is on (eye ray onto the monitors, else the deck). */
     public static DeskLayout.Hit hitFor(DeskBlockEntity be, Player player) {
+        return hitFor(be, player.getEyePosition(), player.getViewVector(1F));
+    }
+
+    public static DeskLayout.Hit hitFor(DeskBlockEntity be, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 look) {
         Direction f = be.getBlockState().getValue(FACING);
         BlockPos main = be.getBlockPos();
-        double[] o = panel(f, player.getEyePosition().subtract(main.getX(), main.getY(), main.getZ()), true);
-        double[] v = panel(f, player.getViewVector(1F), false);
+        double[] o = panel(f, eye.subtract(main.getX(), main.getY(), main.getZ()), true);
+        double[] v = panel(f, look, false);
         return DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, be.netOpen ? be.netNames.size() : 0);
     }
 
@@ -307,6 +349,50 @@ public class DeskBlock extends BaseEntityBlock {
                     listRow(e, m, row, h.value());
                 }
             }
+            case "cpick" -> e.pickXY(h.index() / 10000 / 10000.0, h.index() % 10000 / 10000.0);
+            case "cbright" -> {
+                float[] c = e.pickerRgb();
+                float m = Math.max(1, Math.max(c[0], Math.max(c[1], c[2])));
+                e.cpBright = (int) Math.round(h.value());
+                e.setColor(c[0] * 100 / m, c[1] * 100 / m, c[2] * 100 / m);
+            }
+            case "cgamut" -> e.cpGamut = e.cpGamut == h.index() ? -1 : h.index();
+            case "ctool" -> {
+                switch (h.index()) {
+                    case 0 -> {
+                        float[] c = e.pickerRgb();
+                        float m = Math.max(1, Math.max(c[0], Math.max(c[1], c[2])));
+                        e.cpBright = 100;
+                        e.setColor(c[0] * 100 / m, c[1] * 100 / m, c[2] * 100 / m);
+                    }
+                    case 1 -> e.cpSort = e.cpSort == 1 ? 0 : 1;
+                    case 2 -> e.cpSort = e.cpSort == 2 ? 0 : 2;
+                    case 3 -> e.cpCone = !e.cpCone;
+                    default -> e.cpLib = e.cpLib == -2 ? -1 : -2;
+                }
+            }
+            case "clib" -> e.cpLib = e.cpLib == h.index() ? -1 : h.index();
+            case "cgel" -> {
+                var gels = e.gels();
+                if (h.index() < gels.size()) {
+                    var g = gels.get(h.index());
+                    e.setColor(g.r(), g.g(), g.b());
+                    e.message = "Gel " + g.name();
+                }
+            }
+            case "cfield" -> {
+                float[] c = e.pickerRgb();
+                double[] xy = ColorPicker.xy(c[0] / 100.0, c[1] / 100.0, c[2] / 100.0);
+                switch (h.index()) {
+                    case 0 -> {
+                        float m = Math.max(1, Math.max(c[0], Math.max(c[1], c[2])));
+                        e.cpBright = (int) Math.round(h.value() * 100);
+                        e.setColor(c[0] * 100 / m, c[1] * 100 / m, c[2] * 100 / m);
+                    }
+                    case 1 -> e.pickXY(h.value() * ColorPicker.XMAX, xy[1]);
+                    default -> e.pickXY(xy[0], h.value() * ColorPicker.YMAX);
+                }
+            }
             case "encpage" -> e.encPage = h.index();
             case "enc" -> e.encoder(h.index(), (int) h.value());
             case "autopatch" -> be.autoPatch();
@@ -425,6 +511,14 @@ public class DeskBlock extends BaseEntityBlock {
                     e.tokens.add(bank == 0 ? "GROUP" : bank == 1 ? "CP" : "PRESET");
                     e.tokens.add(Integer.toString(keys.get(row)));
                     e.key("ENTER");
+                }
+            }
+            case Displays.CURVES -> {
+                if (row < DeskEngine.CURVES.length) {
+                    for (int ch : e.selection) {
+                        e.curve[ch] = row;
+                    }
+                    e.message = "Curve " + DeskEngine.CURVES[row] + ": " + e.selection.length + " ch";
                 }
             }
             case Displays.FXSTATUS -> {

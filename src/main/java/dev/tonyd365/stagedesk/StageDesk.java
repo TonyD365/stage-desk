@@ -30,6 +30,8 @@ public final class StageDesk implements ModInitializer {
 
     /** Client to server: one mouse-wheel notch on the desk at a position (the server finds the control). */
     public static final ResourceLocation SCROLL = id("scroll");
+    /** Client to server: a right-click on the desk beyond block reach (the server finds the control). */
+    public static final ResourceLocation CLICK = id("click");
 
     public static ResourceLocation id(String path) {
         return new ResourceLocation(MOD_ID, path);
@@ -47,11 +49,21 @@ public final class StageDesk implements ModInitializer {
             var pos = buf.readBlockPos();
             int dir = buf.readByte() > 0 ? 1 : -1;
             server.execute(() -> {
-                if (player.distanceToSqr(pos.getCenter()) < 100 && player.level().getBlockEntity(pos) instanceof DeskBlockEntity be) {
+                if (player.distanceToSqr(pos.getCenter()) < 144 && player.level().getBlockEntity(pos) instanceof DeskBlockEntity be
+                        && DeskBlock.inSight(be, player.level(), player.getEyePosition(), player.getViewVector(1F), player)) {
                     var h = DeskBlock.hitFor(be, player);
                     if (h != null) {
                         DeskBlock.scroll(be, h, dir);
                     }
+                }
+            });
+        });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(CLICK, (server, player, handler, buf, sender) -> {
+            var pos = buf.readBlockPos();
+            float yaw = buf.readFloat(), pitch = buf.readFloat();
+            server.execute(() -> {
+                if (player.level().getBlockEntity(pos) instanceof DeskBlockEntity be) {
+                    DeskBlock.click(be, player, net.minecraft.world.phys.Vec3.directionFromRotation(pitch, yaw));
                 }
             });
         });

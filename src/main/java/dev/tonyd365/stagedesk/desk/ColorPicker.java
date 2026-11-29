@@ -1,0 +1,119 @@
+package dev.tonyd365.stagedesk.desk;
+
+/**
+ * Colour maths and layout for the Color Picker display: CIE 1931 xy chart, brightness, gamut
+ * outlines and gel libraries (library names are the desk's own).
+ */
+public final class ColorPicker {
+
+    private ColorPicker() {
+    }
+
+    /** Spectral locus (CIE 1931 xy, 380-700 nm), closed by the line of purples. */
+    public static final double[][] LOCUS = {
+        {0.1741, 0.0050}, {0.1738, 0.0049}, {0.1733, 0.0048}, {0.1726, 0.0048}, {0.1714, 0.0051}, {0.1689, 0.0069},
+        {0.1644, 0.0109}, {0.1566, 0.0177}, {0.1440, 0.0297}, {0.1241, 0.0578}, {0.0913, 0.1327}, {0.0454, 0.2950},
+        {0.0082, 0.5384}, {0.0139, 0.7502}, {0.0743, 0.8338}, {0.1547, 0.8059}, {0.2296, 0.7543}, {0.3016, 0.6923},
+        {0.3731, 0.6245}, {0.4441, 0.5547}, {0.5125, 0.4866}, {0.5752, 0.4242}, {0.6270, 0.3725}, {0.6658, 0.3340},
+        {0.6915, 0.3083}, {0.7079, 0.2920}, {0.7190, 0.2809}, {0.7260, 0.2740}, {0.7347, 0.2653}};
+
+    /** Gamut triangles: Rec.2020, Rec.709, ProPhoto. */
+    public static final String[] GAMUTS = {"2020", "709", "Pro Photo"};
+    public static final double[][][] GAMUT_XY = {
+        {{0.708, 0.292}, {0.170, 0.797}, {0.131, 0.046}},
+        {{0.640, 0.330}, {0.300, 0.600}, {0.150, 0.060}},
+        {{0.7347, 0.2653}, {0.1596, 0.8404}, {0.0366, 0.0001}}};
+
+    /** Chart range (x 0..XMAX, y 0..YMAX). */
+    public static final double XMAX = 0.80, YMAX = 0.90;
+
+    public static boolean inLocus(double x, double y) {
+        boolean in = false;
+        for (int i = 0, j = LOCUS.length - 1; i < LOCUS.length; j = i++) {
+            double xi = LOCUS[i][0], yi = LOCUS[i][1], xj = LOCUS[j][0], yj = LOCUS[j][1];
+            if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
+                in = !in;
+            }
+        }
+        return in;
+    }
+
+    /** Linear-light RGB (0-1, brightest component 1) for a chromaticity; negatives clipped. */
+    public static double[] rgb(double x, double y) {
+        if (y <= 1e-4) {
+            y = 1e-4;
+        }
+        double X = x / y, Y = 1, Z = (1 - x - y) / y;
+        double r = 3.2406 * X - 1.5372 * Y - 0.4986 * Z;
+        double g = -0.9689 * X + 1.8758 * Y + 0.0415 * Z;
+        double b = 0.0557 * X - 0.2040 * Y + 1.0570 * Z;
+        r = Math.max(0, r);
+        g = Math.max(0, g);
+        b = Math.max(0, b);
+        double m = Math.max(r, Math.max(g, b));
+        return m <= 0 ? new double[] {1, 1, 1} : new double[] {r / m, g / m, b / m};
+    }
+
+    /** Chromaticity of linear RGB (0-1 each). */
+    public static double[] xy(double r, double g, double b) {
+        double X = 0.4124 * r + 0.3576 * g + 0.1805 * b;
+        double Y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        double Z = 0.0193 * r + 0.1192 * g + 0.9505 * b;
+        double s = X + Y + Z;
+        return s <= 1e-6 ? new double[] {0.3127, 0.3290} : new double[] {X / s, Y / s};
+    }
+
+    /** Display colour for a chart point: full colour inside the locus, dimmed outside. */
+    public static int chartColor(double x, double y) {
+        double[] c = rgb(x, y);
+        double k = inLocus(x, y) ? 1 : 0.22;
+        int r = (int) (255 * Math.pow(c[0], 1 / 2.2) * k), g = (int) (255 * Math.pow(c[1], 1 / 2.2) * k), b = (int) (255 * Math.pow(c[2], 1 / 2.2) * k);
+        return (r << 16) | (g << 8) | b;
+    }
+
+    // ---- gel libraries ----
+
+    /** Library buttons, as on the reference: number and name (the desk's own names). */
+    public static final String[] LIBRARIES = {"3\nLumen", "5\nPrism\nClassic", "6\nPrism\nSuper", "7\nPrism\nE Color", "4\nPrism\nOther",
+        "2\nChroma\nColor", "1\nApex\nGel", "8\nPoly\nColor", "9\nLumen\nCL", "Standard\nColors"};
+    public static final int SWATCHES = 24;
+    private static final String[] STANDARD = {"Red", "Orange", "Amber", "Yellow", "Lime", "Green", "Cyan", "Sky", "Blue", "Indigo", "Violet",
+        "Magenta", "Pink", "Rose", "Lavender", "Warm White", "White", "Cool White", "Straw", "Peach", "Mint", "Steel", "Congo", "Deep Red"};
+
+    /** A gel: name and RGB 0-100. */
+    public record Gel(String name, int r, int g, int b) {
+    }
+
+    public static Gel gel(int lib, int i) {
+        if (lib == LIBRARIES.length - 1) {
+            double h = (i * 360.0 / 15) % 360;
+            int[] c = hsv(i < 15 ? h : (i - 15) * 40, i < 15 ? 1 : 0.15 + (i % 3) * 0.2, 1);
+            return new Gel(STANDARD[i], c[0], c[1], c[2]);
+        }
+        // each library spreads its numbered gels over hue and saturation
+        double h = (i * 360.0 / SWATCHES + lib * 7) % 360;
+        double sat = 0.35 + ((i + lib) % 3) * 0.3;
+        int[] c = hsv(h, Math.min(1, sat), 1);
+        String num = LIBRARIES[lib].split("\n")[1].substring(0, 1) + (lib * 100 + 2 + i * 3);
+        return new Gel(num, c[0], c[1], c[2]);
+    }
+
+    static int[] hsv(double h, double s, double v) {
+        double c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+        double r, g, b;
+        if (h < 60) { r = c; g = x; b = 0; } else if (h < 120) { r = x; g = c; b = 0; } else if (h < 180) { r = 0; g = c; b = x; }
+        else if (h < 240) { r = 0; g = x; b = c; } else if (h < 300) { r = x; g = 0; b = c; } else { r = c; g = 0; b = x; }
+        return new int[] {(int) Math.round((r + m) * 100), (int) Math.round((g + m) * 100), (int) Math.round((b + m) * 100)};
+    }
+
+    // ---- layout on the monitor (x across 0-46, s up) ----
+    public static final double CH_X0 = 0.2, CH_X1 = 20.4, CH_S0 = 6.8, CH_S1 = 24.9;
+    public static final double BR_X0 = 20.6, BR_X1 = 21.6, BR_S0 = 8.6, BR_S1 = 24.2;
+    public static final double GAM_S0 = 6.8, GAM_ROW = 0.6;
+    public static final double BTN_X0 = 21.8, BTN_X1 = 24.0, BTN_TOP = 24.9, BTN_ROW = 1.05;
+    public static final String[] TOOLS = {"Brightest", "Sort Hue", "Similar", "Cone", "Show"};
+    public static final double FIELDS_S0 = 3.95, FIELD_ROW = 0.92;
+    public static final double SW_X0 = 24.6, SW_X1 = 45.6, SW_TOP = 24.9;
+    public static final int SW_COLS = 4;
+    public static final double SW_ROW = 2.2;
+}

@@ -23,19 +23,55 @@ public final class DeskHud {
     private record Target(DeskBlockEntity be, DeskLayout.Hit hit) {
     }
 
+    /**
+     * The desk control under the crosshair. Walks the look ray itself (up to {@link DeskBlock#REACH}),
+     * so the monitors behind the desk work beyond vanilla block reach, in any game mode.
+     */
     @Nullable
     private static Target target() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || mc.screen != null
-                || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+        if (mc.level == null || mc.player == null || mc.screen != null) {
             return null;
         }
-        var state = mc.level.getBlockState(hit.getBlockPos());
-        if (!state.is(StageDesk.DESK) || !(mc.level.getBlockEntity(DeskBlock.mainPos(state, hit.getBlockPos())) instanceof DeskBlockEntity be)) {
+        DeskBlockEntity be = deskInView(mc);
+        if (be == null) {
             return null;
         }
         DeskLayout.Hit h = DeskBlock.hitFor(be, mc.player);
         return h == null || h.kind().equals("none") ? null : new Target(be, h);
+    }
+
+    @Nullable
+    private static DeskBlockEntity deskInView(Minecraft mc) {
+        var eye = mc.player.getEyePosition();
+        var dir = mc.player.getViewVector(1F);
+        // the first block on the look ray must be a desk (no reaching through walls), as the server checks
+        BlockHitResult r = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(dir.scale(DeskBlock.REACH)),
+                net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+        if (r.getType() != HitResult.Type.BLOCK) {
+            return null;
+        }
+        var state = mc.level.getBlockState(r.getBlockPos());
+        if (!state.is(StageDesk.DESK)) {
+            return null;
+        }
+        return mc.level.getBlockEntity(DeskBlock.mainPos(state, r.getBlockPos())) instanceof DeskBlockEntity be ? be : null;
+    }
+
+    /** Right-click on a desk control (any distance up to the desk reach): sent to the server. */
+    public static boolean use() {
+        Target t = target();
+        if (t == null) {
+            return false;
+        }
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        buf.writeBlockPos(t.be().getBlockPos());
+        // the view at the moment of the click (the server may not have the latest rotation yet)
+        buf.writeFloat(Minecraft.getInstance().player.getYRot());
+        buf.writeFloat(Minecraft.getInstance().player.getXRot());
+        ClientPlayNetworking.send(StageDesk.CLICK, buf);
+        Minecraft.getInstance().player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        return true;
     }
 
     /** Middle mouse held on the desk (deck or monitors): the view zooms in; it eases back when released. */
@@ -63,9 +99,7 @@ public final class DeskHud {
     }
 
     private static boolean lookingAtMonitor(Minecraft mc) {
-        return mc.screen == null && mc.player != null && mc.level != null && mc.hitResult instanceof BlockHitResult hit
-                && hit.getType() == HitResult.Type.BLOCK && mc.level.getBlockState(hit.getBlockPos()).is(StageDesk.DESK)
-                && mc.level.getBlockEntity(DeskBlock.mainPos(mc.level.getBlockState(hit.getBlockPos()), hit.getBlockPos())) instanceof DeskBlockEntity;
+        return mc.screen == null && mc.player != null && mc.level != null && deskInView(mc) != null;
     }
 
     /** One wheel notch: sent to the server if a scrollable control is under the crosshair. */

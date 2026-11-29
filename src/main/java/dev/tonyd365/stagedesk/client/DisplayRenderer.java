@@ -1,5 +1,6 @@
 package dev.tonyd365.stagedesk.client;
 
+import dev.tonyd365.stagedesk.desk.ColorPicker;
 import dev.tonyd365.stagedesk.desk.DeskBlockEntity;
 import dev.tonyd365.stagedesk.desk.DeskEngine;
 import dev.tonyd365.stagedesk.desk.DeskLayout;
@@ -108,6 +109,10 @@ final class DisplayRenderer {
                     directRows(e));
             case Displays.FILE -> list(e, m, "File: show files in this world", new String[] {"Slot", "Show", "", ""}, new double[] {1, 6, 34.5, 40.5},
                     fileRows(be));
+            case Displays.COLOR -> colorPicker(e);
+            case Displays.CURVES -> list(e, m, "Curves (tap to apply to the selected channels)", new String[] {"#", "Curve", "Shape", "Chans"},
+                    new double[] {1, 5, 18, 38}, curveRows(e));
+            case Displays.SHEET -> sheet(e);
             case Displays.FADERS -> faders(e);
             case Displays.OUTPUT -> output(be);
             case Displays.VKEY -> vkeys();
@@ -302,7 +307,7 @@ final class DisplayRenderer {
             String k = SOFTKEYS[i];
             boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight || k.equals("LOWLT") && e.lowlight;
             frame(i * w + 0.2, (i + 1) * w - 0.2, SOFT_S0, SOFT_S1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x18191C);
-            textC(DeskLayout.keyLabel(k), i * w, (i + 1) * w, SOFT_S1 - 0.4, 0.7, on ? ORANGE : TXT);
+            textC(DeskLayout.keyLabel(k).replace("\n", " "), i * w, (i + 1) * w, SOFT_S1 - 0.4, 0.7, on ? ORANGE : TXT);
         }
     }
 
@@ -380,6 +385,125 @@ final class DisplayRenderer {
             r.add(new String[] {Integer.toString(i + 1), e.history.get(i)});
         }
         return r;
+    }
+
+    /** Color Picker, laid out like the reference: chart, brightness bar, tool and library buttons, gels, fields. */
+    private static void colorPicker(DeskEngine e) {
+        double x0 = ColorPicker.CH_X0, x1 = ColorPicker.CH_X1, s0 = ColorPicker.CH_S0, s1 = ColorPicker.CH_S1;
+        int nx = 40, ny = 36;
+        double cw = (x1 - x0) / nx, chh = (s1 - s0) / ny;
+        for (int i = 0; i < nx; i++) {
+            for (int j = 0; j < ny; j++) {
+                double cx = (i + 0.5) / nx * ColorPicker.XMAX, cy = (j + 0.5) / ny * ColorPicker.YMAX;
+                rect(x0 + i * cw, x0 + (i + 1) * cw, s0 + j * chh, s0 + (j + 1) * chh, ColorPicker.chartColor(cx, cy));
+            }
+        }
+        // gamut outline
+        if (e.cpGamut >= 0) {
+            double[][] g = ColorPicker.GAMUT_XY[e.cpGamut];
+            for (int k = 0; k < 3; k++) {
+                double[] a = g[k], b = g[(k + 1) % 3];
+                for (int t = 0; t <= 30; t++) {
+                    double gx = a[0] + (b[0] - a[0]) * t / 30, gy = a[1] + (b[1] - a[1]) * t / 30;
+                    double ux = x0 + gx / ColorPicker.XMAX * (x1 - x0), us = s0 + gy / ColorPicker.YMAX * (s1 - s0);
+                    p.box(u0 + ux - 0.07, u0 + ux + 0.07, Z - 0.02, Z - 0.012, us - 0.07, us + 0.07, 0xFFFFFF, FB);
+                }
+            }
+        }
+        // crosshair at the selected channel's colour
+        float[] c = e.pickerRgb();
+        double[] xy = ColorPicker.xy(c[0] / 100.0, c[1] / 100.0, c[2] / 100.0);
+        double hx = x0 + xy[0] / ColorPicker.XMAX * (x1 - x0), hs = s0 + xy[1] / ColorPicker.YMAX * (s1 - s0);
+        p.box(u0 + hx - 0.04, u0 + hx + 0.04, Z - 0.02, Z - 0.012, s0, s1, 0x9A9A9A, FB);
+        p.box(u0 + x0, u0 + x1, Z - 0.02, Z - 0.012, hs - 0.04, hs + 0.04, 0x9A9A9A, FB);
+        // brightness bar with its white swatch, then gamut buttons
+        rect(ColorPicker.BR_X0, ColorPicker.BR_X1, ColorPicker.BR_S1 + 0.1, s1, 0xFFFFFF);
+        for (int k = 0; k < 16; k++) {
+            int v = 0x10 + k * 14;
+            rect(ColorPicker.BR_X0 + 0.2, ColorPicker.BR_X1 - 0.2, ColorPicker.BR_S0 + k * (ColorPicker.BR_S1 - ColorPicker.BR_S0) / 16,
+                    ColorPicker.BR_S0 + (k + 1) * (ColorPicker.BR_S1 - ColorPicker.BR_S0) / 16, (v << 16) | (v << 8) | v);
+        }
+        double bs = ColorPicker.BR_S0 + (ColorPicker.BR_S1 - ColorPicker.BR_S0) * e.cpBright / 100;
+        rect(ColorPicker.BR_X0, ColorPicker.BR_X1, bs - 0.05, bs + 0.05, 0xF0A030);
+        for (int g = 0; g < ColorPicker.GAMUTS.length; g++) {
+            double t = ColorPicker.BR_S0 - g * ColorPicker.GAM_ROW;
+            textC(ColorPicker.GAMUTS[g].equals("Pro Photo") ? "ProP" : ColorPicker.GAMUTS[g], ColorPicker.BR_X0 - 0.1, ColorPicker.BR_X1 + 0.1, t - 0.1, 0.3,
+                    e.cpGamut == g ? ORANGE : DIM);
+        }
+        // tool buttons (magenta) and library buttons (grey)
+        for (int r = 0; r < ColorPicker.TOOLS.length + ColorPicker.LIBRARIES.length; r++) {
+            double t = ColorPicker.BTN_TOP - r * ColorPicker.BTN_ROW;
+            boolean tool = r < ColorPicker.TOOLS.length;
+            boolean on = tool ? (r == 1 && e.cpSort == 1 || r == 2 && e.cpSort == 2 || r == 3 && e.cpCone || r == 4 && e.cpLib == -2)
+                    : e.cpLib == r - ColorPicker.TOOLS.length;
+            int fill = tool ? (r == 4 ? 0x3A3A3C : on ? 0xC01890 : 0x7A1060) : on ? 0x4A4A50 : 0x232326;
+            frame(ColorPicker.BTN_X0, ColorPicker.BTN_X1, t - ColorPicker.BTN_ROW + 0.08, t, 0x101012, fill);
+            String[] lines = tool ? new String[] {r == 3 ? "^" : ColorPicker.TOOLS[r]} : ColorPicker.LIBRARIES[r - ColorPicker.TOOLS.length].split("\n");
+            for (int k = 0; k < lines.length; k++) {
+                double top = t - ColorPicker.BTN_ROW / 2 + lines.length * 0.17 - k * 0.32;
+                textC(lines[k], ColorPicker.BTN_X0, ColorPicker.BTN_X1, top, 0.28, r == 4 ? ORANGE : TXT);
+            }
+        }
+        // gels of the chosen library
+        List<ColorPicker.Gel> gels = e.gels();
+        double gw = (ColorPicker.SW_X1 - ColorPicker.SW_X0) / ColorPicker.SW_COLS;
+        for (int i = 0; i < gels.size() && i < 36; i++) {
+            ColorPicker.Gel g = gels.get(i);
+            double gx = ColorPicker.SW_X0 + (i % ColorPicker.SW_COLS) * gw, gt = ColorPicker.SW_TOP - (i / ColorPicker.SW_COLS) * ColorPicker.SW_ROW;
+            int col = (Math.round(g.r() * 2.55F) << 16) | (Math.round(g.g() * 2.55F) << 8) | Math.round(g.b() * 2.55F);
+            frame(gx + 0.1, gx + gw - 0.1, gt - ColorPicker.SW_ROW + 0.1, gt, 0x2A2A2C, col);
+            textC(g.name(), gx, gx + gw, gt - ColorPicker.SW_ROW + 0.65, 0.42, (g.g() > 60 && g.r() > 40) || g.g() > 80 ? 0xFF101010 : 0xFFF0F0F0);
+        }
+        // brightness, x, y fields
+        String[] names = {"Brightness", "x", "y"};
+        double[] vals = {e.cpBright / 100.0, xy[0] / ColorPicker.XMAX, xy[1] / ColorPicker.YMAX};
+        String[] shown = {Integer.toString(e.cpBright), String.format("%.4f", xy[0]), String.format("%.4f", xy[1])};
+        for (int f = 0; f < 3; f++) {
+            double t = ColorPicker.FIELDS_S0 + (3 - f) * ColorPicker.FIELD_ROW;
+            rect(0.2, ColorPicker.BR_X1, t - ColorPicker.FIELD_ROW + 0.08, t, 0x1E1E20);
+            rect(2.6, 2.6 + (ColorPicker.BR_X1 - 2.6) * Math.min(1, vals[f]), t - ColorPicker.FIELD_ROW + 0.12, t - 0.04, 0x2E2E32);
+            textR(names[f], 2.4, t - 0.25, 0.4, f == 0 ? ORANGE : DIM);
+            text(shown[f], 2.8, t - 0.25, 0.4, TXT);
+        }
+    }
+
+    private static List<String[]> curveRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (int c = 0; c < DeskEngine.CURVES.length; c++) {
+            StringBuilder shape = new StringBuilder();
+            for (int k = 0; k <= 10; k++) {
+                int v = Math.round(DeskEngine.curve(c, k * 10) / 100F * 7);
+                shape.append("_.,-~*'^".charAt(Math.max(0, Math.min(7, v))));
+            }
+            int n = 0;
+            for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+                n += e.curve[ch] == c ? 1 : 0;
+            }
+            r.add(new String[] {Integer.toString(c + 1), DeskEngine.CURVES[c], shape.toString(), Integer.toString(n)});
+        }
+        return r;
+    }
+
+    /** Layout sheet: each patched channel as a lamp icon in rows, coloured by what it outputs; tap to select. */
+    private static void sheet(DeskEngine e) {
+        text("Layout Sheet", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        rect(1, 45, SHEET_TOP + 0.6, SHEET_TOP + 0.75, 0x404040);
+        textC("Stage", 0, 46, SHEET_TOP + 0.55, 0.45, DIM);
+        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            int col = ch % SHEET_COLS, row = ch / SHEET_COLS;
+            double x = 1 + col * SHEET_W + (row % 2) * SHEET_W / 2, t = SHEET_TOP - row * SHEET_ROW;
+            boolean sel = false;
+            for (int i : e.selection) {
+                sel |= i == ch;
+            }
+            float lv = e.output(ch) / 100F;
+            float[] rgb = e.fixture(ch).has(DeskEngine.RED)
+                    ? new float[] {e.paramLive(ch, DeskEngine.RED), e.paramLive(ch, DeskEngine.GREEN), e.paramLive(ch, DeskEngine.BLUE)}
+                    : new float[] {100, 92, 75};
+            int c = ((int) (rgb[0] * 2.55F * lv) << 16) | ((int) (rgb[1] * 2.55F * lv) << 8) | (int) (rgb[2] * 2.55F * lv);
+            frame(x + 0.25, x + SHEET_W - 0.25, t - SHEET_ROW + 0.55, t - 0.1, sel ? 0xF0D060 : 0x505050, c == 0 ? 0x141414 : c);
+            textC(Integer.toString(ch + 1), x, x + SHEET_W, t - SHEET_ROW + 0.5, 0.4, sel ? 0xFFF0D060 : GREY);
+        }
     }
 
     private static List<String[]> sheetRows(DeskEngine e) {

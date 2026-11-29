@@ -85,9 +85,30 @@ public final class SelfTest {
         } else if (stage == 2 && tick == 85) {
             server.execute(() -> step4(server.overworld()));
             mc.options.hideGui = true;
+        } else if (stage == 2 && tick == 100) {
+            // a real client right-click: aim the client player at the green part of the chart and use
+            var cp = dev.tonyd365.stagedesk.desk.ColorPicker.class;
+            double px = 0.2, py = 0.7;
+            double gu = DeskLayout.S1_U0 + dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0
+                    + px / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_X1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0);
+            double gsv = dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0
+                    + py / dev.tonyd365.stagedesk.desk.ColorPicker.YMAX * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_S1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0);
+            double dd = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * gsv, hh = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * gsv;
+            mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(1 - gu / 16, y + hh / 16, dd / 16));
+            log("client click sent: {}", DeskHud.use());
+        } else if (stage == 2 && tick == 110) {
+            server.execute(() -> {
+                var e = desk(server.overworld()).engine;
+                expect("Client right-click on the chart turns chan 1 green", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 100
+                        && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] < 60);
+            });
         } else if (stage == 2 && tick == 140) {
             Screenshot.grab(mc.gameDirectory, "stagedesk-sd1.png", mc.getMainRenderTarget(), m -> log("{}", m.getString()));
-        } else if (stage == 2 && tick == 160) {
+        } else if (stage == 2 && tick == 145) {
+            server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F));
+        } else if (stage == 2 && tick == 175) {
+            Screenshot.grab(mc.gameDirectory, "stagedesk-monitor.png", mc.getMainRenderTarget(), m -> log("{}", m.getString()));
+        } else if (stage == 2 && tick == 190) {
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
             mc.stop();
         }
@@ -440,6 +461,66 @@ public final class SelfTest {
         d.showFile(1, true);
         expect("Show file saved and loaded back", e.cues.size() == cuesBefore && d.showNames[0].startsWith("Show 1"));
         keys(d, "SNEAK ENTER");
+        // milestone 9: Color Picker
+        keys(d, "CHAN 1 ENTER");
+        e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.COLOR);
+        {
+            // a player standing at the desk aims at the middle of the chart: the crosshair must reach it
+            ServerPlayer pl = level.getServer().getPlayerList().getPlayers().get(0);
+            pl.teleportTo(level, -1.5, y, -1.0, 0F, 0F);
+            var cp = dev.tonyd365.stagedesk.desk.ColorPicker.class;
+            double gu = DeskLayout.S1_U0 + (dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0 + dev.tonyd365.stagedesk.desk.ColorPicker.CH_X1) / 2;
+            double gsv = (dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0 + dev.tonyd365.stagedesk.desk.ColorPicker.CH_S1) / 2;
+            double dd = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * gsv, hh = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * gsv;
+            // desk faces north at x 0..-5: panel u -> world x = 1 - u/16, depth -> z = d/16
+            var target = new net.minecraft.world.phys.Vec3(1 - gu / 16, y + hh / 16, dd / 16);
+            pl.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target);
+            var pick = pl.pick(pl.isCreative() ? 5 : 4.5, 1F, false);
+            boolean onDesk = pick instanceof net.minecraft.world.phys.BlockHitResult bh && level.getBlockState(bh.getBlockPos()).is(StageDesk.DESK);
+            DeskLayout.Hit ph = DeskBlock.hitFor(d, pl);
+            log("player aim: eye {} target {} pick {} hit {}", pl.getEyePosition(), target, pick.getLocation(), ph == null ? "null" : ph.kind());
+            expect("Crosshair reaches the Color Picker chart", onDesk && ph != null && ph.kind().equals("cpick"));
+            // and from further back in adventure mode (beyond vanilla reach): the desk click still finds the chart
+            pl.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+            pl.teleportTo(level, -1.5, y, -3.5, 0F, 0F);
+            pl.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target);
+            int before = e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED];
+            var farHit = DeskBlock.hitFor(d, pl);
+            log("far aim: eye {} look {} hit {} {}", pl.getEyePosition(), pl.getViewVector(1F), farHit == null ? "null" : farHit.kind(), farHit == null ? 0 : farHit.index());
+            DeskBlock.click(d, pl);
+            expect("Far click in adventure mode reaches the chart", DeskBlock.hitFor(d, pl).kind().equals("cpick") && pl.getEyePosition().distanceTo(target) > 4.5);
+            // a wall between the player and the monitor: the click must not reach the desk
+            var wall = net.minecraft.core.BlockPos.containing(pl.getEyePosition().add(target.subtract(pl.getEyePosition()).scale(0.5)));
+            level.setBlock(wall, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            expect("No clicking through a wall", !DeskBlock.inSight(d, level, pl.getEyePosition(), pl.getViewVector(1F), pl));
+            level.setBlock(wall, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            expect("In sight again without the wall", DeskBlock.inSight(d, level, pl.getEyePosition(), pl.getViewVector(1F), pl));
+            pl.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        }
+        double gx = dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0 + 0.64 / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX
+                * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_X1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0);
+        double gs = dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0 + 0.33 / dev.tonyd365.stagedesk.desk.ColorPicker.YMAX
+                * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_S1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0);
+        DeskLayout.Hit ch = DeskLayout.screen(DeskLayout.S1_U0 + gx, gs, e);
+        expect("Color Picker chart hit", ch != null && ch.kind().equals("cpick"));
+        DeskBlock.apply(d, ch);
+        expect("Picking red on the chart", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 100 && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] < 15);
+        DeskBlock.apply(d, new DeskLayout.Hit("clib", 9, null, 0));
+        DeskBlock.apply(d, new DeskLayout.Hit("cgel", 5, null, 0));
+        expect("Standard gel Green", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 100 && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] < 20);
+        e.displays.close(0, e.displays.active[0]);
+        keys(d, "SNEAK ENTER");
+        keys(d, "CHAN 3 0 AT 5 0 ENTER");
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.CURVES);
+        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + 1, null, 2));
+        expect("Square curve: 50% -> DMX 64", Byte.toUnsignedInt(e.dmx()[29]) == Math.round(25 * 255 / 100F));
+        e.curve[29] = 0;
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.SHEET);
+        DeskLayout.Hit sh = DeskLayout.screen(DeskLayout.S2_U0 + 1 + 4.5 * DeskLayout.SHEET_W, DeskLayout.SHEET_TOP - 1, e);
+        expect("Layout sheet hit -> chan 5", sh != null && sh.kind().equals("grid") && sh.index() == 4);
+        e.displays.close(1, e.displays.active[1]);
+        e.displays.close(1, e.displays.active[1]);
+        keys(d, "SNEAK ENTER");
         e.useList(1);
         expect("Back on list 1", e.list == 1 && e.cues.containsKey(10));
         // scroll wheel and hover readout
@@ -469,6 +550,9 @@ public final class SelfTest {
         d.engine.setSub(0, 70);
         d.engine.setSub(3, 40);
         d.engine.setSub(25, 55);
+        d.engine.selection = new int[] {0};
+        d.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.COLOR);
+        d.engine.cpLib = 9;
         keys(d, "CHAN 1 THRU 1 0 AT");
         ServerPlayer sp = level.getServer().getPlayerList().getPlayers().get(0);
         sp.getAbilities().flying = true;
