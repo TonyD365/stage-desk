@@ -73,7 +73,17 @@ public final class DeskEngine {
         /** Times in tenths of a second: intensity up, down, delay; follow and hang (-1 = none). */
         public int up = 30, down = 30, delay, follow = -1, hang = -1;
         /** Mark: moves parameters of dark channels in the cue before (move in black). */
-        public boolean mark;
+        public boolean mark, asserted;
+        /** Times by parameter category in tenths (-1 = the up time): focus, color, beam. */
+        public int ftime = -1, ctime = -1, btime = -1;
+        /** Colour path: 0 straight RGB, 1 around the hue circle. */
+        public int path;
+        public String label = "";
+        /** Part of each channel (0 = the cue's own times) and each part's up, down, delay. */
+        public final byte[] part = new byte[CHANNELS];
+        public final TreeMap<Integer, int[]> parts = new TreeMap<>();
+        /** Palette references of the stored values (as {@link DeskEngine#progRef}), -1 none. */
+        public final int[] refs = newRefs();
         /** Move instructions: which levels / parameters this cue sets; the rest track from earlier cues. */
         public final boolean[] expl = new boolean[CHANNELS];
         public final boolean[] explP = new boolean[CHANNELS * NP];
@@ -89,6 +99,16 @@ public final class DeskEngine {
             follow = o.follow;
             hang = o.hang;
             mark = o.mark;
+            asserted = o.asserted;
+            ftime = o.ftime;
+            ctime = o.ctime;
+            btime = o.btime;
+            path = o.path;
+            label = o.label;
+            System.arraycopy(o.part, 0, part, 0, CHANNELS);
+            parts.clear();
+            o.parts.forEach((k, v) -> parts.put(k, v.clone()));
+            System.arraycopy(o.refs, 0, refs, 0, refs.length);
         }
 
         public int moves() {
@@ -98,6 +118,21 @@ public final class DeskEngine {
             }
             return n;
         }
+    }
+
+    static int[] newRefs() {
+        int[] r = new int[CHANNELS * (NP + 1)];
+        Arrays.fill(r, -1);
+        return r;
+    }
+
+    /** The value a palette reference stands for now, or {@code fallback}. */
+    int refValue(int ref, int ch, int slot, int fallback) {
+        if (ref < 0) {
+            return fallback;
+        }
+        int[] v = palettes.get(PAL_KINDS[ref / 1000]).get(ref % 1000);
+        return v == null || v[ch * (NP + 1) + slot] < 0 ? fallback : v[ch * (NP + 1) + slot];
     }
 
     static byte[] homeParams() {
@@ -189,12 +224,38 @@ public final class DeskEngine {
                     } else {
                         progP[ch][q] = x;
                     }
+                    progRef[ch][q == INT ? 0 : 1 + q] = kind * 1000 + n;
                     any = true;
                 }
             }
             applied += any ? 1 : 0;
         }
         message = PAL_NAMES[kind] + " " + n + ": " + applied + " ch";
+    }
+
+    /** Captured channels keep their manual values through Clear, Sneak and Record. */
+    public final boolean[] captured = new boolean[CHANNELS];
+    /** Palette a manual value came from ([ch][0] intensity, [ch][1 + q] parameters): kind * 1000 + number, -1 none. */
+    public final int[][] progRef = new int[CHANNELS][NP + 1];
+    /** Labels of groups and palettes ("GROUP 1", "CP 2"). */
+    public final java.util.Map<String, String> labels = new java.util.HashMap<>();
+    /** Label entry: what is being labelled ("" none) and the text so far. */
+    public String labelTarget = "", labelBuf = "";
+    /** Shift held for the next key; softkey page. */
+    public boolean shift;
+    public int softPage;
+    private final java.util.ArrayDeque<CompoundTag> redo = new java.util.ArrayDeque<>();
+
+    /** Releases manual levels (not captured ones). */
+    void releaseLevels() {
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            if (captured == null || !captured[ch]) {
+                prog[ch] = -1;
+                if (progRef != null) {
+                    Arrays.fill(progRef[ch], -1);
+                }
+            }
+        }
     }
 
     /** Manual levels, -1 = not in the programmer. */
@@ -364,7 +425,7 @@ public final class DeskEngine {
     public boolean fadePaused;
 
     public DeskEngine() {
-        Arrays.fill(prog, -1);
+        releaseLevels();
         for (int i = 0; i < CHANNELS; i++) {
             patch[i] = i + 1;
             Arrays.fill(progP[i], -1);
@@ -454,15 +515,25 @@ public final class DeskEngine {
     /** Clears manual parameter values (all channels, or those in {@code chans}). */
     void releaseParams(int[] chans) {
         for (int ch = 0; ch < CHANNELS; ch++) {
-            if (chans == null || contains(chans, ch)) {
+            if ((chans == null || contains(chans, ch)) && !captured[ch]) {
                 Arrays.fill(progP[ch], -1);
             }
         }
     }
 
     /** One encoder on the current page: moves that parameter of the selected channels. */
-    public void encoder(int i, int delta) {
+    /** The parameters on the current encoder page that the first selected fixture has. */
+    public int[] encParams() {
         int[] ps = ENC_PARAMS[Math.max(0, Math.min(ENC_PARAMS.length - 1, encPage))];
+        if (selection.length == 0) {
+            return ps;
+        }
+        FixtureType ft = fixture(selection[0]);
+        return java.util.Arrays.stream(ps).filter(q -> q == INT || ft.has(q)).toArray();
+    }
+
+    public void encoder(int i, int delta) {
+        int[] ps = encParams();
         if (i >= ps.length) {
             return;
         }
@@ -508,11 +579,25 @@ public final class DeskEngine {
         }
         fadeElapsed = Math.min(fadeTicks, fadeElapsed + (float) Math.pow(2, (rate - 50) / 25.0));
         for (int i = 0; i < CHANNELS; i++) {
-            float t = part(fadeElapsed, fadeDelay, fadeTo[i] >= fadeFrom[i] ? fadeUp : fadeDown);
+            float t = part(fadeElapsed, chDelay[i], fadeTo[i] >= fadeFrom[i] ? chUp[i] : chDown[i]);
             play[i] = fadeFrom[i] + (fadeTo[i] - fadeFrom[i]) * t;
-            float tp = part(fadeElapsed, fadeDelay, fadeUp);
             for (int q = 0; q < NP; q++) {
+                int cat = category(q), ct = cat == 0 ? catF : cat == 1 ? catC : catB;
+                float tp = part(fadeElapsed, chDelay[i], ct >= 0 ? ct : chUp[i]);
                 playP[i][q] = fadeFromP[i][q] + (fadeToP[i][q] - fadeFromP[i][q]) * tp;
+            }
+            if (fadePath == 1) {
+                // around the hue circle
+                int ct = catC >= 0 ? catC : chUp[i];
+                float tp = part(fadeElapsed, chDelay[i], ct);
+                float[] a = java.awt.Color.RGBtoHSB(Math.round(fadeFromP[i][RED] * 2.55F), Math.round(fadeFromP[i][GREEN] * 2.55F), Math.round(fadeFromP[i][BLUE] * 2.55F), null);
+                float[] b = java.awt.Color.RGBtoHSB(Math.round(fadeToP[i][RED] * 2.55F), Math.round(fadeToP[i][GREEN] * 2.55F), Math.round(fadeToP[i][BLUE] * 2.55F), null);
+                float dh = b[0] - a[0];
+                dh -= Math.round(dh);
+                int rgb = java.awt.Color.HSBtoRGB(a[0] + dh * tp, a[1] + (b[1] - a[1]) * tp, a[2] + (b[2] - a[2]) * tp);
+                playP[i][RED] = ((rgb >> 16) & 255) / 2.55F;
+                playP[i][GREEN] = ((rgb >> 8) & 255) / 2.55F;
+                playP[i][BLUE] = (rgb & 255) / 2.55F;
             }
         }
         if (!fading()) {
@@ -525,7 +610,7 @@ public final class DeskEngine {
     public int trackedLevel(TreeMap<Integer, Cue> l, int key, int ch) {
         for (var en = l.floorEntry(key); en != null; en = l.lowerEntry(en.getKey())) {
             if (en.getValue().expl[ch]) {
-                return en.getValue().levels[ch];
+                return refValue(en.getValue().refs[ch * (NP + 1)], ch, 0, en.getValue().levels[ch]);
             }
         }
         return 0;
@@ -534,7 +619,7 @@ public final class DeskEngine {
     public int trackedParam(TreeMap<Integer, Cue> l, int key, int ch, int q) {
         for (var en = l.floorEntry(key); en != null; en = l.lowerEntry(en.getKey())) {
             if (en.getValue().explP[ch * NP + q]) {
-                return en.getValue().params[ch * NP + q];
+                return refValue(en.getValue().refs[ch * (NP + 1) + 1 + q], ch, 1 + q, en.getValue().params[ch * NP + q]);
             }
         }
         return HOME[q];
@@ -612,11 +697,41 @@ public final class DeskEngine {
         }
     }
 
+    /** Per-channel fade timing (ticks) of the running fade: up, down, delay, and per category (focus, color, beam). */
+    private final int[] chUp = new int[CHANNELS], chDown = new int[CHANNELS], chDelay = new int[CHANNELS];
+    private int catF, catC, catB, fadePath;
+
+    static int category(int q) {
+        return q == PAN || q == TILT ? 0 : q == RED || q == GREEN || q == BLUE ? 1 : 2;
+    }
+
     private void fadeTo(int cue, int up, int down, int delay) {
         Cue c = cues.get(cue);
         current = cue;
         fadePaused = false;
         manual = false;
+        if (c.asserted) {
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                if (c.expl[ch] && !captured[ch]) {
+                    prog[ch] = -1;
+                    Arrays.fill(progP[ch], -1);
+                }
+            }
+        }
+        int longest = 0;
+        boolean back = up == BACK_TIME && down == BACK_TIME && delay == 0 && !(c.up == BACK_TIME && c.down == BACK_TIME);
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            int[] pt = back ? null : c.parts.get((int) c.part[ch]);
+            chUp[ch] = (pt != null ? pt[0] : up) * 2;
+            chDown[ch] = (pt != null ? pt[1] : down) * 2;
+            chDelay[ch] = (pt != null ? pt[2] : delay) * 2;
+            longest = Math.max(longest, chDelay[ch] + Math.max(chUp[ch], chDown[ch]));
+        }
+        catF = back || c.ftime < 0 ? -1 : c.ftime * 2;
+        catC = back || c.ctime < 0 ? -1 : c.ctime * 2;
+        catB = back || c.btime < 0 ? -1 : c.btime * 2;
+        fadePath = back ? 0 : c.path;
+        longest = Math.max(longest, delay * 2 + Math.max(Math.max(catF, catC), catB));
         for (int i = 0; i < CHANNELS; i++) {
             fadeFrom[i] = play[i];
             fadeTo[i] = trackedLevel(cues, cue, i);
@@ -628,7 +743,7 @@ public final class DeskEngine {
         fadeUp = up * 2;
         fadeDown = down * 2;
         fadeDelay = delay * 2;
-        fadeTicks = Math.max(1, fadeDelay + Math.max(fadeUp, fadeDown));
+        fadeTicks = Math.max(1, Math.max(longest, fadeDelay + Math.max(fadeUp, fadeDown)));
         fadeElapsed = 0;
         sinceGo = 0;
         autoGoAt = c.follow >= 0 ? c.follow * 2 : c.hang >= 0 ? fadeTicks + c.hang * 2 : -1;
@@ -746,6 +861,19 @@ public final class DeskEngine {
             case "MOVE" -> "Move To";
             case "SNEAK" -> "Sneak";
             case "TAB" -> "Tab";
+            case "QUERY" -> "Query";
+            case "RECALL" -> "Recall From";
+            case "BLOCK" -> "Block";
+            case "ASSERT" -> "Assert";
+            case "FAN" -> "Fan";
+            case "PATH" -> "Path";
+            case "PART" -> "Part";
+            case "LABEL" -> "Label";
+            case "TRACE" -> "Trace";
+            case "ODD" -> "Odd";
+            case "EVEN" -> "Even";
+            case "REVERSE" -> "Reverse";
+            case "OFFSET" -> "Offset";
             case "PARK" -> "Park";
             case "MACRO" -> "Macro";
             case "LEARN" -> "Learn";
@@ -773,10 +901,60 @@ public final class DeskEngine {
 
     /** Presses one key of the command keypad, the screens' softkeys or the playback. */
     public void key(String k) {
+        if (!labelTarget.isEmpty()) {
+            labelKey(k);
+            return;
+        }
+        if (shift) {
+            shift = false;
+            k = switch (k) {
+                case "CLR" -> "ESC";
+                case "UNDO" -> "REDO";
+                case "LAST" -> "SELLAST";
+                default -> k;
+            };
+        }
         if (learning >= 0 && !k.equals("LEARN")) {
             macros.computeIfAbsent(learning, x -> new ArrayList<>()).add(k);
         }
         switch (k) {
+            case "SHIFT" -> {
+                shift = true;
+                return;
+            }
+            case "MORESK" -> {
+                softPage = (softPage + 1) % DeskLayout.SOFT_PAGES.length;
+                message = "Softkeys page " + (softPage + 1);
+            }
+            case "REDO" -> {
+                if (redo.isEmpty()) {
+                    message = "Nothing to redo";
+                } else {
+                    CompoundTag now = new CompoundTag();
+                    save(now, true);
+                    undo.push(now);
+                    load(redo.pop());
+                    tokens.clear();
+                    message = "Redone";
+                }
+            }
+            case "REMDIM" -> {
+                int n = 0;
+                for (int ch = 0; ch < CHANNELS; ch++) {
+                    if (!contains(selection, ch) && output(ch) > 0) {
+                        prog[ch] = 0;
+                        n++;
+                    }
+                }
+                message = "Rem Dim: " + n + " ch to 0";
+            }
+            case "CAPTURE" -> {
+                boolean on = selection.length > 0 && !captured[selection[0]];
+                for (int ch : selection) {
+                    captured[ch] = on;
+                }
+                message = (on ? "Captured " : "Released capture of ") + selection.length + " ch";
+            }
             case "LEARN" -> {
                 if (learning >= 0) {
                     message = "Macro " + learning + " learned (" + macros.getOrDefault(learning, List.of()).size() + " keys)";
@@ -799,7 +977,7 @@ public final class DeskEngine {
             case "ENTER" -> execute();
             case "CLR" -> {
                 if (tokens.isEmpty()) {
-                    Arrays.fill(prog, -1);
+                    releaseLevels();
                     releaseParams(null);
                     message = "Programmer released";
                 } else {
@@ -825,7 +1003,7 @@ public final class DeskEngine {
                 }
             }
             case "DISPLAYS" -> displays.open(0, Displays.BROWSER);
-            case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.SOFTKEYS[k.charAt(2) - '1']);
+            case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.SOFT_PAGES[softPage][k.charAt(2) - '1']);
             case "LIVE" -> {
                 blind = false;
                 for (int m = 0; m < Displays.MONITORS; m++) {
@@ -902,6 +1080,9 @@ public final class DeskEngine {
                 if (undo.isEmpty()) {
                     message = "Nothing to undo";
                 } else {
+                    CompoundTag now = new CompoundTag();
+                    save(now, true);
+                    redo.push(now);
                     load(undo.pop());
                     tokens.clear();
                     message = "Undone";
@@ -929,7 +1110,7 @@ public final class DeskEngine {
                 message = "Home: " + selection.length + " ch";
             }
             case "REL" -> {
-                Arrays.fill(prog, -1);
+                releaseLevels();
                 releaseParams(null);
                 message = "Programmer released";
             }
@@ -1016,8 +1197,29 @@ public final class DeskEngine {
         try {
             int rec = t.indexOf("REC"), sneak = t.indexOf("SNEAK"), effect = t.indexOf("EFFECT");
             int copy = Math.max(t.indexOf("COPY"), t.indexOf("MOVE"));
-            int park = t.indexOf("PARK");
-            if (park > 0) {
+            int park = t.indexOf("PARK"), recall = t.indexOf("RECALL");
+            if (!t.isEmpty() && t.get(t.size() - 1).equals("LABEL")) {
+                startLabel(t.subList(0, t.size() - 1));
+            } else if (!t.isEmpty() && t.get(0).equals("QUERY")) {
+                query(t.subList(1, t.size()));
+            } else if (recall >= 0) {
+                int[] sel = recall > 0 ? parseSelection(t.subList(0, recall)) : selection;
+                List<String> src = t.subList(recall + 1, t.size());
+                int i = !src.isEmpty() && src.get(0).equals("CUE") ? 1 : 0;
+                int ri = cueRef(src, i);
+                Cue rc = cues.get(refKey);
+                if (rc == null || ri != src.size()) {
+                    throw new IllegalArgumentException("no such cue");
+                }
+                for (int ch : sel) {
+                    prog[ch] = trackedLevel(cues, refKey, ch);
+                    for (int q = 0; q < NP; q++) {
+                        progP[ch][q] = trackedParam(cues, refKey, ch, q);
+                    }
+                }
+                selection = sel;
+                message = "Recalled " + sel.length + " ch from Cue " + list + "/" + cueName(refKey);
+            } else if (park > 0) {
                 int at = t.indexOf("AT");
                 int[] sel = parseSelection(t.subList(0, at > 0 && at < park ? at : park));
                 for (int ch : sel) {
@@ -1066,7 +1268,7 @@ public final class DeskEngine {
             } else if (sneak >= 0) {
                 int[] chans = sneak == 0 ? null : parseSelection(t.subList(0, sneak));
                 for (int ch = 0; ch < CHANNELS; ch++) {
-                    if (chans == null || contains(chans, ch)) {
+                    if ((chans == null || contains(chans, ch)) && !captured[ch]) {
                         prog[ch] = -1;
                     }
                 }
@@ -1193,6 +1395,16 @@ public final class DeskEngine {
             }
             return;
         }
+        int fan = Math.max(value.indexOf("THRU"), value.indexOf("FAN"));
+        if (fan > 0) {
+            // fan: the levels spread from the first value to the second across the selection, in order
+            int a = level(value.subList(0, fan)), b = level(value.subList(fan + 1, value.size()));
+            for (int i = 0; i < chans.length; i++) {
+                prog[chans[i]] = chans.length == 1 ? a : Math.round(a + (b - a) * i / (float) (chans.length - 1));
+            }
+            message = "Fan " + a + " to " + b + " over " + chans.length + " ch";
+            return;
+        }
         int v = level(value);
         for (int ch : chans) {
             prog[ch] = v;
@@ -1279,7 +1491,43 @@ public final class DeskEngine {
         message = what + from.length + " ch to " + (start + 1);
     }
 
+    /** Selection with Odd / Even / Reverse / Offset n applied (in this order of the list). */
     private int[] parseSelection(List<String> t) {
+        List<String> plain = new ArrayList<>();
+        List<String> mods = new ArrayList<>();
+        for (int i = 0; i < t.size(); i++) {
+            switch (t.get(i)) {
+                case "ODD", "EVEN", "REVERSE" -> mods.add(t.get(i));
+                case "OFFSET" -> {
+                    mods.add("OFFSET" + (int) number(t, i + 1));
+                    i++;
+                }
+                default -> plain.add(t.get(i));
+            }
+        }
+        int[] sel = plain.isEmpty() ? selection : parseChannels(plain);
+        for (String m : mods) {
+            List<Integer> out = new ArrayList<>();
+            for (int i = 0; i < sel.length; i++) {
+                boolean keep = switch (m) {
+                    case "ODD" -> i % 2 == 0;
+                    case "EVEN" -> i % 2 == 1;
+                    case "REVERSE" -> true;
+                    default -> i % Math.max(1, Integer.parseInt(m.substring(6))) == 0;
+                };
+                if (keep) {
+                    out.add(sel[i]);
+                }
+            }
+            if (m.equals("REVERSE")) {
+                java.util.Collections.reverse(out);
+            }
+            sel = out.stream().mapToInt(Integer::intValue).toArray();
+        }
+        return sel;
+    }
+
+    private int[] parseChannels(List<String> t) {
         TreeSet<Integer> set = new TreeSet<>();
         int i = t.get(0).equals("CHAN") ? 1 : 0;
         boolean add = true;
@@ -1357,7 +1605,7 @@ public final class DeskEngine {
             for (int ch = 0; ch < CHANNELS; ch++) {
                 subContent[s][ch] = (byte) Math.max(0, prog[ch]);
             }
-            Arrays.fill(prog, -1);
+            releaseLevels();
             message = "Recorded Sub " + (s + 1);
             return;
         }
@@ -1413,22 +1661,97 @@ public final class DeskEngine {
     }
 
     /** Applies cue attributes: Time up [/ down], Delay, Follow, Hang, Mark; returns whether "Cue Only" was given. */
+    /** Part named in the last record / cue command (0 none), and Trace given. */
+    private int attrPart;
+    private boolean attrTrace, blockPending;
+
+    /** Block: every value of the cue becomes a move instruction at what it tracks to now. */
+    private void applyBlock(int key, Cue c) {
+        blockPending = false;
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            int lv = trackedLevel(cues, key, ch);
+            int[] pv = new int[NP];
+            for (int q = 0; q < NP; q++) {
+                pv[q] = trackedParam(cues, key, ch, q);
+            }
+            c.levels[ch] = (byte) lv;
+            c.expl[ch] = true;
+            for (int q = 0; q < NP; q++) {
+                c.params[ch * NP + q] = (byte) pv[q];
+                c.explP[ch * NP + q] = true;
+            }
+        }
+    }
+
     private boolean attributes(Cue c, List<String> t) {
         boolean cueOnly = !trackMode;
+        attrPart = 0;
+        attrTrace = false;
+        int cat = -1;
         for (int i = 0; i < t.size(); ) {
+            int[] pt = attrPart > 0 ? c.parts.computeIfAbsent(attrPart, k -> new int[] {c.up, c.down, 0}) : null;
             switch (t.get(i)) {
-                case "TIME" -> {
-                    c.up = time(t, i + 1);
-                    c.down = c.up;
+                case "PART" -> {
+                    attrPart = (int) number(t, i + 1);
+                    if (attrPart < 1 || attrPart > 20) {
+                        throw new IllegalArgumentException("part 1-20");
+                    }
                     i += 2;
+                }
+                case "FP", "CP", "BP" -> {
+                    cat = t.get(i).equals("FP") ? 0 : t.get(i).equals("CP") ? 1 : 2;
+                    i++;
+                }
+                case "TIME" -> {
+                    int v = time(t, i + 1);
+                    i += 2;
+                    if (cat >= 0) {
+                        if (cat == 0) {
+                            c.ftime = v;
+                        } else if (cat == 1) {
+                            c.ctime = v;
+                        } else {
+                            c.btime = v;
+                        }
+                        cat = -1;
+                        break;
+                    }
+                    int dn = v;
                     if (i + 1 < t.size() && t.get(i).equals("SLASH")) {
-                        c.down = time(t, i + 1);
+                        dn = time(t, i + 1);
                         i += 2;
+                    }
+                    if (pt != null) {
+                        pt[0] = v;
+                        pt[1] = dn;
+                    } else {
+                        c.up = v;
+                        c.down = dn;
                     }
                 }
                 case "DELAY" -> {
-                    c.delay = time(t, i + 1);
+                    if (pt != null) {
+                        pt[2] = time(t, i + 1);
+                    } else {
+                        c.delay = time(t, i + 1);
+                    }
                     i += 2;
+                }
+                case "BLOCK" -> {
+                    blockPending = true;
+                    i++;
+                }
+                case "ASSERT" -> {
+                    c.asserted = !c.asserted;
+                    i++;
+                }
+                case "PATH" -> {
+                    c.path = (int) number(t, i + 1) == 1 ? 1 : 0;
+                    i += 2;
+                }
+                case "TRACE" -> {
+                    attrTrace = true;
+                    i++;
                 }
                 case "FOLLOW" -> {
                     c.follow = i + 1 < t.size() && t.get(i + 1).equals("OUT") ? -1 : time(t, i + 1);
@@ -1496,7 +1819,42 @@ public final class DeskEngine {
                 }
             }
         }
+        if (attrPart > 0) {
+            for (int ch : selection) {
+                c.part[ch] = (byte) attrPart;
+            }
+        }
+        // palette references: a value still equal to the palette it was recalled from keeps the reference
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            for (int slot = 0; slot <= NP; slot++) {
+                int ref = progRef[ch][slot];
+                boolean ex = slot == 0 ? c.expl[ch] : c.explP[ch * NP + slot - 1];
+                int val = slot == 0 ? c.levels[ch] : c.params[ch * NP + slot - 1];
+                if (ex && ref >= 0 && refValue(ref, ch, slot, -999) == val) {
+                    c.refs[ch * (NP + 1) + slot] = ref;
+                } else if (ex && (slot == 0 ? prog[ch] >= 0 : progP[ch][slot - 1] >= 0)) {
+                    c.refs[ch * (NP + 1) + slot] = -1;
+                }
+            }
+        }
         cues.put(key, c);
+        if (blockPending) {
+            applyBlock(key, c);
+        }
+        // trace: manual values also go back to the cue they tracked from
+        if (attrTrace && prev != null) {
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                if (prog[ch] >= 0) {
+                    for (var en = cues.lowerEntry(key); en != null; en = cues.lowerEntry(en.getKey())) {
+                        if (en.getValue().expl[ch]) {
+                            en.getValue().levels[ch] = (byte) prog[ch];
+                            c.expl[ch] = false;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
         // cue only: the next cue keeps what it had before, so the change stops here
         if (cueOnly && next != null) {
             Cue n = cues.get(next);
@@ -1525,7 +1883,7 @@ public final class DeskEngine {
                 }
             }
         }
-        Arrays.fill(prog, -1);
+        releaseLevels();
         releaseParams(null);
         message = (update ? "Updated" : manualOnly ? "Recorded (only)" : "Recorded") + " Cue " + list + "/" + cueName(key)
                 + (cueOnly ? " cue only" : " tracking") + " (" + c.up / 10F + (c.down != c.up ? "/" + c.down / 10F : "") + "s)";
@@ -1551,6 +1909,11 @@ public final class DeskEngine {
                 }
             }
             current = -1;
+            Arrays.fill(chUp, BACK_TIME * 2);
+            Arrays.fill(chDown, BACK_TIME * 2);
+            Arrays.fill(chDelay, 0);
+            catF = catC = catB = -1;
+            fadePath = 0;
             fadeUp = fadeDown = BACK_TIME * 2;
             fadeDelay = 0;
             fadeTicks = fadeUp;
@@ -1568,6 +1931,9 @@ public final class DeskEngine {
         }
         if (i < t.size()) {
             attributes(c, t.subList(i, t.size()));
+            if (blockPending) {
+                applyBlock(key, c);
+            }
             message = "Cue " + list + "/" + cueName(key) + ": " + c.up / 10F + "/" + c.down / 10F + "s" + (c.delay > 0 ? " delay " + c.delay / 10F : "")
                     + (c.follow >= 0 ? " follow " + c.follow / 10F : "") + (c.hang >= 0 ? " hang " + c.hang / 10F : "") + (c.mark ? " M" : "");
             return;
@@ -1665,6 +2031,13 @@ public final class DeskEngine {
         tag.putIntArray("picker", new int[] {cpLib, cpSort, cpGamut, cpBright, cpCone ? 1 : 0});
         tag.putIntArray("parked", parked);
         tag.putIntArray("curve", curve);
+        tag.putByteArray("captured", bits(captured));
+        tag.putInt("softPage", softPage);
+        tag.putString("labelTarget", labelTarget);
+        tag.putString("labelBuf", labelBuf);
+        CompoundTag lb = new CompoundTag();
+        labels.forEach(lb::putString);
+        tag.put("labels", lb);
         tag.putInt("learning", learning);
         CompoundTag mc = new CompoundTag();
         macros.forEach((n, l) -> mc.putString(Integer.toString(n), String.join(" ", l)));
@@ -1708,6 +2081,19 @@ public final class DeskEngine {
                 c.putByteArray("params", q.params);
                 c.putByteArray("expl", bits(q.expl));
                 c.putByteArray("explP", bits(q.explP));
+                c.putIntArray("more", new int[] {q.asserted ? 1 : 0, q.ftime, q.ctime, q.btime, q.path});
+                c.putString("label", q.label);
+                c.putByteArray("part", q.part);
+                int[] pa = new int[q.parts.size() * 4];
+                int pi = 0;
+                for (var pe : q.parts.entrySet()) {
+                    pa[pi++] = pe.getKey();
+                    pa[pi++] = pe.getValue()[0];
+                    pa[pi++] = pe.getValue()[1];
+                    pa[pi++] = pe.getValue()[2];
+                }
+                c.putIntArray("parts", pa);
+                c.putIntArray("refs", q.refs);
                 cl.add(c);
             }
             ls.put(Integer.toString(l.getKey()), cl);
@@ -1785,6 +2171,15 @@ public final class DeskEngine {
             cpCone = pk[4] != 0;
         }
         copy(tag.getIntArray("curve"), curve);
+        unbits(tag.getByteArray("captured"), captured);
+        softPage = tag.getInt("softPage") % DeskLayout.SOFT_PAGES.length;
+        labelTarget = tag.getString("labelTarget");
+        labelBuf = tag.getString("labelBuf");
+        labels.clear();
+        CompoundTag lb = tag.getCompound("labels");
+        for (String k : lb.getAllKeys()) {
+            labels.put(k, lb.getString(k));
+        }
         if (tag.contains("parked")) {
             copy(tag.getIntArray("parked"), parked);
         }
@@ -1888,6 +2283,25 @@ public final class DeskEngine {
                         Arrays.fill(cue.expl, true);
                         Arrays.fill(cue.explP, true);
                     }
+                    int[] more = c.getIntArray("more");
+                    if (more.length == 5) {
+                        cue.asserted = more[0] != 0;
+                        cue.ftime = more[1];
+                        cue.ctime = more[2];
+                        cue.btime = more[3];
+                        cue.path = more[4];
+                    }
+                    cue.label = c.getString("label");
+                    byte[] pb = c.getByteArray("part");
+                    System.arraycopy(pb, 0, cue.part, 0, Math.min(pb.length, CHANNELS));
+                    int[] pa = c.getIntArray("parts");
+                    for (int pi = 0; pi + 3 < pa.length; pi += 4) {
+                        cue.parts.put(pa[pi], new int[] {pa[pi + 1], pa[pi + 2], pa[pi + 3]});
+                    }
+                    int[] rf = c.getIntArray("refs");
+                    if (rf.length == cue.refs.length) {
+                        System.arraycopy(rf, 0, cue.refs, 0, rf.length);
+                    }
                     l.put(c.getInt("n"), cue);
                 }
                 lists.put(Integer.parseInt(ln), l);
@@ -1906,6 +2320,90 @@ public final class DeskEngine {
                 byte[] l = subs.getCompound(s).getByteArray("levels");
                 Arrays.fill(subContent[s], (byte) 0);
                 System.arraycopy(l, 0, subContent[s], 0, Math.min(l.length, CHANNELS));
+            }
+        }
+    }
+
+    // ---- query and labels ----
+
+    /** Query: selects the channels at Full, Out, in a cue, group, palette or effect. */
+    private void query(List<String> t) {
+        if (t.isEmpty()) {
+            throw new IllegalArgumentException("query what?");
+        }
+        List<Integer> l = new ArrayList<>();
+        String what = t.get(0);
+        int n = t.size() > 1 && isNumber(t.get(1)) ? (int) number(t, 1) : -1;
+        int pk = palKind(what);
+        int[] g = what.equals("GROUP") ? groups.get(n) : null;
+        Cue qc = null;
+        if (what.equals("CUE")) {
+            cueRef(t, 1);
+            qc = cues.get(refKey);
+        }
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            final int c = ch;
+            boolean in = switch (what) {
+                case "FULL" -> Math.round(output(ch)) >= 100;
+                case "OUT" -> patch[ch] > 0 && Math.round(output(ch)) == 0;
+                case "CUE" -> qc != null && qc.expl[ch];
+                case "GROUP" -> g != null && contains(g, ch);
+                case "EFFECT" -> fx.running.stream().anyMatch(r -> r.effect() == c ? false : r.effect() == c) || fx.running.stream().anyMatch(r -> (n < 0 || r.effect() == n) && contains(r.chans(), c));
+                default -> pk >= 0 && palettes.get(what).containsKey(n) && java.util.Arrays.stream(PAL_PARAMS[pk]).anyMatch(q -> palettes.get(what).get(n)[palSlot(c, q)] >= 0);
+            };
+            if (in) {
+                l.add(ch);
+            }
+        }
+        lastSelection = selection;
+        selection = l.stream().mapToInt(Integer::intValue).toArray();
+        message = "Query: " + selection.length + " ch";
+    }
+
+    /** Starts label entry for a cue, group or palette (the Label key at the end of the command). */
+    private void startLabel(List<String> t) {
+        if (t.size() >= 2 && t.get(0).equals("CUE")) {
+            cueRef(t, 1);
+            Cue c = cues.get(refKey);
+            if (c == null) {
+                throw new IllegalArgumentException("no cue");
+            }
+            labelTarget = "CUE " + list + " " + refKey;
+            labelBuf = c.label;
+        } else if (t.size() == 2 && (t.get(0).equals("GROUP") || palKind(t.get(0)) >= 0)) {
+            labelTarget = t.get(0) + " " + (int) number(t, 1);
+            labelBuf = labels.getOrDefault(labelTarget, "");
+        } else {
+            throw new IllegalArgumentException("label a cue, group or palette");
+        }
+        message = "Label: type on the keyboard display, Enter to keep";
+    }
+
+    /** A key of the label keyboard: letters, digits, space, BKSP, ENTER (keep), ESC (cancel). */
+    public void labelKey(String k) {
+        switch (k) {
+            case "ENTER" -> {
+                String[] p = labelTarget.split(" ");
+                if (p[0].equals("CUE")) {
+                    Cue c = lists.getOrDefault(Integer.parseInt(p[1]), new TreeMap<>()).get(Integer.parseInt(p[2]));
+                    if (c != null) {
+                        c.label = labelBuf;
+                    }
+                } else {
+                    labels.put(labelTarget, labelBuf);
+                }
+                message = "Labelled " + labelTarget + ": " + labelBuf;
+                labelTarget = "";
+            }
+            case "ESC", "CLR" -> {
+                labelTarget = "";
+                message = "Label cancelled";
+            }
+            case "BKSP" -> labelBuf = labelBuf.isEmpty() ? "" : labelBuf.substring(0, labelBuf.length() - 1);
+            default -> {
+                if (labelBuf.length() < 24 && k.length() == 1) {
+                    labelBuf += k;
+                }
             }
         }
     }

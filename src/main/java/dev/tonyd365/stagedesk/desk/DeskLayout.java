@@ -135,7 +135,7 @@ public final class DeskLayout {
         "UNIV+", "UNIV-", "REL", "HILITE", "LOWLT", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
         "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
         "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
-        "SELLAST", "SELMAN", "SELACT", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
+        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
 
     /** The printed name of a key ("\n" splits a two-line name). */
     public static String keyLabel(String k) {
@@ -228,6 +228,11 @@ public final class DeskLayout {
             case "BO" -> "B.O.";
             case "FOLLOW" -> "Follow";
             case "STOPFX" -> "Stop FX";
+            case "ODD" -> "Odd";
+            case "EVEN" -> "Even";
+            case "REVERSE" -> "Reverse";
+            case "OFFSET" -> "Offset";
+            case "REDO" -> "Redo";
             case "HANG" -> "Hang";
             case "GM-" -> "GM -";
             case "GM+" -> "GM +";
@@ -253,7 +258,16 @@ public final class DeskLayout {
     // Patch display: Auto Patch button, and the Type column (tap to change the type)
     public static final double AP_X0 = 34, AP_X1 = 45.5, AP_S0 = 23.9, AP_S1 = 25.0, TYPE_X0 = 16, TYPE_X1 = 26;
     public static final double CUE_TOP = 18.6, CUE_ROW_H = 1.7, SOFT_S0 = 4.2, SOFT_S1 = 5.7;
-    public static final String[] SOFTKEYS = {"PATCH", "HILITE", "LOWLT", "REL", "UNIV-", "UNIV+"};
+    /** Softkey pages (More SK steps through them). */
+    public static final String[][] SOFT_PAGES = {
+        {"PATCH", "HILITE", "LOWLT", "REL", "UNIV-", "UNIV+"},
+        {"FORMAT", "BLIND", "LIVE", "STOPFX", "BO", "CAPTURE"},
+        {"ODD", "EVEN", "REVERSE", "OFFSET", "REMDIM", "TRACE"}};
+    public static final String[] SOFTKEYS = SOFT_PAGES[0];
+
+    public static String[] softkeys(DeskEngine e) {
+        return SOFT_PAGES[Math.max(0, Math.min(SOFT_PAGES.length - 1, e.softPage))];
+    }
     // list displays
     public static final int LIST_ROWS = 14;
     public static final double LIST_HEAD = 23.6, LIST_TOP = 22.6, LIST_ROW_H = 1.3;
@@ -270,6 +284,14 @@ public final class DeskLayout {
         "UNDO", "HILITE", "LOWLT", "REL", "PATCH", "UNIV-", "UNIV+", "ESC",
         "GO", "BACK", "BO", "GM-", "GM+", "FOLLOW", "HANG", "STOPFX"};
     public static final int VK_COLS = 8;
+    /** Label keyboard (shown on monitor 1 while a label is typed). */
+    public static final String[][] LABEL_KEYS = {
+        {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
+        {"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"},
+        {"A", "S", "D", "F", "G", "H", "J", "K", "L", "-"},
+        {"Z", "X", "C", "V", "B", "N", "M", ".", "/", "BKSP"},
+        {"ESC", " ", " ", " ", " ", " ", " ", "ENTER", "ENTER", "ENTER"}};
+    public static final double LK_TOP = 19.5, LK_ROW_H = 3.0;
     // Layout sheet
     public static final int SHEET_COLS = 15;
     public static final double SHEET_TOP = 23.2, SHEET_ROW = 2.3, SHEET_W = 2.85;
@@ -409,6 +431,15 @@ public final class DeskLayout {
             return new Hit("none", 0, null, 0);
         }
         int tab = ds.current(m);
+        if (!e.labelTarget.isEmpty() && m == 0) {
+            int row = (int) Math.floor((LK_TOP - s) / LK_ROW_H);
+            if (row >= 0 && row < LABEL_KEYS.length) {
+                String[] r = LABEL_KEYS[row];
+                int col = (int) (x / (46.0 / r.length));
+                return new Hit("key", 0, r[Math.min(col, r.length - 1)], 0);
+            }
+            return new Hit("none", 0, null, 0);
+        }
         switch (tab) {
             case Displays.BROWSER -> {
                 int col = (int) ((x - 1) / BR_COL_W);
@@ -435,8 +466,9 @@ public final class DeskLayout {
             }
             case Displays.PSD -> {
                 if (s >= SOFT_S0 && s <= SOFT_S1) {
-                    int i = (int) (x / (46.0 / SOFTKEYS.length));
-                    return new Hit("soft", i, SOFTKEYS[Math.min(i, SOFTKEYS.length - 1)], 0);
+                    String[] sk = softkeys(e);
+                    int i = (int) (x / (46.0 / sk.length));
+                    return new Hit("soft", i, sk[Math.min(i, sk.length - 1)], 0);
                 }
                 if (s >= ENC_S0 && s <= ENC_S1) {
                     if (x < ENC_X0 - 0.4) {

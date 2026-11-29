@@ -141,6 +141,15 @@ public final class SelfTest {
         }
     }
 
+    private static boolean contains(int[] a, int v) {
+        for (int x : a) {
+            if (x == v) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void check(String what, ServerLevel level, int want, int tolerance) {
         DeskBlockEntity d = desk(level);
         int intensity = Math.round(fixture(level).getIntensity());
@@ -520,6 +529,72 @@ public final class SelfTest {
         expect("Layout sheet hit -> chan 5", sh != null && sh.kind().equals("grid") && sh.index() == 4);
         e.displays.close(1, e.displays.active[1]);
         e.displays.close(1, e.displays.active[1]);
+        keys(d, "SNEAK ENTER");
+        // milestone 10: parts, category times, query, recall from, block, assert, fan, path, label, rem dim, trace,
+        // capture, shift / redo, softkey pages, palette references, fixture encoders, odd / even / reverse / offset
+        e.useList(5);
+        keys(d, "SNEAK ENTER");
+        keys(d, "CHAN 3 1 THRU 3 4 AT FULL ENTER");
+        keys(d, "REC CUE 5 SLASH 1 TIME 2 ENTER");
+        keys(d, "CHAN 3 1 THRU 3 2 AT OUT ENTER");
+        keys(d, "CHAN 3 1 THRU 3 2 REC CUE 5 SLASH 2 PART 1 TIME 8 ENTER");
+        var p52 = e.cues.get(20);
+        expect("Part 1 of cue 5/2: chans 31-32, time 8", p52.part[30] == 1 && p52.part[32] == 0 && p52.parts.get(1)[0] == 80);
+        keys(d, "CUE 5 SLASH 2 CP TIME 6 ENTER");
+        expect("Color time 6 on cue 5/2", e.cues.get(20).ctime == 60);
+        keys(d, "QUERY FULL ENTER");
+        expect("Query Full finds chans 33-34", e.selection.length >= 2 && contains(e.selection, 32) && contains(e.selection, 33));
+        keys(d, "CHAN 3 1 RECALL CUE 5 SLASH 1 ENTER");
+        expect("Recall From cue 5/1: chan 31 at full", e.prog[30] == 100);
+        keys(d, "SNEAK ENTER");
+        keys(d, "CHAN 4 1 THRU 4 5 AT 0 THRU 1 0 0 ENTER");
+        expect("Fan 0 thru 100 over 41-45", e.prog[40] == 0 && e.prog[42] == 50 && e.prog[44] == 100);
+        keys(d, "CHAN 4 1 THRU 4 8 ODD ENTER");
+        expect("Odd: 41 43 45 47", e.selection.length == 4 && e.selection[1] == 42);
+        keys(d, "CHAN 4 1 THRU 4 4 REVERSE ENTER");
+        expect("Reverse order", e.selection[0] == 43);
+        keys(d, "CHAN 4 2 ENTER");
+        keys(d, "REMDIM");
+        expect("Rem Dim: 43 goes to 0, 42 stays", e.prog[42] == 0 && e.prog[41] == 25);
+        keys(d, "CHAN 4 1 ENTER");
+        keys(d, "CAPTURE");
+        keys(d, "CHAN 4 1 AT 6 6 ENTER");
+        keys(d, "SNEAK ENTER");
+        expect("Captured chan 41 survives Sneak", e.prog[40] == 66);
+        keys(d, "CHAN 4 1 ENTER");
+        keys(d, "CAPTURE");
+        keys(d, "SNEAK ENTER");
+        keys(d, "CHAN 5 0 AT 1 0 ENTER");
+        keys(d, "UNDO");
+        keys(d, "SHIFT");
+        keys(d, "UNDO");
+        expect("Shift + Undo redoes", e.prog[49] == 10);
+        keys(d, "MORESK");
+        expect("More SK: page 2 has Format", "FORMAT".equals(dev.tonyd365.stagedesk.desk.DeskLayout.softkeys(e)[0]));
+        keys(d, "MORESK");
+        keys(d, "MORESK");
+        keys(d, "CUE 5 SLASH 1 LABEL ENTER");
+        for (String k : new String[] {"O", "P", "E", "N", "ENTER"}) {
+            e.key(k);
+        }
+        expect("Label typed on the keyboard", "OPEN".equals(e.cues.get(10).label));
+        // palette reference: record chan 1 into a cue from CP 3, change CP 3, the cue follows
+        keys(d, "SNEAK ENTER");
+        keys(d, "CHAN 1 ENTER");
+        keys(d, "HOME");
+        keys(d, "CHAN 1 AT CP 3 ENTER");
+        keys(d, "REC CUE 5 SLASH 3 ENTER");
+        keys(d, "CHAN 1 ENTER");
+        e.encPage = 2;
+        e.encoder(1, -100);
+        keys(d, "CHAN 1 REC CP 3 ENTER");
+        expect("Cue 5/3 follows the edited palette", e.trackedParam(e.cues, 30, 0, dev.tonyd365.stagedesk.desk.DeskEngine.GREEN) == 0);
+        keys(d, "CHAN 2 1 ENTER");
+        e.encPage = 1;
+        expect("Encoders follow the fixture: a dimmer has no pan", e.encParams().length == 0);
+        e.encPage = 0;
+        keys(d, "CUE 5 SLASH 2 BLOCK ENTER");
+        expect("Block: cue 5/2 moves every channel", e.cues.get(20).expl[33]);
         keys(d, "SNEAK ENTER");
         e.useList(1);
         expect("Back on list 1", e.list == 1 && e.cues.containsKey(10));
