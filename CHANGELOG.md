@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-11-29)
 
 - Flexichannel: the Flexi key now chooses which channels the Live table (and its spreadsheet format) shows. Flexi steps Patched, Selected and All; Shift Flexi steps through All, Patched, Selected, Active, Manual, Show, In Use and View Channels. View Channels is a custom set kept in the order you typed it, so you can sort the table yourself. The state is saved with the desk.
 
