@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: the README, the website and the guide (getting started, FAQ) now cover both desks, with an SD-X screenshot.
 - New desk: StageDesk SD-X, a larger console (8 blocks wide) on the same software, laid out like a flagship desk. It has one wide display panel with the two touchscreens, four target columns of ten keys, two playback modules of five motorised faders with lit scroll wheels and fader displays, a main playback column, the keypad with its softkey touchscreen and level wheel, eight mini encoders, and a portrait encoder screen with six large encoders.
 
 ## 1.0.0 (2026-11-29)

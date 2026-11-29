@@ -15,12 +15,15 @@ Put all of them and the StageDesk jar from the
 
 ## Get and place the desk
 
-The desk has no crafting recipe yet. Take **StageDesk SD-1 Lighting Console** from the
-**StageDesk** creative tab (or `/give @s stagedesk:sd1`).
+There are two desks, both in the **StageDesk** creative tab: **StageDesk SD-1 Lighting Console**
+(`/give @s stagedesk:sd1`) and the larger **StageDesk SD-X Lighting Console** (`/give @s stagedesk:sdx`).
+They have no crafting recipe. Both run the same software; the SD-X's surface is described in
+[The SD-X](sdx.md).
 
 Place it on the floor. The block you place is the front-left corner. The desk grows 6 blocks to
 the right and 2 deep, and its two monitors stand on a third row behind it, so leave a 6×3
-footprint and two blocks of headroom clear. Breaking any part removes the whole desk.
+footprint and two blocks of headroom clear. The SD-X grows 8 blocks to the right, so it needs an
+8×3 footprint and three blocks of headroom. Breaking any part removes the whole desk.
 
 ## Working the desk
 
