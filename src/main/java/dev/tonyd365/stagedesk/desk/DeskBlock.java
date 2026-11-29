@@ -319,6 +319,14 @@ public class DeskBlock extends BaseEntityBlock {
             case "gm" -> e.grandMaster = (int) Math.round(h.value());
             case "wheel" -> e.wheel((int) h.value());
             case "select" -> {
+                // Record, then a fader's select button: records the stage into that fader
+                if (e.tokens.equals(java.util.List.of("REC")) && e.faderSub(h.index()) >= 0) {
+                    e.tokens.add("SUB");
+                    e.tokens.add(Integer.toString(e.faderSub(h.index()) + 1));
+                    e.key("ENTER");
+                    be.changed();
+                    return;
+                }
                 int ch = e.faderChannel(h.index());
                 if (ch >= 0) {
                     e.tokens.clear();
@@ -331,7 +339,7 @@ public class DeskBlock extends BaseEntityBlock {
                 int ch = e.faderChannel(h.index());
                 if (ch >= 0) {
                     e.chanFlash[ch] = !e.chanFlash[ch];
-                } else if (e.faderSub(h.index()) >= 0) {
+                } else if (e.faderSub(h.index()) >= 0 && e.subBumpMode[e.faderSub(h.index())] != 2) {
                     e.subBump[e.faderSub(h.index())] = !e.subBump[e.faderSub(h.index())];
                 }
             }
@@ -520,19 +528,21 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.DIRECT -> {
-                // three banks side by side: groups, color palettes, presets
+                // three banks side by side; the top row picks what a bank shows
                 int bank = col < 15.6 ? 0 : col < 30.8 ? 1 : 2;
-                var map = bank == 0 ? e.groups.keySet() : e.palettes.get(bank == 1 ? "CP" : "PRESET").keySet();
-                var keys = new java.util.ArrayList<>(map);
-                if (row < keys.size()) {
-                    e.tokens.clear();
-                    e.tokens.add(bank == 0 ? "GROUP" : bank == 1 ? "CP" : "PRESET");
-                    e.tokens.add(Integer.toString(keys.get(row)));
-                    e.key("ENTER");
+                if (row == 0) {
+                    e.dsBanks[bank] = (e.dsBanks[bank] + 1) % DeskEngine.DS_TYPES.length;
+                } else {
+                    e.directSelect(bank, row - 1);
                 }
             }
             case Displays.CURVES -> {
-                if (row < DeskEngine.CURVES.length) {
+                if (row == DeskEngine.CURVES.length - 1 && col >= 18 && col < 38) {
+                    // the user curve: tap a point to raise it by 10 (wraps to 0)
+                    int pt = Math.min(4, (int) ((col - 18) / 4));
+                    DeskEngine.USER_CURVE[pt] = (DeskEngine.USER_CURVE[pt] + 10) % 110;
+                    e.message = "User curve point " + pt * 25 + "% -> " + DeskEngine.USER_CURVE[pt] + "%";
+                } else if (row < DeskEngine.CURVES.length) {
                     for (int ch : e.selection) {
                         e.curve[ch] = row;
                     }
@@ -601,7 +611,9 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case Displays.FADERCFG, Displays.FADERLIST -> {
                 if (row < DeskEngine.SUBS) {
-                    if (col >= 14 && col < 22) {
+                    if (col >= 36) {
+                        e.subBumpMode[row] = (e.subBumpMode[row] + 1) % 3;
+                    } else if (col >= 14 && col < 22) {
                         e.subInhibit[row] = !e.subInhibit[row];
                     } else {
                         e.selectSub(row);

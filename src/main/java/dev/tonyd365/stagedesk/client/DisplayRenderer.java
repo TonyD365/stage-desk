@@ -145,8 +145,8 @@ final class DisplayRenderer {
             case Displays.SNAPSHOTS -> list(e, m, "Snapshots", new String[] {"#", "Monitor 1", "Monitor 2"}, new double[] {1, 6, 26}, snapRows(e));
             case Displays.MACROS -> list(e, m, "Macros (Learn Macro n Enter ... Learn; tap to run)", new String[] {"#", "Keys"}, new double[] {1, 6},
                     macroRows(e));
-            case Displays.DIRECT -> list(e, m, "Direct Selects", new String[] {"Groups", "Color Palettes", "Presets"}, new double[] {1, 16.3, 31.5},
-                    directRows(e));
+            case Displays.DIRECT -> list(e, m, "Direct Selects (tap a bank's top button to change what it shows)", new String[] {"Bank 1", "Bank 2", "Bank 3"},
+                    new double[] {1, 16.3, 31.5}, directRows(e));
             case Displays.FILE -> list(e, m, "File: show files in this world", new String[] {"Slot", "Show", "", ""}, new double[] {1, 6, 34.5, 40.5},
                     fileRows(be));
             case Displays.COLOR -> colorPicker(e);
@@ -163,7 +163,7 @@ final class DisplayRenderer {
             case Displays.MANUAL -> list(e, m, "Manual (scroll)", new String[] {"Command", "Does"}, new double[] {1, 21}, MANUAL_ROWS);
             case Displays.ENCMAPS -> list(e, m, "Encoder Maps", new String[] {"Page", "Encoders"}, new double[] {1, 10}, encMapRows());
             case Displays.FADERCFG, Displays.FADERLIST -> list(e, m, tab == Displays.FADERCFG ? "Fader Config (tap Mode to change)" : "Fader List",
-                    new String[] {"Fader", "Level", "Mode", "Chans", "Bank"}, new double[] {1, 7, 14, 22, 29}, faderRows(e));
+                    new String[] {"Fader", "Level", "Mode (tap)", "Chans", "Bank", "Bump (tap)"}, new double[] {1, 7, 14, 22, 29, 36}, faderRows(e));
             case Displays.PATHS -> list(e, m, "Color Paths (tap to use: Cue n Path p)", new String[] {"#", "Path"}, new double[] {1, 5},
                     List.<String[]>of(new String[] {"0", "Linear (straight through RGB)"}, new String[] {"1", "Hue (around the colour circle)"}));
             case Displays.CUSTOMDS -> customDirect(e);
@@ -673,7 +673,7 @@ final class DisplayRenderer {
                 on += b != 0 ? 1 : 0;
             }
             r.add(new String[] {Integer.toString(s + 1), e.subLevel[s] + "%", e.subInhibit[s] ? "Inhibitive" : "Additive", Integer.toString(on),
-                "Page " + (s / DeskEngine.FADERS + 1)});
+                "Page " + (s / DeskEngine.FADERS + 1), new String[] {"Flash", "Solo", "Off"}[e.subBumpMode[s]]});
         }
         return r;
     }
@@ -746,7 +746,10 @@ final class DisplayRenderer {
             for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
                 n += e.curve[ch] == c ? 1 : 0;
             }
-            r.add(new String[] {Integer.toString(c + 1), DeskEngine.CURVES[c], shape.toString(), Integer.toString(n)});
+            String sh = c == DeskEngine.CURVES.length - 1
+                    ? DeskEngine.USER_CURVE[0] + "  " + DeskEngine.USER_CURVE[1] + "  " + DeskEngine.USER_CURVE[2] + "  " + DeskEngine.USER_CURVE[3] + "  " + DeskEngine.USER_CURVE[4] + " (tap)"
+                    : shape.toString();
+            r.add(new String[] {Integer.toString(c + 1), DeskEngine.CURVES[c], sh, Integer.toString(n)});
         }
         return r;
     }
@@ -843,11 +846,10 @@ final class DisplayRenderer {
 
     private static List<String[]> directRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
-        var g = new ArrayList<>(e.groups.keySet());
-        var c = new ArrayList<>(e.palettes.get("CP").keySet());
-        var p = new ArrayList<>(e.palettes.get("PRESET").keySet());
-        for (int i = 0; i < Math.max(g.size(), Math.max(c.size(), p.size())); i++) {
-            r.add(new String[] {i < g.size() ? "Group " + g.get(i) : "", i < c.size() ? "CP " + c.get(i) : "", i < p.size() ? "Preset " + p.get(i) : ""});
+        r.add(new String[] {"[" + DeskEngine.DS_TYPES[e.dsBanks[0]] + "]", "[" + DeskEngine.DS_TYPES[e.dsBanks[1]] + "]", "[" + DeskEngine.DS_TYPES[e.dsBanks[2]] + "]"});
+        List<String[]> a = e.dsItems(0), b = e.dsItems(1), c = e.dsItems(2);
+        for (int i = 0; i < Math.max(a.size(), Math.max(b.size(), c.size())); i++) {
+            r.add(new String[] {i < a.size() ? a.get(i)[0] : "", i < b.size() ? b.get(i)[0] : "", i < c.size() ? c.get(i)[0] : ""});
         }
         return r;
     }
