@@ -333,9 +333,14 @@ final class DisplayRenderer {
         if (e.highlight) {
             textR(e.lowlight ? "Highlight / Lowlight" : "Highlight", 45.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
         }
+        if (e.flexi != 0) {
+            text("Flexi: " + DeskEngine.FLEXI[e.flexi], 8, CONTENT_S1 - 0.05, 0.6, 0xFF6EA8FF);
+        }
         double cw = (GRID_X1 - GRID_X0) / GRID_COLS;
-        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            int row = ch / GRID_COLS, col = ch % GRID_COLS;
+        int[] shown = e.flexiChans();
+        for (int slot = 0; slot < shown.length && slot < GRID_COLS * GRID_ROWS; slot++) {
+            int ch = shown[slot];
+            int row = slot / GRID_COLS, col = slot % GRID_COLS;
             double x = GRID_X0 + col * cw, s = GRID_TOP - row * GRID_ROW_H;
             boolean sel = false;
             for (int i : e.selection) {
@@ -833,7 +838,7 @@ final class DisplayRenderer {
 
     private static List<String[]> sheetRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
-        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+        for (int ch : e.flexiChans()) {
             String[] row = new String[10];
             row[0] = Integer.toString(ch + 1);
             row[1] = Integer.toString(level(e, ch));

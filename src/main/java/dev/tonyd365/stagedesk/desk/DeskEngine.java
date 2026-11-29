@@ -314,6 +314,54 @@ public final class DeskEngine {
     public final List<String> tokens = new ArrayList<>();
     public String message = "";
     public int[] selection = new int[0];
+    /** Flexichannel: which channels the Live / Blind table shows. */
+    public static final String[] FLEXI = {"All Channels", "Patched Channels", "Selected Channels", "Active Channels", "Manual Channels",
+        "Show Channels", "In Use Channels", "View Channels"};
+    public int flexi;
+    /** The View Channels set, in the order it was selected. */
+    public int[] viewChans = new int[0];
+
+    /** The channels the table shows, in display order. */
+    public int[] flexiChans() {
+        if (flexi == 7) {
+            return viewChans.clone();
+        }
+        if (flexi == 2) {
+            return selection.clone();
+        }
+        List<Integer> r = new ArrayList<>();
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            final int c = ch;
+            boolean in = switch (flexi) {
+                case 1 -> patch[ch] > 0;
+                case 3 -> Math.round(output(ch)) > 0;
+                case 4 -> prog[ch] >= 0 || Arrays.stream(progP[ch]).anyMatch(v -> v >= 0);
+                case 5 -> lists.values().stream().anyMatch(l -> l.values().stream().anyMatch(q -> q.expl[c]));
+                case 6 -> Math.round(output(ch)) > 0 || prog[ch] >= 0 || lists.values().stream().anyMatch(l -> l.values().stream().anyMatch(q -> q.expl[c]));
+                default -> true;
+            };
+            if (in) {
+                r.add(ch);
+            }
+        }
+        return r.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** [Flexi] steps Patched, Selected, All; [Shift] [Flexi] steps through every state. Entering View Channels with channels
+     * selected makes them the view, in the order selected. */
+    void flexiKey(boolean all) {
+        if (all) {
+            flexi = (flexi + 1) % FLEXI.length;
+            if (flexi == 7 && selection.length > 0) {
+                int[] a = typedOrder.clone(), b = selection.clone();
+                Arrays.sort(a);
+                viewChans = Arrays.equals(a, b) ? typedOrder.clone() : selection.clone();
+            }
+        } else {
+            flexi = flexi == 1 ? 2 : flexi == 2 ? 0 : 1;
+        }
+        message = "Flexi: " + FLEXI[flexi] + " (" + flexiChans().length + ")";
+    }
     private int[] lastSelection = new int[0];
     /** Groups by number: their channels in order. */
     public final TreeMap<Integer, int[]> groups = new TreeMap<>();
@@ -1158,6 +1206,7 @@ public final class DeskEngine {
                 case "CLR" -> "ESC";
                 case "UNDO" -> "REDO";
                 case "LAST" -> "SELLAST";
+                case "FLEXI" -> "FLEXIALL";
                 default -> k;
             };
         }
@@ -1167,6 +1216,10 @@ public final class DeskEngine {
         switch (k) {
             case "SHIFT" -> {
                 shift = true;
+                return;
+            }
+            case "FLEXI", "FLEXIALL" -> {
+                flexiKey(k.equals("FLEXIALL"));
                 return;
             }
             case "MORESK" -> {
@@ -1822,8 +1875,17 @@ public final class DeskEngine {
         return sel;
     }
 
+    /** The channels of the last parsed selection in the order they were typed (for View Channels). */
+    private int[] typedOrder = new int[0];
+
     private int[] parseChannels(List<String> t) {
+        int[] r = parseChannelsSorted(t);
+        return r;
+    }
+
+    private int[] parseChannelsSorted(List<String> t) {
         TreeSet<Integer> set = new TreeSet<>();
+        java.util.LinkedHashSet<Integer> typed = new java.util.LinkedHashSet<>();
         int i = t.get(0).equals("CHAN") ? 1 : 0;
         boolean add = true;
         while (i < t.size()) {
@@ -1835,8 +1897,10 @@ public final class DeskEngine {
                 for (int c : g) {
                     if (add) {
                         set.add(c);
+                        typed.add(c);
                     } else {
                         set.remove(c);
+                        typed.remove(c);
                     }
                 }
                 i += 2;
@@ -1862,8 +1926,10 @@ public final class DeskEngine {
                 if (c >= 1 && c <= CHANNELS) {
                     if (add) {
                         set.add(c - 1);
+                        typed.add(c - 1);
                     } else {
                         set.remove(c - 1);
+                        typed.remove(c - 1);
                     }
                 }
             }
@@ -1878,6 +1944,7 @@ public final class DeskEngine {
                 }
             }
         }
+        typedOrder = typed.stream().mapToInt(Integer::intValue).toArray();
         return set.stream().mapToInt(Integer::intValue).toArray();
     }
 
@@ -2328,6 +2395,8 @@ public final class DeskEngine {
         tag.putBoolean("blind", blind);
         tag.putInt("blindKey", blindKey);
         tag.putBoolean("format", format);
+        tag.putInt("flexi", flexi);
+        tag.putIntArray("viewChans", viewChans);
         tag.putIntArray("picker", new int[] {cpLib, cpSort, cpGamut, cpBright, cpCone ? 1 : 0});
         tag.putIntArray("parked", parked);
         tag.putIntArray("curve", curve);
@@ -2476,6 +2545,8 @@ public final class DeskEngine {
         blind = tag.getBoolean("blind");
         blindKey = tag.contains("blindKey") ? tag.getInt("blindKey") : -1;
         format = tag.getBoolean("format");
+        flexi = Math.floorMod(tag.getInt("flexi"), FLEXI.length);
+        viewChans = Arrays.stream(tag.getIntArray("viewChans")).filter(c -> c >= 0 && c < CHANNELS).toArray();
         int[] pk = tag.getIntArray("picker");
         if (pk.length == 5) {
             cpLib = pk[0];

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Flexichannel: the Flexi key now chooses which channels the Live table (and its spreadsheet format) shows. Flexi steps Patched, Selected and All; Shift Flexi steps through All, Patched, Selected, Active, Manual, Show, In Use and View Channels. View Channels is a custom set kept in the order you typed it, so you can sort the table yourself. The state is saved with the desk.
+
 ## 1.1.1 (2026-11-29)
 
 - Fix: patch addresses no longer overlap. Changing a channel's fixture type in Patch (for example to a 7-channel Moving Light) unpatches the channels whose addresses it now covers, instead of letting their dimmer levels overwrite the light's colour, pan and tilt. `Patch` on several channels lays them out back to back by footprint, and the Patch display marks any remaining overlap with OVERLAP.

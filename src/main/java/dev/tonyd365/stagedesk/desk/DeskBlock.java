@@ -530,9 +530,10 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.CHANNELS -> {
-                if (row < DeskEngine.CHANNELS) {
+                int[] shown = e.flexiChans();
+                if (row < shown.length) {
                     e.tokens.clear();
-                    e.tapChannel(row);
+                    e.tapChannel(shown[row]);
                 }
             }
             case Displays.PARK -> {
