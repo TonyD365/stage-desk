@@ -250,8 +250,8 @@ public final class DeskLayout {
     public static final double TAB_X0 = 1.4, TAB_W = 8, PLUS_W = 1.6;
     // Channels (Table): tiles, and the cue strip under them
     public static final int GRID_COLS = 15, GRID_ROWS = 8;
-    /** Cells on the Layout Sheet and the Pixel Map (15 x 8); channels in later cells are not drawn until moved in. */
-    public static final int LAYOUT_CELLS = 120;
+    /** Cells on the Layout Sheet and the Pixel Map, one per channel; 15 x 8 show at a time and the wheel scrolls. */
+    public static final int LAYOUT_CELLS = DeskEngine.CHANNELS, LAYOUT_ROWS = 8;
     public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, GRID_ROW_H = 1.75, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
     // PSD cue rows and the softkey row
     public static final int CUE_ROWS = 11;
@@ -316,8 +316,16 @@ public final class DeskLayout {
     /** What a click hits. kind: fader, select, bump, master, rate, wheel, key, grid, cue, soft, none. */
     /** First grid row shown on the Live table of display {@code m}, clamped to the channels Flexi shows. */
     public static int gridTop(DeskEngine e, int m) {
-        int rows = (e.flexiChans().length + GRID_COLS - 1) / GRID_COLS;
-        return Math.max(0, Math.min(e.displays.scroll[m], rows - GRID_ROWS));
+        int d = e.displays.current(m);
+        boolean layout = d == Displays.SHEET || d == Displays.PIXPREVIEW;
+        int rows = ((layout ? LAYOUT_CELLS : e.flexiChans().length) + GRID_COLS - 1) / GRID_COLS;
+        return Math.max(0, Math.min(e.displays.scroll[m], rows - (layout ? LAYOUT_ROWS : GRID_ROWS)));
+    }
+
+    /** True when the wheel scrolls display {@code m} by grid rows (Live table, Layout Sheet, Pixel Map). */
+    public static boolean gridScroll(DeskEngine e, int m) {
+        int d = e.displays.current(m);
+        return d == Displays.SHEET || d == Displays.PIXPREVIEW || d == Displays.CHANNELS && !e.format;
     }
 
     public record Hit(String kind, int index, String key, double value) {
@@ -525,25 +533,26 @@ public final class DeskLayout {
                 if (s > SHEET_TOP + 0.4) {
                     return new Hit("ledit", 0, null, 0);
                 }
-                int row = (int) Math.floor((SHEET_TOP - s) / PIX_ROW);
+                int vr = (int) Math.floor((SHEET_TOP - s) / PIX_ROW), row = vr + gridTop(e, m);
                 int col = (int) Math.floor((x - 1) / PIX_W);
                 int cell = row * SHEET_COLS + col;
-                if (row >= 0 && col >= 0 && col < SHEET_COLS && cell < LAYOUT_CELLS) {
+                if (vr >= 0 && vr < LAYOUT_ROWS && col >= 0 && col < SHEET_COLS && cell < LAYOUT_CELLS) {
                     int ch = DeskEngine.inCell(e.pixCell, cell);
-                    return e.layoutEdit ? new Hit("lmove", cell, "pix", 0) : ch < 0 ? null : new Hit("grid", ch, null, 0);
+                    // the display index rides along so the wheel can scroll the map
+                    return e.layoutEdit ? new Hit("lmove", cell, "pix", m) : ch < 0 ? new Hit("dlist", m, null, 0) : new Hit("grid", ch, Integer.toString(m), 0);
                 }
             }
             case Displays.SHEET -> {
                 if (s > SHEET_TOP + 0.4) {
                     return new Hit("ledit", 0, null, 0);
                 }
-                int row = (int) Math.floor((SHEET_TOP - s) / SHEET_ROW);
-                if (row >= 0) {
+                int vr = (int) Math.floor((SHEET_TOP - s) / SHEET_ROW), row = vr + gridTop(e, m);
+                if (vr >= 0 && vr < LAYOUT_ROWS) {
                     int col = (int) Math.floor((x - 1 - (row % 2) * SHEET_W / 2) / SHEET_W);
                     int cell = row * SHEET_COLS + col;
                     if (col >= 0 && col < SHEET_COLS && cell < LAYOUT_CELLS) {
                         int ch = DeskEngine.inCell(e.sheetCell, cell);
-                        return e.layoutEdit ? new Hit("lmove", cell, "sheet", 0) : ch < 0 ? null : new Hit("grid", ch, null, 0);
+                        return e.layoutEdit ? new Hit("lmove", cell, "sheet", m) : ch < 0 ? new Hit("dlist", m, null, 0) : new Hit("grid", ch, Integer.toString(m), 0);
                     }
                 }
             }
