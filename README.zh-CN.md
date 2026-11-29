@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/TonyD365/stage-desk/releases/latest"><b>⬇️ 下载</b></a> ·
+  <a href="https://tonyd365.github.io/stage-desk/zh/">官网</a> ·
   <a href="#功能">功能</a> ·
   <a href="#安装">安装</a> ·
   <a href="CHANGELOG.md">更新日志</a> ·

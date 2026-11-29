@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/TonyD365/stage-desk/releases/latest"><b>⬇️ Download</b></a> ·
+  <a href="https://tonyd365.github.io/stage-desk/">Website</a> ·
   <a href="#features">Features</a> ·
   <a href="#install">Install</a> ·
   <a href="CHANGELOG.md">What's new</a> ·

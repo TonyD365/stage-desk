@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StageDesk — Minecraft 触屏 DMX 灯光控台</title><meta name="description" content="Minecraft 1.20.1（Fabric）里的全尺寸剧场灯光控台，通过 DMX 驱动 Theatrical 灯具。">
+<meta property="og:title" content="StageDesk"><meta property="og:image" content="https://tonyd365.github.io/stage-desk/images/sd1.png">
+<style>
+:root{--bg:#0f1113;--panel:#1b1e22;--acc:#e8892b;--text:#e9e9ea;--dim:#9aa0a6;--line:#2b2e33}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 -apple-system,"Segoe UI","PingFang SC",sans-serif}
+a{color:var(--acc)}header{text-align:center;padding:28px 20px 10px}header img{width:min(980px,100%)}
+nav{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.cta{display:inline-block;background:var(--acc);color:#111;font-weight:700;padding:14px 26px;border-radius:10px;text-decoration:none;margin:10px}
+.cta.alt{background:transparent;color:var(--acc);border:2px solid var(--acc)}
+main{max-width:1060px;margin:0 auto;padding:0 20px 60px}h2{color:var(--acc);margin-top:56px}
+.lead{font-size:20px;text-align:center;max-width:820px;margin:10px auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}figure img{width:100%;display:block}
+figcaption{padding:10px 14px;color:var(--dim);font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}.card b{color:var(--acc)}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}code{color:#ffd8a8}
+footer{text-align:center;color:var(--dim);padding:30px;border-top:1px solid var(--line)}
+</style></head><body>
+<header><img src="../images/banner.svg" alt="StageDesk">
+<nav><a href="https://github.com/TonyD365/stage-desk/releases/latest">下载</a><a href="#features">功能</a><a href="#install">安装</a><a href="#guide">使用指南</a><a href="#screens">截图</a><a href="https://github.com/TonyD365/stage-desk">GitHub</a><a href="../">English</a></nav></header>
+<main><p class="lead"><b>把一台全尺寸剧场灯光控台搬进 Minecraft。</b>输入 <code>Chan 1 Thru 10 @ Full Enter</code>、推推子、录 Cue，再按 <b>GO</b>。StageDesk 通过 DMX 驱动 <a href='https://modrinth.com/mod/theatrical'>Theatrical</a> 的灯具。Minecraft 1.20.1 · Fabric。</p>
+<p style="text-align:center"><a class="cta" href="https://github.com/TonyD365/stage-desk/releases/latest">⬇ 下载 StageDesk</a><a class="cta alt" href="#guide">使用指南</a></p>
+<h2 id="features">功能</h2>
+<figure><img src="../images/sd1.png" alt="SD-1"></figure>
+<div class="cards" style="margin-top:18px"><div class="card"><b>控台</b><br>6×2 方块的控台，带两台显示器。直接在世界里点击按键、推子和屏幕；鼠标滚轮可推动推子和亮度轮。</div><div class="card"><b>40 个推子</b><br>两排推子，各带选择键和闪按键；选择轮可在通道 1-120 与推子页之间切换。</div><div class="card"><b>回放</b><br>分体主交叉推子、Go 与 Stop/Back，可手动渐变或按 Cue 时间渐变。</div><div class="card"><b>DMX 输出</b><br>在一个 Theatrical 宇宙上输出 120 个通道，由服务器运行，没人在线也照常工作，支持自动配接。</div><div class="card"><b>灯具</b><br>Theatrical 的 LED 菲涅尔、LED 面板、摇头灯、摇头染色灯，以及通用 RGB 与摇头类型。</div><div class="card"><b>显示页</b><br>Live、PSD、配接、Cue、编组、调色板、效果、取色器、3D 视图、像素映射、宏、演出控制等。</div></div>
+<h3>命令行</h3><table><tr><td><code>1 Thru 10 @ Full Enter</code>, <code>@ 0 Thru 100</code></td><td>设置亮度；在选区上渐变</td></tr><tr><td><code>Group 1 @ 70</code>, <code>Chan 1 Record Group 1</code></td><td>编组</td></tr><tr><td><code>Record Cue 5 Time 3 / 5</code>, <code>Update [Trace] [Q Only]</code></td><td>录制（跟踪或仅本 Cue）</td></tr><tr><td><code>Cue 5 Delay 2</code>, <code>Follow 4</code>, <code>Hang 4</code>, <code>Part 1 Time 8</code></td><td>Cue 时间</td></tr><tr><td><code>Cue 5 Mark</code>, <code>Block</code>, <code>Assert</code>, <code>Path 1</code>, <code>Label</code></td><td>Cue 选项</td></tr><tr><td><code>Record CP 1</code>, <code>@ CP 1</code>, <code>Record Preset 2</code></td><td>调色板与预设</td></tr><tr><td><code>Record Sub 3</code></td><td>把当前舞台存到推子上</td></tr><tr><td><code>Effect 3</code>, <code>Effect 3 Out</code></td><td>步进、绝对与相对效果</td></tr><tr><td><code>Query Full</code>, <code>Copy To</code>, <code>Move To</code>, <code>Delete</code></td><td>编辑</td></tr><tr><td>Sneak, Park, Capture, Highlight, Undo</td><td>手动控制</td></tr><tr><td><code>Learn Macro 5</code>, <code>Macro 5</code></td><td>宏</td></tr><tr><td>Blind, Live, <code>Tab 27</code></td><td>显示</td></tr></table>
+<h2 id="install">安装</h2><table><tr><th>需要</th><th>版本</th></tr><tr><td>Minecraft</td><td>1.20.1</td></tr><tr><td><a href="https://fabricmc.net/use/">Fabric Loader</a></td><td>0.15 或更新</td></tr><tr><td><a href="https://modrinth.com/mod/fabric-api">Fabric API</a></td><td>1.20.1 版</td></tr><tr><td><a href="https://modrinth.com/mod/theatrical">Theatrical</a></td><td>1.20.1（Fabric）版</td></tr><tr><td><a href="https://modrinth.com/mod/architectury-api">Architectury API</a></td><td>Theatrical 的前置</td></tr></table>
+<ol><li>为 Minecraft 1.20.1 安装 Fabric Loader。</li><li>把 Fabric API、Architectury API 和 Theatrical 放进 <code>mods</code> 文件夹。</li><li>从<a href="https://github.com/TonyD365/stage-desk/releases/latest">最新版本</a>下载 StageDesk 的 jar，放进 <code>mods</code>。</li><li>启动游戏，在创造模式物品栏里找到 StageDesk 控台。</li></ol>
+<h2 id="guide">使用指南</h2><ol><li><b>选择网络。</b>用掌托上的 DMX 网络下拉框选择控台发送的 Theatrical 网络（只列出你有权发送的网络）。</li>
+<li><b>配接。</b>打开 Patch 显示页按 <b>Auto Patch</b>，或手动配接灯具。</li>
+<li><b>用命令行设置亮度。</b>右键点击键盘（或使用显示器上的虚拟键盘）：<code>Chan 1 Thru 10 @ Full Enter</code>。命令行显示在 Live 表上方。</li>
+<li><b>使用推子。</b>滚动或拖动推子；选择轮在通道页与推子页之间切换。<code>Record Sub 3</code> 把当前舞台存到推子上。</li>
+<li><b>录制 Cue 并运行演出。</b><code>Record Cue 1 Time 3 Enter</code>，改变灯光后 <code>Record Cue 2</code>，再按 <b>GO</b>；Stop/Back 返回上一步。</li></ol>
+<p>提示：准星下方会显示控件名称和数值；按住鼠标中键可放大控台；最远 8 格内都能点击，但不能隔墙操作。</p>
+<h2 id="screens">截图</h2><div class="grid">
+<figure><img src="../images/sd1.png" alt=""><figcaption>SD-1 控台</figcaption></figure>
+<figure><img src="../images/sd1-monitor.png" alt=""><figcaption>显示器上的 Live 表</figcaption></figure>
+<figure><img src="../images/sd1-before.png" alt=""><figcaption>演出之前</figcaption></figure></div>
+</main><footer>StageDesk · MIT 许可 · 与任何控台厂商无关 · <a href="https://github.com/TonyD365/stage-desk/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/TonyD365/stage-desk/issues/new/choose">反馈问题</a></footer></body></html>
