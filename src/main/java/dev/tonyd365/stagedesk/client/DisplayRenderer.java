@@ -77,8 +77,8 @@ final class DisplayRenderer {
                 frame(AP_X0, AP_X1, AP_S0, AP_S1, 0xF0A030, 0x2A2010);
                 textC("Auto Patch", AP_X0, AP_X1, AP_S1 - 0.25, 0.6, ORANGE);
             }
-            case Displays.CUES -> list(e, m, "Cue List Index: List 1", new String[] {"Cue", "Up", "Down", "Chans", "Label"},
-                    new double[] {1, 8, 14, 20, 27}, cueRows(e));
+            case Displays.CUES -> list(e, m, "Cue List Index: List " + e.list + " (" + e.lists.size() + " lists)",
+                    new String[] {"Cue", "Up", "Down", "Delay", "Fw/Hg", "M", "Moves"}, new double[] {1, 7, 13, 19, 25, 32, 36}, cueRows(e));
             case Displays.GROUPS -> list(e, m, "Groups", new String[] {"Group", "Chans", "Channels"}, new double[] {1, 8, 14}, groupRows(e));
             case Displays.SUBS -> list(e, m, "Submasters", new String[] {"Sub", "Level", "Mode", "Chans", "Bump"},
                     new double[] {1, 7, 14, 22, 29}, subRows(e));
@@ -143,7 +143,7 @@ final class DisplayRenderer {
     }
 
     private static void channels(DeskEngine e) {
-        text("Tracking", 0.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
+        text(e.trackMode ? "Tracking" : "Cue Only", 0.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
         if (e.highlight) {
             textR(e.lowlight ? "Highlight / Lowlight" : "Highlight", 45.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
         }
@@ -169,12 +169,22 @@ final class DisplayRenderer {
             int out = Math.round(e.output(ch));
             if (out > 0) {
                 String v = out >= 100 ? "Full" : Integer.toString(out);
-                int color = e.prog[ch] >= 0 ? 0xFFFF4040 : e.sub(ch) > e.base(ch) ? 0xFFF0D060 : 0xFF5A8CFF;
+                int color;
+                if (e.prog[ch] >= 0) {
+                    color = 0xFFFF4040;
+                } else if (e.sub(ch) > e.base(ch)) {
+                    color = 0xFFF0D060;
+                } else if (e.current >= 0 && e.cues.containsKey(e.current) && !e.cues.get(e.current).expl[ch]) {
+                    color = 0xFFD050D0;
+                } else {
+                    Integer pk = e.current < 0 ? null : e.cues.lowerKey(e.current);
+                    color = pk != null && e.trackedLevel(e.cues, pk, ch) > out ? 0xFF40D060 : 0xFF5A8CFF;
+                }
                 textC(v, x, x + cw, s - 0.8, 0.6, color);
             }
         }
         // cue strip: list header and the current cue
-        text("List 1", 0.5, STRIP_S1 + 0.1, 0.6, TXT);
+        text("List " + e.list, 0.5, STRIP_S1 + 0.1, 0.6, TXT);
         String[] cols = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "M B A P", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Execute"};
         double[] w = {2.6, 2.6, 2.8, 2.4, 2.4, 2.4, 2.2, 3.4, 2.6, 2.2, 2.2, 2.4, 2.2, 5, 2, 4.5};
         frame(0.3, 45.7, STRIP_S0, STRIP_S1 - 0.6, 0x3A3B3E, 0x0C0C0E);
@@ -186,7 +196,11 @@ final class DisplayRenderer {
             if (c != null) {
                 v = switch (i) {
                     case 0 -> DeskEngine.cueName(e.current);
-                    case 1, 2 -> Float.toString(c.time / 10F);
+                    case 1 -> Float.toString(c.up / 10F);
+                    case 2 -> Float.toString(c.down / 10F);
+                    case 6 -> c.delay > 0 ? Float.toString(c.delay / 10F) : "";
+                    case 7 -> c.mark ? "M" : "";
+                    case 8 -> c.follow >= 0 ? "F" + c.follow / 10F : c.hang >= 0 ? "H" + c.hang / 10F : "";
                     case 12 -> e.rate + "%";
                     default -> "";
                 };
@@ -199,14 +213,14 @@ final class DisplayRenderer {
     private static void psd(DeskEngine e) {
         String cur = e.current >= 0 ? DeskEngine.cueName(e.current) : "-";
         Integer next = e.current < 0 ? (e.cues.isEmpty() ? null : e.cues.firstKey()) : e.cues.higherKey(e.current);
-        text("Playback Status", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        text("Playback Status  -  List " + e.list + "  (" + (e.trackMode ? "Tracking" : "Cue Only") + ")", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
         text("Active: Cue " + cur, 0.5, 23.2, 1.1, 0xFF6CFF8E);
         text("Pending: " + (next == null ? "-" : "Cue " + DeskEngine.cueName(next)), 24, 23.2, 1.1, 0xFFF0D060);
         double pct = e.fading() ? e.fadeElapsed / Math.max(1, e.fadeTicks) : (e.current >= 0 ? 1 : 0);
         rect(0.5, 45.5, 21.0, 21.5, 0x1A1E24);
         rect(0.5, 0.5 + 45 * pct, 20.98, 21.52, e.fadePaused ? 0xE0A21E : 0x2FBF5A);
-        double[] col = {1, 7, 13, 19, 26, 34};
-        String[] head = {"Cue", "Up", "Down", "Chans", "Status", "Label"};
+        double[] col = {1, 6.5, 11.5, 16.5, 21.5, 28, 31, 36.5};
+        String[] head = {"Cue", "Up", "Down", "Delay", "Fw/Hg", "M", "Moves", "Status"};
         for (int i = 0; i < head.length; i++) {
             text(head[i], col[i], CUE_TOP + 1.3, 0.6, GREY);
         }
@@ -214,18 +228,16 @@ final class DisplayRenderer {
         for (int r = 0; r < vis.size(); r++) {
             int k = vis.get(r);
             DeskEngine.Cue c = e.cues.get(k);
-            int on = 0;
-            for (byte b : c.levels) {
-                on += b != 0 ? 1 : 0;
-            }
+            int on = c.moves();
             boolean isCur = k == e.current, isNext = next != null && k == next;
             double s = CUE_TOP - r * CUE_ROW_H;
             if (isCur) {
                 rect(0.3, 45.7, s - CUE_ROW_H + 0.1, s, 0x102A16);
             }
             int color = isCur ? 0xFF6CFF8E : isNext ? 0xFFF0D060 : TXT;
-            String tt = Float.toString(c.time / 10F);
-            String[] cells = {DeskEngine.cueName(k), tt, tt, Integer.toString(on), isCur ? (e.fading() ? "Fading" : "Active") : isNext ? "Pending" : "", ""};
+            String[] cells = {DeskEngine.cueName(k), Float.toString(c.up / 10F), Float.toString(c.down / 10F), c.delay > 0 ? Float.toString(c.delay / 10F) : "",
+                c.follow >= 0 ? "F " + c.follow / 10F : c.hang >= 0 ? "H " + c.hang / 10F : "", c.mark ? "M" : "", Integer.toString(on),
+                isCur ? (e.fading() ? "Fading" : "Active") : isNext ? "Pending" : ""};
             for (int i = 0; i < cells.length; i++) {
                 text(cells[i], col[i], s - 0.35, 0.8, color);
             }
@@ -303,12 +315,10 @@ final class DisplayRenderer {
     private static List<String[]> cueRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
         for (Map.Entry<Integer, DeskEngine.Cue> c : e.cues.entrySet()) {
-            int on = 0;
-            for (byte b : c.getValue().levels) {
-                on += b != 0 ? 1 : 0;
-            }
-            String t = Float.toString(c.getValue().time / 10F);
-            r.add(new String[] {DeskEngine.cueName(c.getKey()), t, t, Integer.toString(on), ""});
+            DeskEngine.Cue q = c.getValue();
+            r.add(new String[] {e.list + "/" + DeskEngine.cueName(c.getKey()), Float.toString(q.up / 10F), Float.toString(q.down / 10F),
+                q.delay > 0 ? Float.toString(q.delay / 10F) : "", q.follow >= 0 ? "F " + q.follow / 10F : q.hang >= 0 ? "H " + q.hang / 10F : "",
+                q.mark ? "M" : "", Integer.toString(q.moves())});
         }
         return r;
     }

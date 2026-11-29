@@ -14,6 +14,7 @@
 - Palettes and presets: `Chan 1 Record CP 1 Enter`, `Chan 1 @ CP 1 Enter`, `CP 1 Enter` (selection or its own channels), Intensity / Focus / Color / Beam palettes and Presets, Copy To / Move To / Delete, and their list displays (tabs 22-26).
 - Keypad laid out key for key like the reference facepanel: Displays, Address/Patch, S1-S6 softkeys, Live, Escape, Page keys, Tab, the record targets block, numeric pad, level block (+%, -%, Home, Full, Out, At, double-width Enter), Select Last / Manual / Active, Last, Next. Clear takes back the last key, Escape clears the line, `Tab 12 Enter` opens a display by tab number.
 - 120 channels; tapping a channel tile selects it at once. The five-position fader selection wheel switches the 40 faders between channels 1-40, 41-80, 81-120 (direct channel control, flash, select) and fader pages 1-40 and 41-80 (80 submasters), with LEDs showing the position.
+- Cues: tracking with move instructions (values track until a later cue moves them; Live tiles show manual red, tracked magenta, up blue, down green), Q Only/Track toggles cue-only mode, Record Only, Update (also `Update Q Only`), split up / down times (`Cue 5 Time 3 / 5`), Delay, Follow, Hang, Mark (move in black), several cue lists (`Cue 2 / 5`), Go To Cue Out; PSD, Cue List Index and the Live cue strip show the new columns.
 - Hold the middle mouse button while looking at the desk (deck or monitors) to zoom in; release to zoom back.
 - Self-test (`-Pselftest=true`).
 - Project set up: Fabric 1.20.1 mod that depends on Theatrical.
