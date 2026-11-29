@@ -405,6 +405,41 @@ public final class SelfTest {
         expect("Relative sine around 50", lo < 30 && hi > 70);
         keys(d, "STOPFX");
         keys(d, "SNEAK ENTER");
+        // milestone 8: blind, park, macros, snapshots, spreadsheet, show file
+        keys(d, "SNEAK ENTER");
+        e.useList(4);
+        keys(d, "CUE 4 SLASH 1 ENTER");
+        for (int k = 0; k < 5; k++) {
+            e.tick();
+        }
+        keys(d, "BLIND");
+        keys(d, "CHAN 9 AT 6 0 ENTER");
+        expect("Blind edits cue 4/2, stage unchanged", e.blind && e.blindKey == 20 && e.trackedLevel(e.cues, 20, 8) == 60 && Math.round(e.output(8)) == 0);
+        keys(d, "LIVE");
+        keys(d, "CHAN 1 1 AT 7 0 PARK ENTER");
+        expect("Park chan 11 at 70", Math.round(e.output(10)) == 70);
+        keys(d, "CHAN 1 1 PARK ENTER");
+        expect("Unpark", e.parked[10] == -1);
+        keys(d, "LEARN MACRO 5 ENTER");
+        keys(d, "CHAN 1 2 AT 3 3 ENTER");
+        keys(d, "LEARN");
+        keys(d, "SNEAK ENTER");
+        keys(d, "MACRO 5 ENTER");
+        expect("Macro 5 replays Chan 12 @ 33", e.prog[11] == 33);
+        e.snapshots.clear();
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.SNAPSHOTS);
+        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000, null, 1));
+        expect("Snapshot recorded", e.snapshots.size() == 1);
+        e.displays.close(1, e.displays.active[1]);
+        keys(d, "FORMAT");
+        expect("Spreadsheet format", e.format);
+        keys(d, "FORMAT");
+        int cuesBefore = e.cues.size();
+        d.showFile(1, false);
+        keys(d, "DEL CUE 4 SLASH 2 ENTER");
+        d.showFile(1, true);
+        expect("Show file saved and loaded back", e.cues.size() == cuesBefore && d.showNames[0].startsWith("Show 1"));
+        keys(d, "SNEAK ENTER");
         e.useList(1);
         expect("Back on list 1", e.list == 1 && e.cues.containsKey(10));
         // scroll wheel and hover readout

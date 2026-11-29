@@ -135,7 +135,7 @@ public final class DeskLayout {
         "UNIV+", "UNIV-", "REL", "HILITE", "LOWLT", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
         "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
         "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
-        "SELLAST", "SELMAN", "SELACT", "EFFECT", "STOPFX", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
+        "SELLAST", "SELMAN", "SELACT", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
 
     /** The printed name of a key ("\n" splits a two-line name). */
     public static String keyLabel(String k) {
@@ -420,6 +420,10 @@ public final class DeskLayout {
                 }
             }
             case Displays.CHANNELS -> {
+                if (e.format) {
+                    int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
+                    return row >= 0 && row < LIST_ROWS ? new Hit("drow", m * 1000 + row + ds.scroll[m], null, x) : new Hit("dlist", m, null, 0);
+                }
                 int col = (int) ((x - GRID_X0) / ((GRID_X1 - GRID_X0) / GRID_COLS));
                 int row = (int) Math.floor((GRID_TOP - s) / GRID_ROW_H);
                 if (x >= GRID_X0 && row >= 0 && row < GRID_ROWS && col < GRID_COLS) {
@@ -448,6 +452,7 @@ public final class DeskLayout {
                 }
             }
             case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.SUBS, Displays.HISTORY, Displays.EFFECTS, Displays.FXSTATUS,
+                    Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS, Displays.DIRECT, Displays.INUSE, Displays.FILE,
                     Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> {
                 if (tab == Displays.PATCH && x >= AP_X0 && x <= AP_X1 && s >= AP_S0 && s <= AP_S1) {
                     return new Hit("autopatch", m, null, 0);

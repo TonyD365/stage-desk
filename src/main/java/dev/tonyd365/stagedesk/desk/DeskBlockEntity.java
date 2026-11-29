@@ -94,6 +94,46 @@ public class DeskBlockEntity extends BlockEntity {
         changed();
     }
 
+    /** Names of the show files in the world (slot - 1), for the File display. */
+    public final String[] showNames = new String[ShowStore.SLOTS];
+
+    /** File display: saves this desk's show into a slot of the world, or loads it back. */
+    public void showFile(int slot, boolean load) {
+        if (slot < 1 || slot > ShowStore.SLOTS || !(level instanceof ServerLevel sl)) {
+            return;
+        }
+        ShowStore store = ShowStore.get(sl);
+        if (load) {
+            CompoundTag show = store.show(slot);
+            if (show == null) {
+                engine.message = "Error: show slot " + slot + " is empty";
+            } else {
+                engine.load(show.getCompound("show"));
+                engine.message = "Loaded show " + slot;
+            }
+        } else {
+            CompoundTag show = new CompoundTag();
+            CompoundTag body = new CompoundTag();
+            engine.save(body, true);
+            show.put("show", body);
+            show.putString("name", "Show " + slot + "  (" + engine.cues.size() + " cues, " + engine.groups.size() + " groups)");
+            store.put(slot, show);
+            engine.message = "Saved show " + slot;
+        }
+        refreshShows();
+        changed();
+    }
+
+    private void refreshShows() {
+        if (level instanceof ServerLevel sl) {
+            ShowStore store = ShowStore.get(sl);
+            for (int i = 0; i < ShowStore.SLOTS; i++) {
+                CompoundTag s = store.show(i + 1);
+                showNames[i] = s == null ? "" : s.getString("name");
+            }
+        }
+    }
+
     /** Networks a player may send DMX on: public ones and those where they have the send role. */
     public static boolean maySend(DMXNetwork n, net.minecraft.world.entity.player.Player p) {
         return n.mode() == dev.imabad.theatrical.dmx.DMXNetworkMode.PUBLIC || p != null && n.canSendDMX(p.getUUID());
@@ -180,6 +220,12 @@ public class DeskBlockEntity extends BlockEntity {
             tag.putUUID("network", networkId);
         }
         tag.putString("netName", netName);
+        if (showNames[0] == null) {
+            refreshShows();
+        }
+        for (int i = 0; i < ShowStore.SLOTS; i++) {
+            tag.putString("show" + i, showNames[i] == null ? "" : showNames[i]);
+        }
         tag.putBoolean("netOpen", netOpen);
         net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
         for (int i = 0; i < netIds.size(); i++) {
@@ -197,6 +243,9 @@ public class DeskBlockEntity extends BlockEntity {
         engine.load(tag);
         networkId = tag.hasUUID("network") ? tag.getUUID("network") : null;
         netName = tag.getString("netName");
+        for (int i = 0; i < ShowStore.SLOTS; i++) {
+            showNames[i] = tag.getString("show" + i);
+        }
         netOpen = tag.getBoolean("netOpen");
         netIds.clear();
         netNames.clear();

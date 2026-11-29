@@ -252,6 +252,22 @@ public final class DeskEngine {
     public final TreeMap<Integer, int[]> groups = new TreeMap<>();
     public final Displays displays = new Displays();
     public final Effects fx = new Effects();
+    /** Blind: commands edit cue {@code blindKey} instead of the stage. */
+    public boolean blind;
+    public int blindKey = -1;
+    /** Live / Blind table in spreadsheet format. */
+    public boolean format;
+    /** Parked levels (-1 not parked): they override everything. */
+    public final int[] parked = new int[CHANNELS];
+    /** Macros: key sequences; {@code learning} is the macro being learned (-1 none). */
+    public final TreeMap<Integer, List<String>> macros = new TreeMap<>();
+    public int learning = -1;
+    /** Display snapshots: each the tabs of both monitors. */
+    public final TreeMap<Integer, CompoundTag> snapshots = new TreeMap<>();
+
+    {
+        Arrays.fill(parked, -1);
+    }
     /** Executed command lines, newest last. */
     public final List<String> history = new ArrayList<>();
     public boolean highlight;
@@ -301,6 +317,9 @@ public final class DeskEngine {
         float v = Math.max(Math.max(base(ch), sub(ch)), chanFlash[ch] ? 100 : chanFader[ch]);
         if (fx.active()) {
             v = fx.apply(ch, -1, v);
+        }
+        if (parked[ch] >= 0) {
+            return parked[ch];
         }
         for (int s = 0; s < SUBS; s++) {
             if (subInhibit[s] && subContent[s][ch] != 0) {
@@ -646,6 +665,9 @@ public final class DeskEngine {
             case "MOVE" -> "Move To";
             case "SNEAK" -> "Sneak";
             case "TAB" -> "Tab";
+            case "PARK" -> "Park";
+            case "MACRO" -> "Macro";
+            case "LEARN" -> "Learn";
             case "EFFECT" -> "Effect";
             case "RECONLY" -> "Record Only";
             case "UPDATE" -> "Update";
@@ -670,7 +692,29 @@ public final class DeskEngine {
 
     /** Presses one key of the command keypad, the screens' softkeys or the playback. */
     public void key(String k) {
+        if (learning >= 0 && !k.equals("LEARN")) {
+            macros.computeIfAbsent(learning, x -> new ArrayList<>()).add(k);
+        }
         switch (k) {
+            case "LEARN" -> {
+                if (learning >= 0) {
+                    message = "Macro " + learning + " learned (" + macros.getOrDefault(learning, List.of()).size() + " keys)";
+                    learning = -1;
+                } else {
+                    tokens.add("LEARN");
+                }
+            }
+            case "BLIND" -> {
+                blind = true;
+                Integer next = current < 0 ? (cues.isEmpty() ? null : cues.firstKey()) : cues.higherKey(current);
+                blindKey = next != null ? next : current;
+                displays.open(0, Displays.CHANNELS);
+                message = blindKey < 0 ? "Blind: no cue" : "Blind: Cue " + list + "/" + cueName(blindKey);
+            }
+            case "FORMAT" -> {
+                format = !format;
+                message = format ? "Spreadsheet" : "Table";
+            }
             case "ENTER" -> execute();
             case "CLR" -> {
                 if (tokens.isEmpty()) {
@@ -702,6 +746,7 @@ public final class DeskEngine {
             case "DISPLAYS" -> displays.open(0, Displays.BROWSER);
             case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.SOFTKEYS[k.charAt(2) - '1']);
             case "LIVE" -> {
+                blind = false;
                 for (int m = 0; m < Displays.MONITORS; m++) {
                     if (displays.current(m) == Displays.PATCH) {
                         displays.close(m, displays.active[m]);
@@ -890,7 +935,31 @@ public final class DeskEngine {
         try {
             int rec = t.indexOf("REC"), sneak = t.indexOf("SNEAK"), effect = t.indexOf("EFFECT");
             int copy = Math.max(t.indexOf("COPY"), t.indexOf("MOVE"));
-            if (effect >= 0 && rec < 0) {
+            int park = t.indexOf("PARK");
+            if (park > 0) {
+                int at = t.indexOf("AT");
+                int[] sel = parseSelection(t.subList(0, at > 0 && at < park ? at : park));
+                for (int ch : sel) {
+                    parked[ch] = at > 0 && at < park ? level(t.subList(at + 1, park)) : parked[ch] >= 0 ? -1 : Math.round(output(ch));
+                }
+                selection = sel;
+                message = "Park: " + sel.length + " ch";
+            } else if (!t.isEmpty() && t.get(0).equals("LEARN")) {
+                expect(t, 1, "MACRO");
+                learning = (int) number(t, 2);
+                macros.put(learning, new ArrayList<>());
+                message = "Learning Macro " + learning + " (press Learn to end)";
+            } else if (!t.isEmpty() && t.get(0).equals("MACRO")) {
+                List<String> m = macros.get((int) number(t, 1));
+                if (m == null) {
+                    throw new IllegalArgumentException("no macro " + t.get(1));
+                }
+                for (String mk : List.copyOf(m)) {
+                    if (!mk.equals("MACRO")) {
+                        key(mk);
+                    }
+                }
+            } else if (effect >= 0 && rec < 0) {
                 int[] sel = effect > 0 ? parseSelection(t.subList(0, effect)) : selection;
                 int n = (int) number(t, effect + 1);
                 if (!fx.effects.containsKey(n)) {
@@ -1016,6 +1085,19 @@ public final class DeskEngine {
             return;
         }
         List<String> value = t.subList(at + 1, t.size());
+        if (blind && !patchMode) {
+            Cue bc = blindKey < 0 ? null : cues.get(blindKey);
+            if (bc == null) {
+                throw new IllegalArgumentException("no cue in blind");
+            }
+            int v = level(value);
+            for (int ch : chans) {
+                bc.levels[ch] = (byte) v;
+                bc.expl[ch] = true;
+            }
+            message = "Blind: Cue " + list + "/" + cueName(blindKey) + " " + chans.length + " ch @ " + v;
+            return;
+        }
         if (!patchMode && !value.isEmpty() && palKind(value.get(0)) >= 0) {
             recallPalette(palKind(value.get(0)), (int) number(value, 1));
             return;
@@ -1409,6 +1491,11 @@ public final class DeskEngine {
                     + (c.follow >= 0 ? " follow " + c.follow / 10F : "") + (c.hang >= 0 ? " hang " + c.hang / 10F : "") + (c.mark ? " M" : "");
             return;
         }
+        if (blind) {
+            blindKey = key;
+            message = "Blind: Cue " + list + "/" + cueName(key);
+            return;
+        }
         fadeTo(key);
         message = "Go To Cue " + list + "/" + cueName(key);
     }
@@ -1491,6 +1578,17 @@ public final class DeskEngine {
         tag.putString("msg", message);
         tag.putIntArray("sel", selection);
         displays.save(tag);
+        tag.putBoolean("blind", blind);
+        tag.putInt("blindKey", blindKey);
+        tag.putBoolean("format", format);
+        tag.putIntArray("parked", parked);
+        tag.putInt("learning", learning);
+        CompoundTag mc = new CompoundTag();
+        macros.forEach((n, l) -> mc.putString(Integer.toString(n), String.join(" ", l)));
+        tag.put("macros", mc);
+        CompoundTag sn = new CompoundTag();
+        snapshots.forEach((n, c) -> sn.put(Integer.toString(n), c));
+        tag.put("snapshots", sn);
         fx.save(tag);
         tag.putString("history", String.join("\n", history));
         tag.putBoolean("highlight", highlight);
@@ -1592,6 +1690,27 @@ public final class DeskEngine {
         message = tag.getString("msg");
         selection = tag.getIntArray("sel");
         displays.load(tag);
+        blind = tag.getBoolean("blind");
+        blindKey = tag.contains("blindKey") ? tag.getInt("blindKey") : -1;
+        format = tag.getBoolean("format");
+        if (tag.contains("parked")) {
+            copy(tag.getIntArray("parked"), parked);
+        }
+        learning = tag.contains("learning") ? tag.getInt("learning") : -1;
+        if (tag.contains("macros", Tag.TAG_COMPOUND)) {
+            macros.clear();
+            CompoundTag mc = tag.getCompound("macros");
+            for (String n : mc.getAllKeys()) {
+                macros.put(Integer.parseInt(n), mc.getString(n).isEmpty() ? new ArrayList<>() : new ArrayList<>(List.of(mc.getString(n).split(" "))));
+            }
+        }
+        if (tag.contains("snapshots", Tag.TAG_COMPOUND)) {
+            snapshots.clear();
+            CompoundTag sn = tag.getCompound("snapshots");
+            for (String n : sn.getAllKeys()) {
+                snapshots.put(Integer.parseInt(n), sn.getCompound(n));
+            }
+        }
         fx.load(tag);
         history.clear();
         if (!tag.getString("history").isEmpty()) {
