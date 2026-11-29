@@ -76,7 +76,7 @@ public final class DeskHud {
         }
         Target t = target();
         if (t == null || !switch (t.hit().kind()) {
-            case "fader", "master", "rate", "wheel", "enc", "drow", "dlist" -> true;
+            case "fader", "master", "rate", "wheel", "enc", "drow", "dlist", "fswitch" -> true;
             default -> false;
         }) {
             return false;
@@ -109,8 +109,12 @@ public final class DeskHud {
     public static String describe(DeskBlockEntity be, DeskLayout.Hit h) {
         DeskEngine e = be.engine;
         return switch (h.kind()) {
-            case "fader" -> "Fader " + (h.index() + 1) + ": " + e.subLevel[h.index()] + "%";
-            case "bump" -> "Fader " + (h.index() + 1) + " bump" + (e.subBump[h.index()] ? ": on" : "");
+            case "fader" -> e.faderChannel(h.index()) >= 0
+                    ? "Fader " + (h.index() + 1) + " (Chan " + (e.faderChannel(h.index()) + 1) + "): " + e.chanFader[e.faderChannel(h.index())] + "%"
+                    : "Fader " + (e.faderSub(h.index()) + 1) + ": " + e.subLevel[e.faderSub(h.index())] + "%";
+            case "fswitch" -> "Fader selection wheel: " + DeskEngine.FADER_MODES[e.faderMode];
+            case "bump" -> e.faderSub(h.index()) >= 0 ? "Fader " + (e.faderSub(h.index()) + 1) + " bump" + (e.subBump[e.faderSub(h.index())] ? ": on" : "")
+                    : "Chan " + (e.faderChannel(h.index()) + 1) + " flash";
             case "select" -> "Fader " + (h.index() + 1) + " select";
             case "master" -> "Master: " + e.master + "%";
             case "rate" -> String.format("Rate: %d%% (%.2fx)", e.rate, Math.pow(2, (e.rate - 50) / 25.0));

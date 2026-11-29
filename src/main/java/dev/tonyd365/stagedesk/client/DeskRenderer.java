@@ -46,25 +46,30 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         p.topText("StageDesk SD-1", 70, 29.6, DECK, 1.7, 0xFF3A3F47);
 
         // 40 faders: track, cap, select button and bump button (with its LED) under each
-        for (int i = 0; i < DeskEngine.SUBS; i++) {
+        for (int i = 0; i < DeskEngine.FADERS; i++) {
             double c = faderU(i);
-            int lvl = e.subBump[i] ? 100 : e.subLevel[i];
+            int fch = e.faderChannel(i);
+            int lvl = fch >= 0 ? (e.chanFlash[fch] ? 100 : e.chanFader[fch]) : (e.subBump[e.faderSub(i)] ? 100 : e.subLevel[e.faderSub(i)]);
             fader(p, c, trackD0(i), trackD0(i) + TRACK_LEN, lvl, 0x3A3D42, light);
             boolean loaded = false;
-            for (byte b : e.subContent[i]) {
+            for (byte b : e.subContent[Math.max(0, e.faderSub(i))]) {
                 loaded |= b != 0;
             }
             p.box(c - BTN_W, c + BTN_W, selD0(i), selD0(i) + SEL_LEN, DECK, DECK + 0.4, KEY, light);
             p.box(c - BTN_W, c + BTN_W, bumpD0(i), bumpD0(i) + BUMP_LEN, DECK, DECK + 0.4, KEY, light);
-            int led = e.subBump[i] ? 0xFFF04A : loaded ? 0x9AA82A : 0x2A2C20;
-            p.box(c - 0.2, c + 0.2, bumpD0(i) + BUMP_LEN - 0.7, bumpD0(i) + BUMP_LEN - 0.3, DECK + 0.4, DECK + 0.5, led, e.subBump[i] || loaded ? FB : light);
+            int led = (e.faderSub(i) >= 0 ? e.subBump[e.faderSub(i)] : fch >= 0 && e.chanFlash[fch]) ? 0xFFF04A : loaded ? 0x9AA82A : 0x2A2C20;
+            p.box(c - 0.2, c + 0.2, bumpD0(i) + BUMP_LEN - 0.7, bumpD0(i) + BUMP_LEN - 0.3, DECK + 0.4, DECK + 0.5, led, (e.faderSub(i) >= 0 ? e.subBump[e.faderSub(i)] : fch >= 0 && e.chanFlash[fch]) || loaded ? FB : light);
         }
 
         // centre column: paging knob, Master button, fader pair, Stop, Go
         double cu = (C_U0 + C_U1) / 2;
-        p.box(cu - 0.9, cu + 0.9, KNOB_D - 0.9, KNOB_D + 0.9, DECK, DECK + 1.2, 0x1A1B1E, light);
-        for (int k = 0; k < 4; k++) {
-            p.box(C_U1 - 0.6, C_U1 - 0.2, KNOB_D - 1.2 + k * 0.8, KNOB_D - 0.9 + k * 0.8, DECK, DECK + 0.1, 0x4A4E44, light);
+        // fader selection wheel: four banks and their LEDs (1-40, 41-80, 81-120, Subs)
+        p.box(cu - 0.9, cu + 0.9, KNOB_D - 0.9, KNOB_D + 0.9, DECK, DECK + 0.6, 0x1A1B1E, light);
+        double lever = KNOB_D - 0.8 + (4 - e.faderMode) * 0.4;
+        p.box(cu - 0.3, cu + 0.3, lever - 0.25, lever + 0.25, DECK + 0.6, DECK + 1.6, 0x3A3D42, light);
+        for (int k = 0; k < 5; k++) {
+            boolean on = 4 - k == e.faderMode;
+            p.box(C_U1 - 0.6, C_U1 - 0.2, KNOB_D - 1.5 + k * 0.7, KNOB_D - 1.25 + k * 0.7, DECK, DECK + 0.1, on ? 0x40FF60 : 0x2A3A2A, on ? FB : light);
         }
         p.box(C_U0, C_U1, MASTER_D0, MASTER_D1, DECK, DECK + 0.45, KEY, light);
         p.topText("Master", cw("Master", 0.5, C_U0, C_U1), MASTER_D1 - 0.45, DECK + 0.45, 0.5, TXT);

@@ -241,8 +241,8 @@ public final class DeskLayout {
     public static final double TOP_S0 = 25.2, CONTENT_S0 = 3.9, CONTENT_S1 = 25.0, TAB_S0 = 2.3, TAB_S1 = 3.6, CMD_S0 = 0.8, CMD_S1 = 2.1;
     public static final double TAB_X0 = 1.4, TAB_W = 8, PLUS_W = 1.6;
     // Channels (Table): tiles, and the cue strip under them
-    public static final int GRID_COLS = 12, GRID_ROWS = 4;
-    public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, GRID_ROW_H = 3.5, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
+    public static final int GRID_COLS = 15, GRID_ROWS = 8;
+    public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, GRID_ROW_H = 1.75, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
     // PSD cue rows and the softkey row
     public static final int CUE_ROWS = 5;
     // PSD encoder band: page buttons, then four encoders
@@ -293,7 +293,7 @@ public final class DeskLayout {
                 return new Hit("net", 0, null, 0);
             }
         }
-        for (int i = 0; i < DeskEngine.SUBS; i++) {
+        for (int i = 0; i < DeskEngine.FADERS; i++) {
             if (Math.abs(u - faderU(i)) <= 0.95) {
                 if (d >= bumpD0(i) && d < bumpD0(i) + BUMP_LEN) {
                     return new Hit("bump", i, null, 0);
@@ -321,6 +321,9 @@ public final class DeskLayout {
             }
             if (d >= GO_D0 && d <= GO_D1) {
                 return new Hit("key", 0, "GO", 0);
+            }
+            if (Math.abs(d - KNOB_D) <= 1.0) {
+                return new Hit("fswitch", 0, null, 0);
             }
             if (d >= MASTER_D0 && d <= MASTER_D1) {
                 return new Hit("key", 0, "MASTERBTN", 0);
