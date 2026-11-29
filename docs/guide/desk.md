@@ -1,112 +1,407 @@
 # The desk surface
 
-![The SD-1](../images/sd1.png)
+![The whole SD-1 deck](../images/wiki/doc-deck-whole.jpg)
 
-From left to right: four groups of faders, the centre playback column, the keypad, and the level
-wheel. The network dropdown sits on the palm rest.
+The SD-1 is four blocks wide and two deep, with the two monitors on stands behind it. This page
+covers every physical control on the **deck**; the monitors have their own page,
+[The displays](displays.md).
 
-## Faders
+From left to right the deck has:
 
-There are **40 faders** in two rows: 1-20 on the back row and 21-40 on the front, in groups of five.
-Under each fader's track are two buttons:
+1. **Fader bank:** 40 faders in two rows (1-20 at the back, 21-40 at the front), in groups of five,
+   each with a Select and a Bump button.
+2. **Centre column:** the fader selection wheel, the Master button, the master fader pair (A and B),
+   Stop/Back and Go.
+3. **Keypad:** the upper band, the short printed-name keys, and the lower band with the numeric block
+   and Enter.
+4. **Level wheel**, in a recessed well on the palm rest at the right.
+5. **Network dropdown**, bottom right on the palm rest.
 
-- **Select:** selects the submaster's channels and puts `Sub n` on the command line. Press
-  `Record` then a select button to store the stage on that fader.
-- **Bump:** flashes the submaster while held, with an LED. Fader Config can set each bump to
-  *flash*, *solo* (only this sub's channels while bumped) or *off*.
+## Working the controls
 
-Drag a fader, or scroll the mouse wheel on it.
+Everything is operated with **right-click** while aiming at the control.
+
+- **Reach and line of sight.** You can reach the desk from up to 8 blocks away, but the first block
+  your look ray meets must be the desk, so you cannot click through a wall.
+- **Hold right-click.** The click repeats while you hold the button. What a repeat does depends on the
+  control:
+
+  | Control | While right-click is held |
+  | --- | --- |
+  | Faders (deck and Faders display), Master A and B, level wheel, encoders | Every repeat is applied, so you can hold and sweep the crosshair along the fader to drag it. On the level wheel and the encoders a repeat steps again each time. |
+  | Keys, Select, Bump, Go, Stop/Back, fader selection wheel, network dropdown, tabs, list rows, softkeys | Not repeated. A repeat on the same control within 6 ticks (0.3 s at 20 ticks per second) of the previous try is ignored, so holding the button presses once. Press again after releasing, or move to another control. |
+  | Channel tiles (Live Table, Pixel Map Preview, Layout Sheet) | If you hold right-click and move across tiles (each repeat within 6 ticks of the last), the tiles from where you started to where you are form a range: the command line becomes `Chan a Thru b`. |
+
+- **Mouse wheel.** Scrolling while aiming at certain controls changes them (see each control below).
+  Only the controls named below react to the wheel.
+- **Zoom.** Hold the middle mouse button while looking at the desk to zoom the view in; it eases back
+  when you release.
+- **Click sound.** Each accepted press plays a soft button click.
+- **Crosshair readout.** Aim at a control and a gold readout appears under the crosshair, naming it
+  and (for faders and wheels) its value. The texts are listed under each control and summarised in
+  [Crosshair readouts](#crosshair-readouts).
+
+## Fader bank
+
+![Left half of the fader bank](../images/wiki/doc-deck-faders-left.jpg)
+![Right half of the fader bank](../images/wiki/doc-deck-faders-right.jpg)
+
+There are **40 faders** in two rows: 1-20 on the back row and 21-40 on the front row. Each row is
+four groups of five faders, so left to right the groups are 1-5, 6-10, 11-15, 16-20 on the back row
+and 21-25, 26-30, 31-35, 36-40 on the front row. The groups sit left of the centre column.
+
+Under each fader's track, nearest the operator first, are two small buttons: **Bump** (with its LED)
+and above it **Select**. What a fader controls is chosen by the
+[fader selection wheel](#fader-selection-wheel).
+
+### Fader
+
+| | |
+| --- | --- |
+| Sits | Each track is a thin slot; the cap slides away from you as the level rises. The far end is 100 %, the near end is 0 %. |
+| Right-click | Sets the level to the point of the track you aim at (clamped to 0-100, with a little room beyond both ends). Hold and sweep to drag. |
+| Scroll | 5 % per notch. |
+| Channel positions | The fader is a direct manual level for one channel (see the table below). It is combined with the channel's other levels by taking the highest. |
+| Faders positions | The fader is submaster `n`. Submasters are additive by default; Fader Config can make one inhibitive, which limits its channels to the fader level. |
+| Readout | Channel positions: `Fader 3 (Chan 43): 75%`. Faders positions: `Fader 3: 75%` (the number is the submaster number). |
+| Visual | The cap's position is the level. While the fader's bump is on, the cap sits at 100. |
+
+### Select button
+
+| | |
+| --- | --- |
+| Press, channel positions | Clears the command line and selects the fader's channel (`Chan n` on the command line). |
+| Press, Faders positions | Selects the channels held by that submaster, puts `Sub n` on the command line and shows `Sub n: k ch selected`. |
+| `Record` then Select (Faders positions only) | With `Record` as the only key on the command line, pressing Select records the stage into that submaster at once (it is the same as typing `Record Sub n Enter`). |
+| Readout | `Fader n select` |
+
+### Bump button and LED
+
+| | |
+| --- | --- |
+| Press, channel positions | Toggles a flash of that channel at 100 %. Press again to release it. |
+| Press, Faders positions | Toggles the bump of that submaster: the submaster plays at 100 % regardless of its fader. Fader Config sets each bump to *Flash*, *Solo* (while bumped, only this submaster's channels stay lit) or *Off* (the button does nothing). |
+| Readout | Faders positions: `Fader n bump`, with `: on` while it is on. Channel positions: `Chan n flash`. |
+| LED | Bright yellow while the bump or flash is on. Otherwise olive when the LED's submaster holds channels, dark when it is empty (the olive state is a submaster state, so look at it in the Faders positions). |
 
 ### Fader selection wheel
 
-The five-position knob at the top of the centre column switches what the 40 faders control:
+![Fader selection wheel and the centre column](../images/wiki/doc-deck-playback.jpg)
+
+The five-position knob at the far end of the centre column switches what the 40 faders control.
 
 | Position | Faders control |
 | --- | --- |
-| Channels 1-40, 41-80, 81-120 | channel levels directly (the bump flashes that channel) |
-| Faders 1-40, 41-80 | submasters 1-40 or 41-80 |
+| Channels 1-40 | channels 1-40 directly (fader `i` is channel `i`; the bump flashes that channel) |
+| Channels 41-80 | channels 41-80 |
+| Channels 81-120 | channels 81-120 |
+| Faders 1-40 | submasters 1-40 |
+| Faders 41-80 | submasters 41-80 |
 
-The desk starts on *Faders 1-40*. Submasters are **additive** by default. Fader Config can make a
-submaster **inhibitive**: it then limits its channels to the fader level.
+The desk starts on *Faders 1-40*.
 
-## Playback (centre column)
+| | |
+| --- | --- |
+| Right-click | Steps to the next position (and wraps from the last to the first). The command line message says `Faders: <position>`. |
+| Scroll | Steps one position per notch, either way, and wraps. |
+| Readout | `Fader selection wheel: Faders 1-40` (and so on). |
+| Visual | A small lever on the knob moves along the column, and five green LEDs beside the knob show the position: the lit one is bright green. The position nearest you is *Faders 41-80* and the farthest is *Channels 1-40*. |
 
-- **Master:** says which cue list is on the master playback.
-- **Master fader pair:** a split crossfader. Handle A moves channels going up, handle B moves
-  channels going down. To fade to the next cue by hand, take both handles down and back up. Each
-  handle counts once it has been to 0.
-- **Go:** fires the next cue with its times.
-- **Stop/Back:** holds a running fade. Pressed again, it goes back one cue (in 1 s).
+The PSD's strip of ten mini faders and the Faders display show the submaster page the
+wheel is on (page 1 unless it is on *Faders 41-80*).
+
+### Try it: store and play back a submaster
+
+1. Check the wheel is on *Faders 1-40*.
+2. Type `1` `Thru` `5` `At` `Full` `Enter`. Channels 1-5 come up.
+3. Press `Record`, then the **Select** button under fader 1. The command line records `Sub 1`.
+4. Press `Clear` on the empty command line to release the programmer; the lights go out.
+5. Pull fader 1 up: channels 1-5 follow it. Press its **Bump** to put them at 100 %; its LED lights.
+
+## Centre column
+
+The column runs from the far end (top of the image) to the near end: fader selection wheel (above),
+Master button, the master fader pair, Stop/Back, Go.
+
+### Master button
+
+| | |
+| --- | --- |
+| Right-click | Shows `Master playback: cue list 1` on the command line message. It does nothing else. |
+| Readout | `Master` |
+
+### Master fader pair (A and B)
+
+A is the left handle, B the right. They work together as a split crossfader.
+
+| | |
+| --- | --- |
+| Right-click, scroll | Same as a fader: aim at the point of the track, or scroll 5 % per notch. Both start at 100. |
+| Readout | `Master A (up): 100%` and `Master B (down): 100%`, with `  manual` added while a manual crossfade is in progress. |
+| Visual | Cap position is the level. |
+
+How a manual crossfade works:
+
+1. Take a handle to 0. If no fade is running, the desk loads the **next cue** (the first cue when none
+   has played) and says `Manual crossfade to Cue 1/2`.
+2. Take the other handle to 0 as well. A handle only counts once it has been to 0.
+3. Bring the handles up. **A** moves the channels that are going up (and all moving-light and
+   colour parameters) from the old values to the new; **B** moves the channels that are going down.
+4. When both handles are back at 100 the cue is complete: `Cue 1/2 complete`, and it becomes the
+   current cue.
+
+While a timed fade is running, moving a handle only changes its value; it does not crossfade.
+
+### Stop/Back
+
+| | |
+| --- | --- |
+| Press, fade running | Holds the fade (`Fade held`). |
+| Press, otherwise (including a second press while held) | Goes back one cue in 1 s (`Back to Cue 1/1`), or says `No previous cue`. |
+| Readout | `Stop/Back` |
+| Visual | A white bar glyph on the key. |
+
+### Go
+
+| | |
+| --- | --- |
+| Press | Fires the next cue with its own times (`Go Cue 1/2`), or says `No next cue`. |
+| Readout | `Go` |
+| Visual | The `>` on the key turns green while a fade is running. |
+
+### Try it: run two cues and cross them by hand
+
+1. Type `1` `Thru` `5` `At` `50` `Enter`, then `Record` `Cue` `1` `Enter`.
+2. Type `1` `Thru` `5` `At` `Full` `Enter`, then `Record` `Cue` `2` `Time` `5` `Enter`, then press `Clear` on the empty line to release the programmer.
+3. Press **Go**: the stage fades to cue 1. Press **Go** again and, while cue 2's 5 second fade runs, press **Stop/Back** to hold it. Press **Stop/Back** again to go back one cue.
+4. For a manual fade from cue 1 to cue 2: with cue 1 current, pull **A** and **B** both to 0 (the next cue is loaded), then raise both to 100.
 
 ## Keypad
 
-Keys work as on a full theatre desk. The printed name is shown; the command line shows the word
-in brackets.
+![The keypad](../images/wiki/doc-deck-keypad.jpg)
 
-**Top row:** `Displays` (opens the Displays browser), `Patch`, `ML Ctrl`, softkeys `S1`-`S6`,
-`More SK` (next softkey page), `Live`, `Blind`, `Scroll Lock`.
+The keypad is a grid of square keys in five groups, plus six short keys.
 
-**Softkey pages** (shown on monitor 2 under its command line):
+- Press a key with right-click. A key is pressed once per click (see "Working the controls").
+- Aim at a key for the readout `Key: <printed name>`.
+- Most keys add a word to the command line (shown on both monitors) and **Enter** runs the line; a
+  few act at once. The printed name is on the key; the command line shows the word in brackets.
+- Keys that do nothing yet say so: `<name>: not in this version yet`.
+- The key `High` lights its text yellow while Highlight is on. No other deck key changes appearance.
 
-| Page | S1 | S2 | S3 | S4 | S5 | S6 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | Patch | Highlight | Lowlight | Release | Univ− | Univ+ |
-| 2 | Format | Blind | Live | Stop FX | Blackout | Capture |
-| 3 | Odd | Even | Reverse | Offset | Rem Dim | Trace |
+### Upper band, first row
 
-**Function keys:**
+| Key (printed) | Does |
+| --- | --- |
+| `Displays` | Opens the Displays browser on monitor 1. |
+| `Address Patch` | Toggles the Patch display (opens it on monitor 1, or closes it where it is showing). While Patch shows, the command line patches. |
+| `ML Controls` | Not in this version yet (open tab 5 instead). |
+| `S1` - `S6` | The six softkeys of the current page (see [Softkeys and pages](#softkeys-and-pages)). |
+| `More SK` | Next softkey page (1, 2, 3, then back to 1): `Softkeys page 2`. |
+| `Live` | Back to Live: leaves Blind, closes Patch, opens the Channels display on monitor 1. |
+| `Blind` | Opens Channels on monitor 1 in Blind on the next cue (or the current one at the end of the list); edits change that cue, not the stage. |
+| `Scroll Lock` | Not in this version yet. |
+
+### Upper band, two rows
+
+Five groups, each with two rows (top row first):
+
+| Group | Top row | Bottom row |
+| --- | --- | --- |
+| 1 | `Macro`, `Help`, `Learn` | `Delete`, `Path`, `Effect` |
+| 2 | `Query`, `Copy To`, `Recall From` | `Go To Cue`, `Block`, `Assert` |
+| 3 | `Label`, (blank key), `About` | `Undo`, `High`, `Fan` |
+| 4 (one column) | `Park` | `Capture` |
+| 5 | `Escape`, `^`, `Select` | `< Page`, `Page v`, `Page >` |
 
 | Key | Does |
 | --- | --- |
-| Macro, Learn | run a macro, record one (`Learn Macro 5`, keys..., `Learn`) |
-| Delete | delete a cue, group, sub or palette |
-| Path | colour path of a cue (0 straight RGB, 1 around the hue circle) |
-| Effect | run or stop an effect |
-| Query | select channels by what they hold |
-| Copy To, Recall From | copy channels, cues or groups; recall levels from a cue |
-| Go To Cue | starts `Cue` |
-| Block, Assert | cue options |
-| Label | name a cue, group or palette (a keyboard opens on monitor 1) |
-| Undo | undo the last command (16 steps). `Shift` + `Undo` redoes it |
-| Highlight | selected channels at full, the rest as they are |
-| Fan | fan levels across the selection |
-| Park | park channels at a level; parked levels override everything |
-| Capture | captured channels keep their manual values through Clear, Sneak and Record |
-| Escape, ▲, Select, ◀ ▼ ▶ | clear the whole line; scroll and page the displays |
-| Tab, Time, Format | `Tab n` opens a display; second Time key; Live table ⇄ spreadsheet |
+| `Macro` | `Macro n Enter` plays a recorded key sequence. |
+| `Learn` | `Learn Macro n Enter` starts recording: every key you press afterwards is stored. Press `Learn` again to stop (`Macro 5 learned (n keys)`). |
+| `Help` | Not in this version yet. |
+| `Delete` | Deletes a cue, group, sub or palette (type what, then `Enter`). |
+| `Path` | `Cue n Path 0` (straight through RGB) or `Path 1` (around the hue circle). |
+| `Effect` | `Effect n Enter` runs effect `n` on the selection; `Effect n Out Enter` stops it. |
+| `Query` | `Query ... Enter` selects channels by what they hold (for example `Query Full`). |
+| `Copy To` | Copies channels, cues, groups or palettes. |
+| `Recall From` | `Recall From Cue 5 Enter` loads a cue's levels into the programmer for the selection. |
+| `Go To Cue` | Starts `Cue` on the command line (the same as `Cue`). |
+| `Block`, `Assert` | Cue options: `Cue n Block`, `Cue n Assert`. |
+| `Label` | `Cue 5` `Label` `Enter` opens a label keyboard on monitor 1 (also for groups and palettes). |
+| (blank key) | Not in this version yet. |
+| `About` | Toggles the About display. |
+| `Undo` | Undoes the last executed command (16 steps): `Undone`, or `Nothing to undo`. With `Shift` it redoes (`Redone`). |
+| `High` | Toggles Highlight: the selected channels at full, the rest as they are. The text lights yellow while it is on. |
+| `Fan` | Same as `Thru` after `@`: `@ 0 Fan 100` spreads levels over the selection. |
+| `Park` | Parks channels (see the Park display). `1 Park Enter` parks at the current output; `1 @ 50 Park Enter` at 50; again unparks. |
+| `Capture` | Toggles capture on the selected channels (`Captured 5 ch` / `Released capture of 5 ch`). Captured channels keep manual values through Clear, Sneak and Record. |
+| `Escape` | Clears the whole command line and the message. |
+| `^`, `Page v` | Scroll monitor 1's list up or down 7 rows. |
+| `< Page`, `Page >` | Previous or next tab on monitor 1 (wraps around). |
+| `Select` | Not in this version yet. |
 
-**Lower band:**
+### Short keys with printed names
 
-| Keys | Does |
+Six short keys sit above the level wheel; their names are printed on the plate above each one.
+
+| Top row | `Tab`, `Flexi`, `Time` |
 | --- | --- |
-| Part, Cue, Record | parts, cues, record |
-| Int Palette, Focus Palette, Record Only | palettes; record manual values only |
-| Color Palette, Beam Palette, Update | palettes; update the current cue |
-| Preset, Sub, Group | presets, submasters, groups |
-| Shift, Delay, Time | shift; cue delay; cue time |
-| `+`, Thru, `−`, digits, `.` | numbers and ranges |
-| Clear | takes back the last key. On an empty line it releases the programmer. `Shift` + `Clear` = Escape |
-| `/`, Mark, Sneak | list/cue separator, time up/down; mark; sneak (release) |
-| Rem Dim, `+%`, Home | other lit channels to 0; level +10; parameters home |
-| Out, `−%`, Trace | level 0; level −10; record with trace |
-| Full, Level, Q Only | level 100; level; cue only (on an empty line: switch tracking ⇄ cue only) |
-| @, Enter | at; run the command |
-| Sel Last, Sel Manual, Sel Active, Last, Next | reselect; select manual or active channels; step through channels |
+| Bottom row | `Format`, `Expand`, `Data` |
 
-`Shift` + `Last` = Select Last. `Help`, `Blank`, `Scroll Lock`, `ML Ctrl`, `Flexi`, `Expand` and
-`Data` aren't used yet; the desk says so when you press them.
+| Key | Does |
+| --- | --- |
+| `Tab` | `Tab n Enter` opens display `n` on monitor 1. |
+| `Time` | The same as the lower band's `Time`. |
+| `Format` | Switches the Channels display between tiles and a spreadsheet (`Spreadsheet` / `Table`). |
+| `Flexi`, `Expand`, `Data` | Not in this version yet. |
+
+### Softkeys and pages
+
+`S1` - `S6` press the softkey in that position on the **current page**. The row is on monitor 2 under
+its command line, and its right-hand cell is `More SK`. Tapping a softkey on the monitor does the
+same as the deck key.
+
+| Page | S1 | S2 | S3 | S4 | S5 | S6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Patch | High | Lowlight | Release | Univ- | Univ+ |
+| 2 | Format | Blind | Live | Stop FX | B.O. | Capture |
+| 3 | Odd | Even | Reverse | Offset | Rem Dim | Trace |
+
+| Softkey | Does |
+| --- | --- |
+| Patch | Same as the `Address Patch` key. |
+| High, Lowlight | Toggle Highlight (selection at full) and Lowlight (with Highlight on, channels outside the selection drop to 15 % of their level). |
+| Release | Releases the programmer's levels and parameters (`Programmer released`). |
+| Univ-, Univ+ | Choose the DMX universe (1-64). The Patch and Output Viewer displays follow it. |
+| Format, Blind, Live | As the deck keys of the same names. |
+| Stop FX | Stops every running effect. |
+| B.O. | Blackout on or off: all intensity to 0 until pressed again. |
+| Capture | As the `Capture` key. |
+| Odd, Even, Reverse, Offset | Selection modifiers: `1 Thru 10 Odd`, `Reverse`, `Offset 3` (every third). |
+| Rem Dim | Every other lit channel to 0 (`Rem Dim: n ch to 0`). |
+| Trace | Used with Record and Update (`Update Trace`). |
+
+Softkeys that are switched on are outlined in orange on the monitor: Patch (while Patch shows),
+High, Lowlight, Blind and Format.
+
+### Lower band
+
+Five groups of keys, in rows from the top:
+
+| Group | Row 1 | Row 2 | Row 3 | Row 4 | Row 5 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `Part`, `Cue`, `Record` | `Intensity Palette`, `Focus Palette`, `Record Only` | `Color Palette`, `Beam Palette`, `Update` | `Preset`, `Sub`, `Group` | `Shift`, `Delay`, `Time` |
+| 2 (numeric) | `+`, `Thru`, `-` | `7`, `8`, `9` | `4`, `5`, `6` | `1`, `2`, `3` | `Clear`, `0`, `.` |
+| 3 | `/`, `Mark`, `Sneak` | `Rem Dim`, `+%`, `Home` | `Out`, `-%`, `Trace` | `Full`, `Level`, `Q Only Track` | `At`, `Enter` (double width) |
+| 4 (one column) | `Select Last` | `Select Manual` | `Select Active` | `Last` | `Next` |
+
+Digits and `.` are the dark keys.
+
+| Key | Does |
+| --- | --- |
+| `Part`, `Cue` | `Cue n Part 1 Time 8` and so on; `Cue n Enter` goes to a cue. |
+| `Record` | `Record Cue 5 Enter` and the like; records cues, groups, subs and palettes. |
+| `Intensity Palette`, `Focus Palette`, `Color Palette`, `Beam Palette`, `Preset` | Palette words (`IP`, `FP`, `CP`, `BP`, `Preset`): `@ CP 1 Enter` recalls one, `Record CP 1 Enter` stores one. |
+| `Record Only` | Records only the manual values. |
+| `Update` | Updates the current cue from the manual values (`Update Trace`, `Update Q Only`). |
+| `Sub`, `Group` | `Sub 3 @ 50 Enter`, `Group 2 Enter`. |
+| `Shift` | Arms Shift for the **next key only**: `Shift` + `Clear` = `Escape`, `Shift` + `Undo` = redo, `Shift` + `Last` = Select Last. Any other key is unchanged, and Shift is used up. |
+| `Delay`, `Time` | Cue delay and time (`Record Cue 5 Time 3 / 5` sets up and down times). |
+| `+`, `Thru`, `-` | Add channels, make a range, remove channels (`1 Thru 10 - 5`). |
+| Digits, `.` | Add to the number being typed (up to 5 characters, and only one `.`). |
+| `Clear` | On a non-empty line it takes back the last key (or the last digit of a number). On an empty line it releases the programmer (`Programmer released`). |
+| `/` | Separator between up and down times, or between list and cue. |
+| `Mark` | `Cue n Mark` toggles the Mark flag. |
+| `Sneak` | `Sneak Enter` releases all manual values (except captured ones); `3 Sneak Enter` releases only those channels. |
+| `Rem Dim` | As the softkey: every other lit channel to 0. |
+| `+%`, `-%` | Selected channels up or down by 10 (the same as turning the level wheel 10). |
+| `Home` | Selected channels' parameters to home. |
+| `Out`, `Full` | Level 0 and level 100 (`@ Full`, `@ Out`). |
+| `Trace` | Record or update with trace. |
+| `Level` | Not in this version yet. |
+| `Q Only Track` | On an empty line toggles Tracking and Cue Only (`Cue Only`); with something typed, it adds `Cue Only` to the command. |
+| `At` | The `@` of the command line. |
+| `Enter` | Runs the command line. |
+| `Select Last` | Swaps the selection with the previous one (`n ch selected`). |
+| `Select Manual` | Selects every channel with manual values (`Manual: n ch`). |
+| `Select Active` | Selects every channel whose output is above 0 (`Active: n ch`). |
+| `Last`, `Next` | Select the channel before or after the last selected one, wrapping through 1-120; the line shows `Chan n`. |
+
+### Try it: set levels from the keypad
+
+1. Press `1` `Thru` `1` `0` `At` `Full` `Enter`. The command line shows `Chan 1 Thru 10 @ Full` and
+   the channels come up.
+2. Press `Select Active` to select what is lit, then `High` to light it at full while you look.
+3. Press `Escape`, then `Clear` on the empty line to release.
+4. Press `Next` repeatedly to walk through the channels one at a time.
 
 ## Level wheel
 
-Scroll the wheel to raise or lower the selected channels' levels. The readout shows
-`Level wheel: Chan 1-10 @ 50`.
+![The level wheel](../images/wiki/doc-deck-wheel.jpg)
+
+The wheel sits in a recessed well in the palm rest at the right. It raises or lowers the **selected
+channels**.
+
+| | |
+| --- | --- |
+| Scroll | 2 % per notch on every selected channel. |
+| Right-click | The upper half (farther from you) raises, the lower half lowers; the farther from the middle you aim, the bigger the step (1 to 3 %). Holding repeats. |
+| Result | Each channel's programmer level becomes its current level plus the step (0-100). The message is `Wheel: n ch @ level`. |
+| Readout | `Level wheel: Chan 1-10 @ 50` for a run of channels, `Chan 4 @ 30` for one, `7 chans @ 30` for a scattered selection, or `Level wheel: no channels selected`. The level is the first channel's. |
+| Visual | The ribs on the drum move as the wheel turns. |
+
+The `+%` and `-%` keys do the same in steps of 10.
+
+### Try it
+
+Select channels with `1` `Thru` `5` `Enter` (or tap tiles), then scroll the wheel while aiming at it.
+Watch the readout and the Live Table change.
 
 ## Grand Master and Blackout
 
-These are on the softkeys (page 2, `Blackout`) and the Virtual Keyboard (`GM+`, `GM−`, `BO`).
-The Grand Master scales all intensity; `GM+` and `GM−` move it in steps of 10 %. Blackout takes all intensity to 0 until you press it again.
+These are not on the deck itself. Blackout is the softkey on page 2 (printed `B.O.`) and the `BO` key
+of the Virtual Keyboard; the Grand Master has `GM +` and `GM -` on the Virtual Keyboard.
+
+| Control | Does |
+| --- | --- |
+| `GM +`, `GM -` | Grand Master up or down by 10 % (0-100). Message `Grand Master 90%`. Readout `Grand Master: 90%`. |
+| `BO` / softkey `B.O.` | Toggles Blackout: all intensity to 0 until you press it again. Readout `Blackout: on` or `off`. |
+
+The PSD's bottom line shows the Grand Master (`GM 100%`) and, in red, `BLACKOUT`.
 
 ## Network dropdown
 
-The dropdown sits at the bottom right of the palm rest, and its list opens upward. See
-[Getting started](getting-started.md#pick-a-network).
+The dropdown is the dark bar at the bottom right of the palm rest. It always shows `DMX: <network>`
+(or `DMX: none`) in orange with a `v` arrow; the arrow is `^` while the list is open.
+
+| | |
+| --- | --- |
+| Right-click the bar | Opens or closes the list, which opens **upward** over the deck: one row per DMX network you may send on (public networks, or ones where you have the send role), at most eight. The message says `Pick a DMX network`, or `No DMX network you can send on` when there are none. |
+| Right-click a row | Chooses that network (`Output network: <name>`) and closes the list. If you may not send there you get `Error: you can't send on that network`. |
+| Readout | The bar: `DMX network: <name>` (or `none`). A row: `Use network: <name>`. |
+
+See [Getting started](getting-started.md#pick-a-network).
+
+## Crosshair readouts
+
+| You aim at | Readout |
+| --- | --- |
+| A deck fader | `Fader 3 (Chan 43): 75%` or `Fader 3: 75%` |
+| Fader selection wheel | `Fader selection wheel: Faders 1-40` |
+| A bump button | `Fader 3 bump` (`: on`) or `Chan 43 flash` |
+| A select button | `Fader 3 select` |
+| Master fader A, B | `Master A (up): 100%`, `Master B (down): 100%` (`  manual` when a manual crossfade is running) |
+| Master button, Stop/Back, Go | `Master`, `Stop/Back`, `Go` |
+| Level wheel | `Level wheel: Chan 1-10 @ 50` |
+| A keypad key | `Key: Record` (its printed name) |
+| Network bar, a network row | `DMX network: <name>`, `Use network: <name>` |
+| A Channels tile | `Chan 3: 75` (output level) |
+| A PSD cue row | `Cue 2` (its number) |
+| Tab, its close mark, the `+` | `Tab: <name>`, `Close tab`, `Displays / Controls` |
+| A softkey | `Softkey: <name>` |
+| A Displays browser entry | `Patch [Tab 12]` and so on |
+| ML Controls page button, encoder | `Encoder page: Color`, `Red: 100%` |
+| Auto Patch button | `Auto Patch from the DMX network` |
+| A list row or empty list | `List (scroll to move)` |
+
+The readout is hidden when the HUD is hidden (F1).

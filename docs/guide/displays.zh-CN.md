@@ -2,150 +2,509 @@
 
 ![A monitor](../images/sd1-monitor.png)
 
-控台有两块触控显示器。用右键点击操作,用鼠标滚轮滚动列表。
-2 号显示器的底部是命令行和 softkey 行。
+控台后方的支架上有两块触控显示器。1 号显示器在左,2 号显示器在右。用**右键**点击操作,用**鼠标滚轮**滚动列表(距离、按住和缩放见[操作控件](desk.zh-CN.md#working-the-controls))。两块显示器显示同一条命令行;2 号显示器命令行下方还有 softkey 行。
+
+初始时,1 号显示器显示 Live Table(1 号标签),2 号显示器显示 PSD(2 号标签)。
+
+## 显示器的组成
+
+从玻璃屏顶部到底部:
+
+| 区域 | 内容 |
+| --- | --- |
+| **顶栏** | 一个带显示器编号的方框、三个小的布局图标、中间的演出名称 `(show)*`,以及右侧的时钟。时钟显示 Minecraft 的当天时间,0 tick 显示为 6:00。在 Blind 和 Patch 模式下,顶栏变为深蓝色并显示 `BLIND`。 |
+| **显示页** | 当前标签页的内容(本页其余部分)。 |
+| **标签栏** | 每个打开的标签一个方框,最后是一个 `+`。见[标签栏](#tab-bar-and-displays-browser)。 |
+| **命令行** | 一个带外框的方框。以 `LIVE: `、`BLIND: ` 或 `Patch Channel: ` 开头,后面是你正在输入的内容和光标。橙色,在 Blind 和 Patch 下为蓝色。 |
+| **消息** | 在命令行右端:上一次操作的结果,会截短到放得下。错误以 `Error` 开头,显示为红色;其他消息为灰色。 |
+| **Softkey 行**(仅 2 号显示器) | 六个 softkey 和 `More SK`,位于命令行下方。2 号显示器的标签栏会抬高一行,位于 softkey 行上方。 |
+
+点击顶栏、消息区或空白处不会有任何作用。
+
+### Softkey 行
+
+每个格子显示 softkey 的名称和它的 `S1` 到 `S6` 编号。点击一个格子即按下它;最后一格是 `More SK`,用来在三页之间切换。开启状态的 softkey 带橙色外框:Patch 显示时的 `Patch`、Highlight 开启时的 `High`,以及 `Lowlight`、`Blind` 和 `Format`。
+
+| 页 | S1 | S2 | S3 | S4 | S5 | S6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Patch | High | Lowlight | Release | Univ- | Univ+ |
+| 2 | Format | Blind | Live | Stop FX | B.O. | Capture |
+| 3 | Odd | Even | Reverse | Offset | Rem Dim | Trace |
+
+各自的作用见 [Softkey 与翻页](desk.zh-CN.md#softkeys-and-pages)。
+
+### 标签键盘(Label keyboard)
+
+输入 `Cue 5` `Label` `Enter` 之后(group 和调色板同样适用),**1 号显示器**会把显示页换成一个键盘:以 `Label` 开头的标题、一个带文字和光标的框,以及五排按键(`Esc`、数字、字母、`Back space`、`Tab`、`Caps`、`Shift`、`Sym`、空格、`Enter`)。点击按键即可;台面上的数字键和 `Enter` 也能用。`Enter` 保留标签,`Esc`(或台面的 `Clear`/`Escape`)取消,标签最多 24 个字符。`Caps` 和 `Shift` 改变大小写;`Shift` 打一个字母后就失效。`Tab` 和 `Sym` 不起作用。结束后,原来的显示页会恢复。
 
 ## 标签栏与 Displays 浏览器
 
-每块显示器最多保留 **6 个打开的标签**。打开第 7 个时,最早的那个会关闭。点击标签可把它切到前面,
-点击其 × 可关闭。标签栏末尾的 **+**(或 `Displays` 键)会打开 **Displays browser**,
-按标签编号列出所有显示页。点一个即可在该显示器上打开。`Tab n Enter` 会在 1 号显示器上打开 *n* 号显示页。
+每块显示器最多保留 **6 个打开的标签**。打开第 7 个时,最早的那个会关闭。
 
-初始时,1 号显示器显示 Live Table,2 号显示器显示 PSD。
+| 点击 | 作用 |
+| --- | --- |
+| 标签 | 把它切到前面(并把它的列表滚回顶部)。 |
+| 标签右端的 `x` | 关闭它。一块显示器上没有标签了,就会显示 Displays 浏览器。 |
+| 最后一个标签后的 `+` | 在该显示器上打开 **Displays 浏览器**。 |
+| Displays 浏览器中的条目 | 在你点击的那块显示器上打开该显示页;如果那里已经打开,则切到前面。浏览器自己的标签会关闭。 |
 
-| Tab | 显示页 | Tab | 显示页 |
-| --- | --- | --- | --- |
-| 1 | Channels (Live Table) | 22 | Intensity Palettes |
-| 2 | PSD | 23 | Focus Palettes |
-| 3 | Layout Sheet | 24 | Color Palettes |
-| 4 | Direct Selects | 25 | Beam Palettes |
-| 5 | ML Controls | 26 | Presets |
-| 6 | Effect Status | 27 | Color Picker |
-| 7 | Virtual Keyboard | 28 | Faders |
-| 8 | Effect Channels | 29 | About |
-| 9 | Pixel Maps | 30 | Command History |
-| 10 | Pixel Map Preview | 31 | Lamp Controls |
-| 11 | Show Control | 32 | Channels In Use |
-| 12 | Patch | 33 | Color Paths |
-| 13 | Effects | 35 | Fader List Display |
-| 14 | Layout Sheet List | 36 | Fader Config |
-| 15 | Submasters | 37 | Output Viewer |
-| 16 | Cues | 38 | 3D View |
-| 17 | Groups | 39 | Custom Direct Selects |
-| 18 | Macros | 40 | Encoder Maps |
-| 19 | Snapshots | 41 | Video Stream |
-| 20 | Park | 42 | File: Save / Load Show |
-| 21 | Curves | 99, 100 | Diagnostics, Manual |
+标签的写法是 `<显示器>.<位置> <标签编号> <名称>`,例如 `1.1 1 Live Table`。当前标签带橙色外框。ML Controls、Virtual Keyboard 和 Faders 没有位置前缀,不是当前标签时用洋红色文字。
 
-## Live / Channels(Tab 1)
+在显示页之间切换的按键:
 
-每个通道对应一个图块,显示其电平和参数。当前选区带橙色外框。点击图块可选中该通道,
-或把它加入你正在输入的命令。在图块上拖动可选择一个范围。
-`Format` 在图块表格和电子表格之间切换。**Blind** 会把本页切换为下一个 cue 的内容,
-而不改变舞台。在 Blind 中的修改会改动那个 cue,按 `Live` 则回到舞台。
+| 按键 | 作用 |
+| --- | --- |
+| `Displays` | 在 1 号显示器上打开 Displays 浏览器。 |
+| `Tab` `n` `Enter` | 在 1 号显示器上打开 *n* 号显示页(`Tab 0 Enter` 打开浏览器)。消息为 `Tab n: <名称>`。 |
+| `< Page`, `Page >` | 1 号显示器上的上一个和下一个标签(循环)。 |
+| `^`, `Page v` | 把 1 号显示器的列表向上或向下滚动 7 行。 |
+| `Live`, `Blind`, `Address Patch`, `About` | 分别打开或切换 1 号标签、Blind 下的 1 号标签、12 号标签和 29 号标签。 |
 
-## PSD(Tab 2)与 softkey
+鼠标滚轮可以滚动准星下的列表,每格 2 行,两块显示器都适用。超过 13 行的列表会显示类似 `1-13 of 120 (scroll)` 的计数。
 
-Playback Status Display 显示主播放上的 cue 列表:每个 cue 的编号、
-标签、时间(上升/下降、延迟、follow、hang)和标记(Mark、Block、Assert、Part)。当前
-cue 会被标出,列表会让它保持在视野内。点击一个 cue 会把 `Cue n` 写入命令行。2 号显示器命令行下方的六个
-softkey 对应 `S1`-`S6` 键;`More SK` 用来翻页。
+### Displays 浏览器
 
-## Patch(Tab 12)
+浏览器是 0 号标签。它有三列条目,每个条目是一个彩色图标块加上 `<名称> [Tab n]`。左列标题是 `Displays`,右列标题是 `Controls`。
 
-Patch 显示时,命令行用于补丁:`1 @ 101 Enter` 设置地址(1-512),`@ Out` 取消补丁。
-**Auto Patch** 按钮会补丁该 Universe 上的所有 Theatrical 灯具。点击
-**Type** 列可循环切换灯具类型。参见[快速上手](getting-started.zh-CN.md#patch)。
+| 左列 | 中列 | `Controls` 列 |
+| --- | --- | --- |
+| 3D View [38] | Groups [17] | About [29] |
+| Beam Palettes [25] | Intensity Palettes [22] | Color Picker [27] |
+| Channels (Table) [1] | Macros [18] | Command History [30] |
+| Channels In Use [32] | Layout Sheet [3] | Direct Selects [4] |
+| Color Palettes [24] | Layout Sheet List [14] | Effect Status [6] |
+| Color Paths [33] | Manual [100] | Fader Config [36] |
+| Cues [16] | Park [20] | Faders [28] |
+| Curves [21] | Patch [12] | Lamp Controls [31] |
+| Custom Direct Selects [39] | Pixel Maps [9] | ML Controls [5] |
+| Diagnostics [99] | Presets [26] | Pixel Map Preview [10] |
+| Effect Channels [8] | PSD [2] | Virtual Keyboard [7] |
+| Effects [13] | Output Viewer [37] | Video Stream [41] |
+| Encoder Maps [40] | Show Control [11] | File: Save / Load Show [42] |
+| Fader List Display [35] | Snapshots [19] | |
+| Focus Palettes [23] | Submasters [15] | |
 
-## Cues(Tab 16)
+(没有 34 号标签。)瞄准一个条目会读出 `<名称> [Tab n]`。
 
-所有列表中的所有 cue,连同它们的时间和选项。点击一行即可把它写入命令行。
+大多数列表显示页一次显示 13 行。点击某一行会做什么取决于显示页;下面各节分别说明。
 
-## Groups(Tab 17)、Submasters(Tab 15)
+## Channels / Live Table(Tab 1)
 
-分别显示按顺序排列的编组及其通道,以及 80 个子推子的电平、模式
-(additive/inhibitive)和内容。点击一行即可写入命令行,例如
-`Group 3`。
+![Channels, tab 1](../images/wiki/doc-tab1.jpg)
 
-## 调色板(Tab 22-25)与 Presets(Tab 26)
+**打开方式:** 它是 1 号显示器的初始显示页;`Live` 打开它;`Blind` 在 Blind 下打开它;`Tab 1 Enter`。
 
-Intensity、focus、color 和 beam 调色板只存储各自的参数。Presets 存储
-全部参数。调回的数值会保留对调色板的引用,因此之后修改调色板,会改变
-所有使用它的 cue。
+**图块布局:** 120 个图块,15 列 8 行。图块的标题条里是通道编号(通道被选中时编号为橙色)。彩色灯具的图块底边带一小条颜色样本;摇头灯在左上角带 `F`(focus:pan 和 tilt)和 `B`(beam:focus 和 gobo)字母;图块右上角的 `P` 表示已 *park*,左下角的 `C` 表示已 *capture*。被选中的通道带**橙色外框**。
 
-## Effects(Tab 13)、Effect Status(Tab 6)、Effect Channels(Tab 8)
+图块里的电平是输出值,100 时显示 `Full`,通道不亮时不显示。**数字的颜色说明它的来源:**
 
-Effects 列出效果库,并可编辑每个效果:
+| 颜色 | 含义 |
+| --- | --- |
+| 红 | programmer 里的手动值。 |
+| 黄 | 某个子推子高于通道自身的电平。 |
+| 洋红 | 从更早的 cue 追踪而来(当前 cue 没有设置该通道)。 |
+| 绿 | 比上一个 cue 里的低。 |
+| 蓝 | 由当前 cue 设置(没有当前 cue 时也用蓝色)。 |
 
-- **Type:** *Step*(通道轮流全亮)、*Absolute*(某个参数在设定值之间步进)
-  或 *Relative*(把波形叠加到通道自身的值上,并在通道间展开)。
-- **Pattern:** Sine、Ramp、Square 或 Circle。
-- **Parameter:** Intensity、Pan、Tilt、Red、Green、Blue、Focus、Gobo,或 Color(R/G/B
-  一起步进)。
-- **Size、cycle 和 steps。**
+图块上方,左侧:`Tracking` 或 `Cue Only`;Blind 中间:`BLIND: Cue 1/2`;Highlight 开启时右侧:`Highlight`(同时开启 Lowlight 则为 `Highlight / Lowlight`)。
 
-效果 1-6 为预置:1 为正弦强度波,2 为 pan/tilt 圆形,3 为步进追逐,
-4 为颜色步进,5 为斜坡,6 为快速方波频闪。Effect Status 显示正在运行的效果及其所在
-通道。`Stop FX` 会全部停止。
+图块下方是 **cue 条**:`List n` 和一行 16 个列标题(Cue、Int Up、Int Down、Focus、Color、Beam、Dur、M B A P、Fw/Hg、Link、Loop、Curve、Rate、Label、FX、Execute)。对于当前 cue,它会填入 cue 编号、上升和下降时间、延迟(在 `Dur` 下)、`M`、follow 或 hang(`F2.0` / `H2.0`)以及速率(`%`)。其余各列为空。
 
-## Color Picker(Tab 27)
+**电子表格布局:** 按 `Format`(按键或 softkey)之后,标题变为 `Live: Channels (Spreadsheet)`(Blind 下为 `Blind:`)。共 120 行,列为 Chan、Int、Pan、Tilt、Red、Grn、Blue、Focus、Gobo、Type。在 Blind 中,Int 显示的是 blind cue 的追踪电平,而不是输出值。
 
-CIE 色度图:点击即可设置所选通道的颜色。它带有色纸(gel)库、按色相或按
-相似度排序、色域轮廓、亮度控制,以及演出自带颜色调色板的视图。
+**点击:**
 
-## Curves(Tab 21)
+| 位置 | 作用 |
+| --- | --- |
+| 图块(`grid`) | 选中该通道:它会替换命令行上单纯的选区,或被加入正在输入的命令(`@ 50`、`Record` 等)。图块立即出现外框。 |
+| 按住右键在图块间移动 | 选择一个范围:命令行变为 `Chan a Thru b`。 |
+| 电子表格的一行(`drow`) | 清空命令行并选中该通道。 |
 
-为每个通道选择调光曲线:Linear、Square、Inverse Square、Preheat 10 %、Slow Top、
-Switch at 50 %,或 User(五点曲线)。
+**Blind** 会把本页切换为下一个 cue 的内容,而不改变舞台;在 Blind 中 `1 @ 50 Enter` 会编辑那个 cue(`Blind: Cue 1/2 1 ch @ 50`)。`Live` 则回到舞台。
 
-## Layout Sheet(Tab 3)、3D View(Tab 38)、Pixel Maps(Tab 9-10)
+**相关:** `Format`、`Blind`、`Live`、`High`、`Lowlight`、`Park`、`Capture`;见[命令](commands.zh-CN.md)。
 
-以平面图和 3D 方式显示灯架布局,依据的是输出 Universe 上 Theatrical 灯具相对于控台的
-位置。Pixel Maps 把通道排布在网格上。
+## PSD(Tab 2)
 
-## Park(Tab 20)
+![PSD, tab 2](../images/wiki/doc-tab2.jpg)
 
-显示被固定(park)的通道。`1 Park Enter` 把通道 1 固定在当前输出,`1 @ 50 Park Enter`
-把它固定在 50,再执行同一条命令则取消固定。
+**打开方式:** 它是 2 号显示器的初始显示页;`Tab 2 Enter`。
 
-## Macros(Tab 18)、Snapshots(Tab 19)
+**布局:** *Playback Status Display*,即主播放上的 cue 列表,一次显示 11 行。顶部:`List n`,中间是 `Tracking` 或 `Cue Only`,右侧是 `Proportional`。列有 Cue、Int Up、Int Dn、Focus、Color、Beam、Dur、MBAP、Fw/Hg、Link、Loop、Curve、Rate、Label、FX、Execute 和 Timecode。
 
-Macros 列出已录制的按键序列。Snapshots 保存两块显示器的标签页,因此一键即可恢复
-屏幕布局。
+- **Int Up、Int Dn:** 上升和下降时间(秒)。当前 cue 渐变期间,它的 Int Up 单元格显示渐变进度的百分比。
+- **Focus、Color、Beam:** 分类时间(已设置时)。
+- **Dur:** cue 的延迟(已设置时)。
+- **MBAP:** `M` mark,`A` assert,`P` 有 part(这里不显示 block)。
+- **Fw/Hg:** `F` follow 或 `H` hang 时间。
+- **Timecode:** 在 Show Control 中为该 cue 设置的当天时间(`06:00`)。
+- Link、Loop、Curve、Rate、FX 和 Execute 会画出来,但内容为空。
 
-## File: Save / Load Show(Tab 42)
+颜色:**当前 cue** 是深绿色底上的绿色,**下一个 cue**(`Go` 将触发的那个)是深黄色底上的黄色,其他为浅灰色。11 行的窗口跟随当前 cue,让它保持在视野内。没有 cue 时显示 `No cues. Record Cue 1 Enter`。
 
-把整台控台的演出保存到**世界存档**中带编号的槽位,或把某个槽位读回来。可用它在不同控台之间
-迁移演出。
+底部是 **master 条**:`Master:  Cue 2  (manual)   A 100%  B 100%   GM 100%`(以及红色的 `BLACKOUT`),其下是十个带橙色条的小推子 `F1`-`F10`。它们是推子选择旋钮所在子推子页的前十个子推子(除非旋钮在 *Faders 41-80*,否则是第 1 页)。
 
-## Fader Config(Tab 36)、Faders(Tab 28)、Fader List(Tab 35)
+**点击:** 点某个 cue 行会把 `Cue n` 写入命令行(除非 `Cue` 已经在末尾,否则会先加上它)。
 
-Faders 显示两组各二十条推子及其电平。Fader Config 设置每个子推子的模式
-(additive 或 inhibitive)及其 bump 按钮(flash、solo 或 off)。
+**相关:** `Go`、`Stop/Back`、`Record Cue n`、`Cue n Time`、Show Control(11 号标签)。
 
-## Direct Selects(Tab 4)、Custom Direct Selects(Tab 39)
+## Layout Sheet(Tab 3)
 
-这是三组按钮。每组可显示 Groups、Color Palettes、Presets 或其他调色板类型;点击某组的标题可更改其显示内容。
-点击按钮可选中编组或应用调色板。
+![Layout Sheet, tab 3](../images/wiki/doc-tab3.jpg)
 
-## ML Controls(Tab 5)、Encoder Maps(Tab 40)
+**布局:** 顶部是一条 `Stage` 线,下面是全部 120 个通道,画成小灯具图标,每行 15 个,相邻行错开半个图标。每个都带编号。图标的填充色就是该通道的输出:RGB 灯具用其实时颜色,其他灯具为暖白色,再乘以电平;通道没有输出时为深灰色。**黄色外框**标出被选中的通道。
 
-所选 Moving Light 的编码器,分四页(Intensity、Focus = pan/tilt、
-Color = R/G/B、Beam = focus/gobo)。另有 Home、Center、Open White 和 Flip 按钮。
-在编码器上滚动即可转动它。
+**点击:** 点击图标选中该通道(按住并移动可选中一个范围),与 Live Table 相同。
 
-## Show Control(Tab 11)
+**打开方式:** Layout Sheet List(14 号标签)可以打开它;`Tab 3 Enter`。
 
-在 Minecraft 一天中的某个时刻触发 cue(每个 cue 一个实时时钟触发器)。
+## Direct Selects(Tab 4)
 
-## Output Viewer(Tab 37)、Channels In Use(Tab 32)、Command History(Tab 30)、Diagnostics(Tab 99)
+![Direct Selects, tab 4](../images/wiki/doc-tab4.jpg)
 
-分别显示正在发送的原始 DMX 值、有任何电平的通道、最近 40 条命令行,
-以及控台状态。
+**布局:** 三个并排的 bank,每个是一列按钮。每个 bank 的第一行是一个带方括号的标题,如 `[Groups]`。默认三个 bank 分别显示 Groups、Color Palettes 和 Presets。没用到的位置为空白。
+
+**点击:**
+
+| 位置 | 作用 |
+| --- | --- |
+| bank 的标题 | 循环切换这个 bank 显示的内容:Groups、Color Palettes、Presets、Intensity Palettes、Focus Palettes、Beam Palettes、Channels、Macros、Effects、Submasters。 |
+| 按钮 | 输入并执行该项的命令:`Group n Enter` 选中编组,调色板用 `CP n Enter` 调用,另有 `Chan n Enter`、`Macro n Enter` 或 `Effect n Enter`。Submasters 按钮会选中该子推子的通道(与推子的 Select 相同)。 |
+
+按钮按编号顺序排列。列表可用鼠标滚轮滚动(Channels bank 有 120 个)。
+
+## ML Controls(Tab 5)
+
+![ML Controls, tab 5](../images/wiki/doc-tab5.jpg)
+
+**打开方式:** `ML Controls` 键暂时不起作用;请从浏览器或 `Tab 5 Enter` 打开。它是"弹出式"标签(洋红色,没有编号前缀)。
+
+**布局:** 标题显示第一个被选中的通道及其灯具类型(`ML Controls  Chan 1 + 2  Moving Light`,其中 `+ 2` 表示另外还有两个通道,或 `(no channels selected)`)。其下是:
+
+- 四个动作按钮:`Home`、`Center`、`Open White`、`Flip`。
+- 左侧四个**编码器页**按钮:`Intensity`、`Focus`、`Color`、`Beam`(当前页带橙色外框)。
+- 右侧最多四个**编码器**,每个带参数名、第一个被选中通道的值、七个刻度,上方是 `+`,下方是 `-`。
+
+| 编码器页 | 编码器 |
+| --- | --- |
+| Intensity | Intensity |
+| Focus | Pan, Tilt |
+| Color | Red, Green, Blue |
+| Beam | Focus, Gobo |
+
+只显示第一个被选中灯具具有的参数。
+
+**点击:**
+
+| 位置 | 作用 |
+| --- | --- |
+| 动作按钮(`mlact`) | 作用于选中通道的 programmer 值:**Home** 所有参数归位(pan 和 tilt 50,RGB 100,focus 50,gobo 0),**Center** pan 和 tilt 设为 50,**Open White** RGB 100 且 gobo 0,**Flip** pan 转半圈、tilt 镜像。消息例如 `Home: 3 ch`。 |
+| 页按钮(`encpage`) | 切换编码器页。 |
+| 编码器(`enc`) | 上半部分提高该参数,下半部分降低;离中间越远步长越大(1-7)。在编码器上滚动滚轮:每格 2。Intensity 编码器像电平轮一样移动电平。 |
+
+瞄准编码器会读出,例如 `Red: 100%`。
+
+## Effect Status(Tab 6)
+
+![Effect Status, tab 6](../images/wiki/doc-tab6.jpg)
+
+**标题:** `Effect Status (tap to stop)`。**列:** Effect、Type、Chans、Running(秒)。每个正在运行的效果一行。
+
+**点击:** 点某一行会停止该效果的这次运行(`Effect n stopped`)。`Stop FX`(第 2 页 softkey)会停止所有效果。
 
 ## Virtual Keyboard(Tab 7)
 
-这是屏幕上的键盘,包含 Record、Cue、Group、Sub、Time、Delete、Copy、Move、Chan、@、Thru、
-+、−、Full、Out、Sneak、数字键、`+%`/`-%`、Last/Next、Backspace、Undo、Highlight、Lowlight、
-Release、Patch、Univ±、Escape、Go、Back、Blackout、GM±、Follow、Hang 和 Stop FX。适合站在
-显示器一侧操作时使用。
+![Virtual Keyboard, tab 7](../images/wiki/doc-tab7.jpg)
+
+**布局:** 8 列 6 行的大按键网格:`Record`、`Cue`、`Group`、`Sub`、`Time`、`Delete`、`Copy To`、`Move To`;`Chan`、`At`、`Thru`、`+`、`-`、`Full`、`Out`、`Sneak`;数字键以及 `+%`/`-%`、`Last`、`Next`、`.`、`<-`(退格);`Undo`、`High`、`Lowlight`、`Release`、`Patch`、`Univ-`、`Univ+`、`Escape`;`Go`、`Stop/Back`、`B.O.`、`GM -`、`GM +`、`Follow`、`Hang`、`Stop FX`。它是弹出式标签(洋红色)。
+
+**点击:** 相当于在台面上按下那个键。只有这里才有 `Chan`、`Move To`、`GM -`、`GM +`、`Follow` 和 `Hang` 按钮。
+
+## Effect Channels(Tab 8)
+
+![Effect Channels, tab 8](../images/wiki/doc-tab8.jpg)
+
+占位页。它显示 `Effect Channels [Tab 8]` 和 `Not in this version yet`。
+
+## Pixel Maps(Tab 9)与 Pixel Map Preview(Tab 10)
+
+![Pixel Maps, tab 9](../images/wiki/doc-tab9.jpg)
+![Pixel Map Preview, tab 10](../images/wiki/doc-tab10.jpg)
+
+**Pixel Maps** 是一个列表,列为 `#`、`Map`、`Channels`、`Size`,只有一行:`1  Desk map  1-120  15 x 8`。点击这一行会在同一块显示器上打开预览。
+
+**Pixel Map Preview**(`Pixel Map Preview: Map 1`)把 120 个通道显示成 15 × 8 的彩色格子,每格是该通道的实时颜色(RGB 灯具)或白色,再乘以电平。**点击**一个格子选中该通道(`grid`;按住并移动可选范围)。
+
+## Show Control(Tab 11)
+
+![Show Control, tab 11](../images/wiki/doc-tab11.jpg)
+
+**标题:** `Show Control: real time clock (tap to change the trigger time)`。**列:** Cue、Trigger、Label;当前列表的每个 cue 一行。
+
+**点击:** 点某一行会让该 cue 的触发时间依次切换:`-`(关)、`06:00 (morning)`、`12:00 (noon)`、`18:00 (dusk)`、`19:00 (night)`、`00:00 (midnight)`、`05:00 (dawn)`,再回到关。时间是 Minecraft 的当天时间(0 tick 是 6:00)。当天时间越过某个触发点时,那个 cue 就会执行(`Show control: Go Cue 1/2`)。设置的时间也会显示在 PSD 的 Timecode 列。
+
+## Patch(Tab 12)
+
+![Patch, tab 12](../images/wiki/doc-tab12.jpg)
+
+**打开方式:** `Address Patch` 键(切换)、softkey `Patch`、`Tab 12 Enter`,或浏览器。只要 Patch 显示页在任一块显示器上显示,控台就处于**补丁模式**:顶栏和命令行变为蓝色,命令行显示 `Patch Channel:`,输入命令即进行补丁。模式改变时命令行会被清空,并提示 `Patch: Chan n @ address Enter`。`Live` 会退出补丁模式并关闭该显示页。
+
+**布局:** `Patch`,列为 `Chan`、`Address`、`Type (tap)` 和 `Footprint`(120 行)。Address 的写法是 `universe/起始-结束`,如 `1/101-104`,未补丁时为 `-`。Footprint 是该类型占用的 DMX 通道数,如 `4 ch`。右上角有一个 **Auto Patch** 按钮。
+
+**命令:** `1 @ 101 Enter` 设置通道 1 的地址(1-512);对一个范围,会依次给出连续地址(`1 Thru 4 @ 101 Enter` 得到 101-104);`@ Out Enter` 取消补丁。`Univ-` 和 `Univ+` 选择 universe。
+
+**点击:**
+
+| 位置 | 作用 |
+| --- | --- |
+| Type 列(`drow`,约 x 10-22) | 循环切换该通道的灯具类型:Dimmer、LED Fresnel、LED Panel、Moving Light、Moving Wash、Spot 8ch、RGB 3ch、Dimmer + RGB 4ch、RGB + Dimmer 4ch、Moving Head 5ch。消息为 `Chan n: <类型>`。 |
+| 一行的其他位置 | 选中该通道并把它加入命令行。 |
+| `Auto Patch`(`autopatch`) | 取控台 DMX 网络上、控台当前 universe 里的每一个 Theatrical 灯具,按其起始通道补丁:放入已补丁在该地址的通道,否则放入第一个空闲通道,并设置匹配的类型。消息为 `Auto Patch: n fixtures`。 |
+
+参见[快速上手](getting-started.zh-CN.md#patch)。
+
+## Effects(Tab 13)
+
+![Effects, tab 13](../images/wiki/doc-tab13.jpg)
+
+**标题:** `Effects (tap a field to change it)`。**列:** `#`、`Type`、`Pattern`、`Param`、`Size`、`Cycle`、`Steps`。预设了六个效果:
+
+| # | Type | Pattern | Param | Size | Cycle | Steps |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Relative | Sine | Intensity | 50 % | 2.0 s | 4 |
+| 2 | Relative | Circle | Pan | 30 % | 4.0 s | 4 |
+| 3 | Step | - | Intensity | 100 % | 2.0 s | 4 |
+| 4 | Absolute | - | Color | 100 % | 3.0 s | 3 |
+| 5 | Relative | Ramp | Intensity | 100 % | 1.0 s | 4 |
+| 6 | Relative | Square | Intensity | 100 % | 0.2 s | 4 |
+
+Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
+
+**点击**想要修改的字段:
+
+| 列 | 点击的作用 |
+| --- | --- |
+| `#` | 把 `Effect n` 加入命令行(之后 `Enter` 会在选区上运行它)。 |
+| `Type` | Step、Absolute、Relative:*Step*(通道轮流达到全亮)、*Absolute*(某个参数依次经过设定的值)、*Relative*(在通道自身的值上叠加一个波形,并在各通道间错开)。 |
+| `Pattern` | Sine、Ramp、Square、Circle。 |
+| `Param` | Intensity、Pan、Tilt、Red、Green、Blue、Focus、Gobo、Color(R/G/B 一起步进)。 |
+| `Size` | 加 25 %(100 % 后回到 25 %)。 |
+| `Cycle` | 周期时间翻倍(0.5、1、2、4、8 秒),然后回到 0.5 秒。 |
+| `Steps` | 2 到 8,然后回到 2。 |
+
+**相关:** `Effect n Enter` 运行,`Effect n Out Enter` 停止,`Stop FX`,Effect Status(6 号标签)。
+
+## Layout Sheet List(Tab 14)
+
+![Layout Sheet List, tab 14](../images/wiki/doc-tab14.jpg)
+
+一个列表,列为 `#` 和 `Sheet`,只有一行:`1  Layout Sheet: all channels, stage plan`。点击这一行会在同一块显示器上打开 Layout Sheet(3 号标签)。
+
+## Submasters(Tab 15)
+
+![Submasters, tab 15](../images/wiki/doc-tab15.jpg)
+
+**列:** `Sub`、`Level`、`Mode`、`Chans`(它包含的通道数)、`Bump`(bump 时为 `On`);共 80 行。
+
+**点击:** **Mode** 列(约 x 14-22)切换 Additive / Inhibitive(`Sub n: Inhibitive`);一行的其他位置选中该子推子(与推子的 Select 相同:选中其通道,命令行里出现 `Sub n`)。瞄准列表会看到 `List (scroll to move)`。
+
+## Cues(Tab 16)
+
+![Cues, tab 16](../images/wiki/doc-tab16.jpg)
+
+**标题:** `Cue List Index: List n (k lists)`。**列:** `Cue`(写作 `列表/编号`)、`Up`、`Down`、`Delay`、`Fw/Hg`(`F` 或 `H` 加时间)、`M`、`Moves`(有数值的通道数)、`Label`;每个 cue 一行。
+
+**点击:** 点某一行会把 `Cue n` 加入命令行(除非 `Cue` 已在末尾,否则会先加上它),例如接着输入 `Cue 3 Time 5`,或按 `Enter` 跳转到该 cue。
+
+## Groups(Tab 17)
+
+![Groups, tab 17](../images/wiki/doc-tab17.jpg)
+
+**列:** `Group`(编号及其标签)、`Chans`(数量)和 `Channels`(按顺序的列表)。
+
+**点击:** 点某一行会执行 `Group n Enter`,选中该编组的通道。
+
+## Macros(Tab 18)
+
+![Macros, tab 18](../images/wiki/doc-tab18.jpg)
+
+**标题:** `Macros (Learn Macro n Enter ... Learn; tap to run)`。**列:** `#`(录制期间带 `(learning)`)和 `Keys`(录下的按键,以名称显示)。
+
+**点击:** 点某一行播放该宏(`Macro n Enter`)。**相关:** `Macro` 和 `Learn` 键。
+
+## Snapshots(Tab 19)
+
+![Snapshots, tab 19](../images/wiki/doc-tab19.jpg)
+
+**列:** `#`、`Monitor 1`、`Monitor 2`(每个快照保存的标签名称)。第一行 `+  New snapshot (records the current layout)` 是一个按钮。
+
+**点击:** `+` 行会把两块显示器当前的标签记录为下一个快照(`Snapshot n recorded`);其他行会恢复该标签布局(`Snapshot n`)。
+
+## Park(Tab 20)
+
+![Park, tab 20](../images/wiki/doc-tab20.jpg)
+
+**标题:** `Park (tap to unpark)`。**列:** `Chan`、`Parked at`;每个被 park 的通道一行。被 park 的通道在 Live Table 里也会显示红色的 `P`。
+
+**点击:** 点某一行会取消该通道的 park(`Chan n unparked`)。
+**相关:** `1 Park Enter` 按当前输出 park,`1 @ 50 Park Enter` park 在 50,重复一次则取消。被 park 的电平会覆盖一切。
+
+## Curves(Tab 21)
+
+![Curves, tab 21](../images/wiki/doc-tab21.jpg)
+
+**标题:** `Curves (tap to apply to the selected channels)`。**列:** `#`、`Curve`、`Shape`、`Chans`(使用它的通道数)。七条曲线是 Linear、Square、Inverse Square、Preheat 10%、Slow Top、Switch at 50% 和 User。`Shape` 是一行 ASCII 字符,表示输出随电平如何上升。
+
+**点击:** 点某一行会把该曲线应用到选中的通道(`Curve Square: 5 ch`)。在 **User** 行上,Shape 列显示五个数字,即曲线在输入 0、25、50、75 和 100 % 处的值;点其中一个(x 约 18-38)可把该点提高 10(超过 100 后回到 0)。
+
+## Palettes 与 Presets(Tabs 22-26)
+
+![Intensity Palettes, tab 22](../images/wiki/doc-tab22.jpg)
+![Focus Palettes, tab 23](../images/wiki/doc-tab23.jpg)
+![Color Palettes, tab 24](../images/wiki/doc-tab24.jpg)
+![Beam Palettes, tab 25](../images/wiki/doc-tab25.jpg)
+![Presets, tab 26](../images/wiki/doc-tab26.jpg)
+
+| Tab | 显示页 | 命令词 |
+| --- | --- | --- |
+| 22 | Intensity Palettes | `Int Palette`(`IP`) |
+| 23 | Focus Palettes | `Focus Palette`(`FP`) |
+| 24 | Color Palettes | `Color Palette`(`CP`) |
+| 25 | Beam Palettes | `Beam Palette`(`BP`) |
+| 26 | Presets | `Preset` |
+
+**列:** `#`、`Chans`(有数值的通道数)、`Values`(它的标签,然后是第一个通道的数值,如 `Ch1: I100 R50`,还有更多时带 `...`)。强度、聚焦、颜色和光束调色板只存储各自的参数;Preset 存储全部参数。调用的数值会保留对调色板的引用,所以之后修改调色板,会改变所有用到它的 cue。
+
+**点击:** 点某一行会把调色板的词和编号加入命令行。如果已选中通道且命令行原本为空,它还会按下 `Enter`,立即把调色板应用到选区。否则会等着你加上 `@` 或 `Record`。
+
+## Color Picker(Tab 27)
+
+![Color Picker, tab 27](../images/wiki/doc-tab27.jpg)
+
+**布局,从左到右:**
+
+1. **CIE 1931 xy 色度图:** 有颜色的区域是可见色域(光谱轨迹以内),之外变暗。一个细灰色十字线标出第一个被选中的、支持颜色的通道的颜色;如果没有选中通道,则标出最后一次拾取的颜色。
+2. **亮度条**(竖直的灰色渐变,带橙色标记,顶端有一个白色样本)。其下是三个小标签 `2020`、`709` 和 `ProP`,用于色域轮廓。
+3. 一列**工具按钮**(洋红色):`Brightest`、`Sort Hue`、`Similar`、`^`(Cone)、`Show`。其下是十个灰色的**色纸库按钮**:`3 Lumen`、`5 Prism Classic`、`6 Prism Super`、`7 Prism E Color`、`4 Prism Other`、`2 Chroma Color`、`1 Apex Gel`、`8 Poly Color`、`9 Lumen CL` 和 `Standard Colors`。
+4. **色纸样本**,每行四个,各带名称并填充其颜色(最多 36 个)。
+5. 左下方的三个**字段** `Brightness`、`x` 和 `y`,各带一个条和当前值。
+
+**点击:**
+
+| 位置 | 作用 |
+| --- | --- |
+| 色度图(`cpick`) | 把选中的颜色通道设为该色度,并按亮度缩放。如果没有选中彩色灯具,消息为 `Colour picked - select a colour light ... to apply it`。 |
+| 亮度条(`cbright`) | 设置 0-100 的亮度并重新应用颜色。 |
+| 色域标签(`cgamut`) | 在色度图上画出该色域的三角形(白色点);再点一次隐藏。 |
+| `Brightest` | 亮度回到 100。 |
+| `Sort Hue`, `Similar` | 按色相,或按与当前颜色的接近程度对样本排序。再点一次取消。 |
+| `^`(Cone) | 只保留与当前颜色接近的样本。再点一次显示全部。 |
+| `Show` | 用演出自己的颜色调色板(`CP 1`……)作为样本,代替色纸库。再点一次隐藏。 |
+| 色纸库按钮(`clib`) | 显示它的 24 个色纸。再点一次隐藏。 |
+| 样本(`cgel`) | 应用该颜色(`Gel <名称>`)。 |
+| 字段(`cfield`) | 根据你点在条上的位置设置 Brightness、x 或 y。 |
+
+## Faders(Tab 28)
+
+![Faders, tab 28](../images/wiki/doc-tab28.jpg)
+
+**布局:** 弹出式标签,有两排各二十个推子条,与台面一致:后排在上。右侧标题写着 `Page 1 (faders 1-40)` 或 `Page 2 (faders 41-80)`,即推子选择旋钮所在的页(在通道档位上是第 1 页)。每个推子条是一道竖槽,带橙色推子帽、它的电平和标签 `S<n>`。被 bump 的子推子画在 100 处。
+
+**点击或按住拖动:** 相当于对应的台面推子(它跟随旋钮的档位,所以在通道档位上移动的是通道推子)。在推子条上滚动滚轮:每格 5 %。
+
+## About(Tab 29)
+
+![About, tab 29](../images/wiki/doc-tab29.jpg)
+
+五行:`StageDesk SD-1 lighting console`、`Channels: 120    Faders: 40 x 2 pages`、`Output: universe n on DMX network "name"`、`Cues: n    Groups: n`、`Grand Master: n%`(以及 `(Blackout)`)。`About` 键会打开它,再按一次关闭它。没有可点击的东西。
+
+## Command History(Tab 30)
+
+![Command History, tab 30](../images/wiki/doc-tab30.jpg)
+
+**列:** `#`、`Command`;最近 40 条已执行的命令行,最新的在最上面,每条标有 `LIVE:` 或 `PATCH:`。
+**点击:** 点某一行会把那一行显示在消息区(不会再次执行它)。
+
+## Lamp Controls(Tab 31)
+
+![Lamp Controls, tab 31](../images/wiki/doc-tab31.jpg)
+
+**标题:** `Lamp Controls (selected fixtures)`。四行:`Home`(每个参数归位)、`Center`(pan 和 tilt 到 50)、`Open White`(全白、开放 gobo)、`Flip`(pan 转半圈、tilt 镜像)。
+**点击:** 点某一行把它应用到选中的通道,与 ML Controls 相同。
+
+## Channels In Use(Tab 32)
+
+![Channels In Use, tab 32](../images/wiki/doc-tab32.jpg)
+
+**列:** `Chan`、`Level`、`Type`;每个输出大于 0 的通道。**点击:** 点某一行选中该通道。
+
+## Color Paths(Tab 33)
+
+![Color Paths, tab 33](../images/wiki/doc-tab33.jpg)
+
+**标题:** `Color Paths (tap to use: Cue n Path p)`。两行:`0  Linear (straight through RGB)` 和 `1  Hue (around the colour circle)`。**点击:** 把 `Path 0` 或 `Path 1` 加入命令行。
+
+## Fader List Display(Tab 35)与 Fader Config(Tab 36)
+
+![Fader List Display, tab 35](../images/wiki/doc-tab35.jpg)
+![Fader Config, tab 36](../images/wiki/doc-tab36.jpg)
+
+两者显示同一张 80 个子推子的表,只是标题不同(`Fader List`、`Fader Config (tap Mode to change)`)。**列:** `Fader`、`Level`、`Mode (tap)`(Additive 或 Inhibitive)、`Chans`、`Bank`(`Page 1` 或 `Page 2`)、`Bump (tap)`(Flash、Solo 或 Off)。
+
+**点击:**
+
+| 位置 | 作用 |
+| --- | --- |
+| Mode 列 | 切换 Additive / Inhibitive。 |
+| Bump 列(x 36 及右侧) | 循环切换 Flash、Solo、Off。 |
+| 一行的其他位置 | 选中该子推子的通道。 |
+
+## Output Viewer(Tab 37)
+
+![Output Viewer, tab 37](../images/wiki/doc-tab37.jpg)
+
+**标题:** `Output Viewer: Universe n`。全部 512 个 DMX 通道的网格,每行 32 个。大于 0 的通道在深蓝色格子里显示其值;为 0 的通道显示为一个点,只是每行中每第八个通道会显示它的地址编号。没有可点击的东西。
+
+## 3D View(Tab 38)
+
+![3D View, tab 38](../images/wiki/doc-tab38.jpg)
+
+**标题:** `3D View (plan)`。控台所在 universe 上的灯具围绕控台(画成中间的一条)的俯视图。每个灯具是一个小方块,以其输出颜色点亮,并标有通道编号(没有则为 `?`)。没有灯具时显示 `No fixtures on this universe`。没有可点击的东西。
+
+## Custom Direct Selects(Tab 39)
+
+![Custom Direct Selects, tab 39](../images/wiki/doc-tab39.jpg)
+
+把通道做成按钮 `Ch n`,每行十个,共 12 行。被选中的按钮带黄色外框,通道亮着时填充蓝色。**点击:** 选中该通道。
+
+## Encoder Maps(Tab 40)
+
+![Encoder Maps, tab 40](../images/wiki/doc-tab40.jpg)
+
+一张参考表,列为 `Page` 和 `Encoders`:Intensity:Intensity;Focus:Pan、Tilt;Color:Red、Green、Blue;Beam:Focus、Gobo。它与 ML Controls 使用的映射相同。没有可点击的东西。
+
+## Video Stream(Tab 41)
+
+![Video Stream, tab 41](../images/wiki/doc-tab41.jpg)
+
+占位页:一个深色的框,写着 `No video source connected`。
+
+## File: Save / Load Show(Tab 42)
+
+![File, tab 42](../images/wiki/doc-tab42.jpg)
+
+**标题:** `File: show files in this world`。**列:** `Slot`、`Show`、`[Save]` 和 `[Load]`;共八个槽位。空槽位显示 `(empty)`,没有 `[Load]`。演出保存在**世界存档**中,所以世界里的任何控台都可以载入。
+
+**点击:** 一行的左侧部分会把整个控台演出存入该槽位(`Saved show n`);右侧部分(从约 x 34 起,即 `[Save]` 和 `[Load]` 写着的位置)会载入它(`Loaded show n`)。载入空槽位会提示 `Error: show slot n is empty`。
+
+## Diagnostics(Tab 99)
+
+![Diagnostics, tab 99](../images/wiki/doc-tab99.jpg)
+
+一个两列的列表:`DMX network`、`Universe`、`Fixtures on the universe`、`Channels patched`(`n of 120`)、`Cue lists / cues`、`Effects running` 和 `Grand Master`。没有可点击的东西。
+
+## Manual(Tab 100)
+
+![Manual, tab 100](../images/wiki/doc-tab100.jpg)
+
+一份可滚动的速查表,列为 `Command` 和 `Does`,约二十行,如 `1 Thru 10 @ Full Enter`、`Record Cue 5 Time 3 / 5` 和 `Tab 27 Enter`。没有可点击的东西。完整列表见[命令](commands.zh-CN.md)。

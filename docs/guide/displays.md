@@ -2,154 +2,617 @@
 
 ![A monitor](../images/sd1-monitor.png)
 
-The desk has two touch monitors. Tap them with right-click, and scroll lists with the mouse wheel.
-Monitor 2 has the command line and the softkey row along its bottom.
+The desk has two touch monitors on stands behind the deck. Monitor 1 is on the left and monitor 2 on
+the right. Tap with **right-click**, and scroll lists with the **mouse wheel** (see
+[Working the controls](desk.md#working-the-controls) for reach, holding and zoom). Both monitors show the
+same command line; monitor 2 also has the softkey row under it.
+
+At first, monitor 1 shows the Live Table (tab 1) and monitor 2 shows the PSD (tab 2).
+
+## Anatomy of a monitor
+
+From the top of the glass to the bottom:
+
+| Area | What it shows |
+| --- | --- |
+| **Top bar** | A box with the monitor number, three small layout icons, the show name `(show)*` in the middle, and a clock on the right. The clock is the Minecraft time of day, with 0 ticks shown as 6:00. In Blind and in Patch mode the bar turns dark blue and says `BLIND`. |
+| **Display** | The open tab's contents (the rest of this page). |
+| **Tab bar** | One box per open tab, then a `+`. See [Tab bar](#tab-bar-and-displays-browser). |
+| **Command line** | An outlined box. It starts with `LIVE: `, `BLIND: ` or `Patch Channel: ` and then the line you are typing and a cursor. It is orange, and blue in Blind and Patch. |
+| **Message** | At the right end of the command line: the result of the last action, short enough to fit. Errors start with `Error` and are red; other messages are grey. |
+| **Softkey row** (monitor 2 only) | Six softkeys and `More SK`, under the command line. The tab bar on monitor 2 sits one row higher, above the softkey row. |
+
+Tapping the top bar, the message area or empty space does nothing.
+
+### Softkey row
+
+Each cell shows the softkey's name and its `S1` to `S6` number. Tap a cell to press it; the last cell
+is `More SK`, which steps through the three pages. A softkey that is switched on has an orange
+outline: `Patch` while the Patch display shows, `High` while Highlight is on, `Lowlight`, `Blind`
+and `Format`.
+
+| Page | S1 | S2 | S3 | S4 | S5 | S6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Patch | High | Lowlight | Release | Univ- | Univ+ |
+| 2 | Format | Blind | Live | Stop FX | B.O. | Capture |
+| 3 | Odd | Even | Reverse | Offset | Rem Dim | Trace |
+
+What each does is listed under [Softkeys and pages](desk.md#softkeys-and-pages).
+
+### Label keyboard
+
+After `Cue 5` `Label` `Enter` (also for a group or a palette), **monitor 1** swaps its display
+for a keyboard: a title starting `Label`, a box with the text and a cursor, and five rows of keys
+(`Esc`, digits, letters, `Back space`, `Tab`, `Caps`, `Shift`, `Sym`, space, `Enter`). Tap the keys; the deck's digit keys and
+`Enter` work too. `Enter` keeps the label, `Esc` (or the deck's `Clear`/`Escape`) cancels, and
+a label holds up to 24 characters. `Caps` and `Shift` change the case; `Shift` is used up by one letter.
+`Tab` and `Sym` do nothing. When it ends, the display comes back.
 
 ## Tab bar and Displays browser
 
-Each monitor keeps up to **6 open tabs**. When you open a seventh, the oldest one closes. Tap a tab
-to bring it forward, or tap its × to close it. The **+** at the end of the tab bar (or the
-`Displays` key) opens the **Displays browser**, which lists every display by tab number. Tap one
-to open it on that monitor. `Tab n Enter` opens display *n* on monitor 1.
+Each monitor keeps up to **6 open tabs**. When you open a seventh, the oldest closes.
 
-At first, monitor 1 shows the Live Table and monitor 2 shows the PSD.
+| Tap | Does |
+| --- | --- |
+| A tab | Brings it forward (and scrolls its list back to the top). |
+| The `x` at the right end of a tab | Closes it. A monitor with no tab left shows the Displays browser. |
+| The `+` after the last tab | Opens the **Displays browser** on that monitor. |
+| An entry in the Displays browser | Opens that display on the monitor you tapped, or brings it forward if it is already open there. The browser's own tab closes. |
 
-| Tab | Display | Tab | Display |
-| --- | --- | --- | --- |
-| 1 | Channels (Live Table) | 22 | Intensity Palettes |
-| 2 | PSD | 23 | Focus Palettes |
-| 3 | Layout Sheet | 24 | Color Palettes |
-| 4 | Direct Selects | 25 | Beam Palettes |
-| 5 | ML Controls | 26 | Presets |
-| 6 | Effect Status | 27 | Color Picker |
-| 7 | Virtual Keyboard | 28 | Faders |
-| 8 | Effect Channels | 29 | About |
-| 9 | Pixel Maps | 30 | Command History |
-| 10 | Pixel Map Preview | 31 | Lamp Controls |
-| 11 | Show Control | 32 | Channels In Use |
-| 12 | Patch | 33 | Color Paths |
-| 13 | Effects | 35 | Fader List Display |
-| 14 | Layout Sheet List | 36 | Fader Config |
-| 15 | Submasters | 37 | Output Viewer |
-| 16 | Cues | 38 | 3D View |
-| 17 | Groups | 39 | Custom Direct Selects |
-| 18 | Macros | 40 | Encoder Maps |
-| 19 | Snapshots | 41 | Video Stream |
-| 20 | Park | 42 | File: Save / Load Show |
-| 21 | Curves | 99, 100 | Diagnostics, Manual |
+A tab is labelled `<monitor>.<position> <tab number> <name>`, for example `1.1 1 Live Table`. The
+active tab is outlined in orange. ML Controls, Virtual Keyboard and Faders have no position prefix and
+use a magenta label when they are not active.
 
-## Live / Channels (Tab 1)
+Keys that move between displays:
 
-This is a tile for each channel, showing its level and parameters. The selection has an orange
-outline. Tap a tile to select that channel, or to add it to a command you are typing. Drag across
-tiles to select a range.
-`Format` switches between the tile table and a spreadsheet. **Blind** opens this display on the
-next cue, without changing the stage. Edits in Blind change that cue, and `Live` returns to the
-stage.
+| Key | Does |
+| --- | --- |
+| `Displays` | Opens the Displays browser on monitor 1. |
+| `Tab` `n` `Enter` | Opens display *n* on monitor 1 (`Tab 0 Enter` opens the browser). The message says `Tab n: <name>`. |
+| `< Page`, `Page >` | Previous and next tab on monitor 1, wrapping around. |
+| `^`, `Page v` | Scroll monitor 1's list 7 rows up or down. |
+| `Live`, `Blind`, `Address Patch`, `About` | Open or toggle tab 1, tab 1 in Blind, tab 12 and tab 29. |
 
-## PSD (Tab 2) and softkeys
+The mouse wheel scrolls the list under the crosshair, 2 rows per notch, on either monitor. A list with
+more than 13 rows shows a counter like `1-13 of 120 (scroll)`.
 
-The Playback Status Display shows the cue list on the master playback: each cue's number,
-label, times (up/down, delay, follow, hang) and flags (Mark, Block, Assert, Part). The current
-cue is marked, and the list keeps it in view. Tap a cue to put `Cue n` on the command line. The six
-softkeys under monitor 2's command line follow the `S1`-`S6` keys; `More SK` pages through them.
+### The Displays browser
 
-## Patch (Tab 12)
+The browser is tab 0. It has three columns of entries. Each entry is a coloured icon tile and
+`<name> [Tab n]`. The left column is headed `Displays` and the right one `Controls`.
 
-While Patch is showing, the command line patches: `1 @ 101 Enter` sets an address (1-512), and
-`@ Out` unpatches. The **Auto Patch** button patches every Theatrical fixture on the universe. Tap
-the **Type** column to cycle the fixture type. See [Getting started](getting-started.md#patch).
+| Left column | Middle column | `Controls` column |
+| --- | --- | --- |
+| 3D View [38] | Groups [17] | About [29] |
+| Beam Palettes [25] | Intensity Palettes [22] | Color Picker [27] |
+| Channels (Table) [1] | Macros [18] | Command History [30] |
+| Channels In Use [32] | Layout Sheet [3] | Direct Selects [4] |
+| Color Palettes [24] | Layout Sheet List [14] | Effect Status [6] |
+| Color Paths [33] | Manual [100] | Fader Config [36] |
+| Cues [16] | Park [20] | Faders [28] |
+| Curves [21] | Patch [12] | Lamp Controls [31] |
+| Custom Direct Selects [39] | Pixel Maps [9] | ML Controls [5] |
+| Diagnostics [99] | Presets [26] | Pixel Map Preview [10] |
+| Effect Channels [8] | PSD [2] | Virtual Keyboard [7] |
+| Effects [13] | Output Viewer [37] | Video Stream [41] |
+| Encoder Maps [40] | Show Control [11] | File: Save / Load Show [42] |
+| Fader List Display [35] | Snapshots [19] | |
+| Focus Palettes [23] | Submasters [15] | |
 
-## Cues (Tab 16)
+(There is no tab 34.) Aiming at an entry reads `<name> [Tab n]`.
 
-Every cue of every list, with its times and options. Tap a row to put it on the command line.
+Most list displays show 13 rows at a time. What a tap on a row does depends on the display; each
+section below says.
 
-## Groups (Tab 17), Submasters (Tab 15)
+## Channels / Live Table (Tab 1)
 
-These show groups with their channels in order, and the 80 submasters with their level, mode
-(additive/inhibitive) and contents. Tap a row to put it on the command line, for example
-`Group 3`.
+![Channels, tab 1](../images/wiki/doc-tab1.jpg)
 
-## Palettes (Tabs 22-25) and Presets (Tab 26)
+**Open:** it is monitor 1's first display; `Live` opens it; `Blind` opens it in Blind; `Tab 1 Enter`.
 
-Intensity, focus, colour and beam palettes store only their own parameters. Presets store
-everything. Recalled values keep a reference to the palette, so changing the palette later changes
-every cue that uses it.
+**Table layout:** 120 tiles in 15 columns by 8 rows. A tile has the channel number in a header strip
+(the number is orange when the channel is selected). Tiles of colour fixtures carry a small colour
+swatch along the bottom edge; moving lights carry `F` (focus: pan and tilt) and `B` (beam: focus and
+gobo) letters at the top left; `P` at the top right of a tile means *parked*, `C` at the bottom left
+means *captured*. The selected channels have an **orange outline**.
 
-## Effects (Tab 13), Effect Status (Tab 6), Effect Channels (Tab 8)
+The level in the tile is the output, `Full` at 100, and nothing when the channel is dark. The
+**colour of the number says where it comes from**:
 
-Effects lists the effect library and lets you edit each effect:
+| Colour | Meaning |
+| --- | --- |
+| Red | A manual value from the programmer. |
+| Yellow | A submaster is higher than the channel's own level. |
+| Magenta | Tracked from an earlier cue (the current cue does not set the channel). |
+| Green | Lower than in the previous cue. |
+| Blue | Set by the current cue (also used when no cue is current). |
 
-- **Type:** *Step* (channels take turns at full), *Absolute* (a parameter steps through set values)
-  or *Relative* (a wave added to the channels' own values, spread across them).
-- **Pattern:** Sine, Ramp, Square or Circle.
-- **Parameter:** Intensity, Pan, Tilt, Red, Green, Blue, Focus, Gobo, or Color (steps R/G/B
-  together).
-- **Size, cycle and steps.**
+Above the tiles, at left: `Tracking` or `Cue Only`; in the middle in Blind: `BLIND: Cue 1/2`; at right
+while Highlight is on: `Highlight` (`Highlight / Lowlight` when Lowlight is also on).
 
-Effects 1-6 come preset: 1 a sine intensity wave, 2 a pan/tilt circle, 3 a step chase,
-4 a colour step, 5 a ramp, 6 a fast square strobe. Effect Status shows what is running and on
-which channels. `Stop FX` stops them all.
+Under the tiles is the **cue strip**: `List n` and a row of 16 column heads (Cue, Int Up, Int Down,
+Focus, Color, Beam, Dur, M B A P, Fw/Hg, Link, Loop, Curve, Rate, Label, FX, Execute). For the current
+cue it fills in the cue number, up and down times, delay (under `Dur`), `M`, follow or hang
+(`F2.0` / `H2.0`) and the rate (`%`). The other columns stay empty.
 
-## Color Picker (Tab 27)
+**Spreadsheet layout:** after `Format` (key or softkey) the title becomes `Live: Channels
+(Spreadsheet)` (`Blind:` in Blind). It has 120 rows with the columns Chan, Int, Pan, Tilt, Red, Grn,
+Blue, Focus, Gobo, Type. In Blind, Int shows the blind cue's tracked level instead of the output.
 
-A CIE chart: tap to set the selected channels' colour. It has gel libraries, sorting by hue or by
-similarity, a gamut outline, a brightness control, and a view of the show's own colour palettes.
+**Tap:**
 
-## Curves (Tab 21)
+| Where | Does |
+| --- | --- |
+| A tile (`grid`) | Selects that channel: it replaces a plain selection on the command line, or is added to a command in progress (`@ 50`, `Record`, and so on). The tile outlines at once. |
+| Hold right-click and move across tiles | Selects a range: the command line becomes `Chan a Thru b`. |
+| A spreadsheet row (`drow`) | Clears the line and selects that channel. |
 
-Pick a dimmer curve for each channel: Linear, Square, Inverse Square, Preheat 10 %, Slow Top,
-Switch at 50 %, or User (a five-point curve).
+**Blind** opens this display on the next cue without changing the stage; `1 @ 50 Enter` in Blind
+edits that cue (`Blind: Cue 1/2 1 ch @ 50`). `Live` returns to the stage.
 
-## Layout Sheet (Tab 3), 3D View (Tab 38), Pixel Maps (Tabs 9-10)
+**Related:** `Format`, `Blind`, `Live`, `High`, `Lowlight`, `Park`, `Capture`; see [Commands](commands.md).
 
-These show the rig laid out on a page and in 3D, using the positions of the Theatrical fixtures on
-the output universe relative to the desk. Pixel Maps lay channels out on a grid.
+## PSD (Tab 2)
 
-## Park (Tab 20)
+![PSD, tab 2](../images/wiki/doc-tab2.jpg)
 
-Shows parked channels. `1 Park Enter` parks channel 1 at its current output, `1 @ 50 Park Enter`
-parks it at 50, and the same command again unparks it.
+**Open:** it is monitor 2's first display; `Tab 2 Enter`.
 
-## Macros (Tab 18), Snapshots (Tab 19)
+**Layout:** the *Playback Status Display*, the cue list on the master playback, 11 rows at a time.
+At the top: `List n`, `Tracking` or `Cue Only` in the middle, and `Proportional` at the right. The
+columns are Cue, Int Up, Int Dn, Focus, Color, Beam, Dur, MBAP, Fw/Hg, Link, Loop, Curve, Rate, Label, FX,
+Execute and Timecode.
 
-Macros lists the recorded key sequences. Snapshots store both monitors' tabs, so you can get a
-screen layout back with one tap.
+- **Int Up, Int Dn:** the up and down times in seconds. While the current cue fades, its Int Up cell
+  shows the fade's progress in per cent.
+- **Focus, Color, Beam:** the category times, when set.
+- **Dur:** the cue's delay, when set.
+- **MBAP:** `M` mark, `A` assert, `P` has parts (block is not shown here).
+- **Fw/Hg:** `F` follow or `H` hang time.
+- **Timecode:** the time of day set for the cue in Show Control (`06:00`).
+- Link, Loop, Curve, Rate, FX and Execute are drawn but left empty.
 
-## File: Save / Load Show (Tab 42)
+Colours: the **current cue** is green on a dark green band, the **next cue** (the one `Go` fires) is
+yellow on a dark yellow band, others are light grey. The window of 11 rows follows the current cue,
+keeping it in view. With no cues it says `No cues. Record Cue 1 Enter`.
 
-Saves the whole desk show into a numbered slot kept in the **world save**, or loads one back. Use
-it to move a show between desks.
+At the bottom is the **master strip**: `Master:  Cue 2  (manual)   A 100%  B 100%   GM 100%` (and a red
+`BLACKOUT`), and under it ten mini faders `F1`-`F10` with orange bars. They are the first ten
+submasters of the page the fader selection wheel is on (page 1 unless it is on *Faders 41-80*).
 
-## Fader Config (Tab 36), Faders (Tab 28), Fader List (Tab 35)
+**Tap:** a cue row puts `Cue n` on the command line (it adds `Cue` first unless it is already last).
 
-Faders shows two banks of twenty strips with their levels. Fader Config sets each submaster's mode
-(additive or inhibitive) and its bump button (flash, solo or off).
+**Related:** `Go`, `Stop/Back`, `Record Cue n`, `Cue n Time`, `Show Control` (Tab 11).
 
-## Direct Selects (Tab 4), Custom Direct Selects (Tab 39)
+## Layout Sheet (Tab 3)
 
-These are three banks of buttons. Each bank shows Groups, Color Palettes, Presets, or another
-palette kind; tap a bank's title to change what it shows. Tap a button to select a group or apply
-a palette.
+![Layout Sheet, tab 3](../images/wiki/doc-tab3.jpg)
 
-## ML Controls (Tab 5), Encoder Maps (Tab 40)
+**Layout:** a `Stage` line at the top, then all 120 channels as small lamp icons, 15 across in
+rows that are staggered by half an icon. Each is numbered. The icon is filled with what the channel
+outputs: its live colour for RGB fixtures, warm white for others, scaled by the level; dark grey when
+the channel has no output. A **yellow outline** marks selected channels.
 
-Encoders for the selected moving lights, on four pages (Intensity, Focus = pan/tilt,
-Color = R/G/B, Beam = focus/gobo). There are also buttons for Home, Center, Open White and Flip.
-Scroll an encoder to move it.
+**Tap:** an icon selects that channel (hold and move to select a range), as on the Live Table.
 
-## Show Control (Tab 11)
+**Open from:** the Layout Sheet List (tab 14) opens it; `Tab 3 Enter`.
 
-Fires cues at a time of the Minecraft day (a real-time clock trigger per cue).
+## Direct Selects (Tab 4)
 
-## Output Viewer (Tab 37), Channels In Use (Tab 32), Command History (Tab 30), Diagnostics (Tab 99)
+![Direct Selects, tab 4](../images/wiki/doc-tab4.jpg)
 
-These show the raw DMX values being sent, the channels with any level, the last 40 command lines,
-and the desk's state.
+**Layout:** three banks side by side, each a column of buttons. The first row of each bank is a header in
+brackets, such as `[Groups]`. By default the banks show Groups, Color Palettes and Presets. Unused
+slots are blank.
+
+**Tap:**
+
+| Where | Does |
+| --- | --- |
+| A bank's header | Cycles what the bank shows: Groups, Color Palettes, Presets, Intensity Palettes, Focus Palettes, Beam Palettes, Channels, Macros, Effects, Submasters. |
+| A button | Types and runs that item's command: `Group n Enter` selects the group, a palette is recalled with `CP n Enter`, `Chan n Enter`, `Macro n Enter` or `Effect n Enter`. A Submasters button selects the sub's channels (like a fader's Select). |
+
+Buttons are listed in numeric order. The list scrolls with the mouse wheel (the Channels bank has 120).
+
+## ML Controls (Tab 5)
+
+![ML Controls, tab 5](../images/wiki/doc-tab5.jpg)
+
+**Open:** the `ML Controls` key does nothing yet; open it from the browser or `Tab 5 Enter`. It
+appears as a "pop-up" tab (magenta, no number prefix).
+
+**Layout:** the title shows the first selected channel and its fixture type (`ML Controls  Chan 1 + 2  Moving Light`, where `+ 2` means two more channels, or `(no channels selected)`). Below it:
+
+- Four action buttons: `Home`, `Center`, `Open White`, `Flip`.
+- Four **encoder page** buttons at the left: `Intensity`, `Focus`, `Color`, `Beam` (the current one is outlined orange).
+- Up to four **encoders** at the right, each with its parameter name, its value for the first selected channel, seven tick marks and `+` above, `-` below.
+
+| Encoder page | Encoders |
+| --- | --- |
+| Intensity | Intensity |
+| Focus | Pan, Tilt |
+| Color | Red, Green, Blue |
+| Beam | Focus, Gobo |
+
+Only the parameters the first selected fixture has are shown.
+
+**Tap:**
+
+| Where | Does |
+| --- | --- |
+| An action button (`mlact`) | Applies to the selected channels' programmer values: **Home** all parameters (pan and tilt 50, RGB 100, focus 50, gobo 0), **Center** pan and tilt 50, **Open White** RGB 100 and gobo 0, **Flip** pan half a turn and tilt mirrored. The message is e.g. `Home: 3 ch`. |
+| A page button (`encpage`) | Switches the encoder page. |
+| An encoder (`enc`) | The upper half raises the parameter, the lower half lowers it; the farther from the middle, the bigger the step (1-7). Scroll over an encoder: 2 per notch. The Intensity encoder moves the level like the level wheel. |
+
+Aiming at an encoder reads, for example, `Red: 100%`.
+
+## Effect Status (Tab 6)
+
+![Effect Status, tab 6](../images/wiki/doc-tab6.jpg)
+
+**Title:** `Effect Status (tap to stop)`. **Columns:** Effect, Type, Chans, Running (seconds).
+One row per running effect.
+
+**Tap:** a row stops that effect run (`Effect n stopped`). `Stop FX` (softkey, page 2) stops every effect.
 
 ## Virtual Keyboard (Tab 7)
 
-This is an on-screen keypad with Record, Cue, Group, Sub, Time, Delete, Copy, Move, Chan, @, Thru,
-+, −, Full, Out, Sneak, the digits, `+%`/`-%`, Last/Next, Backspace, Undo, Highlight, Lowlight,
-Release, Patch, Univ±, Escape, Go, Back, Blackout, GM±, Follow, Hang and Stop FX. Use it from the
-monitor side of the desk.
+![Virtual Keyboard, tab 7](../images/wiki/doc-tab7.jpg)
+
+**Layout:** a grid of 8 columns by 6 rows of big keys: `Record`, `Cue`, `Group`, `Sub`, `Time`, `Delete`,
+`Copy To`, `Move To`; `Chan`, `At`, `Thru`, `+`, `-`, `Full`, `Out`, `Sneak`; the digits with `+%`/`-%`,
+`Last`, `Next`, `.`, `<-` (back space); `Undo`, `High`, `Lowlight`, `Release`, `Patch`, `Univ-`, `Univ+`,
+`Escape`; `Go`, `Stop/Back`, `B.O.`, `GM -`, `GM +`, `Follow`,
+`Hang`, `Stop FX`. A pop-up tab (magenta).
+
+**Tap:** presses that key as if on the deck. It is the only place with `Chan`, `Move To`, `GM -`, `GM +`,
+`Follow` and `Hang` buttons.
+
+## Effect Channels (Tab 8)
+
+![Effect Channels, tab 8](../images/wiki/doc-tab8.jpg)
+
+A placeholder. It shows `Effect Channels [Tab 8]` and `Not in this version yet`.
+
+## Pixel Maps (Tab 9) and Pixel Map Preview (Tab 10)
+
+![Pixel Maps, tab 9](../images/wiki/doc-tab9.jpg)
+![Pixel Map Preview, tab 10](../images/wiki/doc-tab10.jpg)
+
+**Pixel Maps** is a list with columns `#`, `Map`, `Channels`, `Size`, and one row: `1  Desk map  1-120  15 x 8`.
+Tapping the row opens the preview on the same monitor.
+
+**Pixel Map Preview** (`Pixel Map Preview: Map 1`) shows the 120 channels as a 15 by 8 grid of coloured cells,
+each in the channel's live colour (RGB fixtures) or white, scaled by its level. **Tap** a cell to select that
+channel (`grid`; hold and move for a range).
+
+## Show Control (Tab 11)
+
+![Show Control, tab 11](../images/wiki/doc-tab11.jpg)
+
+**Title:** `Show Control: real time clock (tap to change the trigger time)`. **Columns:** Cue, Trigger,
+Label; one row per cue of the current list.
+
+**Tap:** a row steps the cue's trigger through `-` (off), `06:00 (morning)`, `12:00 (noon)`, `18:00 (dusk)`,
+`19:00 (night)`, `00:00 (midnight)`, `05:00 (dawn)` and back to off. The times are Minecraft time of day
+(0 ticks is 6:00). When the day time passes a trigger, that cue goes (`Show control: Go Cue 1/2`). The set
+time also shows in the PSD's Timecode column.
+
+## Patch (Tab 12)
+
+![Patch, tab 12](../images/wiki/doc-tab12.jpg)
+
+**Open:** `Address Patch` key (toggles), softkey `Patch`, `Tab 12 Enter`, or the browser. While the Patch
+display is showing on either monitor the desk is in **patch mode**: the top bar and command line are blue,
+the command line says `Patch Channel:`, and typing a command patches. The line is cleared when the mode
+changes, with the hint `Patch: Chan n @ address Enter`. `Live` leaves patch mode and closes the display.
+
+**Layout:** `Patch`, with the columns `Chan`, `Address`, `Type (tap)` and `Footprint` (120 rows). Address reads
+`universe/start-end`, such as `1/101-104`, or `-` when not patched. Footprint is the number of DMX slots of the
+type, e.g. `4 ch`. A button **Auto Patch** sits at the top right.
+
+**Commands:** `1 @ 101 Enter` sets channel 1's address (1-512); with a range, consecutive addresses are given
+(`1 Thru 4 @ 101 Enter` gives 101-104); `@ Out Enter` unpatches. `Univ-` and `Univ+` choose the universe.
+
+**Tap:**
+
+| Where | Does |
+| --- | --- |
+| The Type column (`drow`, about x 10-22) | Cycles the channel's fixture type: Dimmer, LED Fresnel, LED Panel, Moving Light, Moving Wash, Spot 8ch, RGB 3ch, Dimmer + RGB 4ch, RGB + Dimmer 4ch, Moving Head 5ch. The message is `Chan n: <type>`. |
+| Any other part of a row | Selects that channel and adds it to the command line. |
+| `Auto Patch` (`autopatch`) | Takes every Theatrical fixture on the desk's DMX network at the desk's universe and patches it at its channel start, into the channel already patched there or the first free one, setting a matching type. The message says `Auto Patch: n fixtures`. |
+
+See [Getting started](getting-started.md#patch).
+
+## Effects (Tab 13)
+
+![Effects, tab 13](../images/wiki/doc-tab13.jpg)
+
+**Title:** `Effects (tap a field to change it)`. **Columns:** `#`, `Type`, `Pattern`, `Param`, `Size`, `Cycle`, `Steps`.
+Six effects come preset:
+
+| # | Type | Pattern | Param | Size | Cycle | Steps |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Relative | Sine | Intensity | 50 % | 2.0 s | 4 |
+| 2 | Relative | Circle | Pan | 30 % | 4.0 s | 4 |
+| 3 | Step | - | Intensity | 100 % | 2.0 s | 4 |
+| 4 | Absolute | - | Color | 100 % | 3.0 s | 3 |
+| 5 | Relative | Ramp | Intensity | 100 % | 1.0 s | 4 |
+| 6 | Relative | Square | Intensity | 100 % | 0.2 s | 4 |
+
+The Pattern column only shows for *Relative* effects and reads `-` otherwise.
+
+**Tap** the field you want to change:
+
+| Column | Tap does |
+| --- | --- |
+| `#` | Adds `Effect n` to the command line (`Enter` then runs it on the selection). |
+| `Type` | Step, Absolute, Relative: *Step* (channels take turns at full), *Absolute* (a parameter steps through set values), *Relative* (a wave added to the channels' own values, spread across them). |
+| `Pattern` | Sine, Ramp, Square, Circle. |
+| `Param` | Intensity, Pan, Tilt, Red, Green, Blue, Focus, Gobo, Color (steps R/G/B together). |
+| `Size` | Adds 25 % (100 % wraps to 25 %). |
+| `Cycle` | Doubles the cycle time (0.5, 1, 2, 4, 8 s), then returns to 0.5 s. |
+| `Steps` | 2 to 8, then back to 2. |
+
+**Related:** `Effect n Enter` runs, `Effect n Out Enter` stops, `Stop FX`, Effect Status (Tab 6).
+
+## Layout Sheet List (Tab 14)
+
+![Layout Sheet List, tab 14](../images/wiki/doc-tab14.jpg)
+
+A list with `#` and `Sheet` and one row, `1  Layout Sheet: all channels, stage plan`. Tap the row to open the Layout Sheet (tab 3)
+on the same monitor.
+
+## Submasters (Tab 15)
+
+![Submasters, tab 15](../images/wiki/doc-tab15.jpg)
+
+**Columns:** `Sub`, `Level`, `Mode`, `Chans` (channels it holds), `Bump` (`On` while bumped); 80 rows.
+
+**Tap:** the **Mode** column (about x 14-22) toggles Additive / Inhibitive (`Sub n: Inhibitive`); any other part
+of a row selects that submaster (like a fader's Select: its channels are selected and `Sub n` is on the line).
+Aim at the list to see `List (scroll to move)`.
+
+## Cues (Tab 16)
+
+![Cues, tab 16](../images/wiki/doc-tab16.jpg)
+
+**Title:** `Cue List Index: List n (k lists)`. **Columns:** `Cue` (as `list/number`), `Up`, `Down`, `Delay`, `Fw/Hg`
+(`F` or `H` with time), `M`, `Moves` (channels with values), `Label`; one row per cue.
+
+**Tap:** a row adds `Cue n` to the command line (it adds `Cue` unless already last), e.g. to type
+`Cue 3 Time 5`, or to `Enter` to go to the cue.
+
+## Groups (Tab 17)
+
+![Groups, tab 17](../images/wiki/doc-tab17.jpg)
+
+**Columns:** `Group` (number and its label), `Chans` (how many) and `Channels` (the list in order).
+
+**Tap:** a row runs `Group n Enter`, which selects the group's channels.
+
+## Macros (Tab 18)
+
+![Macros, tab 18](../images/wiki/doc-tab18.jpg)
+
+**Title:** `Macros (Learn Macro n Enter ... Learn; tap to run)`. **Columns:** `#` (with `(learning)` while one is
+being recorded) and `Keys`, the recorded keys by name.
+
+**Tap:** a row plays that macro (`Macro n Enter`). **Related:** the `Macro` and `Learn` keys.
+
+## Snapshots (Tab 19)
+
+![Snapshots, tab 19](../images/wiki/doc-tab19.jpg)
+
+**Columns:** `#`, `Monitor 1`, `Monitor 2` (the tab names each snapshot holds). The first row,
+`+  New snapshot (records the current layout)`, is a button.
+
+**Tap:** the `+` row records both monitors' tabs as the next snapshot (`Snapshot n recorded`); any
+other row restores that layout of tabs (`Snapshot n`).
+
+## Park (Tab 20)
+
+![Park, tab 20](../images/wiki/doc-tab20.jpg)
+
+**Title:** `Park (tap to unpark)`. **Columns:** `Chan`, `Parked at`; one row per parked channel. Parked
+channels also show a red `P` in the Live Table.
+
+**Tap:** a row unparks that channel (`Chan n unparked`).
+**Related:** `1 Park Enter` parks at the current output, `1 @ 50 Park Enter` parks at 50, repeat to unpark. Parked levels override everything.
+
+## Curves (Tab 21)
+
+![Curves, tab 21](../images/wiki/doc-tab21.jpg)
+
+**Title:** `Curves (tap to apply to the selected channels)`. **Columns:** `#`, `Curve`, `Shape`, `Chans` (how many
+channels use it). The seven curves are Linear, Square, Inverse Square, Preheat 10%, Slow Top, Switch at
+50% and User. `Shape` is a row of ASCII characters showing how output rises with level.
+
+**Tap:** a row applies that curve to the selected channels (`Curve Square: 5 ch`). On the **User** row the Shape
+column shows five numbers, the curve's value at 0, 25, 50, 75 and 100 % input; tap one (x about 18-38) to
+raise that point by 10 (it wraps to 0 after 100).
+
+## Palettes and Presets (Tabs 22-26)
+
+![Intensity Palettes, tab 22](../images/wiki/doc-tab22.jpg)
+![Focus Palettes, tab 23](../images/wiki/doc-tab23.jpg)
+![Color Palettes, tab 24](../images/wiki/doc-tab24.jpg)
+![Beam Palettes, tab 25](../images/wiki/doc-tab25.jpg)
+![Presets, tab 26](../images/wiki/doc-tab26.jpg)
+
+| Tab | Display | Command word |
+| --- | --- | --- |
+| 22 | Intensity Palettes | `Int Palette` (`IP`) |
+| 23 | Focus Palettes | `Focus Palette` (`FP`) |
+| 24 | Color Palettes | `Color Palette` (`CP`) |
+| 25 | Beam Palettes | `Beam Palette` (`BP`) |
+| 26 | Presets | `Preset` |
+
+**Columns:** `#`, `Chans` (channels with values), `Values` (its label, then the first channel's values,
+such as `Ch1: I100 R50`, and `...` if more). Intensity, focus, colour and beam palettes store only their own
+parameters; presets store everything. Recalled values keep a reference to the palette, so changing the palette
+later changes every cue that uses it.
+
+**Tap:** a row adds the palette word and number to the command line. If channels are selected and the line was empty,
+it also presses `Enter`, which applies the palette to the selection straight away. Otherwise it waits so
+you can add `@` or `Record`.
+
+## Color Picker (Tab 27)
+
+![Color Picker, tab 27](../images/wiki/doc-tab27.jpg)
+
+**Layout, left to right:**
+
+1. A **CIE 1931 xy chart**: the coloured area is the visible gamut (inside the spectral locus), dimmed outside it. A
+   thin grey crosshair marks the colour of the first selected colour-capable channel, or the last colour picked
+   if none is selected.
+2. A **brightness bar** (a vertical grey gradient with an orange marker, topped by a white swatch). Under it
+   three small labels, `2020`, `709` and `ProP`, for the gamut outlines.
+3. A column of **tool buttons** (magenta): `Brightest`, `Sort Hue`, `Similar`, `^` (Cone), `Show`. Below them ten
+   grey **library buttons**: `3 Lumen`, `5 Prism Classic`, `6 Prism Super`, `7 Prism E Color`, `4 Prism Other`,
+   `2 Chroma Color`, `1 Apex Gel`, `8 Poly Color`, `9 Lumen CL` and `Standard Colors`.
+4. **Gel swatches**, four across, each named and filled with its colour (up to 36).
+5. Three **fields** at the bottom left, `Brightness`, `x` and `y`, each with a bar and the current value.
+
+**Tap:**
+
+| Where | Does |
+| --- | --- |
+| The chart (`cpick`) | Sets the selected colour channels to that chromaticity, scaled by the brightness. If no colour fixture is selected the message is `Colour picked - select a colour light ... to apply it`. |
+| The brightness bar (`cbright`) | Sets the brightness 0-100 and re-applies the colour. |
+| A gamut label (`cgamut`) | Draws that gamut's triangle on the chart (white dots); tap again to hide. |
+| `Brightest` | Brightness back to 100. |
+| `Sort Hue`, `Similar` | Sort the swatches by hue, or by closeness to the current colour. Tap again to undo. |
+| `^` (Cone) | Keeps only swatches close to the current colour. Tap again for all. |
+| `Show` | Lists the show's own colour palettes (`CP 1`, ...) as swatches instead of a library. Tap again to hide. |
+| A library button (`clib`) | Shows its 24 gels. Tap again to hide. |
+| A swatch (`cgel`) | Applies that colour (`Gel <name>`). |
+| A field (`cfield`) | Sets Brightness, x or y from where you tap along its bar. |
+
+## Faders (Tab 28)
+
+![Faders, tab 28](../images/wiki/doc-tab28.jpg)
+
+**Layout:** a pop-up tab with the two banks of twenty strips, like the deck: back row on top. A header at
+the right says `Page 1 (faders 1-40)` or `Page 2 (faders 41-80)`, the page the fader selection wheel is on
+(page 1 on the channel positions). Each strip is a vertical slot with an orange cap, its level, and its label `S<n>`.
+A bumped submaster is drawn at 100.
+
+**Tap or hold and drag:** acts as the matching deck fader (it follows the wheel position, so on a channel position it
+moves a channel fader). Scroll over a strip: 5 % per notch.
+
+## About (Tab 29)
+
+![About, tab 29](../images/wiki/doc-tab29.jpg)
+
+Five lines: `StageDesk SD-1 lighting console`, `Channels: 120    Faders: 40 x 2 pages`,
+`Output: universe n on DMX network "name"`, `Cues: n    Groups: n`, `Grand Master: n%` (and `(Blackout)`).
+`About` (the key) opens it and closes it again. Nothing to tap.
+
+## Command History (Tab 30)
+
+![Command History, tab 30](../images/wiki/doc-tab30.jpg)
+
+**Columns:** `#`, `Command`; the last 40 executed lines, newest at the top, each marked `LIVE:` or `PATCH:`.
+**Tap:** a row shows that line in the message area (it does not run it again).
+
+## Lamp Controls (Tab 31)
+
+![Lamp Controls, tab 31](../images/wiki/doc-tab31.jpg)
+
+**Title:** `Lamp Controls (selected fixtures)`. Four rows: `Home` (every parameter to home), `Center` (pan and
+tilt to 50), `Open White` (full white, open gobo), `Flip` (pan half a turn, tilt mirrored).
+**Tap:** a row applies it to the selected channels, as in ML Controls.
+
+## Channels In Use (Tab 32)
+
+![Channels In Use, tab 32](../images/wiki/doc-tab32.jpg)
+
+**Columns:** `Chan`, `Level`, `Type`; every channel whose output is above 0. **Tap:** a row selects that channel.
+
+## Color Paths (Tab 33)
+
+![Color Paths, tab 33](../images/wiki/doc-tab33.jpg)
+
+**Title:** `Color Paths (tap to use: Cue n Path p)`. Two rows: `0  Linear (straight through RGB)` and
+`1  Hue (around the colour circle)`. **Tap:** adds `Path 0` or `Path 1` to the command line.
+
+## Fader List Display (Tab 35) and Fader Config (Tab 36)
+
+![Fader List Display, tab 35](../images/wiki/doc-tab35.jpg)
+![Fader Config, tab 36](../images/wiki/doc-tab36.jpg)
+
+Both show the same table for the 80 submasters, with different titles (`Fader List`,
+`Fader Config (tap Mode to change)`). **Columns:** `Fader`, `Level`, `Mode (tap)` (Additive or Inhibitive),
+`Chans`, `Bank` (`Page 1` or `Page 2`), `Bump (tap)` (Flash, Solo or Off).
+
+**Tap:**
+
+| Where | Does |
+| --- | --- |
+| The Mode column | Toggles Additive / Inhibitive. |
+| The Bump column (x 36 and right) | Cycles Flash, Solo, Off. |
+| Elsewhere on a row | Selects that submaster's channels. |
+
+## Output Viewer (Tab 37)
+
+![Output Viewer, tab 37](../images/wiki/doc-tab37.jpg)
+
+**Title:** `Output Viewer: Universe n`. A grid of all 512 DMX slots, 32 per row. A slot above 0 is on a dark-blue
+cell and shows its value; a slot at 0 is a dot, except that every eighth slot in a row shows its address number instead.
+Nothing to tap.
+
+## 3D View (Tab 38)
+
+![3D View, tab 38](../images/wiki/doc-tab38.jpg)
+
+**Title:** `3D View (plan)`. A plan view of the fixtures on the desk's universe around the desk (drawn as a bar
+in the middle). Each is a small square lit with its output colour and labelled with its channel number
+(`?` if it has none). With no fixtures: `No fixtures on this universe`. Nothing to tap.
+
+## Custom Direct Selects (Tab 39)
+
+![Custom Direct Selects, tab 39](../images/wiki/doc-tab39.jpg)
+
+Channels as buttons, `Ch n`, ten across, so 12 rows of 10. A button is outlined yellow when selected and
+filled blue when the channel is lit. **Tap:** selects that channel.
+
+## Encoder Maps (Tab 40)
+
+![Encoder Maps, tab 40](../images/wiki/doc-tab40.jpg)
+
+A reference table with `Page` and `Encoders`: Intensity: Intensity; Focus: Pan, Tilt; Color: Red,
+Green, Blue; Beam: Focus, Gobo. It is the same map ML Controls uses. Nothing to tap.
+
+## Video Stream (Tab 41)
+
+![Video Stream, tab 41](../images/wiki/doc-tab41.jpg)
+
+A placeholder: a dark frame that says `No video source connected`.
+
+## File: Save / Load Show (Tab 42)
+
+![File, tab 42](../images/wiki/doc-tab42.jpg)
+
+**Title:** `File: show files in this world`. **Columns:** `Slot`, `Show`, `[Save]` and `[Load]`; eight slots. An empty
+slot reads `(empty)` and has no `[Load]`. Shows live in the **world save**, so they can be loaded on any desk in
+the world.
+
+**Tap:** the left part of a row saves the whole desk show into that slot (`Saved show n`); the right part
+(from about x 34, where `[Save]` and `[Load]` are written) loads it (`Loaded show n`). Loading an empty slot
+says `Error: show slot n is empty`.
+
+## Diagnostics (Tab 99)
+
+![Diagnostics, tab 99](../images/wiki/doc-tab99.jpg)
+
+A two-column list: `DMX network`, `Universe`, `Fixtures on the universe`, `Channels patched` (`n of 120`),
+`Cue lists / cues`, `Effects running` and `Grand Master`. Nothing to tap.
+
+## Manual (Tab 100)
+
+![Manual, tab 100](../images/wiki/doc-tab100.jpg)
+
+A scrolling cheat sheet with the columns `Command` and `Does`, about twenty lines such as
+`1 Thru 10 @ Full Enter`, `Record Cue 5 Time 3 / 5` and `Tab 27 Enter`. Nothing to tap. See
+[Commands](commands.md) for the full list.
