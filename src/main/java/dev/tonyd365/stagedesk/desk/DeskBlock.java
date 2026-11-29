@@ -410,7 +410,9 @@ public class DeskBlock extends BaseEntityBlock {
                 int m = h.index() / 1000, row = h.index() % 1000;
                 if (e.displays.current(m) == Displays.PATCH && h.value() >= DeskLayout.TYPE_X0 && h.value() < DeskLayout.TYPE_X1 && row < DeskEngine.CHANNELS) {
                     e.type[row] = (e.type[row] + 1) % DeskEngine.LIBRARY.size();
-                    e.message = "Chan " + (row + 1) + ": " + e.fixture(row).name();
+                    int cleared = e.clearOverlaps(row);
+                    e.message = "Chan " + (row + 1) + ": " + e.fixture(row).name()
+                        + (cleared > 0 ? " (" + cleared + " overlapping channel" + (cleared == 1 ? "" : "s") + " unpatched)" : "");
                 } else if (e.displays.current(m) == Displays.FILE) {
                     be.showFile(row + 1, h.value() >= 34);
                 } else {
