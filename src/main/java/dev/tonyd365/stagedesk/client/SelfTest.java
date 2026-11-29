@@ -261,8 +261,23 @@ public final class SelfTest {
         d.serverTick();
         expect("Home: green back to full", fixture(level).getGreen() == 255);
         keys(d, "DEL CUE 9 ENTER");
+        // the keypad follows the reference facepanel
+        expect("Keypad: Enter is double width", DeskLayout.KEYS.stream().anyMatch(k -> k.key().equals("ENTER") && k.u1() - k.u0() > 3.5));
+        DeskLayout.Hit kh = DeskLayout.deck(DeskLayout.KEYS.stream().filter(k -> k.key().equals("THRU")).findFirst().get().u0() + 0.5,
+                DeskLayout.KEYS.stream().filter(k -> k.key().equals("THRU")).findFirst().get().d0() + 0.5, 0);
+        expect("Deck hit -> Thru key", kh != null && "THRU".equals(kh.key()));
+        keys(d, "1 THRU 3 AT 2 0 CLR 5 ENTER");
+        expect("Clear backspaces: 1 Thru 3 @ 25", e.prog[2] == 25);
+        keys(d, "SELMAN");
+        expect("Select Manual", e.selection.length >= 3);
+        keys(d, "TAB 1 2 ENTER");
+        expect("Tab 12 opens Patch", e.patchMode);
+        keys(d, "LIVE");
+        expect("Live leaves Patch", !e.patchMode);
+        keys(d, "SNEAK ENTER");
         // milestone 4: palettes and presets
         keys(d, "CHAN 1 ENTER");
+        keys(d, "HOME");
         e.encPage = 2;
         e.encoder(0, -100);
         keys(d, "CHAN 1 REC CP 1 ENTER");

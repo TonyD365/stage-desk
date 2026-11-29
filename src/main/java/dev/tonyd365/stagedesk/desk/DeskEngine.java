@@ -193,6 +193,7 @@ public final class DeskEngine {
     public final List<String> tokens = new ArrayList<>();
     public String message = "";
     public int[] selection = new int[0];
+    private int[] lastSelection = new int[0];
     /** Groups by number: their channels in order. */
     public final TreeMap<Integer, int[]> groups = new TreeMap<>();
     public final Displays displays = new Displays();
@@ -439,6 +440,7 @@ public final class DeskEngine {
             case "COPY" -> "Copy To";
             case "MOVE" -> "Move To";
             case "SNEAK" -> "Sneak";
+            case "TAB" -> "Tab";
             case "IP" -> "Int Palette";
             case "FP" -> "Focus Palette";
             case "CP" -> "Color Palette";
@@ -462,9 +464,55 @@ public final class DeskEngine {
                     releaseParams(null);
                     message = "Programmer released";
                 } else {
-                    tokens.clear();
-                    message = "";
+                    // Clear takes back the last key (Escape clears the whole line)
+                    key("BKSP");
                 }
+            }
+            case "ESC" -> {
+                tokens.clear();
+                message = "";
+            }
+            case "TIME2" -> key("TIME");
+            case "DISPLAYS" -> displays.open(0, Displays.BROWSER);
+            case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.SOFTKEYS[k.charAt(2) - '1']);
+            case "LIVE" -> {
+                for (int m = 0; m < Displays.MONITORS; m++) {
+                    if (displays.current(m) == Displays.PATCH) {
+                        displays.close(m, displays.active[m]);
+                    }
+                }
+                displays.open(0, Displays.CHANNELS);
+                syncMode();
+            }
+            case "ABOUT" -> displays.toggle(Displays.ABOUT);
+            case "UP", "PGDOWN" -> displays.scroll[0] = Math.max(0, displays.scroll[0] + (k.equals("UP") ? -1 : 1) * 7);
+            case "PGLEFT", "PGRIGHT" -> {
+                int n = displays.tabs.get(0).size();
+                if (n > 0) {
+                    displays.select(0, Math.floorMod(displays.active[0] + (k.equals("PGLEFT") ? -1 : 1), n));
+                    syncMode();
+                }
+            }
+            case "SELLAST" -> {
+                int[] t = selection;
+                selection = lastSelection;
+                lastSelection = t;
+                message = selection.length + " ch selected";
+            }
+            case "SELMAN", "SELACT" -> {
+                List<Integer> l = new ArrayList<>();
+                for (int ch = 0; ch < CHANNELS; ch++) {
+                    boolean manual = prog[ch] >= 0;
+                    for (int q = 0; q < NP && !manual; q++) {
+                        manual = progP[ch][q] >= 0;
+                    }
+                    if (k.equals("SELMAN") ? manual : output(ch) > 0) {
+                        l.add(ch);
+                    }
+                }
+                lastSelection = selection;
+                selection = l.stream().mapToInt(Integer::intValue).toArray();
+                message = (k.equals("SELMAN") ? "Manual: " : "Active: ") + selection.length + " ch";
             }
             case "BKSP" -> {
                 if (!tokens.isEmpty()) {
@@ -616,6 +664,12 @@ public final class DeskEngine {
                 case "REC" -> record(t.subList(1, t.size()));
                 case "CUE" -> cueCommand(t.subList(1, t.size()));
                 case "DEL" -> delete(t.subList(1, t.size()));
+                case "TAB" -> {
+                    int n = (int) number(t, 1);
+                    displays.open(0, Displays.def(n).works() || n == Displays.BROWSER ? n : n);
+                    syncMode();
+                    message = "Tab " + n + ": " + Displays.def(n).name();
+                }
                 case "IP", "FP", "CP", "BP", "PRESET" -> recallPalette(palKind(t.get(0)), (int) number(t, 1));
                 case "SUB" -> {
                     int s = subIndex(t, 1);
@@ -688,6 +742,9 @@ public final class DeskEngine {
         int[] chans = sel.isEmpty() ? selection : parseSelection(sel);
         if (chans.length == 0) {
             throw new IllegalArgumentException("no channels");
+        }
+        if (chans != selection) {
+            lastSelection = selection;
         }
         selection = chans;
         message = "";
