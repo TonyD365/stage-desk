@@ -1,5 +1,10 @@
 # FAQ and troubleshooting
 
+**Which desk should I pick?** Both run the same software (1.0.0), so pick by space and style. The
+**SD-1** is 6×3 blocks, with 40 physical faders on two rows. The **SD-X** is 8×3 and three blocks high.
+It has ten motorised faders paged through all 40, plus 40 target keys and an encoder screen with six
+encoders, and suits a flagship booth. A show saved on one loads on the other.
+
 **The dropdown has no networks.** You have no Theatrical network you may send on. Make a public
 network, or get the send role on one.
 

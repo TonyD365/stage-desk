@@ -30,8 +30,18 @@ Everything is clicked directly in the world, with no menus in between: the keys,
 wheel and the touch screens, just like the consoles in
 [VenueSound](https://github.com/TonyD365/venue-sound), its sister mod for sound.
 
-> 🚧 **Early development.** The console is being built in milestones; see the
-> [changelog](CHANGELOG.md) for what works today.
+> ✅ **1.0.0 is out.** Every display and control works; see the [changelog](CHANGELOG.md).
+
+## Two desks
+
+| | |
+| --- | --- |
+| **SD-1** (6 blocks wide) | The compact desk: 40 faders in two rows, two monitors on stands. |
+| **SD-X** (8 blocks wide) | The flagship desk: one wide display panel, 40 target keys, ten motorised faders with lit scroll wheels, an encoder screen with six encoders. See the [SD-X guide](docs/guide/sdx.md). |
+
+Both run the same software, and a show saved on one loads on the other.
+
+![The StageDesk SD-X](docs/images/sdx.png)
 
 ## Features
 
