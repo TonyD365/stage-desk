@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (2026-11-29)
 
 - Shift + tap multi-selects: press Shift, then tap channels on a display to add each to the selection (tap a selected one to take it out). Shift stays on until another key.
 - Moving lights never jump: pan and tilt glide to every new position (about 1.5 s for a full sweep, easing out at the end), whether the move comes from a cue, a submaster, an encoder or a command. Cue times still set how long a cue's move takes.
