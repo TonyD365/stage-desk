@@ -654,6 +654,34 @@ public final class DeskEngine {
         return LIBRARY.get(Math.max(0, Math.min(LIBRARY.size() - 1, type[ch])));
     }
 
+    /** Whether channel {@code ch}'s DMX footprint shares an address with another patched channel. */
+    public boolean overlaps(int ch) {
+        return overlapping(ch).length > 0;
+    }
+
+    private int[] overlapping(int ch) {
+        if (patch[ch] < 1) {
+            return new int[0];
+        }
+        int a0 = patch[ch], a1 = a0 + fixture(ch).slots().length;
+        List<Integer> r = new ArrayList<>();
+        for (int i = 0; i < CHANNELS; i++) {
+            if (i != ch && patch[i] >= 1 && patch[i] < a1 && patch[i] + fixture(i).slots().length > a0) {
+                r.add(i);
+            }
+        }
+        return r.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** Unpatches the channels whose addresses overlap channel {@code ch}'s footprint; returns how many. */
+    public int clearOverlaps(int ch) {
+        int[] o = overlapping(ch);
+        for (int i : o) {
+            patch[i] = 0;
+        }
+        return o.length;
+    }
+
     public byte[] dmx() {
         byte[] out = new byte[512];
         for (int ch = 0; ch < CHANNELS; ch++) {
@@ -1649,8 +1677,16 @@ public final class DeskEngine {
             if (addr < 0 || addr > 512) {
                 throw new IllegalArgumentException("address 1-512");
             }
+            int next = addr, cleared = 0;
             for (int i = 0; i < chans.length; i++) {
-                patch[chans[i]] = addr == 0 ? 0 : Math.min(512, addr + i);
+                patch[chans[i]] = addr == 0 ? 0 : Math.min(512, next);
+                next += fixture(chans[i]).slots().length;
+            }
+            for (int c : chans) {
+                cleared += clearOverlaps(c);
+            }
+            if (cleared > 0) {
+                message = cleared + " overlapping channel" + (cleared == 1 ? "" : "s") + " unpatched";
             }
             return;
         }

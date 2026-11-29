@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix: patch addresses no longer overlap. Changing a channel's fixture type in Patch (for example to a 7-channel Moving Light) unpatches the channels whose addresses it now covers, instead of letting their dimmer levels overwrite the light's colour, pan and tilt. `Patch` on several channels lays them out back to back by footprint, and the Patch display marks any remaining overlap with OVERLAP.
+
 ## 1.1.0 (2026-11-29)
 
 - Docs: the README, the website and the guide (getting started, FAQ) now cover both desks, with an SD-X screenshot.

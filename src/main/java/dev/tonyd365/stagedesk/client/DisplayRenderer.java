@@ -531,7 +531,7 @@ final class DisplayRenderer {
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
             int len = e.fixture(ch).slots().length;
             String addr = e.patch[ch] == 0 ? "-" : (e.universe + 1) + "/" + e.patch[ch] + (len > 1 ? "-" + (e.patch[ch] + len - 1) : "");
-            r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), len + " ch"});
+            r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), len + " ch" + (e.overlaps(ch) ? "  OVERLAP" : "")});
         }
         return r;
     }
