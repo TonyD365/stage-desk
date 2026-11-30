@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.2 (2026-11-30)
 
 - **Cheaper to draw**: the desk and what its displays show are kept apart in video memory instead of being sent again
   vertex by vertex every frame; displays are drawn again at most ten times a second, and a desk off the screen isn't
