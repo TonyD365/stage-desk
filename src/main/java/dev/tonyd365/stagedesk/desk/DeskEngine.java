@@ -843,11 +843,23 @@ public final class DeskEngine {
     /** A sub that is up takes its parameters (position, colour, beam) into the playback, so they stay where the sub put
      * them after it goes back to 0 (latest takes precedence), until a cue or another sub moves them. */
     private boolean latchSubParams() {
+        // usually none is up: then there is nothing to look through
+        int[] up = new int[SUBS];
+        int n = 0;
+        for (int s = 0; s < SUBS; s++) {
+            if (subBump[s] || subLevel[s] > 0) {
+                up[n++] = s;
+            }
+        }
+        if (n == 0) {
+            return false;
+        }
         boolean changed = false;
         for (int ch = 0; ch < CHANNELS; ch++) {
             for (int q = 0; q < NP; q++) {
                 int best = 0, val = -1;
-                for (int s = 0; s < SUBS; s++) {
+                for (int i = 0; i < n; i++) {
+                    int s = up[i];
                     int f = subBump[s] ? 100 : subLevel[s];
                     if (f > best && subParams[s][ch * NP + q] >= 0) {
                         best = f;

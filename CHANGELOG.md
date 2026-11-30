@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Cheaper to draw**: the desk and what its displays show are kept apart in video memory instead of being sent again
+  vertex by vertex every frame; displays are drawn again at most ten times a second, and a desk off the screen isn't
+  drawn. With a shader pack on, the desk is drawn as before.
+- The server only looks through submasters that are up when keeping their positions; with 512 channels it went
+  through 80 submasters for every parameter each tick.
+
 ## 1.4.1 (2026-11-29)
 
 - The Layout Sheet and Pixel Map have a cell for every one of the 512 channels: 8 rows show at a time, the mouse wheel scrolls (also in edit mode), and the title counts the rows. Channels 121-512 no longer have to be swapped in to be seen.

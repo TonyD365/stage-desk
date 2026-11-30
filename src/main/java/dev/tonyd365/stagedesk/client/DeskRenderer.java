@@ -1,5 +1,6 @@
 package dev.tonyd365.stagedesk.client;
 
+import dev.tonyd365.stagedesk.desk.SdxLayout;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.tonyd365.stagedesk.desk.DeskBlock;
 import dev.tonyd365.stagedesk.desk.DeskBlockEntity;
@@ -34,12 +35,31 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
 
     @Override
     public void render(DeskBlockEntity be, float partial, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
+        // the deck and, tilted behind it, the displays
+        if (!Culling.visible(be.getBlockPos(), (be.sdx() ? SdxLayout.WIDTH : WIDTH) / 16 + 3)) {
+            return;
+        }
         var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         double dist = cam.distanceTo(be.getBlockPos().getCenter());
         int tier = dist < 16 ? 0 : dist < 32 ? 1 : 2;
         long minute = be.getLevel() == null ? 0 : be.getLevel().getDayTime() / 17;
         java.util.List<Object> key = java.util.List.of(be.version, light, tier, minute);
         long t0 = System.nanoTime();
+        if (!Baked.direct()) {
+            Baked.draw(be, key, pose, buf, (p, out) -> part(be, p, out, light, tier, 1));
+            if (tier < 2) {
+                // the displays are drawn again at most ten times a second
+                Shown s = SHOWN.computeIfAbsent(be, b -> new Shown());
+                if (s.key == null || !key.equals(s.key) && System.currentTimeMillis() - s.at >= 100) {
+                    s.key = key;
+                    s.at = System.currentTimeMillis();
+                }
+                Baked.draw(java.util.List.of(be, "displays"), s.key, pose, buf, (p, out) -> part(be, p, out, light, tier, 2));
+            }
+            RENDER_NS += System.nanoTime() - t0;
+            RENDERS++;
+            return;
+        }
         MeshCache cache = CACHES.computeIfAbsent(be, b -> new MeshCache());
         if (!key.equals(cache.key)) {
             cache.clear();
@@ -50,6 +70,27 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         RENDER_NS += System.nanoTime() - t0;
         RENDERS++;
     }
+
+    /** Which part of the desk is being drawn: 0 all, 1 without what the displays show, 2 only that. */
+    static int part;
+
+    private void part(DeskBlockEntity be, PoseStack pose, MultiBufferSource buf, int light, int tier, int which) {
+        part = which;
+        PanelDraw.muted = which == 2;
+        try {
+            draw(be, pose, buf, light, tier);
+        } finally {
+            part = 0;
+            PanelDraw.muted = false;
+        }
+    }
+
+    private static final class Shown {
+        Object key;
+        long at;
+    }
+
+    private static final java.util.Map<DeskBlockEntity, Shown> SHOWN = new java.util.WeakHashMap<>();
 
     /** Time spent drawing desks (for the self-test's performance line). */
     static long RENDER_NS, RENDERS;
@@ -168,10 +209,13 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         }
         // what is on the monitors is only drawn near the desk, and its text only closer still
         if (tier < 2) {
+            boolean muted = PanelDraw.muted;
+            PanelDraw.muted = DeskRenderer.part == 1;
             PanelDraw.drawText = tier == 0;
             DisplayRenderer.draw(p, be, 0);
             DisplayRenderer.draw(p, be, 1);
             PanelDraw.drawText = true;
+            PanelDraw.muted = muted;
         }
         p.untilt();
         p.end();
