@@ -184,10 +184,13 @@ final class SdxRenderer {
         }
         panelColumn(p, e, be, light);
         if (tier < 2) {
+            boolean muted = PanelDraw.muted;
+            PanelDraw.muted = DeskRenderer.part == 1;
             PanelDraw.drawText = tier == 0;
             DisplayRenderer.draw(p, be, 0);
             DisplayRenderer.draw(p, be, 1);
             PanelDraw.drawText = true;
+            PanelDraw.muted = muted;
         }
         p.untilt();
         p.untilt();

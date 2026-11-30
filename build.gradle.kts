@@ -96,6 +96,7 @@ loom {
         named("client") {
             // run/<version>
             runDir = rootProject.file("run/$mc").relativeTo(projectDir).path
+            vmArg("-Dstagedesk.nobake=" + (findProperty("nobake") ?: "false"))
             vmArg("-Dstagedesk.selftest=" + (findProperty("selftest") ?: "false"))
             vmArg("-Dstagedesk.docshots=" + (findProperty("docshots") ?: "false"))
             programArgs("--username", "SelfTest")
