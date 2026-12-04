@@ -1,0 +1,40 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/TonyD365/stage-desk/issues"
+
+[[mods]]
+modId = "stagedesk"
+version = "${version}"
+displayName = "StageDesk"
+authors = "TonyD365"
+displayURL = "https://github.com/TonyD365/stage-desk"
+description = "A touch-panel DMX lighting console for Theatrical."
+
+[[dependencies.stagedesk]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.stagedesk]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20,1.20.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.stagedesk]]
+modId = "architectury"
+mandatory = true
+versionRange = "[9.2,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.stagedesk]]
+modId = "theatrical"
+mandatory = true
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"

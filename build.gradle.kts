@@ -1,19 +1,28 @@
-// Build script for one Minecraft version. Stonecutter applies it to each version in
-// settings.gradle.kts, with that version's versions/<version>/gradle.properties.
+// Build script for one Minecraft version and loader. Stonecutter applies it to each version in
+// settings.gradle.kts, with that version's versions/<minecraft>-<loader>/gradle.properties.
 plugins {
-    // fabric-loom-remap on 1.20.1 and 1.21.1 (obfuscated, Mojang mappings), fabric-loom on 26.x
-    id("dev.kikugie.loom-back-compat")
+    // Fabric or Forge, from loom.platform in the version's gradle.properties
+    id("dev.architectury.loom")
 }
 
 val mc = sc.current.version
 fun prop(name: String) = property(name).toString()
 val javaVersion = prop("java_version").toInt()
+val loader = prop("loom.platform")
+val fabric = loader == "fabric"
 
 version = "${prop("mod_version")}+mc$mc"
 group = prop("maven_group")
 
 base {
-    archivesName = prop("archives_base_name")
+    // stagedesk-<version>+mc<minecraft>.jar on Fabric (as before), stagedesk-forge-... on Forge
+    archivesName = if (fabric) prop("archives_base_name") else "${prop("archives_base_name")}-$loader"
+}
+
+// The loader's own entry point and metadata (platform/<loader>), beside the shared src/main
+sourceSets.main {
+    java.srcDir(rootProject.file("platform/$loader/java"))
+    resources.srcDir(rootProject.file("platform/$loader/resources"))
 }
 
 repositories {
@@ -22,6 +31,8 @@ repositories {
         name = "Modrinth"
         content { includeGroup("maven.modrinth") }
     }
+    maven("https://maven.architectury.dev/")
+    maven("https://maven.minecraftforge.net/")
     maven("https://mvn.imabad.dev/repository/maven-releases/") {
         name = "Theatrical"
         content { includeGroup("ch.bildspur") }
@@ -30,20 +41,30 @@ repositories {
 
 dependencies {
     minecraft("com.mojang:minecraft:$mc")
-    // Mojang mappings on the obfuscated versions; 26.x ships with Mojang's names
-    loomx.applyMojangMappings()
-    // loom-back-compat turns mod* into the plain configurations on 26.x
-    modImplementation("net.fabricmc:fabric-loader:${prop("loader_version")}")
-    modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("fabric_version")}")
+    mappings(loom.officialMojangMappings())
+    if (fabric) {
+        modImplementation("net.fabricmc:fabric-loader:${prop("loader_version")}")
+        modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("fabric_version")}")
+    } else {
+        "forge"("net.minecraftforge:forge:${prop("forge_version")}")
+    }
 
     // Theatrical (DMX, fixtures) and Architectury, which it is built on; both present at runtime
     modImplementation("maven.modrinth:theatrical:${prop("theatrical_version")}")
     modImplementation("maven.modrinth:architectury-api:${prop("architectury_version")}")
     // Theatrical's own libraries (nested in its jar, which the dev run does not unpack)
-    "localRuntime"("org.yaml:snakeyaml:2.2")
-    "localRuntime"("ch.bildspur:artnet4j:0.6.3")
-    // Sodium's vertex API, for the desk's cached drawing to accept Sodium's fast text path (optional at runtime)
-    if (findProperty("sodium") != "true") {
+    if (fabric) {
+        "localRuntime"("org.yaml:snakeyaml:2.2")
+        "localRuntime"("ch.bildspur:artnet4j:0.6.3")
+    } else {
+        // Forge's dev run loads plain libraries only from this configuration
+        // (without their own dependencies: artnet4j's JAXB would make the module layer fail)
+        "forgeRuntimeLibrary"("org.yaml:snakeyaml:2.2") { isTransitive = false }
+        "forgeRuntimeLibrary"("ch.bildspur:artnet4j:0.6.3") { isTransitive = false }
+    }
+    // Sodium's vertex API (Embeddium on Forge carries the same), for the desk's cached drawing to accept
+    // Sodium's fast text path (optional at runtime)
+    if (!fabric || findProperty("sodium") != "true") {
         modCompileOnly("maven.modrinth:sodium:mc1.20.1-0.5.13-fabric")
     } else {
         modImplementation("maven.modrinth:sodium:mc1.20.1-0.5.13-fabric")
@@ -55,15 +76,15 @@ dependencies {
 }
 
 tasks.processResources {
-    val props = mapOf(
+    val props = if (fabric) mapOf(
         "version" to project.version.toString(),
         "minecraft" to prop("dep_minecraft"),
         "fabricloader" to prop("dep_fabricloader"),
         "theatrical" to prop("dep_theatrical"),
         "java" to ">=$javaVersion",
-    )
+    ) else mapOf("version" to project.version.toString())
     inputs.properties(props)
-    filesMatching("fabric.mod.json") {
+    filesMatching(listOf("fabric.mod.json", "META-INF/mods.toml")) {
         expand(props)
     }
 }
@@ -92,17 +113,23 @@ tasks.jar {
 }
 
 loom {
+    if (!fabric) {
+        forge {
+            mixinConfig("stagedesk.mixins.json")
+        }
+    }
+    // run/<minecraft> on Fabric (the worlds of earlier test runs), run/<minecraft>-forge on Forge
+    val runName = if (fabric) mc else "$mc-$loader"
     runs {
         named("client") {
-            // run/<version>
-            runDir = rootProject.file("run/$mc").relativeTo(projectDir).path
+            runDir = rootProject.file("run/$runName").relativeTo(projectDir).path
             vmArg("-Dstagedesk.nobake=" + (findProperty("nobake") ?: "false"))
             vmArg("-Dstagedesk.selftest=" + (findProperty("selftest") ?: "false"))
             vmArg("-Dstagedesk.docshots=" + (findProperty("docshots") ?: "false"))
             programArgs("--username", "SelfTest")
         }
         named("server") {
-            runDir = rootProject.file("run/$mc-server").relativeTo(projectDir).path
+            runDir = rootProject.file("run/$runName-server").relativeTo(projectDir).path
         }
     }
 }

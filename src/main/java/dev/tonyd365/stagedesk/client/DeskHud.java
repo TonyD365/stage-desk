@@ -5,8 +5,7 @@ import dev.tonyd365.stagedesk.desk.DeskBlock;
 import dev.tonyd365.stagedesk.desk.DeskBlockEntity;
 import dev.tonyd365.stagedesk.desk.DeskEngine;
 import dev.tonyd365.stagedesk.desk.DeskLayout;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import dev.architectury.networking.NetworkManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.FriendlyByteBuf;
@@ -64,12 +63,12 @@ public final class DeskHud {
         if (t == null) {
             return false;
         }
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         buf.writeBlockPos(t.be().getBlockPos());
         // the view at the moment of the click (the server may not have the latest rotation yet)
         buf.writeFloat(Minecraft.getInstance().player.getYRot());
         buf.writeFloat(Minecraft.getInstance().player.getXRot());
-        ClientPlayNetworking.send(StageDesk.CLICK, buf);
+        NetworkManager.sendToServer(StageDesk.CLICK, buf);
         Minecraft.getInstance().player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         return true;
     }
@@ -117,10 +116,10 @@ public final class DeskHud {
         }) {
             return false;
         }
-        FriendlyByteBuf buf = PacketByteBufs.create();
+        FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         buf.writeBlockPos(t.be().getBlockPos());
         buf.writeByte(dir);
-        ClientPlayNetworking.send(StageDesk.SCROLL, buf);
+        NetworkManager.sendToServer(StageDesk.SCROLL, buf);
         return true;
     }
 

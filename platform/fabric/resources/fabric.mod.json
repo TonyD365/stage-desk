@@ -15,10 +15,10 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "dev.tonyd365.stagedesk.StageDesk"
+      "dev.tonyd365.stagedesk.fabric.StageDeskFabric"
     ],
     "client": [
-      "dev.tonyd365.stagedesk.client.StageDeskClient"
+      "dev.tonyd365.stagedesk.fabric.StageDeskFabric"
     ]
   },
   "depends": {
@@ -26,6 +26,7 @@
     "minecraft": "${minecraft}",
     "java": "${java}",
     "fabric-api": "*",
+    "architectury": ">=9.2",
     "theatrical": "${theatrical}"
   },
   "mixins": [

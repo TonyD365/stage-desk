@@ -6,7 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.tonyd365.stagedesk.mixin.ShaderLightsAccessor;
-import net.fabricmc.loader.api.FabricLoader;
+import dev.architectury.platform.Platform;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import org.joml.Matrix3f;
@@ -131,7 +131,7 @@ public final class Baked implements MultiBufferSource {
     }
 
     /** Once a frame: forgets panels not drawn for a while. */
-    static void frame() {
+    public static void frame() {
         if (++frame % 200 == 0) {
             for (Iterator<Baked> it = ALL.values().iterator(); it.hasNext(); ) {
                 Baked b = it.next();
@@ -154,7 +154,7 @@ public final class Baked implements MultiBufferSource {
         private static Object api;
 
         static {
-            if (FabricLoader.getInstance().isModLoaded("iris")) {
+            if (Platform.isModLoaded("iris") || Platform.isModLoaded("oculus")) {
                 try {
                     Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
                     api = c.getMethod("getInstance").invoke(null);

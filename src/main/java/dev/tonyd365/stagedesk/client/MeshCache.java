@@ -85,7 +85,17 @@ final class MeshCache implements MultiBufferSource {
     }
 
     /** Sodium's text path writes raw vertices and needs its writer interface; that subclass loads only with Sodium. */
-    private static final boolean SODIUM = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium");
+    private static final boolean SODIUM = (dev.architectury.platform.Platform.isModLoaded("sodium")
+            || dev.architectury.platform.Platform.isModLoaded("embeddium")) && sodiumApi();
+
+    private static boolean sodiumApi() {
+        try {
+            Class.forName("net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter", false, MeshCache.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
 
     private final Map<RenderType, Mesh> meshes = new LinkedHashMap<>();
     /** What the cached drawing shows; drawn again when it changes. */

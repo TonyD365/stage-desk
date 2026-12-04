@@ -1,32 +1,31 @@
 package dev.tonyd365.stagedesk.client;
 
+import dev.architectury.event.events.client.ClientGuiEvent;
+import dev.architectury.event.events.client.ClientTickEvent;
+import dev.architectury.registry.ReloadListenerRegistry;
+import dev.architectury.registry.client.rendering.BlockEntityRendererRegistry;
 import dev.tonyd365.stagedesk.StageDesk;
-import net.fabricmc.api.ClientModInitializer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
-public final class StageDeskClient implements ClientModInitializer {
+/** Client start-up, called by each loader's client entry point. */
+public final class StageDeskClient {
 
-    @Override
-    public void onInitializeClient() {
-        BlockEntityRenderers.register(StageDesk.DESK_BE, ctx -> new DeskRenderer());
-        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(DeskHud::render);
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(DeskHud::tick);
-        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_SETUP.register(c -> {
-            Culling.frame(c.frustum());
-            Baked.frame();
-        });
-        net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.server.packs.PackType.CLIENT_RESOURCES).registerReloadListener(
-                new net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener() {
-                    @Override
-                    public net.minecraft.resources.ResourceLocation getFabricId() {
-                        return StageDesk.id("panels");
-                    }
+    private StageDeskClient() {
+    }
 
-                    @Override
-                    public void onResourceManagerReload(net.minecraft.server.packs.resources.ResourceManager m) {
-                        Baked.reload();
-                    }
-                });
+    public static void init() {
+        ClientGuiEvent.RENDER_HUD.register(DeskHud::render);
+        ClientTickEvent.CLIENT_POST.register(DeskHud::tick);
+        // Culling.frame and Baked.frame run from LevelRendererMixin, after the frame's view is set up
+        ReloadListenerRegistry.register(PackType.CLIENT_RESOURCES, (ResourceManagerReloadListener) (ResourceManager m) -> Baked.reload(),
+                StageDesk.id("panels"));
         SelfTest.register();
+    }
+
+    /** Once the block entity type is registered (at once on Fabric, at client setup on Forge). */
+    public static void renderers() {
+        BlockEntityRendererRegistry.register(StageDesk.DESK_BE, ctx -> new DeskRenderer());
     }
 }

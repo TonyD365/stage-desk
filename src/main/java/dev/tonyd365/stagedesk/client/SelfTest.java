@@ -9,7 +9,7 @@ import dev.tonyd365.stagedesk.desk.DeskBlockEntity;
 import dev.tonyd365.stagedesk.desk.DeskLayout;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import dev.architectury.event.events.client.ClientTickEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -47,7 +47,7 @@ public final class SelfTest {
 
     public static void register() {
         if (Boolean.getBoolean("stagedesk.selftest")) {
-            ClientTickEvents.END_CLIENT_TICK.register(SelfTest::tick);
+            ClientTickEvent.CLIENT_POST.register(SelfTest::tick);
         }
     }
 

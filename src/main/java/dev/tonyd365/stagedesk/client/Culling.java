@@ -5,13 +5,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 
 /** What is on the screen this frame. Devices are drawn even when their own block isn't, as they reach further. */
-final class Culling {
+public final class Culling {
     private static Frustum frustum;
 
     private Culling() {
     }
 
-    static void frame(Frustum f) {
+    public static void frame(Frustum f) {
         frustum = f;
     }
 
