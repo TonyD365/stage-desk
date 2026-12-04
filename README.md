@@ -6,7 +6,7 @@
   <a href="https://github.com/TonyD365/stage-desk/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TonyD365/stage-desk?color=e8892b&include_prereleases"></a>
   <a href="https://github.com/TonyD365/stage-desk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/TonyD365/stage-desk/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Minecraft 1.20.1" src="https://img.shields.io/badge/Minecraft-1.20.1-62B47A">
-  <img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric-DBD0B4">
+  <img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric%20%7C%20Forge-DBD0B4">
   <img alt="Needs Theatrical" src="https://img.shields.io/badge/needs-Theatrical-e8892b">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/TonyD365/stage-desk?color=22d3ee"></a>
 </p>
@@ -103,15 +103,18 @@ See the [changelog](CHANGELOG.md) for the full list.
 
 ## Install
 
-| You need | Version |
-|---|---|
-| Minecraft | 1.20.1 |
-| [Fabric Loader](https://fabricmc.net/use/) | 0.15 or newer |
-| [Fabric API](https://modrinth.com/mod/fabric-api) | for 1.20.1 |
-| [Theatrical](https://modrinth.com/mod/theatrical) | for 1.20.1 (Fabric) |
-| [Architectury API](https://modrinth.com/mod/architectury-api) | needed by Theatrical |
+StageDesk runs on **Fabric** and on **Forge** (Minecraft 1.20.1).
 
-Download the StageDesk jar from the [latest release](https://github.com/TonyD365/stage-desk/releases/latest)
+| You need | Fabric | Forge |
+|---|---|---|
+| Minecraft | 1.20.1 | 1.20.1 |
+| Loader | [Fabric Loader](https://fabricmc.net/use/) 0.15 or newer | [Forge](https://files.minecraftforge.net/) 47 or newer |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | for 1.20.1 | not needed |
+| [Theatrical](https://modrinth.com/mod/theatrical) | for 1.20.1 (Fabric) | for 1.20.1 (Forge) |
+| [Architectury API](https://modrinth.com/mod/architectury-api) | for 1.20.1 (Fabric) | for 1.20.1 (Forge) |
+
+Download the StageDesk jar for your loader from the [latest release](https://github.com/TonyD365/stage-desk/releases/latest)
+(`stagedesk-<version>+mc1.20.1.jar` for Fabric, `stagedesk-forge-<version>+mc1.20.1.jar` for Forge)
 and put it in your `mods` folder with the mods above.
 
 ## Help and feedback

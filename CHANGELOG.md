@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 (2026-12-04)
+
+- **Forge 1.20.1**: StageDesk now also runs on Forge (47 or newer), with Theatrical and Architectury API for Forge.
+  Every feature is the same as on Fabric; the Forge jar is `stagedesk-forge-<version>+mc1.20.1.jar`.
+- On Fabric, Architectury API (already needed by Theatrical) is now listed as a dependency of StageDesk too.
+  Worlds and shows are unchanged.
+
 ## 1.4.2 (2026-11-30)
 
 - **Cheaper to draw**: the desk and what its displays show are kept apart in video memory instead of being sent again

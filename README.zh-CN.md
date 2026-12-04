@@ -6,7 +6,7 @@
   <a href="https://github.com/TonyD365/stage-desk/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TonyD365/stage-desk?color=e8892b&include_prereleases"></a>
   <a href="https://github.com/TonyD365/stage-desk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/TonyD365/stage-desk/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Minecraft 1.20.1" src="https://img.shields.io/badge/Minecraft-1.20.1-62B47A">
-  <img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric-DBD0B4">
+  <img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric%20%7C%20Forge-DBD0B4">
   <img alt="Needs Theatrical" src="https://img.shields.io/badge/needs-Theatrical-e8892b">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/TonyD365/stage-desk?color=22d3ee"></a>
 </p>
@@ -96,15 +96,17 @@
 
 ## 安装
 
-| 需要 | 版本 |
-|---|---|
-| Minecraft | 1.20.1 |
-| [Fabric Loader](https://fabricmc.net/use/) | 0.15 或更新 |
-| [Fabric API](https://modrinth.com/mod/fabric-api) | 1.20.1 版 |
-| [Theatrical](https://modrinth.com/mod/theatrical) | 1.20.1（Fabric）版 |
-| [Architectury API](https://modrinth.com/mod/architectury-api) | Theatrical 需要 |
+StageDesk 支持 **Fabric** 和 **Forge**（Minecraft 1.20.1）。
 
-从[最新发布](https://github.com/TonyD365/stage-desk/releases/latest)下载 StageDesk 的 jar，和上面这些模组一起放进 `mods` 文件夹。
+| 需要 | Fabric | Forge |
+|---|---|---|
+| Minecraft | 1.20.1 | 1.20.1 |
+| 加载器 | [Fabric Loader](https://fabricmc.net/use/) 0.15 或更新 | [Forge](https://files.minecraftforge.net/) 47 或更新 |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | 1.20.1 版 | 不需要 |
+| [Theatrical](https://modrinth.com/mod/theatrical) | 1.20.1（Fabric）版 | 1.20.1（Forge）版 |
+| [Architectury API](https://modrinth.com/mod/architectury-api) | 1.20.1（Fabric）版 | 1.20.1（Forge）版 |
+
+从[最新发布](https://github.com/TonyD365/stage-desk/releases/latest)下载对应加载器的 StageDesk jar（Fabric 用 `stagedesk-<版本>+mc1.20.1.jar`，Forge 用 `stagedesk-forge-<版本>+mc1.20.1.jar`），和上面这些模组一起放进 `mods` 文件夹。
 
 ## 帮助与反馈
 
