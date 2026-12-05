@@ -54,12 +54,12 @@ dependencies {
     modImplementation("maven.modrinth:architectury-api:${prop("architectury_version")}")
     // Theatrical's own libraries (nested in its jar, which the dev run does not unpack)
     if (fabric) {
-        "localRuntime"("org.yaml:snakeyaml:2.2")
+        "localRuntime"("org.yaml:snakeyaml:2.7")
         "localRuntime"("ch.bildspur:artnet4j:0.6.3")
     } else {
         // Forge's dev run loads plain libraries only from this configuration
         // (without their own dependencies: artnet4j's JAXB would make the module layer fail)
-        "forgeRuntimeLibrary"("org.yaml:snakeyaml:2.2") { isTransitive = false }
+        "forgeRuntimeLibrary"("org.yaml:snakeyaml:2.7") { isTransitive = false }
         "forgeRuntimeLibrary"("ch.bildspur:artnet4j:0.6.3") { isTransitive = false }
     }
     // Sodium's vertex API (Embeddium on Forge carries the same), for the desk's cached drawing to accept
@@ -69,8 +69,8 @@ dependencies {
     } else {
         modImplementation("maven.modrinth:sodium:mc1.20.1-0.5.13-fabric")
         modLocalRuntime("maven.modrinth:iris:1.7.6+1.20.1")
-        "localRuntime"("org.antlr:antlr4-runtime:4.13.1")
-        "localRuntime"("io.github.douira:glsl-transformer:2.0.1")
+        "localRuntime"("org.antlr:antlr4-runtime:4.13.2")
+        "localRuntime"("io.github.douira:glsl-transformer:2.0.2")
         "localRuntime"("org.anarres:jcpp:1.4.14")
     }
 }
