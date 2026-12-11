@@ -126,6 +126,8 @@ loom {
             vmArg("-Dstagedesk.nobake=" + (findProperty("nobake") ?: "false"))
             vmArg("-Dstagedesk.selftest=" + (findProperty("selftest") ?: "false"))
             vmArg("-Dstagedesk.docshots=" + (findProperty("docshots") ?: "false"))
+            // the self-test window never shows on the screen (-Phidden=false to see it)
+            vmArg("-Dstagedesk.hidden=" + (findProperty("hidden") ?: findProperty("selftest") ?: "false"))
             programArgs("--username", "SelfTest")
         }
         named("server") {
@@ -141,13 +143,14 @@ if (findProperty("sodium") == "true") {
     }
 }
 
-// Minecraft's first-run accessibility screen stops the self-test: turn it off in the run folder's options.
+// Dev runs: no first-run accessibility screen (it stops the self-test) and no sound, in the run folder's options.
 tasks.matching { it.name == "runClient" }.configureEach {
     doFirst {
         val dir = rootProject.file("run/" + (if (fabric) mc else "$mc-$loader"))
         dir.mkdirs()
         val f = dir.resolve("options.txt")
-        val lines = if (f.exists()) f.readLines().filterNot { it.startsWith("onboardAccessibility:") } else emptyList()
-        f.writeText((lines + "onboardAccessibility:false").joinToString("\n") + "\n")
+        val set = mapOf("onboardAccessibility" to "false", "soundCategory_master" to "0.0")
+        val lines = if (f.exists()) f.readLines().filterNot { l -> set.keys.any { l.startsWith("$it:") } } else emptyList()
+        f.writeText((lines + set.map { "${it.key}:${it.value}" }).joinToString("\n") + "\n")
     }
 }

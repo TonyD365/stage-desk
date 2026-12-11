@@ -15,7 +15,8 @@
 - Live: with Flexi on View Channels showing exactly a group, the header names it (Group 9 then Shift Flexi to View
   Channels is Eos's way to see only a list of channels).
 - Shows saved by earlier versions load unchanged (cues, palettes, submasters and manual values move to the new layout).
-- The dev run turns off Minecraft's first-run accessibility screen, which stopped the self-test.
+- Dev runs: the self-test window never shows on the screen (created invisible), the game is silent, and Minecraft's
+  first-run accessibility screen, which stopped the self-test, is turned off.
 
 ## 1.5.0 (2026-12-04)
 
