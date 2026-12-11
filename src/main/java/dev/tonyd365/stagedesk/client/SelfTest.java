@@ -150,6 +150,43 @@ public final class SelfTest {
             return;
         }
         int i = n - DECK_SHOTS.length;
+        String[] mlShots = {"spot", "spot-form", "none", "dimmer", "allnps", "led"};
+        if (i >= defs.size() && i < defs.size() + mlShots.length) {
+            String shot = mlShots[i - defs.size()];
+            if (at == 0) {
+                server.execute(() -> {
+                    server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F);
+                    var e = desk(server.overworld()).engine;
+                    var lib = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList();
+                    for (int c = 100; c < 104; c++) {
+                        e.type[c] = lib.indexOf("Spot 14ch");
+                    }
+                    e.type[110] = 0;
+                    e.type[111] = lib.indexOf("LED Fresnel");
+                    e.selection = new int[] {100, 101, 102, 103};
+                    e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.INT, 80);
+                    e.mlTool(1, 0.35, 0.6);
+                    e.mlTool(2, 0.6, 0.7);
+                    e.mlTool(4, 0.6, 0.9);
+                    e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.FOCUS, 40);
+                    e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.IRIS, 70);
+                    e.mlStart = shot.equals("spot-form") ? 5 : 0;
+                    e.mlAllNps = shot.equals("allnps");
+                    e.selection = switch (shot) {
+                        case "none", "allnps" -> new int[0];
+                        case "dimmer" -> new int[] {110};
+                        case "led" -> new int[] {111};
+                        default -> e.selection;
+                    };
+                    e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
+                    e.syncMode();
+                    desk(server.overworld()).changed();
+                });
+            } else if (at == 12) {
+                Screenshot.grab(mc.gameDirectory, "doc-ml-" + shot + ".png", mc.getMainRenderTarget(), m -> { });
+            }
+            return;
+        }
         if (i >= defs.size()) {
             log("docshots done");
             mc.stop();
@@ -744,8 +781,64 @@ public final class SelfTest {
         DeskLayout.Hit skh1 = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 0.5, 1.4, e);
         expect("Monitor 2 bottom row: S1 softkey", skh1 != null && skh1.kind().equals("soft"));
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
-        DeskLayout.Hit eh = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.ENC_X0 + 1, DeskLayout.ENC_S1 - 0.5, e);
-        expect("ML Controls has the encoders", eh != null && eh.kind().equals("enc") && eh.value() > 0);
+        var shutterKey = DeskLayout.mlCells(e).stream().filter(c -> c.kind().equals("rail") && c.page() == 3).findFirst().orElseThrow();
+        DeskLayout.Hit eh = DeskLayout.screen(DeskLayout.S2_U0 + (shutterKey.x0() + shutterKey.x1()) / 2, (shutterKey.s0() + shutterKey.s1()) / 2, e);
+        expect("ML Controls has Eos's category keys down the left (Shutter last)", eh != null && eh.kind().equals("mlrail") && eh.index() == 3);
+        {
+            // ML Controls tools, virtual Strobe / Iris, Sub Label, Group view and old-show migration
+            int spot = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList().indexOf("Spot 14ch");
+            expect("Library has a Spot 14ch with every Eos category", spot >= 0);
+            int keepType = e.type[99];
+            e.type[99] = spot;
+            e.selection = new int[] {99};
+            e.mlTool(1, 0.25, 0.75);
+            expect("ML Focus tool sets Pan / Tilt", Math.round(e.paramOut(99, dev.tonyd365.stagedesk.desk.DeskEngine.PAN)) == 25
+                    && Math.round(e.paramOut(99, dev.tonyd365.stagedesk.desk.DeskEngine.TILT)) == 75);
+            e.mlTool(4, 0.9, 0.9);
+            expect("ML Image tool picks gobo slot 3", Math.round(e.paramOut(99, dev.tonyd365.stagedesk.desk.DeskEngine.GOBO)) == Math.round(300F / 7));
+            e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.STROBE, 0);
+            expect("Strobe 0 keeps the shutter open", e.strobeOpen(99));
+            e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.IRIS, 20);
+            e.homePage(5);
+            expect("Home on Form opens the iris", Math.round(e.paramOut(99, dev.tonyd365.stagedesk.desk.DeskEngine.IRIS)) == 100);
+            var zoomStrip = DeskLayout.mlCells(e).stream().filter(c -> c.kind().equals("strip") && c.q() == dev.tonyd365.stagedesk.desk.DeskEngine.FOCUS).findFirst();
+            expect("A Spot shows a Zoom fader strip", zoomStrip.isPresent());
+            if (zoomStrip.isPresent()) {
+                var c = zoomStrip.get();
+                double[] z = DeskLayout.stripZones(c);
+                DeskLayout.Hit mx = DeskLayout.screen(DeskLayout.S2_U0 + (c.x0() + c.x1()) / 2, (z[1] + z[2]) / 2, e);
+                expect("Strip Max button", mx != null && mx.kind().equals("mlset") && mx.value() == 100);
+            }
+            e.type[99] = 0;
+            expect("A dimmer has a virtual Strobe but no Iris", e.hasParam(99, dev.tonyd365.stagedesk.desk.DeskEngine.STROBE) && !e.hasParam(99, dev.tonyd365.stagedesk.desk.DeskEngine.IRIS));
+            e.type[99] = keepType;
+            e.encPage = 0;
+            e.tokens.clear();
+            keys(d, "SUB 3 LABEL ENTER");
+            for (String c : "Front".split("")) {
+                e.labelKey(c);
+            }
+            e.labelKey("ENTER");
+            expect("Sub 3 Label Front", e.subLabel(2).equals("Front"));
+            keys(d, "CHAN 7 THRU 9 REC GROUP 9 ENTER");
+            e.tokens.clear();
+            keys(d, "GROUP 9 ENTER");
+            int fl = e.flexi;
+            e.flexi = 6;
+            keys(d, "SHIFT FLEXI");
+            expect("Group 9 then Flexi View Channels shows only it", e.flexi == 7 && e.flexiChans().length == 3 && e.viewGroupName().contains("Group 9"));
+            e.flexi = fl;
+            var old = new net.minecraft.nbt.CompoundTag();
+            byte[] p7 = new byte[dev.tonyd365.stagedesk.desk.DeskEngine.CHANNELS * 7];
+            java.util.Arrays.fill(p7, (byte) -1);
+            p7[7 + 6] = 40;
+            old.putByteArray("progP", p7);
+            dev.tonyd365.stagedesk.desk.DeskEngine.migrate(old, 7);
+            byte[] pn = old.getByteArray("progP");
+            int np = dev.tonyd365.stagedesk.desk.DeskEngine.NP;
+            expect("Old shows keep their Gobo after the new parameters", pn.length == dev.tonyd365.stagedesk.desk.DeskEngine.CHANNELS * np && pn[np + 6] == 40 && pn[np + 7] == -1);
+            e.selection = new int[0];
+        }
         e.displays.close(1, e.displays.active[1]);
         // milestone 11: display interaction and the remaining displays
         e.tokens.clear();

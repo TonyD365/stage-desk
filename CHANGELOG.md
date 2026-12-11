@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- **ML Controls rebuilt after Eos's Tab 5**: category keys down the left (Intens, Focus, Color, Form, Image, Shutter,
+  Home, AllNPs; greyed when the selection has none of that category); every category as a block of a header column
+  (Home, Invert Pan / Invert Tilt / Center, Open White / Gel), its tool (Pan/Tilt grid with Home and Flip, color picker,
+  gobo select) and one fader strip per parameter (value, Home, Max, fader, Min). Tap a category key to scroll to it.
+- **New parameters**, named as on Eos: the beam size is now **Zoom** (Focus on Eos is pan/tilt), plus **Iris**, **Edge**,
+  **Frost**, **Strobe**, **Gobo Rot** and **Prism**. Encoder pages are Eos's six: Intensity, Focus, Color, Shutter,
+  Image, Form. New library fixtures **Spot 14ch** and **Wash 9ch** carry them on DMX. On Theatrical lights (which have
+  no such channels) Strobe chops the intensity and Iris narrows the beam; Beam palettes and presets store them too.
+- **Sub n Label**: name a submaster as on Eos (`Sub 3 Label` Enter, type, Enter); the name shows in Submasters,
+  Fader List, Direct Selects and on the Faders display.
+- Live: with Flexi on View Channels showing exactly a group, the header names it (Group 9 then Shift Flexi to View
+  Channels is Eos's way to see only a list of channels).
+- Shows saved by earlier versions load unchanged (cues, palettes, submasters and manual values move to the new layout).
+- The dev run turns off Minecraft's first-run accessibility screen, which stopped the self-test.
+
 ## 1.5.0 (2026-12-04)
 
 - **Forge 1.20.1**: StageDesk now also runs on Forge (47 or newer), with Theatrical and Architectury API for Forge.

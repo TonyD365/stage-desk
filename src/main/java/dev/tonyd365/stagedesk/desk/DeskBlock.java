@@ -476,7 +476,24 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "encpage" -> e.encPage = h.index();
-            case "mlact" -> e.fixtureAction(DeskLayout.ML_ACTIONS[h.index()]);
+            case "mlrail" -> {
+                e.mlStart = h.index();
+                e.encPage = h.index();
+            }
+            case "mlhome" -> {
+                if (h.index() < 0) {
+                    e.fixtureAction("HOME");
+                    e.setParam(DeskEngine.INT, 0);
+                } else if (h.index() == 0) {
+                    e.setParam(DeskEngine.INT, 0);
+                } else {
+                    e.homePage(h.index());
+                }
+            }
+            case "mlall" -> e.mlAllNps = !e.mlAllNps;
+            case "mlbtn" -> e.mlButton(h.key());
+            case "mlset" -> e.setParam(h.index(), (int) h.value());
+            case "mltool" -> e.mlTool(h.index(), (int) h.value() / 1000 / 1000.0, (int) h.value() % 1000 / 1000.0);
             case "enc" -> e.encoder(h.index(), (int) h.value());
             case "autopatch" -> be.autoPatch();
             case "ledit" -> {

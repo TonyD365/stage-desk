@@ -258,9 +258,105 @@ public final class DeskLayout {
     /** Monitor 2 has the softkey row under its command line; its bottom bars sit this much higher. */
     public static final double SK_H = 1.45;
     public static final double MASTER_S0 = 4.0, MASTER_S1 = 6.0;
-    // ML Controls: action buttons and the encoders
-    public static final double ML_S0 = 20.6, ML_S1 = 22.6;
-    public static final String[] ML_ACTIONS = {"HOME", "CENTER", "WHITE", "FLIP"};
+    // ML Controls, as Eos's Tab 5: category keys down the left, then every category as a block of
+    // a header column, its tool, and one fader strip per parameter, flowing over two rows
+    public static final double ML_RAIL_X1 = 3.2, ML_X0 = 3.5, ML_X1 = 45.7, ML_ROW1_S1 = 23.9, ML_ROW_H = 9.0, ML_ROW_GAP = 0.3;
+    public static final double ML_HEAD_W = 2.5, ML_STRIP_W = 2.3, ML_TOOL_W = 7.6, ML_GOBO_W = 9.0;
+    /** Eos's rail order: Intens, Focus, Color, Form, Image, Shutter (indices into ENC_PAGES). */
+    public static final int[] ML_RAIL = {0, 1, 2, 5, 4, 3};
+    public static final String[] ML_RAIL_NAMES = {"Intens", "Focus", "Color", "Form", "Image", "Shutter"};
+    /** The Image block's gobo select: slots across the Gobo range (slot 0 = open). */
+    public static final int GOBO_SLOTS = 8;
+
+    /** One thing on ML Controls: what it is, which category page or parameter, where. */
+    public record MlCell(String kind, int page, int q, double x0, double x1, double s0, double s1) {
+    }
+
+    /** The categories ML Controls shows: those the selection has (all with AllNPs). */
+    public static List<Integer> mlPages(DeskEngine e) {
+        List<Integer> l = new ArrayList<>();
+        for (int pg : ML_RAIL) {
+            if (e.mlAllNps || mlParams(e, pg).length > 0) {
+                l.add(pg);
+            }
+        }
+        return l;
+    }
+
+    /** The parameters of a category the selection has (every one with AllNPs or nothing selected). */
+    public static int[] mlParams(DeskEngine e, int page) {
+        int[] ps = DeskEngine.ENC_PARAMS[page];
+        if (e.mlAllNps || e.selection.length == 0) {
+            return e.selection.length == 0 && !e.mlAllNps ? new int[0] : ps;
+        }
+        java.util.Set<Integer> has = new java.util.LinkedHashSet<>();
+        for (int q : ps) {
+            for (int ch : e.selection) {
+                if (e.hasParam(ch, q)) {
+                    has.add(q);
+                }
+            }
+        }
+        return has.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    private static double toolW(int page) {
+        return page == 1 || page == 2 ? ML_TOOL_W : page == 4 ? ML_GOBO_W : 0;
+    }
+
+    /** Every cell of ML Controls, laid out from the first category the rail scrolled to. */
+    public static List<MlCell> mlCells(DeskEngine e) {
+        List<MlCell> c = new ArrayList<>();
+        double rh = (ML_ROW_H - 0.1) / (ML_RAIL.length + 2);
+        for (int i = 0; i < ML_RAIL.length; i++) {
+            double t = ML_ROW1_S1 - i * rh;
+            c.add(new MlCell("rail", ML_RAIL[i], -1, 0.3, ML_RAIL_X1, t - rh + 0.1, t));
+        }
+        double t2 = ML_ROW1_S1 - ML_RAIL.length * rh;
+        c.add(new MlCell("homeall", -1, -1, 0.3, ML_RAIL_X1, t2 - rh + 0.1, t2));
+        c.add(new MlCell("allnps", -1, -1, 0.3, ML_RAIL_X1, t2 - 2 * rh + 0.1, t2 - rh));
+        List<Integer> pages = mlPages(e);
+        int start = Math.max(0, pages.indexOf(e.mlStart));
+        double x = ML_X0;
+        int row = 0;
+        for (int k = start; k < pages.size() && row < 2; k++) {
+            int pg = pages.get(k);
+            int[] ps = mlParams(e, pg);
+            double w = ML_HEAD_W + toolW(pg) + ps.length * ML_STRIP_W + 0.3;
+            if (x + w > ML_X1 + 0.01 && x > ML_X0) {
+                row++;
+                x = ML_X0;
+                if (row >= 2) {
+                    break;
+                }
+            }
+            double s1 = ML_ROW1_S1 - row * (ML_ROW_H + ML_ROW_GAP), s0 = s1 - ML_ROW_H;
+            c.add(new MlCell("head", pg, -1, x, x + ML_HEAD_W - 0.1, s0, s1));
+            x += ML_HEAD_W;
+            if (toolW(pg) > 0) {
+                c.add(new MlCell("tool", pg, -1, x, x + toolW(pg) - 0.1, s0, s1));
+                x += toolW(pg);
+            }
+            for (int q : ps) {
+                c.add(new MlCell("strip", pg, q, x, x + ML_STRIP_W - 0.1, s0, s1));
+                x += ML_STRIP_W;
+            }
+            x += 0.3;
+        }
+        return c;
+    }
+
+    /** Header column buttons of a block (below its name and Home): Eos's extras for that category. */
+    public static String[] mlHeadButtons(int page) {
+        return switch (page) {
+            case 1 -> new String[] {"Invert Pan", "Invert Tilt", "Center"};
+            case 2 -> new String[] {"Open White", "Gel"};
+            default -> new String[0];
+        };
+    }
+
+    /** Heights in a block: title band, and the rows of a header column and of a strip. */
+    public static final double ML_TITLE = 0.75, ML_BTN = 0.8;
 
     public static double off(int m) {
         return m == 1 ? SK_H : 0;
@@ -329,6 +425,71 @@ public final class DeskLayout {
     }
 
     public record Hit(String kind, int index, String key, double value) {
+    }
+
+    /** A tap on ML Controls, or null. */
+    static Hit mlHit(DeskEngine e, double x, double s) {
+        for (MlCell c : mlCells(e)) {
+            if (x < c.x0() || x > c.x1() || s < c.s0() || s > c.s1()) {
+                continue;
+            }
+            switch (c.kind()) {
+                case "rail" -> {
+                    return new Hit("mlrail", c.page(), null, 0);
+                }
+                case "homeall" -> {
+                    return new Hit("mlhome", -1, null, 0);
+                }
+                case "allnps" -> {
+                    return new Hit("mlall", 0, null, 0);
+                }
+                case "head" -> {
+                    double y = c.s1() - ML_TITLE;
+                    if (s > y) {
+                        return new Hit("mlrail", c.page(), null, 0);
+                    }
+                    int b = (int) ((y - s) / ML_BTN);
+                    if (b == 0) {
+                        return new Hit("mlhome", c.page(), null, 0);
+                    }
+                    String[] bs = mlHeadButtons(c.page());
+                    return b - 1 < bs.length ? new Hit("mlbtn", c.page(), bs[b - 1], 0) : null;
+                }
+                case "tool" -> {
+                    double b0 = c.s0() + 0.2 + (c.page() == 1 ? ML_BTN : 0), b1 = c.s1() - ML_TITLE;
+                    if (c.page() == 1 && s < b0) {
+                        return new Hit("mlbtn", 1, x < (c.x0() + c.x1()) / 2 ? "Home Focus" : "Flip", 0);
+                    }
+                    double u = Math.max(0, Math.min(1, (x - c.x0() - 0.2) / (c.x1() - c.x0() - 0.4)));
+                    double v = Math.max(0, Math.min(1, (s - b0) / (b1 - b0)));
+                    return new Hit("mltool", c.page(), null, Math.round(u * 1000) * 1000 + Math.round(v * 1000));
+                }
+                default -> {
+                    double[] z = stripZones(c);
+                    if (s > z[0]) {
+                        return null; // name and value
+                    }
+                    if (s > z[1]) {
+                        return new Hit("mlset", c.q(), null, c.q() == DeskEngine.INT ? 0 : DeskEngine.HOME[c.q()]);
+                    }
+                    if (s > z[2]) {
+                        return new Hit("mlset", c.q(), null, 100);
+                    }
+                    if (s < z[4]) {
+                        return new Hit("mlset", c.q(), null, 0);
+                    }
+                    double v = (s - z[4]) / (z[3] - z[4]);
+                    return new Hit("mlset", c.q(), null, Math.round(Math.max(0, Math.min(1, v)) * 100));
+                }
+            }
+        }
+        return null;
+    }
+
+    /** A strip's zones top down: below name/value, below Home, below Max, slider top, slider bottom (Min under it). */
+    public static double[] stripZones(MlCell c) {
+        double t = c.s1() - 1.25;
+        return new double[] {t, t - ML_BTN, t - 2 * ML_BTN, t - 2 * ML_BTN - 0.15, c.s0() + ML_BTN + 0.25};
     }
 
     private static double level(double d, double d0, double d1) {
@@ -507,20 +668,9 @@ public final class DeskLayout {
                 }
             }
             case Displays.MLCTRL -> {
-                if (s >= ML_S0 && s <= ML_S1) {
-                    int i = (int) (x / (46.0 / ML_ACTIONS.length));
-                    return new Hit("mlact", Math.min(i, ML_ACTIONS.length - 1), null, 0);
-                }
-                if (s >= ENC_S0 && s <= ENC_S1) {
-                    if (x < ENC_X0 - 0.4) {
-                        int pg = (int) (x / ENC_PAGE_W);
-                        return pg < DeskEngine.ENC_PAGES.length ? new Hit("encpage", pg, null, 0) : new Hit("none", 0, null, 0);
-                    }
-                    int i = (int) ((x - ENC_X0) / ENC_W);
-                    // upper half raises, lower half lowers; further from the middle is faster
-                    double mid = (ENC_S0 + ENC_S1) / 2;
-                    int step = (int) Math.ceil(Math.abs(s - mid) / 0.6);
-                    return new Hit("enc", i, null, s > mid ? step : -step);
+                Hit h = mlHit(e, x, s);
+                if (h != null) {
+                    return h;
                 }
             }
             case Displays.PSD -> {

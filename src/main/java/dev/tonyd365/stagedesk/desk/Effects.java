@@ -18,7 +18,7 @@ public final class Effects {
     public static final String[] PATTERNS = {"Sine", "Ramp", "Square", "Circle"};
     public static final int STEP = 0, ABSOLUTE = 1, RELATIVE = 2, SINE = 0, RAMP = 1, SQUARE = 2, CIRCLE = 3;
     /** Parameter choices for an effect: intensity, then DeskEngine params; "Color" steps red/green/blue together. */
-    public static final String[] PARAMS = {"Intensity", "Pan", "Tilt", "Red", "Green", "Blue", "Focus", "Gobo", "Color"};
+    public static final String[] PARAMS = {"Intensity", "Pan", "Tilt", "Red", "Green", "Blue", "Zoom", "Gobo", "Color"};
     public static final int P_COLOR = 8;
     static final int[][] COLORS = {{100, 0, 0}, {0, 100, 0}, {0, 0, 100}, {100, 100, 0}, {100, 0, 100}, {0, 100, 100}, {100, 100, 100}, {100, 50, 0}};
 

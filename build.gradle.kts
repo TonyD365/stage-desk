@@ -140,3 +140,14 @@ if (findProperty("sodium") == "true") {
         resolutionStrategy.eachDependency { if (requested.group == "org.lwjgl") useVersion("3.3.1") }
     }
 }
+
+// Minecraft's first-run accessibility screen stops the self-test: turn it off in the run folder's options.
+tasks.matching { it.name == "runClient" }.configureEach {
+    doFirst {
+        val dir = rootProject.file("run/" + (if (fabric) mc else "$mc-$loader"))
+        dir.mkdirs()
+        val f = dir.resolve("options.txt")
+        val lines = if (f.exists()) f.readLines().filterNot { it.startsWith("onboardAccessibility:") } else emptyList()
+        f.writeText((lines + "onboardAccessibility:false").joinToString("\n") + "\n")
+    }
+}

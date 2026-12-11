@@ -36,9 +36,17 @@ public final class DeskEngine {
     public static final int BACK_TIME = 10;
 
     /** Non-intensity parameters, 0-100 %; their home values. */
-    public static final String[] PARAMS = {"Pan", "Tilt", "Red", "Green", "Blue", "Focus", "Gobo"};
-    public static final int NP = PARAMS.length, PAN = 0, TILT = 1, RED = 2, GREEN = 3, BLUE = 4, FOCUS = 5, GOBO = 6;
-    public static final int[] HOME = {50, 50, 100, 100, 100, 50, 0};
+    /**
+     * Named as on Eos: Focus is pan/tilt, so the beam size is Zoom ({@link #FOCUS} keeps its old index and
+     * is the slot Theatrical calls Focus). Shutter: Strobe; Image: Gobo, Gobo Rotate, Prism; Form: Zoom, Iris, Edge, Frost.
+     */
+    public static final String[] PARAMS = {"Pan", "Tilt", "Red", "Green", "Blue", "Zoom", "Gobo", "Iris", "Edge", "Frost", "Strobe", "Gobo Rot", "Prism"};
+    public static final int NP = PARAMS.length, PAN = 0, TILT = 1, RED = 2, GREEN = 3, BLUE = 4, FOCUS = 5, GOBO = 6,
+            IRIS = 7, EDGE = 8, FROST = 9, STROBE = 10, GOBOROT = 11, PRISM = 12;
+    /** Shows saved before 1.6.0 held 7 parameters per channel. */
+    static final int OLD_NP = 7;
+    /** Iris 100 = open, Strobe 0 = shutter open, Gobo Rot 50 = stopped. */
+    public static final int[] HOME = {50, 50, 100, 100, 100, 50, 0, 100, 50, 0, 0, 50, 0};
     /** A DMX slot that carries intensity rather than a parameter. */
     public static final int INT = -1;
 
@@ -64,11 +72,13 @@ public final class DeskEngine {
         new FixtureType("RGB 3ch", null, new int[] {RED, GREEN, BLUE}),
         new FixtureType("Dimmer + RGB 4ch", null, new int[] {INT, RED, GREEN, BLUE}),
         new FixtureType("RGB + Dimmer 4ch", null, new int[] {RED, GREEN, BLUE, INT}),
-        new FixtureType("Moving Head 5ch", null, new int[] {INT, PAN, TILT, FOCUS, GOBO}));
+        new FixtureType("Moving Head 5ch", null, new int[] {INT, PAN, TILT, FOCUS, GOBO}),
+        new FixtureType("Spot 14ch", null, new int[] {INT, PAN, TILT, RED, GREEN, BLUE, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}),
+        new FixtureType("Wash 9ch", null, new int[] {INT, PAN, TILT, RED, GREEN, BLUE, STROBE, FOCUS, FROST}));
 
     /** Encoder pages and the parameters on each (INT = intensity). */
-    public static final String[] ENC_PAGES = {"Intensity", "Focus", "Color", "Beam"};
-    public static final int[][] ENC_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {FOCUS, GOBO}};
+    public static final String[] ENC_PAGES = {"Intensity", "Focus", "Color", "Shutter", "Image", "Form"};
+    public static final int[][] ENC_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {STROBE}, {GOBO, GOBOROT, PRISM}, {FOCUS, IRIS, EDGE, FROST}};
 
     public static final class Cue {
         public final byte[] levels = new byte[CHANNELS];
@@ -159,7 +169,8 @@ public final class DeskEngine {
     /** Palette kinds (and presets) and the parameters each stores; INT = intensity. */
     public static final String[] PAL_KINDS = {"IP", "FP", "CP", "BP", "PRESET"};
     public static final String[] PAL_NAMES = {"Intensity Palette", "Focus Palette", "Color Palette", "Beam Palette", "Preset"};
-    static final int[][] PAL_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {FOCUS, GOBO}, {INT, PAN, TILT, RED, GREEN, BLUE, FOCUS, GOBO}};
+    static final int[][] PAL_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {FOCUS, GOBO, IRIS, EDGE, FROST, STROBE, GOBOROT, PRISM},
+        {INT, PAN, TILT, RED, GREEN, BLUE, FOCUS, GOBO, IRIS, EDGE, FROST, STROBE, GOBOROT, PRISM}};
     /** Palettes by kind and number: values [channel * (NP + 1) + 1 + param] (slot 0 = intensity), -1 = not stored. */
     public final java.util.Map<String, TreeMap<Integer, int[]>> palettes = new java.util.LinkedHashMap<>();
 
@@ -345,6 +356,16 @@ public final class DeskEngine {
             }
         }
         return r.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** " (Group n Label)" when View Channels shows exactly a group's channels, in its order; else "". */
+    public String viewGroupName() {
+        for (var g : groups.entrySet()) {
+            if (Arrays.equals(g.getValue(), viewChans)) {
+                return " (Group " + g.getKey() + lbl("GROUP " + g.getKey()) + ")";
+            }
+        }
+        return "";
     }
 
     /** [Flexi] steps Patched, Selected, All; [Shift] [Flexi] steps through every state. Entering View Channels with channels
@@ -535,7 +556,7 @@ public final class DeskEngine {
             case 8 -> fx.effects.keySet().forEach(n -> l.add(new String[] {"Effect " + n, "EFFECT " + n + " ENTER"}));
             default -> {
                 for (int s = 0; s < SUBS; s++) {
-                    l.add(new String[] {"Sub " + (s + 1), "SUBSEL " + s});
+                    l.add(new String[] {"Sub " + (s + 1) + lbl("SUB " + (s + 1)), "SUBSEL " + s});
                 }
             }
         }
@@ -740,12 +761,18 @@ public final class DeskEngine {
                     continue;
                 }
                 float lvl = blackout ? 0 : curveOut(curve[ch], output(ch)) * grandMaster / 100F;
+                if (!fixture(ch).has(STROBE) && !strobeOpen(ch)) {
+                    lvl = 0; // no shutter channel on the fixture: the strobe chops its intensity
+                }
                 int v;
                 if (slots[k] == INT) {
                     v = Math.round(lvl * 255 / 100F);
                 } else if (!fixture(ch).has(INT) && category(slots[k]) == 1) {
                     // no dimmer channel: the colour is scaled by the channel's intensity (virtual intensity)
                     v = Math.round(paramLive(ch, slots[k]) * lvl / 100F * 255 / 100F);
+                } else if (slots[k] == FOCUS && !fixture(ch).has(IRIS)) {
+                    // no iris channel: closing the iris narrows the beam
+                    v = Math.round(paramLive(ch, FOCUS) * (0.15F + 0.85F * paramLive(ch, IRIS) / 100F) * 255 / 100F);
                 } else {
                     v = Math.round(paramLive(ch, slots[k]) * 255 / 100F);
                 }
@@ -753,6 +780,16 @@ public final class DeskEngine {
             }
         }
         return out;
+    }
+
+    /** Strobe 1-100 = 1-10 flashes a second (DMX goes out 20 times a second); 0 = open. */
+    public boolean strobeOpen(int ch) {
+        float st = paramLive(ch, STROBE);
+        if (st < 1) {
+            return true;
+        }
+        double hz = 1 + (st - 1) * 9 / 99.0;
+        return (System.currentTimeMillis() / 1000.0 * hz) % 1 < 0.5;
     }
 
     /** Clears manual parameter values (all channels, or those in {@code chans}). */
@@ -799,8 +836,104 @@ public final class DeskEngine {
         if (selection.length == 0) {
             return ps;
         }
-        FixtureType ft = fixture(selection[0]);
-        return java.util.Arrays.stream(ps).filter(q -> q == INT || ft.has(q)).toArray();
+        int ch = selection[0];
+        return java.util.Arrays.stream(ps).filter(q -> q == INT || hasParam(ch, q)).toArray();
+    }
+
+    /**
+     * Whether a channel has a parameter: its own DMX slot, or a virtual one the desk makes itself
+     * (Strobe chops the intensity of any fixture; Iris narrows the Zoom of a fixture without an iris).
+     */
+    public boolean hasParam(int ch, int q) {
+        FixtureType ft = fixture(ch);
+        return q == INT ? ft.has(INT) || ft.has(RED) : ft.has(q) || q == STROBE && (ft.has(INT) || ft.has(RED)) || q == IRIS && ft.has(FOCUS);
+    }
+
+
+    /** The label given with Sub n Label, or "". */
+    public String subLabel(int s) {
+        return labels.getOrDefault("SUB " + (s + 1), "");
+    }
+
+    /** Sets one parameter of the selected channels (ML Controls). */
+    public void setParam(int q, int v) {
+        for (int ch : selection) {
+            if (q == INT) {
+                prog[ch] = Math.max(0, Math.min(100, v));
+            } else if (hasParam(ch, q)) {
+                progP[ch][q] = Math.max(0, Math.min(100, v));
+            }
+        }
+        if (selection.length > 0) {
+            message = (q == INT ? "Intensity" : PARAMS[q]) + ": " + Math.max(0, Math.min(100, v)) + "%";
+        }
+    }
+
+    /** ML Controls: AllNPs (every parameter, not only the selection's) and the category the view starts at. */
+    public boolean mlAllNps;
+    public int mlStart;
+
+    /** A header button on ML Controls (Eos's: Invert Pan / Tilt, Center, Flip, Open White, Gel). */
+    public void mlButton(String b) {
+        switch (b) {
+            case "Invert Pan", "Invert Tilt" -> {
+                int q = b.equals("Invert Pan") ? PAN : TILT;
+                for (int ch : selection) {
+                    if (hasParam(ch, q)) {
+                        progP[ch][q] = 100 - Math.round(paramOut(ch, q));
+                    }
+                }
+                message = b + ": " + selection.length + " ch";
+            }
+            case "Center" -> fixtureAction("CENTER");
+            case "Flip" -> fixtureAction("FLIP");
+            case "Open White" -> fixtureAction("WHITE");
+            case "Home Focus" -> homePage(1);
+            case "Gel" -> displays.open(0, Displays.COLOR);
+            default -> {
+            }
+        }
+    }
+
+    /** A tap in ML Controls' tool area (u across, v up, 0-1) for the page shown. */
+    public void mlTool(int page, double u, double v) {
+        int pu = (int) Math.round(u * 100), pv = (int) Math.round(v * 100);
+        switch (page) {
+            case 0 -> setParam(INT, pv);
+            case 1 -> {
+                setParam(PAN, pu);
+                setParam(TILT, pv);
+                message = "Pan " + pu + " Tilt " + pv;
+            }
+            case 2 -> {
+                java.awt.Color c = java.awt.Color.getHSBColor((float) u, (float) v, 1F);
+                setColor(c.getRed() / 2.55, c.getGreen() / 2.55, c.getBlue() / 2.55);
+            }
+            case 3 -> setParam(STROBE, u < 0.08 ? 0 : pu);
+            case 4 -> {
+                int cols = DeskLayout.GOBO_SLOTS / 2;
+                int slot = Math.min(cols - 1, (int) (u * cols)) + (v >= 0.5 ? 0 : cols);
+                setParam(GOBO, Math.round(slot * 100F / (DeskLayout.GOBO_SLOTS - 1)));
+                message = slot == 0 ? "Gobo: open" : "Gobo " + slot;
+            }
+            default -> {
+                setParam(FOCUS, pu);
+                setParam(IRIS, pv);
+                message = "Zoom " + pu + " Iris " + pv;
+            }
+        }
+    }
+
+    /** {Home} on one parameter category (the encoder page), as Eos's category Home. */
+    public void homePage(int page) {
+        for (int ch : selection) {
+            for (int q : ENC_PARAMS[page]) {
+                if (q != INT) {
+                    progP[ch][q] = HOME[q];
+                }
+            }
+        }
+        message = "Home " + ENC_PAGES[page] + ": " + selection.length + " ch";
     }
 
     public void encoder(int i, int delta) {
@@ -2459,9 +2592,12 @@ public final class DeskEngine {
             p[i] = (byte) prog[i];
         }
         tag.putByteArray("prog", p);
+        tag.putInt("np", NP);
         tag.putIntArray("patch", patch);
         tag.putIntArray("type", type);
         tag.putInt("encPage", encPage);
+        tag.putInt("mlStart", mlStart);
+        tag.putBoolean("mlAllNps", mlAllNps);
         byte[] pp = new byte[CHANNELS * NP];
         byte[] pl2 = new byte[CHANNELS * NP];
         for (int i = 0; i < CHANNELS * NP; i++) {
@@ -2603,6 +2739,10 @@ public final class DeskEngine {
     }
 
     public void load(CompoundTag tag) {
+        if (tag.contains("prog") && tag.getInt("np") != NP) {
+            tag = tag.copy();
+            migrate(tag, tag.contains("np") ? tag.getInt("np") : OLD_NP);
+        }
         byte[] p = tag.getByteArray("prog");
         for (int i = 0; i < CHANNELS && i < p.length; i++) {
             prog[i] = p[i];
@@ -2610,6 +2750,8 @@ public final class DeskEngine {
         copy(tag.getIntArray("patch"), patch);
         copy(tag.getIntArray("type"), type);
         encPage = tag.getInt("encPage");
+        mlStart = tag.getInt("mlStart");
+        mlAllNps = tag.getBoolean("mlAllNps");
         byte[] pp = tag.getByteArray("progP"), pl2 = tag.getByteArray("playP");
         if (pp.length == pl2.length && pp.length % NP == 0 && pp.length <= CHANNELS * NP) {
             // shows saved before 1.4.0 hold 120 channels
@@ -2826,6 +2968,108 @@ public final class DeskEngine {
         }
     }
 
+    // ---- shows saved with fewer parameters per channel ----
+
+    private static int restride(int i, int os, int ns) {
+        return i / os * ns + i % os;
+    }
+
+    /** Byte array of [channel * os + q] (whole or as "S" pairs) to [channel * ns + q]; new parameters take {@code def}. */
+    private static void restrideBytes(CompoundTag c, String key, int os, int ns, int[] def) {
+        if (c.contains(key + "S")) {
+            int[] pr = c.getIntArray(key + "S");
+            for (int i = 0; i + 1 < pr.length; i += 2) {
+                pr[i] = restride(pr[i], os, ns);
+            }
+            c.putIntArray(key + "S", pr);
+        } else if (c.contains(key)) {
+            byte[] o = c.getByteArray(key);
+            byte[] n = new byte[o.length / os * ns];
+            for (int i = 0; i < n.length; i++) {
+                n[i] = (byte) (def == null ? -1 : def[i % ns]);
+            }
+            for (int i = 0; i < o.length / os * os; i++) {
+                n[restride(i, os, ns)] = o[i];
+            }
+            c.putByteArray(key, n);
+        }
+    }
+
+    /** Int array of [channel * (os + 1) + slot] (whole or "S" pairs), new slots -1. */
+    private static void restrideInts(CompoundTag c, String key, int os, int ns) {
+        if (c.contains(key + "S")) {
+            int[] pr = c.getIntArray(key + "S");
+            for (int i = 0; i + 1 < pr.length; i += 2) {
+                pr[i] = restride(pr[i], os + 1, ns + 1);
+            }
+            c.putIntArray(key + "S", pr);
+        } else if (c.contains(key)) {
+            int[] o = c.getIntArray(key);
+            int[] n = new int[o.length / (os + 1) * (ns + 1)];
+            Arrays.fill(n, -1);
+            for (int i = 0; i < o.length / (os + 1) * (os + 1); i++) {
+                n[restride(i, os + 1, ns + 1)] = o[i];
+            }
+            c.putIntArray(key, n);
+        }
+    }
+
+    private static void restrideBits(CompoundTag c, String key, int os, int ns) {
+        if (c.contains(key)) {
+            byte[] o = c.getByteArray(key);
+            boolean[] b = new boolean[o.length * 8];
+            unbits(o, b);
+            boolean[] n = new boolean[CHANNELS * ns];
+            for (int i = 0; i < Math.min(b.length, CHANNELS * os); i++) {
+                n[restride(i, os, ns)] = b[i];
+            }
+            c.putByteArray(key, bits(n));
+        }
+    }
+
+    /** Rewrites a show saved with {@code os} parameters per channel to the current layout. */
+    public static void migrate(CompoundTag tag, int os) {
+        int ns = NP;
+        int[] none = new int[ns];
+        Arrays.fill(none, -1);
+        restrideBytes(tag, "progP", os, ns, none);
+        restrideBytes(tag, "playP", os, ns, HOME);
+        java.util.function.Consumer<CompoundTag> cue = c -> {
+            restrideBytes(c, "params", os, ns, HOME);
+            restrideBits(c, "explP", os, ns);
+            restrideInts(c, "refs", os, ns);
+        };
+        CompoundTag ls = tag.getCompound("lists");
+        for (String ln : ls.getAllKeys()) {
+            for (Tag e : ls.getList(ln, Tag.TAG_COMPOUND)) {
+                cue.accept((CompoundTag) e);
+            }
+        }
+        for (Tag e : tag.getList("cues", Tag.TAG_COMPOUND)) {
+            cue.accept((CompoundTag) e);
+        }
+        CompoundTag sp = tag.getCompound("subParams");
+        for (String k : sp.getAllKeys()) {
+            if (!k.endsWith("S")) {
+                restrideBytes(sp, k, os, ns, none);
+            } else if (!sp.contains(k.substring(0, k.length() - 1))) {
+                restrideBytes(sp, k.substring(0, k.length() - 1), os, ns, none);
+            }
+        }
+        CompoundTag pals = tag.getCompound("palettes");
+        for (String kind : pals.getAllKeys()) {
+            CompoundTag c = pals.getCompound(kind);
+            for (String n : new java.util.ArrayList<>(c.getAllKeys())) {
+                if (!n.endsWith("S")) {
+                    restrideInts(c, n, os, ns);
+                } else if (!c.contains(n.substring(0, n.length() - 1))) {
+                    restrideInts(c, n.substring(0, n.length() - 1), os, ns);
+                }
+            }
+        }
+        tag.putInt("np", ns);
+    }
+
     // ---- query and labels ----
 
     /** Query: selects the channels at Full, Out, in a cue, group, palette or effect. */
@@ -2872,11 +3116,14 @@ public final class DeskEngine {
             }
             labelTarget = "CUE " + list + " " + refKey;
             labelBuf = c.label;
-        } else if (t.size() == 2 && (t.get(0).equals("GROUP") || palKind(t.get(0)) >= 0)) {
+        } else if (t.size() == 2 && (t.get(0).equals("GROUP") || t.get(0).equals("SUB") || palKind(t.get(0)) >= 0)) {
+            if (t.get(0).equals("SUB") && ((int) number(t, 1) < 1 || (int) number(t, 1) > SUBS)) {
+                throw new IllegalArgumentException("no sub " + (int) number(t, 1));
+            }
             labelTarget = t.get(0) + " " + (int) number(t, 1);
             labelBuf = labels.getOrDefault(labelTarget, "");
         } else {
-            throw new IllegalArgumentException("label a cue, group or palette");
+            throw new IllegalArgumentException("label a cue, sub, group or palette");
         }
         message = "Label: type on the keyboard display, Enter to keep";
     }
