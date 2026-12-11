@@ -152,5 +152,12 @@ tasks.matching { it.name == "runClient" }.configureEach {
         val set = mapOf("onboardAccessibility" to "false", "soundCategory_master" to "0.0")
         val lines = if (f.exists()) f.readLines().filterNot { l -> set.keys.any { l.startsWith("$it:") } } else emptyList()
         f.writeText((lines + set.map { "${it.key}:${it.value}" }).joinToString("\n") + "\n")
+        if (!fabric) {
+            // Forge opens its own loading window before the game's (which the self-test creates invisible): off
+            val fml = dir.resolve("config/fml.toml")
+            fml.parentFile.mkdirs()
+            val keep = if (fml.exists()) fml.readLines().filterNot { it.trim().startsWith("earlyWindowControl") } else emptyList()
+            fml.writeText((keep + "earlyWindowControl = false").joinToString("\n") + "\n")
+        }
     }
 }
