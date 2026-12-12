@@ -64,6 +64,10 @@ of list 2, and the list you name becomes the one on the master playback.
 | --- | --- |
 | `Record Cue 5 Enter` | store the stage as cue 5 (tracking); over an existing cue it asks, `Enter` again replaces it |
 | `1 Thru 5 Record Cue 4 Enter` | selective store: only channels 1-5 go into cue 4 |
+| `- 3 Thru 6 Record Cue 4 Enter` | negative store: everything except 3-6 |
+| `1 Time 7 Enter`, `1 {Color} Time 4` (Color Palette key) | discrete timing for channel 1 (red `t` until recorded, then blue; "+" in the PSD time) |
+| `2 Assert Enter`, `2 Mark Enter` | channel assert / mark (red `A` / `M` until recorded; the PSD shows `a`) |
+| `Time 1 1 5` | three or four digits are minutes and seconds: 1:15 |
 | `Record Cue 5 Time 3 Enter` | with a 3 s time |
 | `Record Cue 5 Time 3 / 5 Enter`, `Time 3 Time 5` | 3 s up, 5 s down (a third, fourth, fifth `Time`: focus, color, beam) |
 | `Record Cue 5 Q Only Enter` | cue only: the next cue keeps its old values |
@@ -79,6 +83,7 @@ of list 2, and the list you name becomes the one on the master playback.
 | `Cue 5 Time 6 Enter`, `Delay 2`, `Delay / 2`, `Follow 4`, `Hang 4`, `Hang - 1` | change times (seconds); `Delay /` the down fade's delay; a negative hang overlaps the next cue |
 | `Cue 5 {Link/Loop} 1 Enter`, `{Link/Loop} 1 {Link/Loop} 3`, `{Link/Loop} Enter` | link to cue 1 (it goes to pending), loop 3 times (0 forever), remove |
 | `Cue 5 {Rate} 50 Enter`, `{Curve} 2`, `{AF/MF}` | every time at 50 %, intensity fade curve, AllFade (lit channels the cue does not hold fade out) |
+| `Cue 5 {Color} Delay 4`, `Cue 5 {Scene} Enter`, `Cue 5 {Execute} Macro 9 Enter` | colour delay; the cue starts a scene (green bar in the PSD); the cue fires macro 9 |
 | `Cue 5 Color Palette Time 6`, focus/beam likewise | time by parameter category |
 | `Cue 5 Mark Enter` | mark: move dark lights early (move in black) |
 | `Cue 5 Block Enter`, `Assert` | block flag `B` (tracked values held, shown white; again removes it), assert |

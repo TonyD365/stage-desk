@@ -80,6 +80,12 @@ public final class DeskEngine {
     public static final String[] ENC_PAGES = {"Intensity", "Focus", "Color", "Shutter", "Image", "Form"};
     public static final int[][] ENC_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {STROBE}, {GOBO, GOBOROT, PRISM}, {FOCUS, IRIS, EDGE, FROST}};
 
+    static int[] newMinus(int n) {
+        int[] a = new int[n];
+        Arrays.fill(a, -1);
+        return a;
+    }
+
     public static final class Cue {
         public final byte[] levels = new byte[CHANNELS];
         /** Parameter values, [channel * NP + param]. */
@@ -97,6 +103,15 @@ public final class DeskEngine {
          * the down delay ({Delay} / n, -1 = the delay). */
         public int rate = 100, curve = -1, linkList = -1, linkKey = -1, loop = -1, ddelay = -1;
         public boolean allFade;
+        /** Category delays in tenths (-1 = the cue delay): focus, color, beam. */
+        public int fdelay = -1, cdelay = -1, bdelay = -1;
+        /** Discrete timing by channel: [ch * 4 + k] k 0 intensity, 1 focus, 2 color, 3 beam, in tenths (-1 the cue's). */
+        public final int[] chTime = newMinus(CHANNELS * 4);
+        /** Channel-level Assert ("a") and Mark ("M": the channel's parameters move in the dark before this cue). */
+        public final boolean[] assertCh = new boolean[CHANNELS], markCh = new boolean[CHANNELS];
+        /** {Scene}: the cue starts a scene (green bar in the PSD) with this name; {Execute} Macro n when the cue runs (-1). */
+        public String scene = "";
+        public int execMacro = -1;
         /** Block flag: the values it holds that only tracked in (shown white); removing the block takes them out again. */
         public boolean blocked;
         public final boolean[] blockedCh = new boolean[CHANNELS];
@@ -134,6 +149,14 @@ public final class DeskEngine {
             loop = o.loop;
             ddelay = o.ddelay;
             allFade = o.allFade;
+            fdelay = o.fdelay;
+            cdelay = o.cdelay;
+            bdelay = o.bdelay;
+            System.arraycopy(o.chTime, 0, chTime, 0, chTime.length);
+            System.arraycopy(o.assertCh, 0, assertCh, 0, CHANNELS);
+            System.arraycopy(o.markCh, 0, markCh, 0, CHANNELS);
+            scene = o.scene;
+            execMacro = o.execMacro;
             blocked = o.blocked;
             System.arraycopy(o.blockedCh, 0, blockedCh, 0, CHANNELS);
             System.arraycopy(o.part, 0, part, 0, CHANNELS);
@@ -935,6 +958,17 @@ public final class DeskEngine {
     public long moveStamp;
     public final long[] masterMoved = new long[CHANNELS];
     private CompoundTag pendingPb;
+    /** Manual discrete timing ([ch * 4 + k]: intensity, focus, color, beam; tenths, -1 none), channel Assert and Mark: shown
+     * red ("t", "A", "M") until recorded into a cue. */
+    public final int[] progTime = newMinus(CHANNELS * 4);
+    public final boolean[] progAssert = new boolean[CHANNELS], progMark = new boolean[CHANNELS];
+    /** The running fade's per-channel category times and the category delays (ticks, -1 none). */
+    private final int[][] chCat = new int[CHANNELS][3];
+    private int catDF = -1, catDC = -1, catDB = -1;
+    /** A cue's {Execute} macro, run on the next tick. */
+    private int queuedMacro = -1;
+    /** Channels a negative store leaves out (null none). */
+    private int[] storeExclude;
 
     private void refreshPbSlots() {
         List<Integer> l = new ArrayList<>();
@@ -1377,6 +1411,17 @@ public final class DeskEngine {
     public boolean tick() {
         fx.ticks++;
         boolean moved = tickFade();
+        if (queuedMacro >= 0) {
+            List<String> mk = macros.get(queuedMacro);
+            queuedMacro = -1;
+            if (mk != null) {
+                for (String k : List.copyOf(mk)) {
+                    if (!k.equals("MACRO")) {
+                        key(k);
+                    }
+                }
+            }
+        }
         for (int s : pbSlots) {
             moved |= fpb[s].tick();
         }
@@ -1566,8 +1611,9 @@ public final class DeskEngine {
             }
             play[i] = fadeFrom[i] + (fadeTo[i] - fadeFrom[i]) * t;
             for (int q = 0; q < NP; q++) {
-                int cat = category(q), ct = cat == 0 ? catF : cat == 1 ? catC : catB;
-                float tp = part(fadeElapsed, chDelay[i], ct >= 0 ? ct : chUp[i]);
+                int cat = category(q), ct = chCat[i][cat] >= 0 ? chCat[i][cat] : cat == 0 ? catF : cat == 1 ? catC : catB;
+                int cd = cat == 0 ? catDF : cat == 1 ? catDC : catDB;
+                float tp = part(fadeElapsed, cd >= 0 ? cd : chDelay[i], ct >= 0 ? ct : chUp[i]);
                 playP[i][q] = fadeFromP[i][q] + (fadeToP[i][q] - fadeFromP[i][q]) * tp;
             }
             if (fadePath == 2) {
@@ -1622,11 +1668,12 @@ public final class DeskEngine {
     /** After a fade: if the next cue is marked, dark channels take its parameters now. */
     private void markNext() {
         Integer next = current < 0 ? null : cues.higherKey(current);
-        if (next == null || !cues.get(next).mark) {
+        if (next == null) {
             return;
         }
+        Cue nc = cues.get(next);
         for (int ch = 0; ch < CHANNELS; ch++) {
-            if (play[ch] <= 0 && trackedLevel(cues, next, ch) > 0) {
+            if ((nc.mark || nc.markCh[ch]) && play[ch] <= 0 && trackedLevel(cues, next, ch) > 0) {
                 for (int q = 0; q < NP; q++) {
                     playP[ch][q] = trackedParam(cues, next, ch, q);
                 }
@@ -1762,7 +1809,7 @@ public final class DeskEngine {
         boolean inSeq = current >= 0 && cues.higherKey(current) != null && cues.higherKey(current) == cue;
         long stamp = ++moveStamp;
         for (int ch = 0; ch < CHANNELS; ch++) {
-            boolean mv = c.expl[ch] || c.asserted || !inSeq && trackedLevel(cues, cue, ch) > 0;
+            boolean mv = c.expl[ch] || c.asserted || c.assertCh[ch] || !inSeq && trackedLevel(cues, cue, ch) > 0;
             for (int q = 0; q < NP && !mv; q++) {
                 mv = c.explP[ch * NP + q];
             }
@@ -1791,7 +1838,21 @@ public final class DeskEngine {
             chUp[ch] = (pt != null ? pt[0] : up) * 2;
             chDown[ch] = (pt != null ? pt[1] : down) * 2;
             chDelay[ch] = (pt != null ? pt[2] : delay) * 2;
+            // discrete timing: the channel's own intensity and category times
+            if (!back && c.chTime[ch * 4] >= 0) {
+                chUp[ch] = chDown[ch] = c.chTime[ch * 4] * 2;
+            }
+            for (int k = 0; k < 3; k++) {
+                chCat[ch][k] = !back && c.chTime[ch * 4 + 1 + k] >= 0 ? c.chTime[ch * 4 + 1 + k] * 2 : -1;
+                longest = Math.max(longest, chDelay[ch] + chCat[ch][k]);
+            }
             longest = Math.max(longest, chDelay[ch] + Math.max(chUp[ch], chDown[ch]));
+        }
+        catDF = back || c.fdelay < 0 ? -1 : c.fdelay * 2;
+        catDC = back || c.cdelay < 0 ? -1 : c.cdelay * 2;
+        catDB = back || c.bdelay < 0 ? -1 : c.bdelay * 2;
+        if (c.execMacro >= 0 && macros.containsKey(c.execMacro)) {
+            queuedMacro = c.execMacro; // {Execute}: the cue fires its macro
         }
         catF = back || c.ftime < 0 ? -1 : c.ftime * 2;
         catC = back || c.ctime < 0 ? -1 : c.ctime * 2;
@@ -2078,6 +2139,8 @@ public final class DeskEngine {
             case "RATE" -> "Rate";
             case "CURVE" -> "Curve";
             case "ALLFADE" -> "AF/MF";
+            case "SCENE" -> "Scene";
+            case "EXECUTE" -> "Execute";
             case "HILITE" -> "Highlight";
             case "CAPTURE" -> "Capture";
             case "CAPTUREEN" -> "Capture Enable";
@@ -2827,6 +2890,45 @@ public final class DeskEngine {
                     parked[ch] = -1;
                 }
                 message = "Unparked " + n + " ch";
+            } else if (!t.isEmpty() && t.get(0).equals("MINUS") && rec > 0) {
+                // negative store: [-] chans [Record] ... leaves those channels out
+                storeExclude = parseSelection(new ArrayList<>(t.subList(1, rec)));
+                try {
+                    record(t.subList(rec + 1, t.size()));
+                } finally {
+                    storeExclude = null;
+                }
+            } else if (!t.isEmpty() && !t.contains("AT") && !t.contains("CUE") && (t.get(t.size() - 1).equals("ASSERT") || t.get(t.size() - 1).equals("MARK"))
+                    && isNumber(t.get(Math.max(0, t.size() - 2)))) {
+                // [chans] {Assert} / [Mark] [Enter]: channel-level flags, red until recorded
+                boolean as = t.get(t.size() - 1).equals("ASSERT");
+                int[] sel = parseSelection(new ArrayList<>(t.subList(0, t.size() - 1)));
+                for (int ch : sel) {
+                    if (as) {
+                        progAssert[ch] = !progAssert[ch];
+                    } else {
+                        progMark[ch] = !progMark[ch];
+                    }
+                }
+                selection = sel;
+                message = (as ? "Assert: " : "Mark: ") + sel.length + " ch (recorded with the next cue)";
+            } else if (!t.isEmpty() && !t.get(0).equals("CUE") && !t.contains("AT") && !t.contains("REC") && t.contains("TIME")
+                    && t.indexOf("TIME") > 0 && isSelectionToken(t.get(0))) {
+                // discrete timing: [chans] [Time] n, [chans] {Color} [Time] n (a palette key names the category)
+                int ti = t.indexOf("TIME");
+                int k = 0;
+                List<String> head = new ArrayList<>(t.subList(0, ti));
+                if (!head.isEmpty() && (head.get(head.size() - 1).equals("FP") || head.get(head.size() - 1).equals("CP") || head.get(head.size() - 1).equals("BP"))) {
+                    String cat = head.remove(head.size() - 1);
+                    k = cat.equals("FP") ? 1 : cat.equals("CP") ? 2 : 3;
+                }
+                int v = ti + 1 < t.size() ? time(t, ti + 1) : -1;
+                int[] sel = head.isEmpty() ? selection : parseSelection(head);
+                for (int ch : sel) {
+                    progTime[ch * 4 + k] = v;
+                }
+                selection = sel;
+                message = "Discrete time " + (v < 0 ? "removed" : v / 10F + " s") + ": " + sel.length + " ch";
             } else if (!t.isEmpty() && (t.get(0).equals("PLUS") || t.get(0).equals("MINUS")) && !patchMode) {
                 // [+] / [-] edit the current selection
                 int at = t.indexOf("AT");
@@ -3727,6 +3829,32 @@ public final class DeskEngine {
                     continue;
                 }
             }
+            if (tk.equals("DELAY") && cat >= 0 && i + 1 < t.size()) {
+                // {Color} [Delay] n: one category's delay
+                int v = time(t, i + 1);
+                if (cat == 0) {
+                    c.fdelay = v;
+                } else if (cat == 1) {
+                    c.cdelay = v;
+                } else {
+                    c.bdelay = v;
+                }
+                cat = -1;
+                i += 2;
+                continue;
+            }
+            if (tk.equals("SCENE")) {
+                c.scene = c.scene.isEmpty() ? (c.label.isEmpty() ? "Scene" : c.label) : "";
+                i++;
+                continue;
+            }
+            if (tk.equals("EXECUTE")) {
+                // {Execute} [Macro] n: the cue fires that macro; {Execute} alone removes it
+                int j = i + 1 < t.size() && t.get(i + 1).equals("MACRO") ? i + 2 : i + 1;
+                c.execMacro = j < t.size() && isNumber(t.get(j)) ? (int) number(t, j) : -1;
+                i = j < t.size() && isNumber(t.get(j)) ? j + 1 : j;
+                continue;
+            }
             if (tk.equals("DELAY") && i + 2 < t.size() && t.get(i + 1).equals("SLASH")) {
                 // [Delay] / n: the down fade's delay
                 c.ddelay = time(t, i + 2);
@@ -3896,8 +4024,22 @@ public final class DeskEngine {
             }
         }
         for (int ch = 0; ch < CHANNELS; ch++) {
-            if (nulled[ch] || storeOnly != null && !contains(storeOnly, ch)) {
-                continue; // {Make Null}, or not in a selective store
+            if (nulled[ch] || storeOnly != null && !contains(storeOnly, ch) || storeExclude != null && contains(storeExclude, ch)) {
+                continue; // {Make Null}, not in a selective store, or left out by a negative store
+            }
+            for (int k = 0; k < 4; k++) {
+                if (progTime[ch * 4 + k] >= 0) {
+                    c.chTime[ch * 4 + k] = progTime[ch * 4 + k];
+                    progTime[ch * 4 + k] = -1;
+                }
+            }
+            if (progAssert[ch]) {
+                c.assertCh[ch] = true;
+                progAssert[ch] = false;
+            }
+            if (progMark[ch]) {
+                c.markCh[ch] = true;
+                progMark[ch] = false;
             }
             int lvl = Math.round(base(ch));
             boolean take = manualOnly ? prog[ch] >= 0 : lvl != (prev == null ? 0 : trackedLevel(cues, prev, ch)) || c.expl[ch];
@@ -4002,7 +4144,12 @@ public final class DeskEngine {
     }
 
     private static int time(List<String> t, int i) {
-        int v = (int) Math.round(number(t, i) * 10);
+        String raw = t.get(i);
+        double n = number(t, i);
+        if (!raw.contains(".") && raw.length() >= 3) {
+            n = (int) n / 100 * 60 + (int) n % 100; // three or four digits are minutes and seconds: 1015 = 10:15
+        }
+        int v = (int) Math.round(n * 10);
         if (v < 0 || v > 6000) {
             throw new IllegalArgumentException("time 0-600s");
         }
@@ -4117,6 +4264,9 @@ public final class DeskEngine {
         tag.putInt("groupEdit", groupEdit);
         tag.putBoolean("tableView", tableView);
         tag.putIntArray("cueSel", new int[] {pendingKey, selCue});
+        putSparse(tag, "progTime", progTime, -1);
+        tag.putByteArray("progAssert", bits(progAssert));
+        tag.putByteArray("progMark", bits(progMark));
         CompoundTag pbs = new CompoundTag();
         for (int sl : pbSlots) {
             CompoundTag pt = new CompoundTag();
@@ -4220,6 +4370,11 @@ public final class DeskEngine {
                 c.putIntArray("more", new int[] {q.asserted ? 1 : 0, q.ftime, q.ctime, q.btime, q.path});
                 c.putIntArray("eosAttr", new int[] {q.rate, q.curve, q.linkList, q.linkKey, q.loop, q.ddelay, q.allFade ? 1 : 0, q.blocked ? 1 : 0});
                 c.putByteArray("blockedCh", bits(q.blockedCh));
+                c.putIntArray("eosAttr2", new int[] {q.fdelay, q.cdelay, q.bdelay, q.execMacro});
+                putSparse(c, "chTime", q.chTime, -1);
+                c.putByteArray("assertCh", bits(q.assertCh));
+                c.putByteArray("markCh", bits(q.markCh));
+                c.putString("scene", q.scene);
                 c.putString("label", q.label);
                 c.putByteArray("part", q.part);
                 int[] pa = new int[q.parts.size() * 4];
@@ -4300,6 +4455,10 @@ public final class DeskEngine {
         int[] cs = tag.getIntArray("cueSel");
         pendingKey = cs.length == 2 ? cs[0] : -1;
         selCue = cs.length == 2 ? cs[1] : -1;
+        Arrays.fill(progTime, -1);
+        getSparse(tag, "progTime", progTime, -1);
+        unbits(tag.getByteArray("progAssert"), progAssert);
+        unbits(tag.getByteArray("progMark"), progMark);
         moveStamp = tag.getLong("moveStamp");
         long[] mm = tag.getLongArray("masterMoved");
         Arrays.fill(masterMoved, 0);
@@ -4489,6 +4648,17 @@ public final class DeskEngine {
                         cue.allFade = ea[6] != 0;
                         cue.blocked = ea[7] != 0;
                         unbits(c.getByteArray("blockedCh"), cue.blockedCh);
+                    }
+                    int[] ea2 = c.getIntArray("eosAttr2");
+                    if (ea2.length == 4) {
+                        cue.fdelay = ea2[0];
+                        cue.cdelay = ea2[1];
+                        cue.bdelay = ea2[2];
+                        cue.execMacro = ea2[3];
+                        getSparse(c, "chTime", cue.chTime, -1);
+                        unbits(c.getByteArray("assertCh"), cue.assertCh);
+                        unbits(c.getByteArray("markCh"), cue.markCh);
+                        cue.scene = c.getString("scene");
                     }
                     int[] more = c.getIntArray("more");
                     if (more.length == 5) {

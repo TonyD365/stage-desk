@@ -61,6 +61,10 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | --- | --- |
 | `Record Cue 5 Enter` | 把舞台存为 Cue 5(Tracking);覆盖已有 Cue 时会提示,再按 `Enter` 才替换 |
 | `1 Thru 5 Record Cue 4 Enter` | 选择性录制:只把 1-5 号通道录进 Cue 4 |
+| `- 3 Thru 6 Record Cue 4 Enter` | 负录制:除了 3-6 都录 |
+| `1 Time 7 Enter`、`1 {Color} Time 4`(Color Palette 键) | 通道 1 的独立时间(录之前红色 `t`,录后蓝色;PSD 时间带 "+") |
+| `2 Assert Enter`、`2 Mark Enter` | 通道级 Assert / Mark(录之前红色 `A` / `M`;PSD 显示 `a`) |
+| `Time 1 1 5` | 三位或四位数表示分和秒:1:15 |
 | `Record Cue 5 Time 3 Enter` | 时间 3 秒 |
 | `Record Cue 5 Time 3 / 5 Enter`、`Time 3 Time 5` | 升 3 秒、降 5 秒(第三、四、五个 `Time`:Focus、Color、Beam) |
 | `Record Cue 5 Q Only Enter` | Cue Only:下一个 Cue 保持原值 |
@@ -76,6 +80,7 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `Cue 5 Time 6 Enter`、`Delay 2`、`Delay / 2`、`Follow 4`、`Hang 4`、`Hang - 1` | 改时间(秒);`Delay /` 是下降的延迟;负 Hang 让下一个 Cue 提前重叠 |
 | `Cue 5 {Link/Loop} 1 Enter`、`{Link/Loop} 1 {Link/Loop} 3`、`{Link/Loop} Enter` | 链接到 Cue 1(放入待执行)、循环 3 次(0 为无限)、取消 |
 | `Cue 5 {Rate} 50 Enter`、`{Curve} 2`、`{AF/MF}` | 所有时间按 50 %、亮度渐变曲线、AllFade(Cue 不管的亮着的通道淡出) |
+| `Cue 5 {Color} Delay 4`、`Cue 5 {Scene} Enter`、`Cue 5 {Execute} Macro 9 Enter` | 颜色延迟;这个 Cue 开始一个 Scene(PSD 里绿色横条);这个 Cue 触发 Macro 9 |
 | `Cue 5 Color Palette Time 6`,focus/beam 同理 | 按参数类别设时间 |
 | `Cue 5 Mark Enter` | Mark:灯在黑暗中提前移动 |
 | `Cue 5 Block Enter`、`Assert` | Block 标记 `B`(沿用值被固定,显示白色;再按一次取消)、Assert |

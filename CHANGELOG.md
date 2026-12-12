@@ -16,6 +16,8 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
+- More of Eos cues: discrete timing per channel and category (red `t` until recorded), channel-level Assert and Mark,
+  category delays, {Scene} (green bar in the PSD), {Execute} Macro n, negative store, min:sec times (shown 1:15).
 - Cue lists on faders as Eos playbacks: `Cue n /` then a fader's Load (select) button loads list n; the bump button is
   Go, select is Stop/Back, the fader is a proportional master, Shift + Load releases it. Several lists play at once and
   the latest move owns a channel (LTP). The fader status bar shows them green with list and cue. Tab 16 is the Cue List

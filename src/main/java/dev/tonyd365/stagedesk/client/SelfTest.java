@@ -1176,6 +1176,24 @@ public final class SelfTest {
             keys(d, "8 1 REC CUE 4 ENTER");
             expect("Selective store: only chan 81 goes into cue 4", e.cues.get(40).expl[80] && !e.cues.get(40).expl[81]);
             keys(d, "SNEAK 0 ENTER");
+            keys(d, "7 1 AT 4 ENTER");
+            keys(d, "7 1 TIME 7 ENTER");
+            keys(d, "7 2 AT 4 ENTER");
+            keys(d, "7 2 ASSERT ENTER");
+            expect("Discrete time and channel assert wait (red) for the record", e.progTime[70 * 4] == 70 && e.progAssert[71]);
+            keys(d, "7 3 AT 4 ENTER");
+            keys(d, "MINUS 7 3 REC CUE 5 ENTER");
+            var c5 = e.cues.get(50);
+            expect("Negative store leaves chan 73 out; discrete time and assert go into cue 5",
+                    c5 != null && !c5.expl[72] && c5.chTime[70 * 4] == 70 && c5.assertCh[71] && e.progTime[70 * 4] == -1);
+            keys(d, "CUE 5 TIME 1 1 5 ENTER");
+            expect("Time 115 is 1:15", e.cues.get(50).up == 750);
+            keys(d, "CUE 5 CP DELAY 4 ENTER");
+            expect("Color Delay 4", e.cues.get(50).cdelay == 40);
+            keys(d, "CUE 5 SCENE ENTER");
+            keys(d, "CUE 5 EXECUTE MACRO 9 ENTER");
+            expect("Scene and Execute Macro 9 on cue 5", !e.cues.get(50).scene.isEmpty() && e.cues.get(50).execMacro == 9);
+            keys(d, "SNEAK 0 ENTER");
             keys(d, "GOTOCUE OUT ENTER");
             e.useList(1);
             // cue list 7 on fader 30 (slot 29): Load, Go, LTP against the master, proportional fader, Stop/Back, release

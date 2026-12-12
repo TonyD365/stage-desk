@@ -635,6 +635,19 @@ final class DisplayRenderer {
         if (e.nulled[ch]) {
             textR("N", x1 - 0.12, s0 + 0.45 * z, 0.32 * z, C_DEFAULT);
         }
+        // discrete timing "t", channel assert "A", mark "M": red while manual, blue once in the playing cue
+        DeskEngine.Cue pcue = e.playCue();
+        boolean tMan = false, tCue = false;
+        for (int k = 0; k < 4; k++) {
+            tMan |= e.progTime[ch * 4 + k] >= 0;
+            tCue |= pcue != null && pcue.chTime[ch * 4 + k] >= 0;
+        }
+        String flags = (tMan || tCue ? "t" : "") + (e.progAssert[ch] || pcue != null && pcue.assertCh[ch] ? "A" : "")
+                + (e.progMark[ch] || pcue != null && pcue.markCh[ch] ? "M" : "");
+        if (!flags.isEmpty()) {
+            boolean man = tMan || e.progAssert[ch] || e.progMark[ch];
+            text(flags, x0 + 0.15, s1 - 0.66 * z, 0.3 * z, man ? C_MANUAL : C_UP);
+        }
         if (!DeskLayout.tall(e, ch) || s1 - s0 < 2.6 * z) {
             return; // intensity only, or the 100 Channel Display Mode's short rows
         }
@@ -840,6 +853,11 @@ final class DisplayRenderer {
     }
 
     private static String time(int tenths) {
+        if (Math.abs(tenths) >= 600) {
+            // a minute or more as Eos writes it: 1:15
+            int t = Math.abs(tenths), m = t / 600, sec = t % 600;
+            return (tenths < 0 ? "-" : "") + m + ":" + (sec / 10 < 10 ? "0" : "") + (sec % 10 == 0 ? Integer.toString(sec / 10) : String.format("%.1f", sec / 10F));
+        }
         return tenths % 10 == 0 ? Integer.toString(tenths / 10) : String.format("%.1f", tenths / 10F);
     }
 
@@ -892,16 +910,33 @@ final class DisplayRenderer {
             DeskEngine.Cue pc = prev == null ? null : e.cues.get(prev);
             boolean fired = pc != null && (pc.follow >= 0 || pc.hang != -1);
             int dur = c.delay + Math.max(Math.max(c.up, c.down), Math.max(c.ftime, Math.max(c.ctime, c.btime)));
-            String flags = (c.mark ? "M" : "") + (c.blocked ? "B" : "") + (c.asserted ? "A" : "") + (c.allFade ? "*" : "");
+            boolean partAssert = false, partMark = false;
+            boolean[] disc = new boolean[4];
+            for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+                partAssert |= c.assertCh[ch];
+                partMark |= c.markCh[ch];
+                for (int kk = 0; kk < 4; kk++) {
+                    disc[kk] |= c.chTime[ch * 4 + kk] >= 0;
+                }
+            }
+            String flags = (c.mark || partMark ? "M" : "") + (c.blocked ? "B" : "") + (c.asserted ? "A" : partAssert ? "a" : "")
+                    + (c.allFade ? "*" : "");
             String link = c.linkKey < 0 ? "" : e.cues.containsKey(c.linkKey) || c.linkList != e.list
                     ? (c.linkList == e.list || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
             Integer rt = e.rtc.get(k);
-            String[] cells = {(fired ? ">" : "") + DeskEngine.cueName(k), time(c.up), time(c.down),
-                time(c.ftime >= 0 ? c.ftime : c.up), time(c.ctime >= 0 ? c.ctime : c.up), time(c.btime >= 0 ? c.btime : c.up),
+            String[] cells = {(fired ? ">" : "") + DeskEngine.cueName(k), time(c.up) + (disc[0] ? "+" : ""), time(c.down),
+                time(c.ftime >= 0 ? c.ftime : c.up) + (disc[1] ? "+" : ""), time(c.ctime >= 0 ? c.ctime : c.up) + (disc[2] ? "+" : ""),
+                time(c.btime >= 0 ? c.btime : c.up) + (disc[3] ? "+" : ""),
                 time(dur), flags,
                 c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
                 c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve),
-                c.rate == 100 ? "" : c.rate + "%", c.label, "", rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24)};
+                c.rate == 100 ? "" : c.rate + "%", c.label, "", (c.execMacro >= 0 ? "Mac " + c.execMacro + " " : "")
+                + (rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24))};
+            if (!c.scene.isEmpty()) {
+                // a scene starts here: a green bar above the cue, with its name
+                rl(2, 0.3, 45.7, s - 0.12, s - 0.02, 0x30C048);
+                text(c.scene, 30.5, s + 0.05, 0.32, 0xFF30C048);
+            }
             x = 0.4;
             for (int i = 0; i < cells.length; i++) {
                 int col = color;
@@ -1181,9 +1216,9 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         for (Map.Entry<Integer, DeskEngine.Cue> c : e.cues.entrySet()) {
             DeskEngine.Cue q = c.getValue();
-            r.add(new String[] {e.list + "/" + DeskEngine.cueName(c.getKey()), Float.toString(q.up / 10F), Float.toString(q.down / 10F),
-                q.delay > 0 ? Float.toString(q.delay / 10F) : "", q.follow >= 0 ? "F " + q.follow / 10F : q.hang >= 0 ? "H " + q.hang / 10F : "",
-                q.mark ? "M" : "", Integer.toString(q.moves()), q.label});
+            r.add(new String[] {e.cueLabel(c.getKey()), time(q.up), time(q.down), q.delay > 0 ? time(q.delay) : "",
+                q.follow >= 0 ? "F" + time(q.follow) : q.hang != -1 ? "H" + time(q.hang) : "",
+                (q.mark ? "M" : "") + (q.blocked ? "B" : "") + (q.asserted ? "A" : "") + (q.allFade ? "*" : ""), Integer.toString(q.moves()), q.label});
         }
         return r;
     }
