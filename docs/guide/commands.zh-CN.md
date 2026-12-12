@@ -1,37 +1,44 @@
 # 命令行
 
-按键会在命令行(显示在两块显示器上)中拼出一条命令。**Enter** 执行它。**Clear**
-撤回上一个按键,**Escape** 清空整行。出错时显示为
-`Error: ... (command)`。每条命令都可以用 `Undo` 撤销(16 步),`Shift`+`Undo`
-则重做。
+按键在命令行(显示在显示器上)里拼出命令,语法同 Eos。空命令行上按数字会自动加 `Chan`;`At` 写成文字。**Enter** 执行。
+**Clear** 撤回上一个按键,不会动舞台(释放要用 `Clear Sneak Enter`);`Shift`+`Clear` 清空整行。出错显示为 `Error: ... (command)`。
+**Undo**:命令行有内容时先清空命令行;空命令行时显示上一条命令,按 **Enter** 才撤销(100 步)。`Shift`+`Undo` 重做。
 
 ## 选择通道
 
 | 命令 | 选中 |
 | --- | --- |
 | `1 Enter` 或 `Chan 1` | 通道 1 |
-| `1 Thru 10` | 1 到 10 |
+| `1 Thru 10`、`10 Thru 1` | 1 到 10,保留输入顺序(`Thru Thru` 相同) |
 | `1 Thru 10 + 15 - 4` | 1-10 和 15,去掉 4 |
-| `Group 2` | 编组 2 的通道,按其顺序 |
-| `1 Thru 10 Odd`、`Even`、`Reverse`、`Offset 3` | 隔一个、反序、每三个 |
-| `Last`、`Next` | 逐个切换通道 |
-| Sel Last / Sel Manual / Sel Active | 上一次选择 / 有手动值的通道 / 有任何电平的通道 |
+| `+ 20 Enter`、`- 15 Enter` | 往当前选区加 / 减 |
+| `Group 2`、`Group 2 Thru 4` | 编组 2(2 到 4)的通道,按其顺序 |
+| `1 Thru 10 Odd`、`Even`、`Reverse`、`Random`、`Offset 3` | 奇数号 / 偶数号通道、反序、打乱、每三个 |
+| `Next`、`Last` | 选了一串时:先取第一个 / 最后一个,再在这串里逐个走;只选一个时:Flexi 视图里的下一个 |
+| `Select Last` | Next/Last 之后:恢复整串;否则循环最近 5 次选择,放到命令行上 |
+| `Select Manual`、`Select Active`(前面带范围时只在范围内) | 有手动值的 / 有电平的通道 |
 
 ## 电平
 
 | 命令 | 作用 |
 | --- | --- |
-| `1 Thru 10 @ Full Enter` | 到 100 %(`Full`) |
-| `1 @ 50 Enter`、`@ 0 Enter` | 设置电平;选区会延续 |
-| `1 @ Out Enter` | 到 0 |
-| `1 Thru 10 @ 0 Thru 100 Enter` | 展开:电平按选择顺序从 0 到 100 均匀分布 |
-| `+%` / `-%`、电平轮 | ±10,或用滚轮调节 |
-| `Rem Dim` | 其他每个已亮通道归 0 |
-| `Highlight`、`Lowlight` | 选区全亮;其余为 15 % |
-| `Sneak Enter`、`1 Sneak Enter` | 释放手动值,渐变回 cue |
+| `1 Thru 10 Full Enter`、`1 Full Full` | 到 100 %(`Full Full` 自动结束) |
+| `1 At 5 Enter`、`1 At 05 Enter` | 一位数表示十位:50 %;`05` 才是 5 % |
+| `1 Out`、`1 Level` | 到 0 / 到 80 %,自动结束(`At At` = Level) |
+| `1 At + 3 Enter`、`At - 4 Enter` | 加 30 / 减 40 |
+| `1 At / 50 Enter`、`At / / 239 Enter` | 当前电平的 50 % / DMX 值 239 |
+| `1 At Enter` | 去掉手动值 |
+| `1 Thru 10 At 0 Thru 100 Enter` | 展开:按选择顺序从 0 到 100 |
+| `+%` / `-%`、电平轮 | ±10,或用滚轮 |
+| `1 Rem Dim Enter`、`1 Rem Dim 2 Enter`、`1 Rem Dim / 50 Enter` | 其余已亮通道到 0(到 20、到一半);只降不升,跳过 park 和推子带的通道;再按 `Rem Dim` 恢复 |
+| `Highlight`、`Lowlight` | 选区全亮;其余 15 % |
+| `Sneak Enter`、`1 Sneak Enter` | 5 秒内把手动值放回 cue |
+| `Sneak 3 Enter`、`1 At 5 Sneak 2 Enter`、`Sneak Sneak Enter` | 3 秒;2 秒渐变到 50;只放参数 |
+| `Park Enter` | 全部取消 park(`1 Park` park / 取消,`1 At Park` 按当前电平) |
+| `{Make Manual}`、`{Make Absolute}`(软键第 4 页) | 当前值变为手动 / 调色板引用变为数值 |
 | `Release` | 释放 programmer |
 | `Home` | 参数归位 |
-| `Capture` | 让这些手动值在 Clear、Sneak 和 Record 后保留 |
+| `Capture` | 让这些手动值在 Sneak 和 Record 后保留 |
 
 ## Cue
 
@@ -60,7 +67,7 @@ cue 5,你指定的列表会成为主播放上的列表。
 | `Cue 5 Copy To Cue 6 Enter`、`Cue 5 Move To 6 Enter` | 复制或移动 cue |
 | `Recall From Cue 5 Enter` | 把 cue 5 中选区的值调入 programmer |
 
-`Go` 运行下一个 cue。`Stop/Back` 暂停渐变,或回退一个 cue。
+`Go` 运行下一个 cue,或继续被 `Stop/Back` 暂停的渐变。`Stop/Back` 暂停渐变,或回退一个 cue。
 
 ## 编组、子推子、调色板
 
@@ -88,4 +95,4 @@ cue 5,你指定的列表会成为主播放上的列表。
 | `1 Copy To 5 Enter`、`Group 1 Copy To 2` | 复制通道或编组 |
 | `Tab 27 Enter` | 打开显示页 |
 | `Blind`、`Live`、`Format` | 盲编下一个 cue;回到 live;表格/电子表格 |
-| `Shift` | 下一个键的第二功能:Clear→Escape、Undo→Redo、Last→Sel Last |
+| `Shift` | 下一个键的第二功能:Clear→清空整行、Undo→Redo、Last→Sel Last |

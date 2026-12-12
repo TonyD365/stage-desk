@@ -1,37 +1,46 @@
 # Command line
 
-Keys build a command on the command line (shown on the monitors). **Enter** runs it. **Clear**
-takes back the last key, and **Escape** clears the whole line. Errors show as
-`Error: ... (command)`. Every command can be undone with `Undo` (16 steps), and `Shift`+`Undo`
-redoes it.
+Keys build a command on the command line (shown on the monitors), with Eos syntax. A number on an empty line posts
+`Chan`; `At` is written out. **Enter** runs it. **Clear** takes back the last key and never touches the stage
+(`Clear Sneak Enter` releases); `Shift`+`Clear` clears the whole line. Errors show as `Error: ... (command)`.
+**Undo** with something on the line clears the line; on an empty line it shows the last command and **Enter** undoes it
+(100 steps). `Shift`+`Undo` redoes.
 
 ## Selecting channels
 
 | Command | Selects |
 | --- | --- |
 | `1 Enter` or `Chan 1` | channel 1 |
-| `1 Thru 10` | 1 to 10 |
+| `1 Thru 10`, `10 Thru 1` | 1 to 10, in the typed order (`Thru Thru` is the same) |
 | `1 Thru 10 + 15 - 4` | 1-10 and 15, without 4 |
-| `Group 2` | group 2's channels, in their order |
-| `1 Thru 10 Odd`, `Even`, `Reverse`, `Offset 3` | every other one, reversed, every third |
-| `Last`, `Next` | step through channels |
-| Sel Last / Sel Manual / Sel Active | previous selection / channels with manual values / channels with any level |
+| `+ 20 Enter`, `- 15 Enter` | add to / take from the current selection |
+| `Group 2`, `Group 2 Thru 4` | group 2's channels (groups 2 to 4), in their order |
+| `1 Thru 10 Odd`, `Even`, `Reverse`, `Random`, `Offset 3` | odd- / even-numbered channels, reversed, shuffled, every third |
+| `Next`, `Last` | with a list selected: its first / last channel, then step inside the list; with one channel: the next one in the Flexi view |
+| `Select Last` | after Next/Last: the whole list again; otherwise loops the last five selections, posted on the line |
+| `Select Manual`, `Select Active` (after a range: only in it) | channels with manual values / with any level |
 
 ## Levels
 
 | Command | Does |
 | --- | --- |
-| `1 Thru 10 @ Full Enter` | to 100 % (`Full`) |
-| `1 @ 50 Enter`, `@ 0 Enter` | set level; a selection carries over |
-| `1 @ Out Enter` | to 0 |
-| `1 Thru 10 @ 0 Thru 100 Enter` | fan: levels spread from 0 to 100 in selection order |
+| `1 Thru 10 Full Enter`, `1 Full Full` | to 100 % (`Full Full` ends itself) |
+| `1 At 5 Enter`, `1 At 05 Enter` | a single digit is tens: 50 %; `05` is 5 % |
+| `1 Out`, `1 Level` | to 0 / to 80 %, ends itself (`At At` = Level) |
+| `1 At + 3 Enter`, `At - 4 Enter` | add 30 / take 40 |
+| `1 At / 50 Enter`, `At / / 239 Enter` | 50 % of the current level / DMX value 239 |
+| `1 At Enter` | remove the manual move |
+| `1 Thru 10 At 0 Thru 100 Enter` | fan: levels spread from 0 to 100 in selection order |
 | `+%` / `-%`, level wheel | ±10, or by the wheel |
-| `Rem Dim` | every other lit channel to 0 |
+| `1 Rem Dim Enter`, `1 Rem Dim 2 Enter`, `1 Rem Dim / 50 Enter` | every other lit channel to 0 (to 20, to half); it only lowers and skips parked and sub-held channels; `Rem Dim` again puts the stage back |
 | `Highlight`, `Lowlight` | selection full; the rest at 15 % |
-| `Sneak Enter`, `1 Sneak Enter` | release manual values, fading back to the cues |
+| `Sneak Enter`, `1 Sneak Enter` | release manual values back to the cues in 5 s |
+| `Sneak 3 Enter`, `1 At 5 Sneak 2 Enter`, `Sneak Sneak Enter` | in 3 s; fade to 50 in 2 s; parameters only |
+| `Park Enter` | unpark everything (`1 Park` parks / unparks, `1 At Park` at the current level) |
+| `{Make Manual}`, `{Make Absolute}` (softkeys, page 4) | current values become manual / palette references become values |
 | `Release` | release the programmer |
 | `Home` | parameters to home |
-| `Capture` | keep these manual values through Clear, Sneak and Record |
+| `Capture` | keep these manual values through Sneak and Record |
 
 ## Cues
 
@@ -60,7 +69,7 @@ of list 2, and the list you name becomes the one on the master playback.
 | `Cue 5 Copy To Cue 6 Enter`, `Cue 5 Move To 6 Enter` | copy or move a cue |
 | `Recall From Cue 5 Enter` | bring cue 5's values for the selection into the programmer |
 
-`Go` runs the next cue. `Stop/Back` holds a fade, or goes back a cue.
+`Go` runs the next cue, or resumes a fade held by `Stop/Back`. `Stop/Back` holds a fade, or goes back a cue.
 
 ## Groups, subs, palettes
 
@@ -88,4 +97,4 @@ of list 2, and the list you name becomes the one on the master playback.
 | `1 Copy To 5 Enter`, `Group 1 Copy To 2` | copy channels or groups |
 | `Tab 27 Enter` | open a display |
 | `Blind`, `Live`, `Format` | edit the next cue blind; back live; table/spreadsheet |
-| `Shift` | next key's second function: Clear→Escape, Undo→Redo, Last→Sel Last |
+| `Shift` | next key's second function: Clear→clear line, Undo→Redo, Last→Sel Last |

@@ -431,6 +431,16 @@ final class DisplayRenderer {
         if (e.blind) {
             textC("BLIND: Cue " + e.list + "/" + (e.blindKey >= 0 ? DeskEngine.cueName(e.blindKey) : "-"), 0, 46, top, 0.6, 0xFF6EA8FF);
         }
+        boolean anyParked = false;
+        for (int ch = 0; ch < DeskEngine.CHANNELS && !anyParked; ch++) {
+            anyParked = e.parked[ch] >= 0;
+        }
+        if (anyParked) {
+            textC("Parked Channels", 0, 46, top, 0.6, 0xFFFFFFFF);
+        }
+        if (e.remDim) {
+            textC((anyParked ? "                                  " : "") + "Rem Dim", 0, 46, top, 0.6, ORANGE);
+        }
         // the flexi state shows at the top right, as "Live Summary Manual"
         String label = (e.blind ? "Blind" : "Live") + " Summary" + (e.flexi == 0 ? "" : " " + DeskEngine.FLEXI_SHORT[e.flexi])
                 + (e.flexi == 7 ? e.viewGroupName() : "");
