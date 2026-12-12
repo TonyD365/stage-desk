@@ -365,8 +365,21 @@ public final class DeskLayout {
     /** Heights in a block: title band, and the rows of a header column and of a strip. */
     public static final double ML_TITLE = 0.75, ML_BTN = 0.8;
 
+    /** Monitor 2 keeps the Eos fader status bar (two rows of twenty faders) along its bottom, under the softkeys. */
+    public static final double FB_H = 3.0;
+
     public static double off(int m) {
-        return m == 1 ? SK_H : 0;
+        return m == 1 ? SK_H + FB_H : 0;
+    }
+
+    /** Rows of a list display that fit above the tab bar of monitor {@code m}. */
+    public static int listRows(int m) {
+        return Math.min(LIST_ROWS, (int) Math.floor((LIST_TOP - (TAB_S1 + off(m) + 0.2)) / LIST_ROW_H));
+    }
+
+    /** Lowest point of the Live channel area on monitor {@code m} (above its target status bar). */
+    public static double gridBottom(int m) {
+        return GRID_BOTTOM + off(m);
     }
     // PSD encoder band: page buttons, then four encoders
     public static final double ENC_S0 = 11.0, ENC_S1 = 19.0, ENC_PAGE_W = 4.6, ENC_X0 = 19.6, ENC_W = 6.5;
@@ -467,7 +480,7 @@ public final class DeskLayout {
                 t |= tall(e, shown[i]);
             }
             double h = t ? TILE_TALL : TILE_SHORT;
-            if (s - h < GRID_BOTTOM) {
+            if (s - h < gridBottom(m)) {
                 break;
             }
             r.add(s);
@@ -557,7 +570,7 @@ public final class DeskLayout {
         List<TItem> r = new ArrayList<>();
         for (TItem t : tableAll(e)) {
             double s0 = t.s0() + off, s1 = t.s1() + off;
-            if (s1 <= GRID_TOP + 0.01 && s0 >= GRID_BOTTOM - 0.01) {
+            if (s1 <= GRID_TOP + 0.01 && s0 >= gridBottom(m) - 0.01) {
                 r.add(new TItem(t.kind(), t.ch(), t.type(), t.x0(), t.x1(), s0, s1));
             }
         }
@@ -570,7 +583,7 @@ public final class DeskLayout {
         if (!layout && d == Displays.CHANNELS && e.tableView && !e.format) {
             List<TItem> all = tableAll(e);
             double bottom = all.isEmpty() ? GRID_TOP : all.get(all.size() - 1).s0();
-            int over = (int) Math.ceil((GRID_BOTTOM - bottom) / TB_SCROLL);
+            int over = (int) Math.ceil((gridBottom(m) - bottom) / TB_SCROLL);
             return Math.max(0, Math.min(e.displays.scroll[m], over));
         }
         int rows = ((layout ? LAYOUT_CELLS : e.flexiChans().length) + GRID_COLS - 1) / GRID_COLS;
@@ -765,7 +778,11 @@ public final class DeskLayout {
         }
         double x = u - monitorU0(m);
         Displays ds = e.displays;
-        if (m == 1 && s < SOFT_S1) {
+        if (m == 1 && s < SOFT_S0 + FB_H) {
+            // the fader status bar: a tap selects nothing
+            return new Hit("dlist", m, null, 0);
+        }
+        if (m == 1 && s < SOFT_S1 + FB_H) {
             // softkey row under the command line: six softkeys and More SK
             String[] sk = softkeys(e);
             int i = (int) (x / (46.0 / (sk.length + 1)));
@@ -823,7 +840,7 @@ public final class DeskLayout {
                 }
                 if (e.format) {
                     int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
-                    return row >= 0 && row < LIST_ROWS ? new Hit("drow", m * 1000 + row + ds.scroll[m], null, x) : new Hit("dlist", m, null, 0);
+                    return row >= 0 && row < listRows(m) ? new Hit("drow", m * 1000 + row + ds.scroll[m], null, x) : new Hit("dlist", m, null, 0);
                 }
                 int col = colAt(x);
                 double[] tops = rowTops(e, m);
@@ -886,7 +903,7 @@ public final class DeskLayout {
                     return new Hit("autopatch", m, null, 0);
                 }
                 int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
-                if (row >= 0 && row < LIST_ROWS) {
+                if (row >= 0 && row < listRows(m)) {
                     return new Hit("drow", m * 1000 + row + ds.scroll[m], null, x);
                 }
                 return new Hit("dlist", m, null, 0);

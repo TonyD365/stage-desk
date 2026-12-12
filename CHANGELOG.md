@@ -16,6 +16,11 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
+- Fader status bar along the bottom of monitor 2, as on Eos: the forty faders of the Fader Mode switch (channels or
+  submasters) with number, label, level bar and percent; subs yellow, inhibitive red. The PSD no longer has its own
+  F1-F10 strip (Eos has none).
+- Live colours: values are coloured against the cue that set them (also after the master changes list); parameters no
+  cue ever set show grey (default).
 - Table view, as on Eos: `Format` in Live switches Summary and Table (Blind adds Spreadsheet, which is Blind-only now).
   Intensity-only channels stay tiles; other fixtures are tables by fixture type (type name, Ch | Intens | Focus |
   Color | Beam columns, one row per channel), tappable and scrollable.

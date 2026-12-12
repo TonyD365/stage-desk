@@ -201,7 +201,9 @@ public final class SelfTest {
             {"cl-view", "1", "SHIFT FLEXI"},
             {"cl-view-cmd", "1", "CHAN 4 1 AT 3 0"},
             {"tv-table", "1", "ESC FORMAT"},
-            {"tv-table-scroll", "1", "1 0 1 THRU 1 0 2 AT FULL ENTER"}};
+            {"tv-table-scroll", "1", "1 0 1 THRU 1 0 2 AT FULL ENTER"},
+            {"fsb-faders", "2", "SNEAK 0 ENTER"},
+            {"fsb-channels", "2", "ESC"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -232,6 +234,28 @@ public final class SelfTest {
                     }
                     if (c[0].startsWith("tv")) {
                         d.engine.displays.scroll[0] = c[0].equals("tv-table-scroll") ? 5 : 0;
+                    }
+                    if (c[0].startsWith("fsb")) {
+                        // the fader status bar along the bottom of monitor 2
+                        var en = d.engine;
+                        String[] names = {"Front", "Side L", "Side R", "Back", "Cyc", "Spec", "", "", "Movers", "House"};
+                        for (int sb = 0; sb < names.length; sb++) {
+                            if (!names[sb].isEmpty()) {
+                                en.subContent[sb][sb * 4] = 100;
+                                en.labels.put("SUB " + (sb + 1), names[sb]);
+                            }
+                        }
+                        en.subLevel[0] = 75;
+                        en.subLevel[1] = 40;
+                        en.subLevel[4] = 100;
+                        en.subInhibit[9] = true;
+                        en.subLevel[9] = 60;
+                        en.faderMode = c[0].equals("fsb-faders") ? 3 : 1;
+                        if (en.faderMode == 1) {
+                            en.chanFader[42] = 80;
+                            en.chanFader[45] = 30;
+                        }
+                        faceMonitor2(server);
                     }
                     d.changed();
                 });
@@ -265,6 +289,17 @@ public final class SelfTest {
         pl.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
         double s = (DeskLayout.GLASS_S0 + DeskLayout.GLASS_S1) / 2, dist = 20.5;
         double u = (DeskLayout.S1_U0 + DeskLayout.S1_U1) / 2;
+        double d = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * s - DeskLayout.SCR_DH * dist;
+        double h = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * s + DeskLayout.SCR_DD * dist;
+        pl.teleportTo(server.overworld(), 1 - u / 16, y + h / 16 - pl.getEyeHeight(), d / 16, 0F, (float) DeskLayout.TILT_DEG);
+    }
+
+    /** As {@link #faceMonitor}, on monitor 2. */
+    private static void faceMonitor2(net.minecraft.server.MinecraftServer server) {
+        ServerPlayer pl = server.getPlayerList().getPlayers().get(0);
+        pl.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        double s = (DeskLayout.GLASS_S0 + DeskLayout.GLASS_S1) / 2, dist = 20.5;
+        double u = (DeskLayout.S2_U0 + DeskLayout.S2_U1) / 2;
         double d = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * s - DeskLayout.SCR_DH * dist;
         double h = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * s + DeskLayout.SCR_DD * dist;
         pl.teleportTo(server.overworld(), 1 - u / 16, y + h / 16 - pl.getEyeHeight(), d / 16, 0F, (float) DeskLayout.TILT_DEG);
@@ -859,9 +894,9 @@ public final class SelfTest {
         keys(d, "DEL SUB 5 ENTER");
         keys(d, "SNEAK 0 ENTER");
         // milestone 12: the look of the reference: softkeys under monitor 2's command line, encoders in ML Controls
-        DeskLayout.Hit skh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 6.5, 1.4, e);
+        DeskLayout.Hit skh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 6.5, 1.4 + DeskLayout.FB_H, e);
         expect("Monitor 2 bottom row: More SK", skh != null && "MORESK".equals(skh.key()));
-        DeskLayout.Hit skh1 = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 0.5, 1.4, e);
+        DeskLayout.Hit skh1 = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 0.5, 1.4 + DeskLayout.FB_H, e);
         expect("Monitor 2 bottom row: S1 softkey", skh1 != null && skh1.kind().equals("soft"));
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
         var shutterKey = DeskLayout.mlCells(e).stream().filter(c -> c.kind().equals("rail") && c.page() == 3).findFirst().orElseThrow();

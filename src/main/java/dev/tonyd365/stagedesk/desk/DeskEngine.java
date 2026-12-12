@@ -974,6 +974,21 @@ public final class DeskEngine {
 
 
     /** The label given with Sub n Label, or "". */
+    /** A submaster with something recorded in it. */
+    public boolean subUsed(int s) {
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            if (subContent[s][ch] != 0) {
+                return true;
+            }
+        }
+        for (byte b : subParams[s]) {
+            if (b >= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public String subLabel(int s) {
         return labels.getOrDefault("SUB " + (s + 1), "");
     }

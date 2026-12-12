@@ -225,10 +225,49 @@ final class DisplayRenderer {
                 String k = i < sk.length ? sk[i] : "MORESK";
                 boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight || k.equals("LOWLT") && e.lowlight
                         || k.equals("BLIND") && e.blind || k.equals("FORMAT") && e.format;
-                frame(i * w + 0.15, (i + 1) * w - 0.15, SOFT_S0, SOFT_S1 - 0.1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x141518);
-                textC(DeskLayout.keyLabel(k).replace("\n", " "), i * w, (i + 1) * w, SOFT_S0 + 0.75, 0.55, on ? ORANGE : TXT);
-                textR(i < sk.length ? "S" + (i + 1) : "", (i + 1) * w - 0.3, SOFT_S0 + 0.45, 0.3, DIM);
+                double sb = SOFT_S0 + DeskLayout.FB_H;
+                frame(i * w + 0.15, (i + 1) * w - 0.15, sb, sb + SOFT_S1 - SOFT_S0 - 0.1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x141518);
+                textC(DeskLayout.keyLabel(k).replace("\n", " "), i * w, (i + 1) * w, sb + 0.75, 0.55, on ? ORANGE : TXT);
+                textR(i < sk.length ? "S" + (i + 1) : "", (i + 1) * w - 0.3, sb + 0.45, 0.3, DIM);
             }
+            faderStatusBar(e);
+        }
+    }
+
+    /** Eos fader status bar (Element 2 L1 workbook p.6): the forty faders the Fader Mode Switch puts on the deck, two rows of
+     * twenty. Each cell: channel or fader number, the label in fader mode, the level as a bar on the left and in percent (the
+     * deck faders here always sit at their level, so the take-over arrow of a physical fader never shows). Channel faders orange, additive subs yellow,
+     * inhibitive subs red. */
+    private static void faderStatusBar(DeskEngine e) {
+        double w = 46.0 / 20, h = DeskLayout.FB_H / 2, s0 = SOFT_S0;
+        boolean chanMode = e.faderMode < 3;
+        for (int i = 0; i < DeskEngine.FADERS; i++) {
+            int row = i < 20 ? 0 : 1;
+            double x0 = (i % 20) * w, top = s0 + DeskLayout.FB_H - row * h;
+            int ch = e.faderChannel(i), sub = e.faderSub(i);
+            String head, label = "";
+            int lvl, edge;
+            if (chanMode) {
+                head = ch < 0 ? "" : "Ch " + (ch + 1);
+                lvl = ch < 0 ? 0 : e.chanFader[ch];
+                label = ch < 0 ? "" : Integer.toString(ch + 1);
+                edge = 0xC8601E;
+            } else {
+                head = sub < 0 ? "" : Integer.toString(sub + 1);
+                lvl = sub < 0 ? 0 : e.subBump[sub] ? 100 : e.subLevel[sub];
+                label = sub < 0 ? "" : e.subLabel(sub);
+                boolean empty = sub < 0 || !e.subUsed(sub);
+                edge = empty ? 0x3A3B3E : e.subInhibit[sub] ? 0xC02020 : 0xC8B020;
+                if (empty) {
+                    label = "";
+                }
+            }
+            fl(0, x0 + 0.06, x0 + w - 0.06, top - h + 0.06, top - 0.03, edge, 0x2A1408);
+            // level bar on the left
+            rl(1, x0 + 0.14, x0 + 0.3, top - h + 0.12, top - h + 0.12 + (h - 0.24) * lvl / 100.0, 0xF07830);
+            textR(head, x0 + w - 0.15, top - 0.15, 0.42, TXT);
+            text(fit(label, 0.4, w - 0.6), x0 + 0.42, top - 0.62, 0.4, TXT);
+            text(lvl + "%", x0 + 0.42, top - 1.06, 0.42, TXT);
         }
     }
 
@@ -677,20 +716,7 @@ final class DisplayRenderer {
         if (vis.isEmpty()) {
             text("No cues. Record Cue 1 Enter", 1, CUE_TOP - 0.3, 0.7, DIM);
         }
-        // master strip: the first ten faders of the current page
-        double o = off(m);
-        text("Master:" + (cur.isEmpty() ? "" : "  Cue " + cur) + (e.manual ? "  (manual)" : "") + "   A " + e.master + "%  B " + e.masterB + "%   GM "
-                + e.grandMaster + "%" + (e.blackout ? "  BLACKOUT" : ""), 0.5, MASTER_S1 + o + 0.9, 0.5, e.blackout ? 0xFFFF5050 : GREY);
-        double fw = 45.4 / 10;
-        int page = Math.max(0, e.faderMode - 3);
-        for (int i = 0; i < 10; i++) {
-            int sub = page * DeskEngine.FADERS + i;
-            double fx0 = 0.3 + i * fw;
-            frame(fx0 + 0.1, fx0 + fw - 0.1, MASTER_S0 + o + 0.6, MASTER_S1 + o, 0x3A3B3E, 0x0C0C0E);
-            int lvl = e.subBump[sub] ? 100 : e.subLevel[sub];
-            rect(fx0 + 0.2, fx0 + 0.2 + (fw - 0.4) * lvl / 100.0, MASTER_S0 + o + 0.7, MASTER_S0 + o + 1.0, 0xF0A030);
-            textC("F" + (i + 1), fx0, fx0 + fw, MASTER_S0 + o + 0.5, 0.42, GREY);
-        }
+        // (Eos has no fader strip in the PSD: the faders show in the fader status bar along the bottom of monitor 2)
     }
 
     /** ML Controls: actions for the selected fixtures and the encoders. */
@@ -914,7 +940,7 @@ final class DisplayRenderer {
         }
         rect(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8, 0x3A3B3E);
         int off = e.displays.scroll[m];
-        for (int r = 0; r < LIST_ROWS && r + off < rows.size(); r++) {
+        for (int r = 0; r < DeskLayout.listRows(m) && r + off < rows.size(); r++) {
             String[] row = rows.get(r + off);
             double s = LIST_TOP - r * LIST_ROW_H;
             if (r % 2 == 1) {
@@ -925,8 +951,8 @@ final class DisplayRenderer {
                 text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, TXT);
             }
         }
-        if (rows.size() > LIST_ROWS) {
-            textR((off + 1) + "-" + Math.min(rows.size(), off + LIST_ROWS) + " of " + rows.size() + " (scroll)", 33, CONTENT_S1 - 0.05, 0.55, DIM);
+        if (rows.size() > DeskLayout.listRows(m)) {
+            textR((off + 1) + "-" + Math.min(rows.size(), off + DeskLayout.listRows(m)) + " of " + rows.size() + " (scroll)", 33, CONTENT_S1 - 0.05, 0.55, DIM);
         }
     }
 
@@ -969,7 +995,7 @@ final class DisplayRenderer {
             java.util.Collections.sort(keys);
         }
         int off = e.displays.scroll[m];
-        for (int r = 0; r < LIST_ROWS && r + off < keys.size(); r++) {
+        for (int r = 0; r < DeskLayout.listRows(m) && r + off < keys.size(); r++) {
             int k = keys.get(r + off);
             int[] v = e.groups.getOrDefault(k, new int[0]).clone();
             if (e.groupNumeric) {
@@ -1003,8 +1029,8 @@ final class DisplayRenderer {
         if (keys.isEmpty()) {
             text("No groups. Group n Enter, then channels Enter (e.g. 7 1 Thru 8 2 Enter).", 0.8, LIST_TOP - 0.3, 0.6, DIM);
         }
-        if (keys.size() > LIST_ROWS) {
-            textR((off + 1) + "-" + Math.min(keys.size(), off + LIST_ROWS) + " of " + keys.size(), 40, CONTENT_S1 - 0.1, 0.55, DIM);
+        if (keys.size() > DeskLayout.listRows(m)) {
+            textR((off + 1) + "-" + Math.min(keys.size(), off + DeskLayout.listRows(m)) + " of " + keys.size(), 40, CONTENT_S1 - 0.1, 0.55, DIM);
         }
     }
 
