@@ -1281,6 +1281,182 @@ public final class DeskEngine {
         message = (dbl ? "Only chan " : contains(selection, ch) ? "Added chan " : "Removed chan ") + (ch + 1) + " (" + selection.length + " ch)";
     }
 
+    /** Magic Sheet objects (Eos): cell -> object key ("GROUP 5", "CP 3", "PRESET 2", "MACRO 1", "CUE 4", "SUB 2", "EFFECT 1",
+     * "TEXT words"); channels sit on the sheet by {@link #sheetCell}. {@code msPick} is the object picked up in edit mode (-1 none). */
+    public final TreeMap<Integer, String> msObj = new TreeMap<>();
+    public int msPick = -1;
+    static final java.util.Set<String> MS_KINDS = java.util.Set.of("GROUP", "CP", "IP", "FP", "BP", "PRESET", "MACRO", "CUE", "SUB", "EFFECT");
+
+    /** A Magic Sheet cell tapped in edit mode: the command line names an object to place (Group 5, CP 3, Macro 1, Cue 4 ...),
+     * Label starts a text object, Delete removes the object there; else an object there is picked up, a picked one is put down,
+     * and the selected channel moves there. */
+    public void msEdit(int cell) {
+        String obj = msObj.get(cell);
+        List<String> t = new ArrayList<>(tokens);
+        if (t.size() == 1 && (t.get(0).equals("DELETE") || t.get(0).equals("DEL"))) {
+            tokens.clear();
+            message = obj == null ? "Nothing to delete there" : "Deleted " + msName(obj);
+            msObj.remove(cell);
+            return;
+        }
+        if (t.size() == 1 && t.get(0).equals("LABEL")) {
+            tokens.clear();
+            labelTarget = "MSTEXT " + cell;
+            labelBuf = obj != null && obj.startsWith("TEXT ") ? obj.substring(5) : "";
+            message = "Type the text, Enter";
+            return;
+        }
+        if (t.size() >= 2 && MS_KINDS.contains(t.get(0))) {
+            if (inCell(sheetCell, cell) >= 0) {
+                message = "Error: a channel is in that cell";
+                return;
+            }
+            StringBuilder n = new StringBuilder();
+            for (int i = 1; i < t.size(); i++) {
+                n.append(t.get(i));
+            }
+            tokens.clear();
+            msObj.put(cell, t.get(0) + " " + n);
+            message = "Placed " + msName(msObj.get(cell));
+            return;
+        }
+        if (msPick >= 0) {
+            if (obj != null || inCell(sheetCell, cell) >= 0) {
+                message = "Error: that cell is taken";
+                return;
+            }
+            msObj.put(cell, msObj.remove(msPick));
+            message = "Moved " + msName(msObj.get(cell));
+            msPick = -1;
+            return;
+        }
+        if (obj != null) {
+            msPick = cell;
+            message = "Picked up " + msName(obj) + ": tap an empty cell";
+            return;
+        }
+        if (selection.length > 0) {
+            moveToCell(sheetCell, cell);
+            return;
+        }
+        message = "Type an object (Group 5, CP 3, Macro 1, Cue 4 ...) or Label, then tap a cell";
+    }
+
+    /** A Magic Sheet object tapped in Live: it acts like its key (select the group, apply the palette, run the macro,
+     * Go To Cue, bump the sub, run the effect). */
+    public void msTap(int cell) {
+        String obj = msObj.get(cell);
+        if (obj == null || obj.startsWith("TEXT ")) {
+            return;
+        }
+        String[] k = obj.split(" ");
+        switch (k[0]) {
+            case "SUB" -> {
+                int s = Integer.parseInt(k[1]) - 1;
+                if (s >= 0 && s < SUBS) {
+                    bump(s);
+                    message = "Sub " + k[1] + (subBump[s] ? " bump on" : " bump off");
+                }
+                return;
+            }
+            case "CUE" -> {
+                tokens.clear();
+                key("GOTOCUE");
+            }
+            default -> {
+                tokens.clear();
+                key(k[0]);
+            }
+        }
+        for (char c : k[1].toCharArray()) {
+            key(String.valueOf(c));
+        }
+        key("ENTER");
+    }
+
+    /** A Magic Sheet object's text: its target and label. */
+    public String msName(String obj) {
+        if (obj.startsWith("TEXT ")) {
+            return obj.substring(5);
+        }
+        String[] k = obj.split(" ");
+        String l = k[0].equals("EFFECT") && fx.effects.containsKey(parseIntOr(k[1])) ? fx.effects.get(parseIntOr(k[1])).label
+                : labels.getOrDefault(obj, "");
+        String kind = switch (k[0]) {
+            case "IP", "FP", "CP", "BP" -> k[0];
+            default -> label(k[0]);
+        };
+        return kind + " " + k[1] + (l.isEmpty() ? "" : " " + l);
+    }
+
+    private static int parseIntOr(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException x) {
+            return -1;
+        }
+    }
+
+    /** A Magic Sheet object's state, as direct selects show it: 1 active (gold), -1 not applicable (grey), 0 otherwise. */
+    public int msState(String obj) {
+        String[] k = obj.split(" ");
+        try {
+            switch (k[0]) {
+                case "GROUP" -> {
+                    int[] g = groups.get(Integer.parseInt(k[1]));
+                    if (g == null) {
+                        return -1;
+                    }
+                    if (selection.length == 0) {
+                        return 0;
+                    }
+                    int[] a = g.clone(), b = selection.clone();
+                    Arrays.sort(a);
+                    Arrays.sort(b);
+                    return Arrays.equals(a, b) ? 1 : 0;
+                }
+                case "SUB" -> {
+                    return subEff(Integer.parseInt(k[1]) - 1) > 0 ? 1 : 0;
+                }
+                case "MACRO" -> {
+                    return macros.containsKey(Integer.parseInt(k[1])) ? 0 : -1;
+                }
+                case "EFFECT" -> {
+                    int n = Integer.parseInt(k[1]);
+                    return !fx.effects.containsKey(n) ? -1 : fx.running.stream().anyMatch(r -> r.effect() == n && r.stopAt() < 0) ? 1 : 0;
+                }
+                case "CUE" -> {
+                    return lists.getOrDefault(1, new TreeMap<>()).isEmpty() ? 0 : current >= 0 && cueName(current).equals(k[1]) ? 1 : 0;
+                }
+                case "IP", "FP", "CP", "BP", "PRESET" -> {
+                    int kind = palKind(k[0]), n = Integer.parseInt(k[1]);
+                    int[] pv = palettes.get(k[0]).get(n);
+                    if (pv == null) {
+                        return -1;
+                    }
+                    if (selection.length == 0) {
+                        return 0;
+                    }
+                    boolean any = false, applied = true;
+                    for (int ch : selection) {
+                        for (int q : PAL_PARAMS[kind]) {
+                            if (pv[palSlot(ch, q)] >= 0) {
+                                any = true;
+                                applied &= progRef[ch][q == INT ? 0 : 1 + q] == kind * 1000 + n;
+                            }
+                        }
+                    }
+                    return !any ? -1 : applied ? 1 : 0;
+                }
+                default -> {
+                    return 0;
+                }
+            }
+        } catch (RuntimeException x) {
+            return 0;
+        }
+    }
+
     public void directSelect(int bank, int i) {
         List<String[]> items = dsItems(bank);
         if (i >= items.size()) {
@@ -5099,6 +5275,9 @@ public final class DeskEngine {
         tag.putIntArray("userCurve", userCurve);
         tag.putIntArray("pathVia", pathVia);
         tag.putIntArray("sheetCell", sheetCell);
+        CompoundTag ms = new CompoundTag();
+        msObj.forEach((c, o) -> ms.putString(Integer.toString(c), o));
+        tag.put("magicSheet", ms);
         tag.putIntArray("pixCell", pixCell);
         tag.putIntArray("subBumpMode", subBumpMode);
         CompoundTag sp = new CompoundTag();
@@ -5321,6 +5500,11 @@ public final class DeskEngine {
         copy(tag.getIntArray("userCurve"), userCurve);
         copy(tag.getIntArray("pathVia"), pathVia);
         copy(tag.getIntArray("sheetCell"), sheetCell);
+        msObj.clear();
+        CompoundTag ms = tag.getCompound("magicSheet");
+        for (String k : ms.getAllKeys()) {
+            msObj.put(Integer.parseInt(k), ms.getString(k));
+        }
         copy(tag.getIntArray("pixCell"), pixCell);
         copy(tag.getIntArray("subBumpMode"), subBumpMode);
         CompoundTag sp = tag.getCompound("subParams");
@@ -5711,6 +5895,17 @@ public final class DeskEngine {
                 if (labelTarget.equals("SHOWNAME")) {
                     // Save As: the typed name, then [Enter]
                     fileRequest = "SAVEAS\t" + labelBuf.trim();
+                    labelTarget = "";
+                    return;
+                }
+                if (p[0].equals("MSTEXT")) {
+                    int cell = Integer.parseInt(p[1]);
+                    if (labelBuf.isEmpty()) {
+                        msObj.remove(cell);
+                    } else {
+                        msObj.put(cell, "TEXT " + labelBuf);
+                    }
+                    message = "Magic Sheet text: " + labelBuf;
                     labelTarget = "";
                     return;
                 }

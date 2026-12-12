@@ -1643,7 +1643,52 @@ final class DisplayRenderer {
     /** Layout sheet: each patched channel as a lamp icon in rows, coloured by what it outputs; tap to select. */
     private static void sheet(DeskEngine e, int m) {
         int top = gridTop(e, m);
-        text("Layout Sheet" + (e.layoutEdit ? "  [EDIT: select, tap a cell]" : "  [tap here to edit]") + layoutRange(top), 0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
+        int rowsAll = (DeskLayout.SHEET_CELLS + SHEET_COLS - 1) / SHEET_COLS;
+        text("Magic Sheet 1" + (e.layoutEdit ? "  [EDIT]" : "  [tap here to edit]") + "  Rows " + (top + 1) + "-" + (top + LAYOUT_ROWS) + " of " + rowsAll,
+                0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
+        if (e.layoutEdit) {
+            // edit grid: dotted cell corners, like the Eos magic sheet editor's grid
+            for (int r = 0; r < LAYOUT_ROWS; r++) {
+                for (int c = 0; c <= SHEET_COLS; c++) {
+                    double x = 1 + c * SHEET_W + ((r + top) % 2) * SHEET_W / 2, t = SHEET_TOP - r * SHEET_ROW;
+                    rect(x - 0.04, x + 0.04, t - 0.08, t, 0x3A3A3A);
+                }
+            }
+        }
+        // objects: a button with its target and label, coloured by kind; gold when active, grey when not applicable
+        e.msObj.forEach((cell, obj) -> {
+            int col = cell % SHEET_COLS, abs = cell / SHEET_COLS, row = abs - top;
+            if (row < 0 || row >= LAYOUT_ROWS) {
+                return;
+            }
+            double x = 1 + col * SHEET_W + (abs % 2) * SHEET_W / 2, t = SHEET_TOP - row * SHEET_ROW;
+            String name = e.msName(obj);
+            if (obj.startsWith("TEXT ")) {
+                text(fit(name, 0.45, SHEET_W * 2), x + 0.2, t - SHEET_ROW / 2 - 0.1, 0.45, TXT);
+            } else {
+                int st = e.msState(obj);
+                String kind = obj.split(" ")[0];
+                int fill = switch (kind) {
+                    case "GROUP" -> 0x1A2E48;
+                    case "IP" -> 0x3A2A10;
+                    case "FP" -> 0x123A2A;
+                    case "CP" -> 0x3A1838;
+                    case "BP" -> 0x2E2E10;
+                    case "PRESET" -> 0x2A1A40;
+                    case "CUE" -> 0x10303A;
+                    case "SUB" -> 0x203A10;
+                    case "EFFECT" -> 0x3A1010;
+                    default -> 0x262626;
+                };
+                int edge = st == 1 ? 0xF0B030 : e.msPick == cell ? 0x4AA8FF : 0x606060;
+                frame(x + 0.15, x + SHEET_W - 0.15, t - SHEET_ROW + 0.35, t - 0.1, edge, st == -1 ? 0x141414 : fill);
+                String[] w = name.split(" ", 3);
+                textC(w[0] + " " + (w.length > 1 ? w[1] : ""), x, x + SHEET_W, t - 0.55, 0.36, st == 1 ? 0xFFF0B030 : st == -1 ? DIM : TXT);
+                if (w.length > 2) {
+                    textC(fit(w[2], 0.36, SHEET_W - 0.4), x, x + SHEET_W, t - 1.25, 0.36, st == -1 ? DIM : GREY);
+                }
+            }
+        });
         rect(1, 45, SHEET_TOP + 0.6, SHEET_TOP + 0.75, 0x404040);
         textC("Stage", 0, 46, SHEET_TOP + 0.55, 0.45, DIM);
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {

@@ -605,8 +605,12 @@ public class DeskBlock extends BaseEntityBlock {
             case "autopatch" -> be.autoPatch();
             case "ledit" -> {
                 e.layoutEdit = !e.layoutEdit;
-                e.message = e.layoutEdit ? "Layout edit: select a channel, tap a cell to move it" : "Layout edit off";
+                e.msPick = -1;
+                e.message = e.layoutEdit ? "Magic Sheet edit: type an object (Group 5, CP 3, Macro 1, Cue 4) or Label and tap a cell; tap an object to move it"
+                        : "Magic Sheet edit off";
             }
+            case "msedit" -> e.msEdit(h.index());
+            case "msobj" -> e.msTap(h.index());
             case "lmove" -> e.moveToCell("pix".equals(h.key()) ? e.pixCell : e.sheetCell, h.index());
             case "cue" -> {
                 var vis = DeskLayout.visibleCues(e);

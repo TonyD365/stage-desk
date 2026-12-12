@@ -269,6 +269,8 @@ public final class DeskLayout {
     public static final int GRID_COLS = 20, GRID_ROWS = 4;
     /** Cells on the Layout Sheet and the Pixel Map, one per channel; 15 x 8 show at a time and the wheel scrolls. */
     public static final int LAYOUT_CELLS = DeskEngine.CHANNELS, LAYOUT_ROWS = 8;
+    /** The Magic Sheet has room past the channels for its objects (8 more rows). */
+    public static final int SHEET_CELLS = LAYOUT_CELLS + 15 * 8;
     public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, GRID_ROW_H = 1.75, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
     // PSD cue rows and the softkey row
     public static final int CUE_ROWS = 11;
@@ -655,8 +657,8 @@ public final class DeskLayout {
             int over = (int) Math.ceil((gridBottom(e, m) - bottom) / TB_SCROLL);
             return Math.max(0, Math.min(e.displays.scroll[m], over));
         }
-        int n = layout ? GRID_COLS : cols(e, m);
-        int rows = ((layout ? LAYOUT_CELLS : e.flexiChans().length) + n - 1) / n;
+        int n = d == Displays.SHEET ? SHEET_COLS : layout ? GRID_COLS : cols(e, m);
+        int rows = ((d == Displays.SHEET ? SHEET_CELLS : layout ? LAYOUT_CELLS : e.flexiChans().length) + n - 1) / n;
         int vis = layout ? LAYOUT_ROWS : e.hundredMode == 1 ? 5 : e.hundredMode == 2 ? 4
                 : Math.max(1, (int) ((GRID_TOP - gridBottom(e, m)) / (TILE_SHORT * scale(e, m) + 0.3)));
         return Math.max(0, Math.min(e.displays.scroll[m], rows - vis));
@@ -1064,9 +1066,13 @@ public final class DeskLayout {
                 if (vr >= 0 && vr < LAYOUT_ROWS) {
                     int col = (int) Math.floor((x - 1 - (row % 2) * SHEET_W / 2) / SHEET_W);
                     int cell = row * SHEET_COLS + col;
-                    if (col >= 0 && col < SHEET_COLS && cell < LAYOUT_CELLS) {
+                    if (col >= 0 && col < SHEET_COLS && cell < SHEET_CELLS) {
                         int ch = DeskEngine.inCell(e.sheetCell, cell);
-                        return e.layoutEdit ? new Hit("lmove", cell, "sheet", m) : ch < 0 ? new Hit("dlist", m, null, 0) : new Hit("grid", ch, Integer.toString(m), 0);
+                        if (e.layoutEdit) {
+                            return new Hit("msedit", cell, null, m);
+                        }
+                        return e.msObj.containsKey(cell) ? new Hit("msobj", cell, null, 0) : ch < 0 ? new Hit("dlist", m, null, 0)
+                                : new Hit("grid", ch, Integer.toString(m), 0);
                     }
                 }
             }

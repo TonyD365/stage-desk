@@ -230,6 +230,7 @@ public final class SelfTest {
             {"blind-cue", "1", "BLIND CUE 2 ENTER"},
             {"blind-sheet", "1", "FORMAT FORMAT"},
             {"about-ch", "2", "LIVE CHAN 7 1 ABOUT"},
+            {"magic-sheet", "1", "ESC"},
             {"file-browser", "2", "ESC"},
             {"file-unsaved", "2", "ESC"},
             {"file-parts", "2", "ESC"}};
@@ -316,6 +317,27 @@ public final class SelfTest {
                             en.tick();
                             keys(d, "CUE 4 ENTER");
                         }
+                        faceMonitor(server);
+                    }
+                    if (c[0].equals("magic-sheet")) {
+                        // a user-built Magic Sheet: group, palette, macro, cue, sub and effect buttons and text by the last channels
+                        var en = d.engine;
+                        en.aboutCh = -1;
+                        int base = dev.tonyd365.stagedesk.desk.DeskLayout.LAYOUT_CELLS + 15 * 1;
+                        en.msObj.put(base - 15 + 3, "TEXT Front of house");
+                        en.msObj.put(base + 2, "TEXT Washes");
+                        en.msObj.put(base + 15, "GROUP 1");
+                        en.msObj.put(base + 16, "GROUP 2");
+                        en.msObj.put(base + 17, "CP 1");
+                        en.msObj.put(base + 18, "CP 2");
+                        en.msObj.put(base + 19, "FP 1");
+                        en.msObj.put(base + 20, "MACRO 1");
+                        en.msObj.put(base + 21, "CUE 1");
+                        en.msObj.put(base + 22, "SUB 1");
+                        en.msObj.put(base + 23, "EFFECT 1");
+                        en.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.SHEET);
+                        en.displays.scroll[0] = 31;
+                        keys(d, "GROUP 1 ENTER");
                         faceMonitor(server);
                     }
                     if (c[0].startsWith("menu")) {
@@ -1478,10 +1500,38 @@ public final class SelfTest {
         e.tokens.clear();
         keys(d, "CHAN 5 ENTER");
         DeskLayout.Hit mh = DeskLayout.screen(DeskLayout.S2_U0 + 1 + 0.5 * DeskLayout.SHEET_W, DeskLayout.SHEET_TOP - 0.5, e);
-        expect("Edit mode tap is a cell move", mh != null && mh.kind().equals("lmove") && mh.index() == 0);
+        expect("Edit mode tap is a Magic Sheet edit", mh != null && mh.kind().equals("msedit") && mh.index() == 0);
         DeskBlock.apply(d, mh);
         expect("Chan 5 moved to cell 1, chan 1 swapped out", e.sheetCell[4] == 0 && e.sheetCell[0] == 4);
+        // Magic Sheet objects: place a group button and a text in the free rows, move it, use it in Live, delete it
+        int free = DeskLayout.LAYOUT_CELLS + 1;
+        e.groups.put(71, new int[] {9, 10});
+        e.tokens.clear();
+        keys(d, "GROUP 7 1");
+        e.msEdit(free);
+        expect("Magic Sheet: Group 71 placed", "GROUP 71".equals(e.msObj.get(free)));
+        keys(d, "LABEL");
+        e.msEdit(free + 1);
+        for (String k : "FOH".split("")) {
+            e.labelKey(k);
+        }
+        e.labelKey("ENTER");
+        expect("Magic Sheet: text object", "TEXT FOH".equals(e.msObj.get(free + 1)));
+        e.msEdit(free);
+        e.msEdit(free + 2);
+        expect("Magic Sheet: object picked up and moved", "GROUP 71".equals(e.msObj.get(free + 2)) && !e.msObj.containsKey(free));
         DeskBlock.apply(d, lh);
+        e.tokens.clear();
+        e.msTap(free + 2);
+        expect("Magic Sheet: tapping Group 71 selects it, and it shows gold", e.selection.length == 2 && e.msState("GROUP 71") == 1);
+        e.layoutEdit = true;
+        keys(d, "DEL");
+        e.msEdit(free + 2);
+        expect("Magic Sheet: Delete removes the object", !e.msObj.containsKey(free + 2));
+        e.msObj.remove(free + 1);
+        e.groups.remove(71);
+        e.layoutEdit = false;
+        keys(d, "CHAN 5 ENTER");
         DeskLayout.Hit gh = DeskLayout.screen(DeskLayout.S2_U0 + 1 + 0.5 * DeskLayout.SHEET_W, DeskLayout.SHEET_TOP - 0.5, e);
         expect("Out of edit, cell 1 selects chan 5", gh != null && gh.kind().equals("grid") && gh.index() == 4);
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.PIXPREVIEW);
