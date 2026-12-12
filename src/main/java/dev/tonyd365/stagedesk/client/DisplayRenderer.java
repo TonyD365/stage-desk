@@ -151,7 +151,7 @@ final class DisplayRenderer {
             case Displays.PATCH -> {
                 if (e.patchByAddress) {
                     list(e, m, "Patch by Address (Format: by Channel)", new String[] {"Address", "Chan", "Type (tap)", "Label", "Output"},
-                            new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 31}, patchAddrRows(e));
+                            new double[] {1, 4.4, TYPE_X0, TYPE_X1 + 0.5, 31}, patchAddrRows(e));
                 } else {
                     list(e, m, "Patch by Channel (Format: by Address)", new String[] {"Chan", "Address", "Type (tap)", "Label", "Footprint"},
                             new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 31}, patchRows(e));
@@ -1306,7 +1306,13 @@ final class DisplayRenderer {
         byte[] dmx = e.dmx();
         for (int a = 1; a <= 512; a++) {
             int ch = e.channelAt(a);
-            String chs = ch < 0 ? "" : (ch + 1) + (e.fixture(ch).slots().length > 1 ? "  (" + (a - e.patch[ch] + 1) + "/" + e.fixture(ch).slots().length + ")" : "");
+            // a multi-address fixture: each address shows the parameter it carries (Eos: "1 Red")
+            String chs = "";
+            if (ch >= 0) {
+                int[] sl = e.fixture(ch).slots();
+                int q = sl[a - e.patch[ch]];
+                chs = (ch + 1) + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : q == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[q]) : "");
+            }
             r.add(new String[] {(e.universe + 1) + "/" + a, chs, ch < 0 ? "" : e.fixture(ch).name(), ch < 0 ? "" : e.chanLabel(ch),
                 Integer.toString(dmx[a - 1] & 0xFF)});
         }
