@@ -231,6 +231,9 @@ public final class SelfTest {
             {"blind-sheet", "1", "FORMAT FORMAT"},
             {"about-ch", "2", "LIVE CHAN 7 1 ABOUT"},
             {"magic-sheet", "1", "ESC"},
+            {"pal-opts", "1", "ESC"},
+            {"ds-gold", "1", "ESC"},
+            {"about-target", "2", "ESC"},
             {"file-browser", "2", "ESC"},
             {"file-unsaved", "2", "ESC"},
             {"file-parts", "2", "ESC"}};
@@ -339,6 +342,31 @@ public final class SelfTest {
                         en.displays.scroll[0] = 31;
                         keys(d, "GROUP 1 ENTER");
                         faceMonitor(server);
+                    }
+                    if (c[0].equals("pal-opts")) {
+                        // a colour palette list with the Absolute / Locked / By Type options set
+                        var en = d.engine;
+                        en.msObj.clear();
+                        keys(d, "CHAN 1 THRU 4 ENTER");
+                        keys(d, "REC CP 1 0 ENTER ENTER");
+                        keys(d, "REC CP 1 1 ENTER ENTER");
+                        keys(d, "REC CP 1 2 ENTER ENTER");
+                        keys(d, "CP 1 0 ABSOLUTE ENTER");
+                        keys(d, "CP 1 1 LOCKED ENTER");
+                        keys(d, "CP 1 2 BYTYPE ENTER");
+                        keys(d, "CP 1 2 ABSOLUTE ENTER");
+                        en.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.CP);
+                        faceMonitor(server);
+                    }
+                    if (c[0].equals("ds-gold")) {
+                        // Group 1 selected: its direct select is gold; palettes without data for it grey
+                        keys(d, "GROUP 1 ENTER");
+                        d.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.DIRECT);
+                        faceMonitor(server);
+                    }
+                    if (c[0].equals("about-target")) {
+                        keys(d, "CP 1 0 ABOUT");
+                        faceMonitor2(server);
                     }
                     if (c[0].startsWith("menu")) {
                         // the tab tools menu of the Live tab, with its Live configuration submenu

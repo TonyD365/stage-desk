@@ -873,7 +873,7 @@ public final class DeskEngine {
             case "GROUP" -> {
                 int[] g = groups.get(Integer.parseInt(k[1]));
                 l.add("Label: " + lb);
-                l.add("Channels: " + (g == null ? "none" : g.length + "  " + channelRange(g)));
+                l.add("Channels: " + (g == null ? "none" : channelRange(g) + "  (" + g.length + " ch)"));
             }
             case "IP", "FP", "CP", "BP", "PRESET" -> {
                 int kind = palKind(k[0]), n = Integer.parseInt(k[1]);
@@ -889,7 +889,7 @@ public final class DeskEngine {
                     }
                 }
                 l.add("Label: " + lb);
-                l.add("Channels: " + chs.size() + "  " + channelRange(chs.stream().mapToInt(Integer::intValue).toArray()));
+                l.add("Channels: " + (chs.isEmpty() ? "none" : channelRange(chs.stream().mapToInt(Integer::intValue).toArray()) + "  (" + chs.size() + " ch)"));
                 l.add("Options: " + (palFlag(kind, n, PAL_ABSOLUTE) ? "Absolute " : "") + (palFlag(kind, n, PAL_LOCKED) ? "Locked " : "")
                         + (palFlag(kind, n, PAL_BY_TYPE) ? "By Type" : ""));
                 // where it is used: cues whose stored values reference it
@@ -5443,6 +5443,8 @@ public final class DeskEngine {
         tag.putInt("blindKey", blindKey);
         tag.putString("blindKind", blindKind);
         tag.putInt("aboutCh", aboutCh);
+        tag.putString("aboutTarget", aboutTarget);
+        tag.putInt("msPick", msPick);
         tag.putIntArray("subUp", subUp);
         tag.putIntArray("subDwell", subDwell);
         tag.putIntArray("subDown", subDown);
@@ -5657,6 +5659,8 @@ public final class DeskEngine {
         blindKey = tag.contains("blindKey") ? tag.getInt("blindKey") : -1;
         blindKind = tag.contains("blindKind") ? tag.getString("blindKind") : "CUE";
         aboutCh = tag.contains("aboutCh") ? tag.getInt("aboutCh") : -1;
+        aboutTarget = tag.getString("aboutTarget");
+        msPick = tag.contains("msPick") ? tag.getInt("msPick") : -1;
         for (String[] k : new String[][] {{"subUp"}, {"subDwell"}, {"subDown"}}) {
             int[] a = tag.getIntArray(k[0]);
             int[] dst = k[0].equals("subUp") ? subUp : k[0].equals("subDwell") ? subDwell : subDown;
