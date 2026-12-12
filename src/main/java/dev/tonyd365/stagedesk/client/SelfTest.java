@@ -199,7 +199,9 @@ public final class SelfTest {
             {"gl-numeric", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "FORMAT"},
             {"cl-select", "1", "GROUP 2 0 ENTER"},
             {"cl-view", "1", "SHIFT FLEXI"},
-            {"cl-view-cmd", "1", "CHAN 4 1 AT 3 0"}};
+            {"cl-view-cmd", "1", "CHAN 4 1 AT 3 0"},
+            {"tv-table", "1", "ESC FORMAT"},
+            {"tv-table-scroll", "1", "1 0 1 THRU 1 0 2 AT FULL ENTER"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -210,6 +212,16 @@ public final class SelfTest {
                         d.engine.selection = new int[0];
                         d.engine.tokens.clear();
                     }
+                    if (c[0].startsWith("tv")) {
+                        var lib = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList();
+                        d.engine.flexi = 0;
+                        d.engine.groupNumeric = false;
+                        for (int ch = 100; ch < 104; ch++) {
+                            d.engine.type[ch] = lib.indexOf("Spot 14ch");
+                        }
+                        d.engine.type[104] = lib.indexOf("LED Fresnel");
+                        d.engine.type[105] = lib.indexOf("LED Fresnel");
+                    }
                     if (c.length > 3) {
                         keys(d, c[2]);
                     }
@@ -217,6 +229,9 @@ public final class SelfTest {
                     d.engine.syncMode();
                     if (c.length <= 3) {
                         keys(d, c[2]);
+                    }
+                    if (c[0].startsWith("tv")) {
+                        d.engine.displays.scroll[0] = c[0].equals("tv-table-scroll") ? 5 : 0;
                     }
                     d.changed();
                 });
@@ -662,8 +677,24 @@ public final class SelfTest {
         expect("Snapshot recorded", e.snapshots.size() == 1);
         e.displays.close(1, e.displays.active[1]);
         keys(d, "FORMAT");
-        expect("Spreadsheet format", e.format);
+        expect("Format in Live: Table view", e.tableView && !e.format);
+        {
+            int ty = e.type[100];
+            e.type[100] = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList().indexOf("Spot 14ch");
+            var row = DeskLayout.tableAll(e).stream().filter(t -> t.kind().equals("row") && t.ch() == 100).findFirst();
+            expect("Table view: the spot is a table row under its fixture-type title", row.isPresent()
+                    && DeskLayout.tableAll(e).stream().anyMatch(t -> t.kind().equals("title") && t.type() == e.type[100]));
+            expect("Table view: dimmers stay tiles", DeskLayout.tableAll(e).stream().anyMatch(t -> t.kind().equals("tile") && !DeskLayout.tall(e, t.ch())));
+            e.type[100] = ty;
+        }
         keys(d, "FORMAT");
+        expect("Format again: Summary", !e.tableView && !e.format);
+        keys(d, "BLIND");
+        keys(d, "FORMAT FORMAT");
+        expect("Blind: Format steps to Spreadsheet", e.format);
+        keys(d, "FORMAT");
+        keys(d, "LIVE");
+        expect("Back to Live Summary", !e.format && !e.tableView && !e.blind);
         int cuesBefore = e.cues.size();
         d.showFile(1, false);
         keys(d, "DEL CUE 4 SLASH 2 ENTER");

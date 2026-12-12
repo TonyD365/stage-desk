@@ -477,9 +477,102 @@ public final class DeskLayout {
         return r.stream().mapToDouble(Double::doubleValue).toArray();
     }
 
+    // ---- Table view (Eos Live/Blind Table): intensity-only channels as tiles, other fixtures in tables by fixture type ----
+    public static final double TB_TILE_W = (GRID_X1 - GRID_X0) / 22, TB_TILE_H = 1.75, TB_ROW = 1.05, TB_TITLE = 0.95,
+            TB_HEAD = 1.55, TB_CH_W = 2.4, TB_INT_W = 2.8, TB_P_W = 2.75, TB_GAP = 0.45, TB_SCROLL = 1.75;
+    /** Table columns in Eos category order: Focus (Pan, Tilt), Color (Red, Green, Blue), Beam (the rest). */
+    public static final int[] TB_ORDER = {DeskEngine.PAN, DeskEngine.TILT, DeskEngine.RED, DeskEngine.GREEN, DeskEngine.BLUE,
+        DeskEngine.FOCUS, DeskEngine.GOBO, DeskEngine.GOBOROT, DeskEngine.PRISM, DeskEngine.IRIS, DeskEngine.EDGE, DeskEngine.FROST,
+        DeskEngine.STROBE};
+
+    /** One piece of the Table view: kind tile / title / head / row; ch the channel (-1 none); type the fixture type. */
+    public record TItem(String kind, int ch, int type, double x0, double x1, double s0, double s1) {
+    }
+
+    /** The parameters a fixture type shows as table columns. */
+    public static int[] tableParams(DeskEngine.FixtureType ft) {
+        return java.util.Arrays.stream(TB_ORDER).filter(ft::has).toArray();
+    }
+
+    /** x of each column of a fixture-type table: [Ch, Intens, params...] starts, then the right edge. */
+    public static double[] tableCols(DeskEngine.FixtureType ft) {
+        int[] ps = tableParams(ft);
+        double[] x = new double[ps.length + 3];
+        x[0] = GRID_X0;
+        x[1] = x[0] + TB_CH_W;
+        x[2] = x[1] + TB_INT_W;
+        for (int i = 0; i < ps.length; i++) {
+            // a little space between the Focus, Color and Beam groups
+            boolean newCat = i > 0 && DeskEngine.category(ps[i]) != DeskEngine.category(ps[i - 1]);
+            x[3 + i] = x[2 + i] + TB_P_W + (newCat ? 0.3 : 0);
+        }
+        // shift: x[2 + i] is the start of param i, the last entry the right edge
+        return x;
+    }
+
+    /** The whole Table view laid out from the top (scroll 0), in display order. */
+    public static List<TItem> tableAll(DeskEngine e) {
+        int[] shown = e.flexiChans();
+        List<TItem> r = new ArrayList<>();
+        double s = GRID_TOP;
+        int i = 0;
+        while (i < shown.length) {
+            if (!tall(e, shown[i])) {
+                // a run of intensity-only channels: tiles, as in the summary view
+                int col = 0;
+                while (i < shown.length && !tall(e, shown[i])) {
+                    if (col == 22) {
+                        col = 0;
+                        s -= TB_TILE_H + 0.2;
+                    }
+                    double x0 = GRID_X0 + col * TB_TILE_W;
+                    r.add(new TItem("tile", shown[i], -1, x0 + 0.05, x0 + TB_TILE_W - 0.05, s - TB_TILE_H, s));
+                    col++;
+                    i++;
+                }
+                s -= TB_TILE_H + TB_GAP;
+            } else {
+                // a run of one fixture type: its name, the column heads, one row per channel
+                int type = e.type[shown[i]];
+                double[] cols = tableCols(e.fixture(shown[i]));
+                double x1 = cols[cols.length - 1];
+                r.add(new TItem("title", -1, type, GRID_X0, x1, s - TB_TITLE, s));
+                s -= TB_TITLE;
+                r.add(new TItem("head", -1, type, GRID_X0, x1, s - TB_HEAD, s));
+                s -= TB_HEAD;
+                while (i < shown.length && tall(e, shown[i]) && e.type[shown[i]] == type) {
+                    r.add(new TItem("row", shown[i], type, GRID_X0, x1, s - TB_ROW, s));
+                    s -= TB_ROW;
+                    i++;
+                }
+                s -= TB_GAP;
+            }
+        }
+        return r;
+    }
+
+    /** The visible part of the Table view for display {@code m}: shifted by the scroll, clipped to the channel area. */
+    public static List<TItem> tableItems(DeskEngine e, int m) {
+        double off = gridTop(e, m) * TB_SCROLL;
+        List<TItem> r = new ArrayList<>();
+        for (TItem t : tableAll(e)) {
+            double s0 = t.s0() + off, s1 = t.s1() + off;
+            if (s1 <= GRID_TOP + 0.01 && s0 >= GRID_BOTTOM - 0.01) {
+                r.add(new TItem(t.kind(), t.ch(), t.type(), t.x0(), t.x1(), s0, s1));
+            }
+        }
+        return r;
+    }
+
     public static int gridTop(DeskEngine e, int m) {
         int d = e.displays.current(m);
         boolean layout = d == Displays.SHEET || d == Displays.PIXPREVIEW;
+        if (!layout && d == Displays.CHANNELS && e.tableView && !e.format) {
+            List<TItem> all = tableAll(e);
+            double bottom = all.isEmpty() ? GRID_TOP : all.get(all.size() - 1).s0();
+            int over = (int) Math.ceil((GRID_BOTTOM - bottom) / TB_SCROLL);
+            return Math.max(0, Math.min(e.displays.scroll[m], over));
+        }
         int rows = ((layout ? LAYOUT_CELLS : e.flexiChans().length) + GRID_COLS - 1) / GRID_COLS;
         return Math.max(0, Math.min(e.displays.scroll[m], rows - (layout ? LAYOUT_ROWS : GRID_ROWS)));
     }
@@ -720,6 +813,14 @@ public final class DeskLayout {
                 }
             }
             case Displays.CHANNELS -> {
+                if (e.tableView && !e.format) {
+                    for (TItem t : tableItems(e, m)) {
+                        if (t.ch() >= 0 && x >= t.x0() && x < t.x1() && s >= t.s0() && s < t.s1()) {
+                            return new Hit("grid", t.ch(), Integer.toString(m), 0);
+                        }
+                    }
+                    return new Hit("dlist", m, null, 0);
+                }
                 if (e.format) {
                     int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
                     return row >= 0 && row < LIST_ROWS ? new Hit("drow", m * 1000 + row + ds.scroll[m], null, x) : new Hit("dlist", m, null, 0);

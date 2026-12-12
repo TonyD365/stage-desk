@@ -16,6 +16,9 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
+- Table view, as on Eos: `Format` in Live switches Summary and Table (Blind adds Spreadsheet, which is Blind-only now).
+  Intensity-only channels stay tiles; other fixtures are tables by fixture type (type name, Ch | Intens | Focus |
+  Color | Beam columns, one row per channel), tappable and scrollable.
 - Eos command line: a number posts `Chan`, `At` is written out; `1 Thru 10 Full Enter`, `Full Full`, `Out` and
   `Level` (80 %) work without At and end themselves; `At 5` is 50 % (`05` is 5 %); `At + 3`, `At - 4`, `At / 50`,
   `At / / 239` (DMX) and `At Enter` (remove); selections keep the typed order (`10 Thru 1`), `+ n` / `- n` edit the

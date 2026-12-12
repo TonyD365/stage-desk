@@ -325,6 +325,113 @@ final class DisplayRenderer {
         }
     }
 
+    private static void summaryTiles(DeskEngine e, int m, double top) {
+        int[] shown = e.flexiChans();
+        int first = DeskLayout.gridTop(e, m) * GRID_COLS;
+        double[] tops = DeskLayout.rowTops(e, m);
+        int rows = tops.length - 1;
+        if (shown.length > first + rows * GRID_COLS || first > 0) {
+            textC((first + 1) + "-" + Math.min(shown.length, first + rows * GRID_COLS) + " of " + shown.length, 0, 46, top, 0.55, DIM);
+        }
+        double tw = DeskLayout.tileW();
+        java.util.Set<Integer> sel = new java.util.HashSet<>();
+        for (int i : e.selection) {
+            sel.add(i);
+        }
+        for (int row = 0; row < rows; row++) {
+            double s1 = tops[row], s0 = tops[row + 1] + 0.3;
+            for (int col = 0; col < GRID_COLS; col++) {
+                int idx = first + row * GRID_COLS + col;
+                if (idx >= shown.length) {
+                    break;
+                }
+                int ch = shown[idx];
+                double x0 = DeskLayout.colX(col) + 0.05, x1 = x0 + tw - 0.1;
+                // a gap in the channel numbers: a vertical line before the tile
+                if (idx > 0 && col > 0 && shown[idx - 1] != ch - 1) {
+                    rl(2, x0 - 0.16, x0 - 0.08, s0, s1, 0xC8C8D0);
+                }
+                tile(e, ch, x0, x1, s0, s1, sel.contains(ch));
+            }
+        }
+    }
+
+    /** Eos Table view: intensity-only channels as tiles, every other fixture type as a table with its name and column heads
+     * (Ch, Intens, then Focus / Color / Beam parameters), one row per channel, values in the Eos colours. */
+    private static void tableView(DeskEngine e, int m) {
+        java.util.Set<Integer> sel = new java.util.HashSet<>();
+        for (int i : e.selection) {
+            sel.add(i);
+        }
+        for (DeskLayout.TItem t : DeskLayout.tableItems(e, m)) {
+            switch (t.kind()) {
+                case "tile" -> tile(e, t.ch(), t.x0(), t.x1(), t.s0(), t.s1(), sel.contains(t.ch()));
+                case "title" -> text(DeskEngine.LIBRARY.get(Math.max(0, Math.min(DeskEngine.LIBRARY.size() - 1, t.type()))).name(),
+                        t.x0() + 0.1, t.s1() - 0.2, 0.5, TXT);
+                case "head" -> {
+                    var ft = DeskEngine.LIBRARY.get(Math.max(0, Math.min(DeskEngine.LIBRARY.size() - 1, t.type())));
+                    double[] cols = DeskLayout.tableCols(ft);
+                    int[] ps = DeskLayout.tableParams(ft);
+                    fl(0, t.x0(), t.x1(), t.s0() - 0.02, t.s1(), 0x5A5A64, 0x111114);
+                    // category names over their columns, then the parameter names
+                    String[] cat = {"Focus", "Color", "Beam"};
+                    for (int i = 0; i < ps.length; i++) {
+                        int c = DeskEngine.categoryOf(ps[i]);
+                        if (i == 0 || DeskEngine.categoryOf(ps[i - 1]) != c) {
+                            text(cat[c], cols[2 + i] + 0.1, t.s1() - 0.12, 0.38, GREY);
+                        }
+                    }
+                    String[] h = new String[ps.length + 2];
+                    h[0] = "Ch";
+                    h[1] = "Intens";
+                    for (int i = 0; i < ps.length; i++) {
+                        h[2 + i] = ps[i] == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[ps[i]];
+                    }
+                    for (int i = 0; i < h.length; i++) {
+                        textC(fit(h[i], 0.4, cols[i + 1] - cols[i] - 0.1), cols[i], cols[i + 1], t.s1() - 0.72, 0.4, GREY);
+                    }
+                }
+                case "row" -> {
+                    int ch = t.ch();
+                    var ft = e.fixture(ch);
+                    double[] cols = DeskLayout.tableCols(ft);
+                    int[] ps = DeskLayout.tableParams(ft);
+                    boolean sl = sel.contains(ch);
+                    int edge = sl ? 0xD8A020 : 0x3A3B42;
+                    // Ch cell: the number, bright when patched; selected rows get the gold outline
+                    fl(0, cols[0] + 0.05, cols[1] - 0.05, t.s0() + 0.06, t.s1() - 0.06, edge, 0x1C1C20);
+                    textC(Integer.toString(ch + 1), cols[0], cols[1], t.s1() - 0.3, 0.45,
+                            sl ? 0xFFF0F0F0 : e.patch[ch] > 0 ? 0xFFC8C8D0 : 0xFF5A5A64);
+                    fl(0, cols[1] + 0.05, cols[2] - 0.05, t.s0() + 0.06, t.s1() - 0.06, edge, 0x000000);
+                    int out = level(e, ch);
+                    boolean data = out > 0 || e.prog[ch] >= 0;
+                    if (data) {
+                        int ref = e.prog[ch] >= 0 ? e.progRef[ch][0] : -1;
+                        textC(ref >= 0 ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out), cols[1], cols[2], t.s1() - 0.3, 0.45,
+                                intColor(e, ch, out));
+                    }
+                    for (int i = 0; i < ps.length; i++) {
+                        int q = ps[i];
+                        double x0 = cols[2 + i] + 0.05, x1 = cols[3 + i] - 0.05;
+                        fl(0, x0, x1, t.s0() + 0.06, t.s1() - 0.06, edge, 0x000000);
+                        boolean man = e.progP[ch][q] >= 0;
+                        int ref = man ? e.progRef[ch][1 + q] : -1;
+                        int color = man ? C_MANUAL : C_DEFAULT;
+                        if (!man && e.current >= 0 && e.cues.containsKey(e.current)) {
+                            color = e.cues.get(e.current).explP[ch * DeskEngine.NP + q] ? C_UP : C_TRACK;
+                        }
+                        String v = ref >= 0 ? refText(ref) : Integer.toString(Math.round(e.paramLive(ch, q)));
+                        textC(v, x0, x1, t.s1() - 0.3, 0.42, color);
+                    }
+                    if (e.parked[ch] >= 0) {
+                        text("P", cols[0] + 0.15, t.s1() - 0.32, 0.3, 0xFFFFFFFF);
+                    }
+                }
+                default -> { }
+            }
+        }
+    }
+
     /** One channel tombstone. */
     private static void tile(DeskEngine e, int ch, double x0, double x1, double s0, double s1, boolean sel) {
         boolean patched = e.patch[ch] > 0;
@@ -442,39 +549,16 @@ final class DisplayRenderer {
             textC((anyParked ? "                                  " : "") + "Rem Dim", 0, 46, top, 0.6, ORANGE);
         }
         // the flexi state shows at the top right, as "Live Summary Manual"
-        String label = (e.blind ? "Blind" : "Live") + " Summary" + (e.flexi == 0 ? "" : " " + DeskEngine.FLEXI_SHORT[e.flexi])
+        String label = (e.blind ? "Blind" : "Live") + (e.tableView ? " Table" : " Summary") + (e.flexi == 0 ? "" : " " + DeskEngine.FLEXI_SHORT[e.flexi])
                 + (e.flexi == 7 ? e.viewGroupName() : "");
         textR(label, 45.5, top, 0.6, TXT);
         if (e.highlight) {
             textR((e.lowlight ? "Highlight / Lowlight" : "Highlight") + "   ", 45.5 - PanelDraw.width(label, 0.6), top, 0.6, ORANGE);
         }
-        int[] shown = e.flexiChans();
-        int first = DeskLayout.gridTop(e, m) * GRID_COLS;
-        double[] tops = DeskLayout.rowTops(e, m);
-        int rows = tops.length - 1;
-        if (shown.length > first + rows * GRID_COLS || first > 0) {
-            textC((first + 1) + "-" + Math.min(shown.length, first + rows * GRID_COLS) + " of " + shown.length, 0, 46, top, 0.55, DIM);
-        }
-        double tw = DeskLayout.tileW();
-        java.util.Set<Integer> sel = new java.util.HashSet<>();
-        for (int i : e.selection) {
-            sel.add(i);
-        }
-        for (int row = 0; row < rows; row++) {
-            double s1 = tops[row], s0 = tops[row + 1] + 0.3;
-            for (int col = 0; col < GRID_COLS; col++) {
-                int idx = first + row * GRID_COLS + col;
-                if (idx >= shown.length) {
-                    break;
-                }
-                int ch = shown[idx];
-                double x0 = DeskLayout.colX(col) + 0.05, x1 = x0 + tw - 0.1;
-                // a gap in the channel numbers: a vertical line before the tile
-                if (idx > 0 && col > 0 && shown[idx - 1] != ch - 1) {
-                    rl(2, x0 - 0.16, x0 - 0.08, s0, s1, 0xC8C8D0);
-                }
-                tile(e, ch, x0, x1, s0, s1, sel.contains(ch));
-            }
+        if (e.tableView) {
+            tableView(e, m);
+        } else {
+            summaryTiles(e, m, top);
         }
         // target status bar, as on Eos: Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link Loop Curve Rate | Label | FX
         double so = stripOff;

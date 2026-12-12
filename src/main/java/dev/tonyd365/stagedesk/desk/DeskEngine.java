@@ -566,6 +566,9 @@ public final class DeskEngine {
     public int blindKey = -1;
     /** Live / Blind table in spreadsheet format. */
     public boolean format;
+    /** Live / Blind channel view: false Summary (tiles), true Table (fixture-type tables). Spreadsheet ({@link #format})
+     * exists only in Blind, as on Eos. */
+    public boolean tableView;
     /** Dimmer curves: how a channel's level maps to its DMX intensity. */
     public static final String[] CURVES = {"Linear", "Square", "Inverse Square", "Preheat 10%", "Slow Top", "Switch at 50%", "User"};
     /** The user curve: output at 0, 25, 50, 75 and 100 % in (straight lines between). */
@@ -1385,6 +1388,11 @@ public final class DeskEngine {
     private final int[] chUp = new int[CHANNELS], chDown = new int[CHANNELS], chDelay = new int[CHANNELS];
     private int catF, catC, catB, fadePath;
 
+    /** Focus 0, Color 1, Beam 2. */
+    public static int categoryOf(int q) {
+        return category(q);
+    }
+
     static int category(int q) {
         return q == PAN || q == TILT ? 0 : q == RED || q == GREEN || q == BLUE ? 1 : 2;
     }
@@ -1754,8 +1762,16 @@ public final class DeskEngine {
                     message = groupNumeric ? "Group List: numeric" : "Group List: ordered";
                     return;
                 }
-                format = !format;
-                message = format ? "Spreadsheet" : "Table";
+                // [Format]: Live steps Summary and Table; Blind steps Summary, Table and Spreadsheet
+                if (blind && tableView) {
+                    tableView = false;
+                    format = true;
+                } else if (format) {
+                    format = false;
+                } else {
+                    tableView = !tableView;
+                }
+                message = format ? "Spreadsheet" : tableView ? "Table" : "Summary";
             }
             case "ENTER" -> {
                 if (undoPending) {
@@ -1794,6 +1810,7 @@ public final class DeskEngine {
             case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.softkeys(this)[k.charAt(2) - '1']);
             case "LIVE" -> {
                 blind = false;
+                format = false;
                 for (int m = 0; m < Displays.MONITORS; m++) {
                     if (displays.current(m) == Displays.PATCH) {
                         displays.close(m, displays.active[m]);
@@ -3283,6 +3300,7 @@ public final class DeskEngine {
         tag.putInt("universe", universe);
         tag.putBoolean("patchMode", patchMode);
         tag.putInt("groupEdit", groupEdit);
+        tag.putBoolean("tableView", tableView);
         tag.putBoolean("groupMode", groupMode);
         tag.putBoolean("groupNumeric", groupNumeric);
         tag.putInt("current", current);
@@ -3441,6 +3459,7 @@ public final class DeskEngine {
         patchMode = tag.getBoolean("patchMode");
         groupEdit = tag.contains("groupEdit") ? tag.getInt("groupEdit") : -1;
         groupNumeric = tag.getBoolean("groupNumeric");
+        tableView = tag.getBoolean("tableView");
         groupMode = tag.getBoolean("groupMode");
         current = tag.contains("current") ? tag.getInt("current") : -1;
         trackMode = !tag.getBoolean("cueOnlyMode");
