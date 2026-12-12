@@ -135,12 +135,50 @@ public final class Displays {
         open(0, tab);
     }
 
+    /** Tab tools: Lock Frame (no new tabs open on that monitor unless picked in the browser), Open New Tabs In This Frame. */
+    public final boolean[] locked = new boolean[MONITORS];
+    public int newTabsMon = -1;
+    /** Tab tools Zoom: per monitor and tab (m * 1000 + tab), -2 (out) .. +2 (in). */
+    public final java.util.Map<Integer, Integer> zoom = new java.util.HashMap<>();
+
+    public int zoomOf(int m) {
+        return zoom.getOrDefault(m * 1000 + current(m), 0);
+    }
+
+    /** Opens a display the console decides where (a key, a command): on the Open New Tabs In This Frame monitor if set,
+     * and not on a locked monitor where the display is not open yet. */
+    public void openAuto(int preferred, int tab) {
+        int m = newTabsMon >= 0 ? newTabsMon : preferred;
+        if (locked[m] && !tabs.get(m).contains(tab)) {
+            int o = 1 - m;
+            if (locked[o] && !tabs.get(o).contains(tab)) {
+                return;
+            }
+            m = o;
+        }
+        open(m, tab);
+    }
+
+    /** Tabs 1 (Live / Blind) and 2 (PSD) cannot be closed on Eos. */
+    public static boolean closable(int tab) {
+        return tab != CHANNELS && tab != PSD;
+    }
+
     public void save(CompoundTag tag) {
         for (int m = 0; m < MONITORS; m++) {
             tag.putIntArray("tabs" + m, tabs.get(m).stream().mapToInt(Integer::intValue).toArray());
         }
         tag.putIntArray("tabActive", active);
         tag.putIntArray("tabScroll", scroll);
+        tag.putByteArray("tabLocked", new byte[] {(byte) (locked[0] ? 1 : 0), (byte) (locked[1] ? 1 : 0)});
+        tag.putInt("newTabsMon", newTabsMon);
+        int[] z = new int[zoom.size() * 2];
+        int i = 0;
+        for (var en : zoom.entrySet()) {
+            z[i++] = en.getKey();
+            z[i++] = en.getValue();
+        }
+        tag.putIntArray("tabZoom", z);
     }
 
     public void load(CompoundTag tag) {
@@ -156,5 +194,15 @@ public final class Displays {
         }
         System.arraycopy(tag.getIntArray("tabActive"), 0, active, 0, Math.min(MONITORS, tag.getIntArray("tabActive").length));
         System.arraycopy(tag.getIntArray("tabScroll"), 0, scroll, 0, Math.min(MONITORS, tag.getIntArray("tabScroll").length));
+        byte[] lk = tag.getByteArray("tabLocked");
+        for (int m = 0; m < MONITORS; m++) {
+            locked[m] = m < lk.length && lk[m] != 0;
+        }
+        newTabsMon = tag.contains("newTabsMon") ? tag.getInt("newTabsMon") : -1;
+        zoom.clear();
+        int[] z = tag.getIntArray("tabZoom");
+        for (int i = 0; i + 1 < z.length; i += 2) {
+            zoom.put(z[i], z[i + 1]);
+        }
     }
 }

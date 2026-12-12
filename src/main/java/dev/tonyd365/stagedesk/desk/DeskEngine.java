@@ -582,48 +582,110 @@ public final class DeskEngine {
     /** Live / Blind channel view: false Summary (tiles), true Table (fixture-type tables). Spreadsheet ({@link #format})
      * exists only in Blind, as on Eos. */
     public boolean tableView;
-    /** Live / Blind configuration menu (right-click on Live), as on Eos. */
-    public boolean suppressStatus, refLabels, groupBy5 = true, highContrast = true;
-    /** The open right-click menu: its monitor (-1 none), kind ("tab", "live"), the tab it is for, and where it opens. */
+    /** Live / Blind configuration menu (in the tab tools menu of the Live tab), as on Eos. */
+    public boolean suppressStatus, mcWrap = true, suppressLabels, refLabels = true, groupBy5 = true, highContrast = true;
+    /** 100 Channel Display Mode: 0 off, 1 5x20, 2 4x25. */
+    public int hundredMode;
+    /** The Live configuration saved with Set Current as Default (Reset to Default goes back to it), -1 none. */
+    public int liveDefault = -1;
+    /** The open tab tools menu: its monitor (-1 none), the tab (index) it is for, and whether the display's own configuration
+     * submenu is open beside it. */
     public int menuMon = -1, menuTab;
-    public String menuKind = "";
-    public double menuX, menuS;
+    public boolean menuSub;
     /** Replace Tab: the tab (monitor * 32 + index) the next display chosen in the browser replaces, -1 none. */
     public int replaceTab = -1;
 
-    /** Runs a menu entry. */
+    public int liveBits() {
+        return (suppressStatus ? 1 : 0) | (mcWrap ? 2 : 0) | (suppressLabels ? 4 : 0) | (refLabels ? 8 : 0) | (groupBy5 ? 16 : 0)
+                | (highContrast ? 32 : 0) | hundredMode << 6;
+    }
+
+    public void setLiveBits(int b) {
+        suppressStatus = (b & 1) != 0;
+        mcWrap = (b & 2) != 0;
+        suppressLabels = (b & 4) != 0;
+        refLabels = (b & 8) != 0;
+        groupBy5 = (b & 16) != 0;
+        highContrast = (b & 32) != 0;
+        hundredMode = (b >> 6) & 3;
+    }
+
+    /** Eos defaults of the Live / Blind configuration. */
+    public static final int LIVE_EOS_DEFAULT = 2 | 8 | 16 | 32;
+
+    /** Runs a tab tools menu entry; the configuration toggles keep the menu open, as on Eos. */
     public void menuPick(String k) {
         int m = menuMon;
+        List<Integer> t = displays.tabs.get(m);
+        int tab = menuTab < t.size() ? t.get(menuTab) : -1;
+        boolean keepOpen = false;
         switch (k) {
-            case "close" -> displays.close(m, menuTab);
-            case "closeall" -> {
-                while (!displays.tabs.get(m).isEmpty()) {
-                    displays.close(m, 0);
+            case "close" -> {
+                if (tab >= 0 && Displays.closable(tab)) {
+                    displays.close(m, menuTab);
+                }
+            }
+            case "replace" -> {
+                if (tab >= 0 && Displays.closable(tab)) {
+                    replaceTab = m * 32 + menuTab;
+                    displays.open(m, Displays.BROWSER);
+                    message = "Replace Tab: choose a display (Escape returns)";
                 }
             }
             case "closeothers" -> {
-                int keep = displays.tabs.get(m).get(menuTab);
-                displays.tabs.get(m).removeIf(t -> t != keep);
+                for (int i = t.size() - 1; i >= 0; i--) {
+                    if (i != menuTab && Displays.closable(t.get(i))) {
+                        t.remove(i);
+                    }
+                }
+                displays.active[m] = Math.max(0, t.indexOf(tab));
+            }
+            case "closeall" -> {
+                t.removeIf(Displays::closable);
                 displays.active[m] = 0;
             }
-            case "replace" -> {
-                replaceTab = m * 32 + menuTab;
-                displays.open(m, Displays.BROWSER);
-                message = "Replace Tab: choose a display";
+            case "lock" -> displays.locked[m] = !displays.locked[m];
+            case "newtabs" -> displays.newTabsMon = displays.newTabsMon == m ? -1 : m;
+            case "zoomin", "zoomout" -> {
+                int key = m * 1000 + tab, z = displays.zoom.getOrDefault(key, 0) + (k.equals("zoomin") ? 1 : -1);
+                displays.zoom.put(key, Math.max(-2, Math.min(2, z)));
+                keepOpen = true;
             }
-            case "statusbar" -> suppressStatus = !suppressStatus;
-            case "reflabels" -> refLabels = !refLabels;
-            case "group5" -> groupBy5 = !groupBy5;
-            case "contrast" -> highContrast = !highContrast;
-            case "default" -> {
-                suppressStatus = false;
-                refLabels = false;
-                groupBy5 = true;
-                highContrast = true;
+            case "sub" -> {
+                menuSub = !menuSub;
+                keepOpen = true;
+            }
+            case "statusbar", "mcwrap", "suppresslabels", "reflabels", "group5", "contrast", "h0", "h1", "h2" -> {
+                switch (k) {
+                    case "statusbar" -> suppressStatus = !suppressStatus;
+                    case "mcwrap" -> mcWrap = !mcWrap;
+                    case "suppresslabels" -> suppressLabels = !suppressLabels;
+                    case "reflabels" -> refLabels = !refLabels;
+                    case "group5" -> groupBy5 = !groupBy5;
+                    case "contrast" -> highContrast = !highContrast;
+                    default -> hundredMode = k.charAt(1) - '0';
+                }
+                keepOpen = true;
+            }
+            case "resetdef" -> {
+                setLiveBits(liveDefault >= 0 ? liveDefault : LIVE_EOS_DEFAULT);
+                keepOpen = true;
+            }
+            case "setdef" -> {
+                liveDefault = liveBits();
+                message = "Live / Blind default set";
+                keepOpen = true;
+            }
+            case "eosdef" -> {
+                setLiveBits(LIVE_EOS_DEFAULT);
+                keepOpen = true;
             }
             default -> { }
         }
-        menuMon = -1;
+        if (!keepOpen) {
+            menuMon = -1;
+            menuSub = false;
+        }
         syncMode();
     }
     /** Dimmer curves: how a channel's level maps to its DMX intensity. */
@@ -1127,7 +1189,7 @@ public final class DeskEngine {
             case "Flip" -> fixtureAction("FLIP");
             case "Open White" -> fixtureAction("WHITE");
             case "Home Focus" -> homePage(1);
-            case "Gel" -> displays.open(0, Displays.COLOR);
+            case "Gel" -> displays.openAuto(0, Displays.COLOR);
             default -> {
             }
         }
@@ -1971,7 +2033,7 @@ public final class DeskEngine {
                     tokens.add("QONLY");
                 }
             }
-            case "DISPLAYS" -> displays.open(0, Displays.BROWSER);
+            case "DISPLAYS" -> displays.openAuto(0, Displays.BROWSER);
             case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.softkeys(this)[k.charAt(2) - '1']);
             case "LIVE" -> {
                 blind = false;
@@ -2582,7 +2644,7 @@ public final class DeskEngine {
                 case "UPDATE" -> update(t.subList(1, t.size()));
                 case "TAB" -> {
                     int n = (int) number(t, 1);
-                    displays.open(0, Displays.def(n).works() || n == Displays.BROWSER ? n : n);
+                    displays.openAuto(0, n);
                     syncMode();
                     message = "Tab " + n + ": " + Displays.def(n).name();
                 }
@@ -3635,9 +3697,9 @@ public final class DeskEngine {
         tag.putBoolean("patchMode", patchMode);
         tag.putInt("groupEdit", groupEdit);
         tag.putBoolean("tableView", tableView);
-        tag.putByte("liveCfg", (byte) ((suppressStatus ? 1 : 0) | (refLabels ? 2 : 0) | (groupBy5 ? 0 : 4) | (highContrast ? 0 : 8)));
-        tag.putIntArray("menu", new int[] {menuMon, menuTab, (int) Math.round(menuX * 100), (int) Math.round(menuS * 100), replaceTab});
-        tag.putString("menuKind", menuKind);
+        tag.putInt("liveCfg2", liveBits());
+        tag.putInt("liveDefault", liveDefault);
+        tag.putIntArray("tabMenu", new int[] {menuMon, menuTab, menuSub ? 1 : 0, replaceTab});
         byte[] nb = new byte[CHANNELS];
         for (int ch = 0; ch < CHANNELS; ch++) {
             nb[ch] = (byte) (nulled[ch] ? 1 : 0);
@@ -3804,22 +3866,13 @@ public final class DeskEngine {
         groupEdit = tag.contains("groupEdit") ? tag.getInt("groupEdit") : -1;
         groupNumeric = tag.getBoolean("groupNumeric");
         tableView = tag.getBoolean("tableView");
-        int cfg = tag.getByte("liveCfg");
-        suppressStatus = (cfg & 1) != 0;
-        refLabels = (cfg & 2) != 0;
-        groupBy5 = (cfg & 4) == 0;
-        highContrast = (cfg & 8) == 0;
-        int[] mn = tag.getIntArray("menu");
-        if (mn.length == 5) {
-            menuMon = mn[0];
-            menuTab = mn[1];
-            menuX = mn[2] / 100.0;
-            menuS = mn[3] / 100.0;
-            replaceTab = mn[4];
-        } else {
-            menuMon = -1;
-        }
-        menuKind = tag.getString("menuKind");
+        setLiveBits(tag.contains("liveCfg2") ? tag.getInt("liveCfg2") : LIVE_EOS_DEFAULT);
+        liveDefault = tag.contains("liveDefault") ? tag.getInt("liveDefault") : -1;
+        int[] mn = tag.getIntArray("tabMenu");
+        menuMon = mn.length == 4 ? mn[0] : -1;
+        menuTab = mn.length == 4 ? mn[1] : 0;
+        menuSub = mn.length == 4 && mn[2] != 0;
+        replaceTab = mn.length == 4 ? mn[3] : -1;
         byte[] nb = tag.getByteArray("nulled");
         for (int ch = 0; ch < CHANNELS; ch++) {
             nulled[ch] = ch < nb.length && nb[ch] != 0;

@@ -100,7 +100,7 @@
 
 **推子状态栏(右屏最下方):** 同 Eos(Element 2),显示推子模式旋钮当前放在台面上的 40 个推子,两行各 20 个,在软键下面。通道模式(Channels 1-40 / 41-80 / 81-120):`Ch n`、通道号和推子电平。推子模式:推子号、Sub 的 Label(`Sub n Label`)、电平(左侧竖条和百分比);普通 Sub 黄框,抑制型 Sub 红框,空推子灰框。
 
-**显示器上的鼠标操作(同 Eos):** 左键点显示器就是点屏幕,手里拿什么都行,不会拆掉控台;右键打开 Eos 的右键菜单:在标签页上是标签工具(Close Tab、Replace Tab、Close All Tabs but This、Close All Tabs),在 Live / Blind 通道区是 Live 设置菜单(Suppress Target Status Bar、Show Reference Labels、Group Channels By 5、High Contrast、Reset to Eos Default);其他地方右键和左键一样按下。**Shift + 右键**显示器进入屏幕模式:视角移到两块屏幕正前方,鼠标解锁,左右键和滚轮直接操作屏幕;按 **Esc** 退出。要拆控台,左键点台面(按键、推子):第一下会弹出提示,1 秒内再点一下才拆除。
+**显示器上的鼠标操作(同 Eos):** 左键点显示器就是点屏幕,手里拿什么都行,不会拆掉控台;其他地方右键和左键一样。**标签工具菜单**(同 Eos):点标签栏最左边的齿轮,或在标签上右键 / 双击,菜单从标签上方弹出:Close Tab、Replace Tab(Tab 1 Live 和 Tab 2 PSD 不能关,是灰的)、Close All Tabs But This、Close All Tabs、Reset Columns(灰:这里的列宽固定)、Lock Frame(新标签不再开在这块屏,除非在浏览器里选)、Open New Tabs In This Frame、Zoom Out / Zoom In(Live:每行 30、25、20、15 或 10 个方块)。Live 标签的最后一行("Live Summary >")打开 Live / Blind 设置:Suppress Target Status Bar、MC Line Wrap、Suppress Target Labels、Show Reference Labels、Group Channels By 5、High Contrast、100 通道模式(关、5x20、4x25)、Reset to Default、Set Current as Default、Reset to Eos Default。点菜单外关闭。**Shift + 右键**显示器进入屏幕模式:视角移到两块屏幕正前方,鼠标解锁,左右键和滚轮直接操作屏幕;按 **Esc** 退出。要拆控台,左键点台面(按键、推子):第一下会弹出提示,1 秒内再点一下才拆除。
 
 **Group List(Tab 17):** 打开后命令行变成蓝色的 `BLIND: Group n`,同 Eos。`Group 4` Enter 选中(或新建)组 4,再输入 `7 1 Thru 8 2` Enter 就把这些通道放进去(按输入顺序)。`+ 39` Enter 加到末尾,`- 39` Enter 移除,`11 {Insert Before} 7` Enter 把 11 移到 7 前面(`{Insert After}` 移到后面),`7 Delete` Enter 删除 7,`{Reorder}`、`{Reverse}`、`{Random}` Enter 重新排序,`Label` 命名。`Format` 切换按存储顺序/按编号显示。点一行即选中该组。
 

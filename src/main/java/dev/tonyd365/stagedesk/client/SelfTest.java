@@ -257,11 +257,10 @@ public final class SelfTest {
                         d.engine.displays.scroll[0] = c[0].equals("tv-table-scroll") ? 5 : 0;
                     }
                     if (c[0].startsWith("menu")) {
-                        d.engine.menuKind = c[0].equals("menu-live") ? "live" : "tab";
+                        // the tab tools menu of the Live tab, with its Live configuration submenu
                         d.engine.menuMon = 0;
-                        d.engine.menuTab = 0;
-                        d.engine.menuX = c[0].equals("menu-live") ? 14 : 3;
-                        d.engine.menuS = c[0].equals("menu-live") ? 18 : 9;
+                        d.engine.menuTab = d.engine.displays.active[0];
+                        d.engine.menuSub = c[0].equals("menu-live");
                         faceMonitor(server);
                     }
                     if (c[0].startsWith("fsb")) {
@@ -527,7 +526,7 @@ public final class SelfTest {
         DeskBlock.apply(d, new DeskLayout.Hit("key", 0, "BO", 0));
         DeskBlock.apply(d, new DeskLayout.Hit("gm", 0, null, 100));
         // a click on the tilted display: eye in front of the desk, aimed at the middle of the third tile
-        double tu = DeskLayout.S1_U0 + DeskLayout.colX(e, 2) + DeskLayout.tileW(e) / 2, ts = DeskLayout.GRID_TOP - 0.5;
+        double tu = DeskLayout.S1_U0 + DeskLayout.colX(e, 0, 2) + DeskLayout.tileW(e, 0) / 2, ts = DeskLayout.GRID_TOP - 0.5;
         double td = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * ts, th = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * ts;
         DeskLayout.Hit hit = DeskLayout.ray(20, -12, 26, tu - 20, td + 12, th - 26, e, 0);
         expect("Monitor hit -> channel 3", hit != null && hit.kind().equals("grid") && hit.index() == 2);
@@ -1085,22 +1084,33 @@ public final class SelfTest {
             keys(d, "SNEAK 0 ENTER");
             DeskBlock.apply(d, new DeskLayout.Hit("wheel", 0, null, 0));
             keys(d, "SNEAK 0 ENTER");
-            // right-click menus: Live configuration and tab tools
-            e.menuKind = "live";
+            // tab tools menu (Eos): Live configuration submenu, Close Tab, tabs 1 and 2 not closable, Zoom, Lock Frame
+            e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.CHANNELS);
             e.menuMon = 0;
+            e.menuTab = e.displays.active[0];
+            e.menuPick("sub");
             e.menuPick("group5");
-            expect("Live config: Group Channels By 5 off", !e.groupBy5 && e.menuMon == -1);
-            e.menuKind = "live";
-            e.menuMon = 0;
-            e.menuPick("default");
-            expect("Live config: Reset to Eos Default", e.groupBy5 && !e.suppressStatus);
+            expect("Live config: Group Channels By 5 off, the menu stays open", !e.groupBy5 && e.menuMon == 0 && e.menuSub);
+            e.menuPick("h1");
+            expect("Live config: 100 Channel Display Mode 5x20", e.hundredMode == 1 && DeskLayout.cols(e, 0) == 20);
+            e.menuPick("eosdef");
+            expect("Live config: Reset to Eos Default", e.groupBy5 && e.hundredMode == 0 && !e.suppressStatus);
+            e.menuPick("zoomin");
+            expect("Zoom In: fewer, bigger tiles", DeskLayout.cols(e, 0) == 15);
+            e.menuPick("zoomout");
+            e.menuPick("close");
+            expect("Close Tab does not close Tab 1", e.displays.current(0) == dev.tonyd365.stagedesk.desk.Displays.CHANNELS && e.menuMon == -1);
             e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MACROS);
             int nTabs = e.displays.tabs.get(1).size();
-            e.menuKind = "tab";
             e.menuMon = 1;
             e.menuTab = e.displays.active[1];
             e.menuPick("close");
             expect("Tab menu: Close Tab", e.displays.tabs.get(1).size() == nTabs - 1);
+            e.menuMon = 1;
+            e.menuPick("lock");
+            e.displays.openAuto(1, dev.tonyd365.stagedesk.desk.Displays.MACROS);
+            expect("Lock Frame: a new tab opens on the other monitor", !e.displays.tabs.get(1).contains(dev.tonyd365.stagedesk.desk.Displays.MACROS));
+            e.displays.locked[1] = false;
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

@@ -42,10 +42,14 @@ final class DisplayRenderer {
 
     /** The open right-click menu's box on the monitor being drawn (x0, x1, s0, s1), or null: text under it is not drawn
      * (screen text always draws on top). */
-    private static double[] clip;
+    private static double[] clip, clip2;
+
+    private static boolean under(double[] c, String t, double x, double sTop, double size) {
+        return c != null && x < c[1] && x + PanelDraw.width(t, size) > c[0] && sTop > c[2] && sTop - size < c[3];
+    }
 
     private static void text(String t, double x, double sTop, double size, int argb) {
-        if (clip != null && x < clip[1] && x + PanelDraw.width(t, size) > clip[0] && sTop > clip[2] && sTop - size < clip[3]) {
+        if (under(clip, t, x, sTop, size) || under(clip2, t, x, sTop, size)) {
             return;
         }
         p.frontText(t, u0 + x, sTop, TZ, size, argb);
@@ -64,9 +68,14 @@ final class DisplayRenderer {
         u0 = monitorU0(m);
         DeskEngine e = be.engine;
         clip = null;
+        clip2 = null;
         if (e.menuMon == m) {
             double[] b = DeskLayout.menuBox(e);
-            clip = new double[] {b[0] - 0.1, b[0] + DeskLayout.MENU_W + 0.1, b[1] - DeskLayout.menuItems(e).size() * DeskLayout.MENU_ROW - 0.1, b[1] + 0.1};
+            clip = new double[] {b[0] - 0.1, b[0] + DeskLayout.MENU_W + 0.1, b[1] - 0.1, b[2] + 0.1};
+            if (e.menuSub) {
+                double[] sb = DeskLayout.subBox(e);
+                clip2 = new double[] {sb[0] - 0.1, sb[0] + DeskLayout.SUB_W + 0.1, sb[1] - 0.1, sb[2] + 0.1};
+            }
         }
         Displays ds = e.displays;
         int tab = ds.current(m);
@@ -205,7 +214,8 @@ final class DisplayRenderer {
         // tab bar (monitor 2: above its softkey row)
         double o = off(m);
         rect(0, 46, TAB_S0 + o - 0.15, TAB_S1 + o + 0.15, BAR);
-        textC("*", 0.1, 1.3, TAB_S1 + o - 0.25, 0.8, GREY);
+        // the tab tools gear in the lower left corner of the frame
+        gear(0.7, (TAB_S0 + TAB_S1) / 2 + o, e.menuMon == m ? 0xF0A030 : 0x9A9CA3);
         List<Integer> tabs = ds.tabs.get(m);
         for (int i = 0; i < tabs.size(); i++) {
             double x0 = TAB_X0 + i * TAB_W, x1 = x0 + TAB_W - 0.2;
@@ -245,24 +255,109 @@ final class DisplayRenderer {
             faderStatusBar(e);
         }
         if (e.menuMon == m) {
-            contextMenu(e);
+            tabMenu(e);
         }
     }
 
-    /** The right-click menu: a grey box of entries at the click, as Eos's tab tools and Live configuration menu. */
-    private static void contextMenu(DeskEngine e) {
-        var items = DeskLayout.menuItems(e);
-        double[] b = DeskLayout.menuBox(e);
-        double x0 = b[0], x1 = x0 + DeskLayout.MENU_W, top = b[1], bot = top - items.size() * DeskLayout.MENU_ROW;
-        // in front of everything on the screen, text included (the screen's text sits at TZ)
-        fl(6, x0 - 0.1, x1 + 0.1, bot - 0.1, top + 0.1, 0x8A8C92, 0x1E1F23);
-        for (int i = 0; i < items.size(); i++) {
-            double s1 = top - i * DeskLayout.MENU_ROW;
-            if (i > 0) {
-                rl(7, x0 + 0.2, x1 - 0.2, s1 - 0.02, s1, 0x3A3B40);
-            }
-            p.frontText(fit(items.get(i)[1], 0.5, DeskLayout.MENU_W - 0.6), u0 + x0 + 0.35, s1 - 0.35, -0.115, 0.5, TXT);
+    /** A small gear: a ring with eight teeth. */
+    private static void gear(double cx, double cy, int rgb) {
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4, dx = Math.cos(a) * 0.38, dy = Math.sin(a) * 0.38;
+            rl(2, cx + dx - 0.09, cx + dx + 0.09, cy + dy - 0.09, cy + dy + 0.09, rgb);
         }
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8, dx = Math.cos(a) * 0.24, dy = Math.sin(a) * 0.24;
+            rl(2, cx + dx - 0.06, cx + dx + 0.06, cy + dy - 0.06, cy + dy + 0.06, rgb);
+        }
+    }
+
+    /** Eos tab tools menu above its tab, and the display's configuration submenu beside it (as the ETC screenshots). */
+    private static void tabMenu(DeskEngine e) {
+        double[] b = DeskLayout.menuBox(e);
+        var rows = DeskLayout.menuRows(e);
+        double x0 = b[0], x1 = x0 + DeskLayout.MENU_W;
+        fl(6, x0 - 0.1, x1 + 0.1, b[1] - 0.1, b[2] + 0.1, 0x6A6C72, 0x1A1B1F);
+        // the pointer down to the tab
+        double tx = TAB_X0 + e.menuTab * TAB_W + TAB_W / 2;
+        if (tx > x0 && tx < x1) {
+            rl(7, tx - 0.25, tx + 0.25, b[1] - 0.3, b[1] - 0.1, 0x6A6C72);
+        }
+        for (int i = 0; i < rows.size(); i++) {
+            var r = rows.get(i);
+            double s1 = b[2] - i * DeskLayout.MENU_ROW, sm = s1 - DeskLayout.MENU_ROW / 2;
+            int col = r.enabled() ? 0xFFE6E6EA : 0xFF5A5B60;
+            if (r.kind().equals("zoom")) {
+                double hx = x0 + DeskLayout.MENU_W / 2;
+                icon(x0 + 0.35, sm, r.enabled() ? 0xC8C8D0 : 0x5A5B60, "-");
+                menuText(r.text(), x0 + 1.3, s1, col);
+                icon(hx + 0.35, sm, 0xC8C8D0, "+");
+                menuText(r.text2(), hx + 1.3, s1, 0xFFE6E6EA);
+            } else if (r.kind().equals("sub")) {
+                rl(7, x0 + 0.1, x1 - 0.1, s1 - 0.03, s1, 0x3A3B40);
+                menuText("=", x0 + 0.4, s1, 0xFFE6E6EA);
+                menuText(r.text(), x0 + 1.3, s1, r.on() ? 0xFFF0A030 : 0xFFE6E6EA);
+                menuText(">", x1 - 0.9, s1, 0xFFE6E6EA);
+            } else {
+                icon(x0 + 0.35, sm, r.enabled() ? (r.on() ? 0xF0A030 : 0xC8C8D0) : 0x5A5B60, "");
+                menuText(r.text() + (r.on() ? "  *" : ""), x0 + 1.3, s1, r.on() ? 0xFFF0A030 : col);
+            }
+        }
+        if (!e.menuSub) {
+            return;
+        }
+        double[] sb = DeskLayout.subBox(e);
+        var sr = DeskLayout.subRows(e);
+        double sx0 = sb[0], sx1 = sx0 + DeskLayout.SUB_W;
+        fl(6, sx0 - 0.1, sx1 + 0.1, sb[1] - 0.1, sb[2] + 0.1, 0x6A6C72, 0x1A1B1F);
+        for (int i = 0; i < sr.size(); i++) {
+            var r = sr.get(i);
+            double s1 = sb[2] - i * DeskLayout.SUB_ROW, sm = s1 - DeskLayout.SUB_ROW / 2;
+            switch (r.kind()) {
+                case "check" -> {
+                    fl(7, sx0 + 0.25, sx0 + 0.85, sm - 0.3, sm + 0.3, 0x9A9CA3, 0x101114);
+                    if (r.on()) {
+                        rl(8, sx0 + 0.38, sx0 + 0.72, sm - 0.17, sm + 0.17, 0xE6E6EA);
+                    }
+                    menuText(r.text(), sx0 + 1.15, s1, 0xFFE6E6EA);
+                }
+                case "radio" -> {
+                    fl(7, sx0 + 0.3, sx0 + 0.8, sm - 0.25, sm + 0.25, 0x9A9CA3, 0x101114);
+                    if (r.on()) {
+                        rl(8, sx0 + 0.43, sx0 + 0.67, sm - 0.12, sm + 0.12, 0xE6E6EA);
+                    }
+                    menuText(r.text(), sx0 + 1.15, s1, 0xFFE6E6EA);
+                }
+                default -> {
+                    double half = DeskLayout.SUB_W / 2;
+                    fl(7, sx0 + 0.1, sx0 + half - 0.1, s1 - DeskLayout.SUB_ROW + 0.08, s1 - 0.08, 0x3A3B40, 0x2E2F34);
+                    menuTextC(r.text(), sx0, sx0 + half, s1);
+                    if (r.kind().equals("btn2")) {
+                        fl(7, sx0 + half + 0.1, sx1 - 0.1, s1 - DeskLayout.SUB_ROW + 0.08, s1 - 0.08, 0x3A3B40, 0x2E2F34);
+                        menuTextC(r.text2(), sx0 + half, sx1, s1);
+                    }
+                }
+            }
+        }
+    }
+
+    /** A menu row icon: a small framed square with an optional sign. */
+    private static void icon(double x, double cy, int rgb, String sign) {
+        fl(7, x, x + 0.6, cy - 0.3, cy + 0.3, rgb, 0x1A1B1F);
+        if (!sign.isEmpty()) {
+            rl(8, x + 0.15, x + 0.45, cy - 0.04, cy + 0.04, rgb);
+            if (sign.equals("+")) {
+                rl(8, x + 0.26, x + 0.34, cy - 0.15, cy + 0.15, rgb);
+            }
+        }
+    }
+
+    private static void menuText(String t, double x, double s1, int argb) {
+        p.frontText(fit(t, 0.42, 20), u0 + x, s1 - 0.4, -0.115, 0.42, argb);
+    }
+
+    private static void menuTextC(String t, double x0, double x1, double s1) {
+        double w = PanelDraw.width(t, 0.38);
+        p.frontText(t, u0 + (x0 + x1) / 2 - w / 2, s1 - 0.4, -0.115, 0.38, 0xFFE6E6EA);
     }
 
     /** Eos fader status bar (Element 2 L1 workbook p.6): the forty faders the Fader Mode Switch puts on the deck, two rows of
@@ -398,26 +493,28 @@ final class DisplayRenderer {
 
     private static void summaryTiles(DeskEngine e, int m, double top) {
         int[] shown = e.flexiChans();
-        int first = DeskLayout.gridTop(e, m) * GRID_COLS;
+        int cols = DeskLayout.cols(e, m);
+        ts = DeskLayout.scale(e, m);
+        int first = DeskLayout.gridTop(e, m) * cols;
         double[] tops = DeskLayout.rowTops(e, m);
         int rows = tops.length - 1;
-        if (shown.length > first + rows * GRID_COLS || first > 0) {
-            textC((first + 1) + "-" + Math.min(shown.length, first + rows * GRID_COLS) + " of " + shown.length, 0, 46, top, 0.55, DIM);
+        if (shown.length > first + rows * cols || first > 0) {
+            textC((first + 1) + "-" + Math.min(shown.length, first + rows * cols) + " of " + shown.length, 0, 46, top, 0.55, DIM);
         }
-        double tw = DeskLayout.tileW(e);
+        double tw = DeskLayout.tileW(e, m);
         java.util.Set<Integer> sel = new java.util.HashSet<>();
         for (int i : e.selection) {
             sel.add(i);
         }
         for (int row = 0; row < rows; row++) {
             double s1 = tops[row], s0 = tops[row + 1] + 0.3;
-            for (int col = 0; col < GRID_COLS; col++) {
-                int idx = first + row * GRID_COLS + col;
+            for (int col = 0; col < cols; col++) {
+                int idx = first + row * cols + col;
                 if (idx >= shown.length) {
                     break;
                 }
                 int ch = shown[idx];
-                double x0 = DeskLayout.colX(e, col) + 0.05, x1 = x0 + tw - 0.1;
+                double x0 = DeskLayout.colX(e, m, col) + 0.05, x1 = x0 + tw - 0.1;
                 // a gap in the channel numbers: a vertical line before the tile
                 if (idx > 0 && col > 0 && shown[idx - 1] != ch - 1) {
                     rl(2, x0 - 0.16, x0 - 0.08, s0, s1, 0xC8C8D0);
@@ -430,6 +527,7 @@ final class DisplayRenderer {
     /** Eos Table view: intensity-only channels as tiles, every other fixture type as a table with its name and column heads
      * (Ch, Intens, then Focus / Color / Beam parameters), one row per channel, values in the Eos colours. */
     private static void tableView(DeskEngine e, int m) {
+        ts = 1;
         java.util.Set<Integer> sel = new java.util.HashSet<>();
         for (int i : e.selection) {
             sel.add(i);
@@ -504,31 +602,35 @@ final class DisplayRenderer {
     }
 
     /** One channel tombstone. */
+    /** Size factor of the tiles being drawn (the tab's zoom), 1 normal. */
+    private static double ts = 1;
+
     private static void tile(DeskEngine e, int ch, double x0, double x1, double s0, double s1, boolean sel) {
+        double z = ts;
         boolean patched = e.patch[ch] > 0;
         fl(0, x0, x1, s0, s1, sel ? 0xD8A020 : 0x6A6A78, 0x1C1C20);
-        rl(1, x0 + 0.08, x1 - 0.08, s1 - 0.62, s1 - 0.08, 0x2A2A30);
-        rl(1, x0 + 0.08, x1 - 0.08, s1 - 1.22, s1 - 0.62, 0x000000);
+        rl(1, x0 + 0.08, x1 - 0.08, s1 - 0.62 * z, s1 - 0.08, 0x2A2A30);
+        rl(1, x0 + 0.08, x1 - 0.08, Math.max(s0 + 0.08, s1 - 1.22 * z), s1 - 0.62 * z, 0x000000);
         int num = sel ? 0xFFF0F0F0 : e.parked[ch] >= 0 ? 0xFFFFFFFF : e.captured[ch] ? 0xFFD89A10 : patched ? 0xFFC8C8D0 : 0xFF5A5A64;
-        textC(Integer.toString(ch + 1), x0, x1, s1 - 0.13, 0.5, num);
+        textC(Integer.toString(ch + 1), x0, x1, s1 - 0.13 * z, 0.5 * z, num);
         int out = level(e, ch);
         boolean data = out > 0 || e.prog[ch] >= 0 || e.playCue() != null && e.playCue().expl[ch];
         if (data) {
             int ref = e.prog[ch] >= 0 ? e.progRef[ch][0] : -1;
             String v = ref >= 0 ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out);
-            textC(v, x0, x1, s1 - 0.7, ref >= 0 ? 0.42 : 0.55, intColor(e, ch, out));
+            textC(v, x0, x1, s1 - 0.7 * z, (ref >= 0 ? 0.42 : 0.55) * z, intColor(e, ch, out));
         }
         if (e.captured[ch]) {
-            textR("C", x1 - 0.12, s1 - 0.68, 0.32, 0xFFF0E030);
+            textR("C", x1 - 0.12, s1 - 0.68 * z, 0.32 * z, 0xFFF0E030);
         }
         if (e.parked[ch] >= 0) {
-            text("P", x0 + 0.15, s0 + 0.45, 0.32, 0xFFFFFFFF);
+            text("P", x0 + 0.15, s0 + 0.45 * z, 0.32 * z, 0xFFFFFFFF);
         }
         if (e.nulled[ch]) {
-            textR("N", x1 - 0.12, s0 + 0.45, 0.32, C_DEFAULT);
+            textR("N", x1 - 0.12, s0 + 0.45 * z, 0.32 * z, C_DEFAULT);
         }
-        if (!DeskLayout.tall(e, ch)) {
-            return;
+        if (!DeskLayout.tall(e, ch) || s1 - s0 < 2.6 * z) {
+            return; // intensity only, or the 100 Channel Display Mode's short rows
         }
         // Focus, Color, Beam rows: palette reference, the value when the category agrees, "+" when its parameters differ
         int[][] cats = {{DeskEngine.PAN, DeskEngine.TILT}, {DeskEngine.RED, DeskEngine.GREEN, DeskEngine.BLUE},
@@ -558,7 +660,7 @@ final class DisplayRenderer {
                 continue;
             }
             v = ref >= 0 ? refText(ref) : differ ? "+" : Integer.toString(first);
-            textC(v, x0, x1, s1 - 1.32 - k * 0.5, 0.36, color);
+            textC(v, x0, x1, s1 - (1.32 + k * 0.5) * ts, 0.36 * ts, color);
         }
     }
 

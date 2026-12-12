@@ -16,10 +16,13 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
-- Mouse as on Eos: left click on a monitor clicks the screen (any item in hand, never breaks the block); right click
-  opens the tab tools menu on a tab and the Live configuration menu on the channels (Suppress Target Status Bar, Show
-  Reference Labels, Group Channels By 5, High Contrast, Reset to Eos Default). Shift + right click on a monitor opens a
-  screen view with a free mouse pointer in front of both monitors; Esc leaves it.
+- Mouse as on Eos: left click on a monitor clicks the screen (any item in hand, never breaks the block). The Eos tab
+  tools menu (gear left of the tabs, or right-click / double-click a tab): Close Tab, Replace Tab, Close All Tabs But
+  This, Close All Tabs, Reset Columns, Lock Frame, Open New Tabs In This Frame, Zoom Out / In, and on Live its
+  configuration submenu (Suppress Target Status Bar, MC Line Wrap, Suppress Target Labels, Show Reference Labels, Group
+  Channels By 5, High Contrast, 100 Channel Display Mode 5x20 / 4x25, Reset to Default, Set Current as Default, Reset to
+  Eos Default). Tabs 1 and 2 cannot be closed. Shift + right click on a monitor opens a screen view with a free mouse
+  pointer in front of both monitors; Esc leaves it.
 - Breaking the desk needs a left click on its deck and a second one within a second (the first shows a warning).
 - Selecting as on Eos: a tap on a Live tile, table row or channel direct select adds the channel, a second tap takes it
   out, a double tap keeps only that one.
