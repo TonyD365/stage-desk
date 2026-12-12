@@ -11,7 +11,7 @@ pluginManagement {
 
 plugins {
     // One source tree for every Minecraft version: https://stonecutter.kikugie.dev/
-    id("dev.kikugie.stonecutter") version "0.10"
+    id("dev.kikugie.stonecutter") version "0.10.1"
     // Architectury Loom builds the Fabric and the Forge jar from one build script (loom.platform in
     // each version's gradle.properties): https://github.com/architectury/architectury-loom
     id("dev.architectury.loom") version "1.17.495" apply false
