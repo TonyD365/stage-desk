@@ -263,9 +263,35 @@ public final class DeskEngine {
      * merges into an existing one; Record Only takes manual values and adds them; Update changes only the channels already
      * in it (or adds the named ones). Overwriting asks for a second Enter. The recorded channels then reference it.
      */
+    /** Palette options (Eos): "CP 1" -> bits ABSOLUTE (recalled as plain values, no reference), LOCKED (no record, update or
+     * delete), BY_TYPE (data of one channel serves every channel of the same fixture type). */
+    public final java.util.Map<String, Integer> palFlags = new java.util.HashMap<>();
+    public static final int PAL_ABSOLUTE = 1, PAL_LOCKED = 2, PAL_BY_TYPE = 4;
+    static final String[] PAL_OPTS = {"ABSOLUTE", "LOCKED", "BYTYPE"};
+
+    public boolean palFlag(int kind, int n, int bit) {
+        return (palFlags.getOrDefault(PAL_KINDS[kind] + " " + n, 0) & bit) != 0;
+    }
+
+    /** Toggles a palette option. */
+    public void togglePalFlag(int kind, int n, int bit) {
+        String k = PAL_KINDS[kind] + " " + n;
+        int f = palFlags.getOrDefault(k, 0) ^ bit;
+        if (f == 0) {
+            palFlags.remove(k);
+        } else {
+            palFlags.put(k, f);
+        }
+        message = PAL_NAMES[kind] + " " + n + ": " + (bit == PAL_ABSOLUTE ? "Absolute" : bit == PAL_LOCKED ? "Locked" : "By Type")
+                + ((f & bit) != 0 ? " on" : " off");
+    }
+
     private void recordPalette(int kind, int n, boolean only, boolean update) {
         String key = PAL_KINDS[kind];
         int[] old = palettes.get(key).get(n);
+        if (old != null && palFlag(kind, n, PAL_LOCKED)) {
+            throw new IllegalArgumentException(PAL_NAMES[kind] + " " + n + " is locked");
+        }
         if (old != null && !update && !only && recChans == null && !confirmed) {
             confirmLine = new ArrayList<>(lastLine);
             message = PAL_NAMES[kind] + " " + n + " exists: [Enter] to replace";
@@ -344,17 +370,26 @@ public final class DeskEngine {
             selection = chans;
         }
         int applied = 0;
+        boolean abs = palFlag(kind, n, PAL_ABSOLUTE), byType = palFlag(kind, n, PAL_BY_TYPE);
         for (int ch : chans) {
             boolean any = false;
             for (int q : PAL_PARAMS[kind]) {
                 int x = v[palSlot(ch, q)];
+                if (x < 0 && byType) {
+                    // By Type: another channel of the same fixture type holds the data
+                    for (int o = 0; o < CHANNELS && x < 0; o++) {
+                        if (fixture(o) == fixture(ch)) {
+                            x = v[palSlot(o, q)];
+                        }
+                    }
+                }
                 if (x >= 0) {
                     if (q == INT) {
                         prog[ch] = x;
                     } else {
                         progP[ch][q] = x;
                     }
-                    progRef[ch][q == INT ? 0 : 1 + q] = kind * 1000 + n;
+                    progRef[ch][q == INT ? 0 : 1 + q] = abs ? -1 : kind * 1000 + n;
                     any = true;
                 }
             }
@@ -823,6 +858,124 @@ public final class DeskEngine {
     public String blindKind = "CUE";
     /** [About] on a channel (-1: the console's About), and [Data] latched. */
     public int aboutCh = -1;
+    /** About on a target ("GROUP 5", "CP 2", "CUE 3", "SUB 1", "MACRO 4", "EFFECT 1"; "" none). */
+    public String aboutTarget = "";
+
+    /** The About lines of {@link #aboutTarget} (Eos [About] with a target): what it holds and where it is used. */
+    public List<String> aboutTargetLines() {
+        List<String> l = new ArrayList<>();
+        String[] k = aboutTarget.split(" ");
+        if (k.length < 2) {
+            return l;
+        }
+        String lb = labels.getOrDefault(aboutTarget, "");
+        switch (k[0]) {
+            case "GROUP" -> {
+                int[] g = groups.get(Integer.parseInt(k[1]));
+                l.add("Label: " + lb);
+                l.add("Channels: " + (g == null ? "none" : g.length + "  " + channelRange(g)));
+            }
+            case "IP", "FP", "CP", "BP", "PRESET" -> {
+                int kind = palKind(k[0]), n = Integer.parseInt(k[1]);
+                int[] v = palettes.get(k[0]).get(n);
+                List<Integer> chs = new ArrayList<>();
+                if (v != null) {
+                    for (int ch = 0; ch < CHANNELS; ch++) {
+                        for (int q = -1; q < NP; q++) {
+                            if (v[ch * (NP + 1) + q + 1] >= 0 && !chs.contains(ch)) {
+                                chs.add(ch);
+                            }
+                        }
+                    }
+                }
+                l.add("Label: " + lb);
+                l.add("Channels: " + chs.size() + "  " + channelRange(chs.stream().mapToInt(Integer::intValue).toArray()));
+                l.add("Options: " + (palFlag(kind, n, PAL_ABSOLUTE) ? "Absolute " : "") + (palFlag(kind, n, PAL_LOCKED) ? "Locked " : "")
+                        + (palFlag(kind, n, PAL_BY_TYPE) ? "By Type" : ""));
+                // where it is used: cues whose stored values reference it
+                StringBuilder used = new StringBuilder();
+                int ref = kind * 1000 + n;
+                lists.forEach((list, cl) -> cl.forEach((key, c) -> {
+                    for (int r : c.refs) {
+                        if (r == ref) {
+                            used.append(used.isEmpty() ? "" : ", ").append(list).append("/").append(cueName(key));
+                            break;
+                        }
+                    }
+                }));
+                l.add("Referenced in cues: " + (used.isEmpty() ? "none" : used));
+            }
+            case "CUE" -> {
+                Cue c = cues.get((int) Math.round(Double.parseDouble(k[1]) * 10));
+                if (c == null) {
+                    l.add("Not recorded");
+                    break;
+                }
+                int on = 0, mv = 0;
+                for (int ch = 0; ch < CHANNELS; ch++) {
+                    on += c.levels[ch] != 0 ? 1 : 0;
+                }
+                for (boolean b : c.expl) {
+                    mv += b ? 1 : 0;
+                }
+                l.add("Label: " + c.label);
+                l.add("Channels up: " + on + "    Moves: " + mv);
+                l.add("Time: " + c.up / 10F + " / " + c.down / 10F + "    Delay: " + c.delay / 10F + (c.follow >= 0 ? "    Follow: " + c.follow / 10F : "")
+                        + (c.hang >= 0 ? "    Hang: " + c.hang / 10F : ""));
+                l.add((c.mark ? "Mark  " : "") + (c.blocked ? "Block  " : "") + (c.asserted ? "Assert  " : "") + (c.allFade ? "AllFade  " : "")
+                        + (c.scene.isEmpty() ? "" : "Scene: " + c.scene));
+            }
+            case "SUB" -> {
+                int s = Integer.parseInt(k[1]) - 1;
+                int on = 0;
+                for (byte b : subContent[s]) {
+                    on += b != 0 ? 1 : 0;
+                }
+                l.add("Label: " + subLabel(s));
+                l.add("Channels: " + on + "    Level: " + subEff(s) + "%    " + (subInhibit[s] ? "Inhibitive" : "Additive"));
+                l.add("Bump: " + new String[] {"Bump", "Solo", "Off"}[Math.max(0, Math.min(2, subBumpMode[s]))]
+                        + (subTimed(s) ? "    Up " + subUp[s] / 10F + "  Dwell " + (subDwell[s] < 0 ? "Hold" : subDwell[s] / 10F) + "  Down " + subDown[s] / 10F : ""));
+            }
+            case "MACRO" -> {
+                List<String> m = macros.get(Integer.parseInt(k[1]));
+                StringBuilder sb = new StringBuilder();
+                for (String x : m == null ? List.<String>of() : m) {
+                    sb.append(sb.isEmpty() ? "" : " ").append(label(x));
+                }
+                l.add("Label: " + lb);
+                l.add("Contents: " + (m == null ? "empty" : sb));
+            }
+            case "EFFECT" -> {
+                var f = fx.effects.get(Integer.parseInt(k[1]));
+                if (f != null) {
+                    l.add("Label: " + f.label);
+                    l.add("Type: " + Effects.TYPES[f.type] + "    Parameter: " + Effects.PARAMS[f.param] + "    Scale: " + f.size + "%    Cycle: " + f.cycle / 10F);
+                    l.add("Entry: " + Effects.ENTRY[f.entry] + "    Exit: " + Effects.EXIT[f.exit]);
+                    int n = Integer.parseInt(k[1]);
+                    l.add("Running on: " + fx.running.stream().filter(r -> r.effect() == n).mapToInt(r -> r.chans().length).sum() + " ch");
+                }
+            }
+            default -> {
+            }
+        }
+        return l;
+    }
+
+    /** Channels as Eos writes them: "1 Thru 5 + 8". */
+    public static String channelRange(int[] chs) {
+        int[] a = chs.clone();
+        Arrays.sort(a);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < a.length; i++) {
+            int j = i;
+            while (j + 1 < a.length && a[j + 1] == a[j] + 1) {
+                j++;
+            }
+            sb.append(sb.isEmpty() ? "" : " + ").append(a[i] + 1).append(j > i ? " Thru " + (a[j] + 1) : "");
+            i = j;
+        }
+        return sb.toString();
+    }
     public boolean dataLatched;
 
     /** The Blind target's name, as the top of the Blind display shows it. */
@@ -2814,6 +2967,9 @@ public final class DeskEngine {
             case "MIRROROUT" -> "Mirror Out";
             case "MIRROR" -> "Mirror";
             case "MAKEABS" -> "Make Absolute";
+            case "ABSOLUTE" -> "Absolute";
+            case "LOCKED" -> "Locked";
+            case "BYTYPE" -> "By Type";
             case "LEVEL" -> "Level";
             case "INSAFTER" -> "Insert After";
             case "REORDER" -> "Reorder";
@@ -3075,6 +3231,19 @@ public final class DeskEngine {
             }
             case "ABOUT" -> {
                 // [About] with channels selected (or typed): About Channel for the first one; else the console's About
+                aboutTarget = "";
+                if (tokens.size() >= 2 && java.util.Set.of("GROUP", "IP", "FP", "CP", "BP", "PRESET", "CUE", "SUB", "MACRO", "EFFECT").contains(tokens.get(0))) {
+                    // [About] on a target: what it holds and where it is used
+                    StringBuilder n = new StringBuilder();
+                    for (int i = 1; i < tokens.size(); i++) {
+                        n.append(tokens.get(i));
+                    }
+                    aboutTarget = tokens.get(0) + " " + n;
+                    tokens.clear();
+                    aboutCh = -1;
+                    displays.open(1, Displays.ABOUT);
+                    return;
+                }
                 int[] sel = !tokens.isEmpty() && selectionLine() ? parseSelection(new ArrayList<>(tokens)) : selection;
                 tokens.clear();
                 aboutCh = sel.length > 0 ? sel[0] : -1;
@@ -3800,6 +3969,16 @@ public final class DeskEngine {
                     message = "Tab " + n + ": " + Displays.def(n).name();
                 }
                 case "IP", "FP", "CP", "BP", "PRESET" -> {
+                    int opt = t.size() == 3 ? Arrays.asList(PAL_OPTS).indexOf(t.get(2)) : -1;
+                    if (opt >= 0) {
+                        // [CP] n {Absolute} / {Locked} / {By Type} [Enter]
+                        int n = (int) number(t, 1);
+                        if (!palettes.get(t.get(0)).containsKey(n)) {
+                            throw new IllegalArgumentException("no " + PAL_NAMES[palKind(t.get(0))] + " " + n);
+                        }
+                        togglePalFlag(palKind(t.get(0)), n, 1 << opt);
+                        return;
+                    }
                     if (blind && t.size() == 2) {
                         // in Blind, a palette or preset number opens it as the Blind target
                         int n = (int) number(t, 1);
@@ -5152,6 +5331,9 @@ public final class DeskEngine {
         }
         if (!t.isEmpty() && palKind(t.get(0)) >= 0) {
             int k = palKind(t.get(0)), n = (int) number(t, 1);
+            if (palFlag(k, n, PAL_LOCKED)) {
+                throw new IllegalArgumentException(PAL_NAMES[k] + " " + n + " is locked");
+            }
             if (palettes.get(PAL_KINDS[k]).remove(n) == null) {
                 throw new IllegalArgumentException("no " + PAL_NAMES[k] + " " + n);
             }
@@ -5275,6 +5457,9 @@ public final class DeskEngine {
         tag.putIntArray("userCurve", userCurve);
         tag.putIntArray("pathVia", pathVia);
         tag.putIntArray("sheetCell", sheetCell);
+        CompoundTag pf = new CompoundTag();
+        palFlags.forEach(pf::putInt);
+        tag.put("palFlags", pf);
         CompoundTag ms = new CompoundTag();
         msObj.forEach((c, o) -> ms.putString(Integer.toString(c), o));
         tag.put("magicSheet", ms);
@@ -5500,6 +5685,11 @@ public final class DeskEngine {
         copy(tag.getIntArray("userCurve"), userCurve);
         copy(tag.getIntArray("pathVia"), pathVia);
         copy(tag.getIntArray("sheetCell"), sheetCell);
+        palFlags.clear();
+        CompoundTag pf = tag.getCompound("palFlags");
+        for (String k : pf.getAllKeys()) {
+            palFlags.put(k, pf.getInt(k));
+        }
         msObj.clear();
         CompoundTag ms = tag.getCompound("magicSheet");
         for (String k : ms.getAllKeys()) {

@@ -864,7 +864,10 @@ public class DeskBlock extends BaseEntityBlock {
                 int k = Displays.paletteKind(e.displays.current(m));
                 if (k >= 0) {
                     var keys = new java.util.ArrayList<>(e.palettes.get(DeskEngine.PAL_KINDS[k]).keySet());
-                    if (row < keys.size()) {
+                    if (row < keys.size() && col >= 8 && col < 17.5) {
+                        // the Abs / Lock / Type columns toggle the palette's options
+                        e.togglePalFlag(k, keys.get(row), col < 11 ? DeskEngine.PAL_ABSOLUTE : col < 14 ? DeskEngine.PAL_LOCKED : DeskEngine.PAL_BY_TYPE);
+                    } else if (row < keys.size()) {
                         boolean apply = e.selection.length > 0 && e.tokens.isEmpty();
                         e.tokens.add(DeskEngine.PAL_KINDS[k]);
                         e.tokens.add(Integer.toString(keys.get(row)));

@@ -123,3 +123,8 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `Tab 27 Enter` | 打开显示页 |
 | `Blind`、`Live`、`Format` | 盲编下一个 cue;回到 live;表格/电子表格 |
 | `Shift` | 下一个键的第二功能:Clear→清空整行、Undo→Redo、Last→Sel Last |
+| `Sub 8 Time 1 Time 2 Time 1 Enter` | Sub 的 Bump 时间：上升、停留、下降 |
+| `Effect 1 Label`、`Macro 2 Label` | 给效果或宏起名 |
+| `CP 3 Absolute Enter`、`CP 3 Locked Enter`、`CP 3 By Type Enter` | 调色板选项（切换） |
+| `Group 5 About`、`CP 2 About`、`Cue 3 About` | 对象的 About：内容、选项、在哪里用到 |
+| Magic Sheet 编辑：输入 `Group 5`（或 `CP 3`、`Macro 1`、`Cue 4`、`Sub 2`、`Effect 1`）再点一个格子；`Label` 再点格子放文字；`Delete` 再点格子删除 | 自己搭 Magic Sheet |

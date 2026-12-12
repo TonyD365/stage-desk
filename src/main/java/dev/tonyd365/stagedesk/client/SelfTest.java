@@ -1401,6 +1401,41 @@ public final class SelfTest {
             int gi = new java.util.ArrayList<>(e.groups.keySet()).indexOf(70);
             expect("Direct select of Group 70 is gold while it is the selection", e.dsState(0, gi) == 1);
             e.groups.remove(70);
+            // palette options: Locked refuses record / delete, Absolute recalls plain values, By Type fills the same fixture type
+            keys(d, "CHAN 9 0 AT 5 0 ENTER");
+            keys(d, "REC IP 4 0 ENTER");
+            keys(d, "IP 4 0 LOCKED ENTER");
+            expect("IP 40 Locked", e.palFlag(0, 40, dev.tonyd365.stagedesk.desk.DeskEngine.PAL_LOCKED));
+            keys(d, "DEL IP 4 0 ENTER ENTER");
+            expect("A locked palette cannot be deleted", e.palettes.get("IP").containsKey(40));
+            keys(d, "IP 4 0 LOCKED ENTER");
+            keys(d, "IP 4 0 ABSOLUTE ENTER");
+            keys(d, "SNEAK 0 ENTER");
+            keys(d, "CHAN 9 0 ENTER");
+            keys(d, "IP 4 0 ENTER");
+            expect("Absolute palette: plain value, no reference", e.prog[89] == 50 && e.progRef[89][0] == -1);
+            keys(d, "IP 4 0 ABSOLUTE ENTER");
+            keys(d, "IP 4 0 BYTYPE ENTER");
+            keys(d, "SNEAK 0 ENTER");
+            int same = -1;
+            for (int cx = 0; cx < 512 && same < 0; cx++) {
+                if (cx != 89 && e.fixture(cx) == e.fixture(89)) {
+                    same = cx;
+                }
+            }
+            e.selection = new int[] {same};
+            keys(d, "IP 4 0 ENTER");
+            expect("By Type palette serves another channel of the same type", same >= 0 && e.prog[same] >= 0 && e.palettes.get("IP").get(40)[same * (dev.tonyd365.stagedesk.desk.DeskEngine.NP + 1)] < 0);
+            keys(d, "SNEAK 0 ENTER");
+            e.palettes.get("IP").remove(40);
+            e.palFlags.clear();
+            // About on a target
+            e.groups.put(72, new int[] {0, 1, 2, 7});
+            keys(d, "GROUP 7 2 ABOUT");
+            expect("About Group 72 lists its channels", "GROUP 72".equals(e.aboutTarget)
+                    && e.aboutTargetLines().stream().anyMatch(x -> x.contains("1 Thru 3 + 8")));
+            e.groups.remove(72);
+            e.aboutTarget = "";
             keys(d, "SNEAK 0 ENTER");
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");

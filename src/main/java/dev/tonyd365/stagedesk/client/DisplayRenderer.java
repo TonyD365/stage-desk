@@ -158,7 +158,8 @@ final class DisplayRenderer {
             case Displays.HISTORY -> list(e, m, "Command History", new String[] {"#", "Command"}, new double[] {1, 5}, historyRows(e));
             case Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> {
                 int k = Displays.paletteKind(tab);
-                list(e, m, Displays.def(tab).name(), new String[] {"#", "Chans", "Values"}, new double[] {1, 6, 12}, paletteRows(e, k));
+                list(e, m, Displays.def(tab).name(), new String[] {"#", "Chans", "Abs", "Lock", "Type", "Label / Values"},
+                        new double[] {1, 4.5, 8, 11, 14, 17.5}, paletteRows(e, k));
             }
             case Displays.EFFECTS -> list(e, m, "Effect List (tap a field to change it)", new String[] {"Fx", "Label", "Type", "Pattern",
                 "Param", "Scale", "Cycle", "Entry", "Exit", "Grp", "Trail", "Attributes", "Dur"}, DeskLayout.FX_COLS, effectRows(e));
@@ -1972,7 +1973,9 @@ final class DisplayRenderer {
                 }
             }
             String lb = e.labels.getOrDefault(DeskEngine.PAL_KINDS[k] + " " + n, "");
-            r.add(new String[] {Integer.toString(n), Integer.toString(chans), (lb.isEmpty() ? "" : lb + "  ") + first + (chans > 1 ? " ..." : "")});
+            r.add(new String[] {Integer.toString(n), Integer.toString(chans), e.palFlag(k, n, DeskEngine.PAL_ABSOLUTE) ? "A" : "",
+                e.palFlag(k, n, DeskEngine.PAL_LOCKED) ? "L" : "", e.palFlag(k, n, DeskEngine.PAL_BY_TYPE) ? "T" : "",
+                (lb.isEmpty() ? "" : lb + "  ") + first + (chans > 1 ? " ..." : "")});
         });
         return r;
     }
@@ -2072,6 +2075,15 @@ final class DisplayRenderer {
         DeskEngine e = be.engine;
         if (e.aboutCh >= 0) {
             aboutChannel(e, e.aboutCh);
+            return;
+        }
+        if (!e.aboutTarget.isEmpty()) {
+            String[] k = e.aboutTarget.split(" ");
+            text("About " + DeskEngine.label(k[0]) + " " + k[1], 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+            var l = e.aboutTargetLines();
+            for (int i = 0; i < l.size(); i++) {
+                text(fit(l.get(i), 0.65, 44), 1, 22.6 - i * 1.3, 0.65, i == 0 ? TXT : GREY);
+            }
             return;
         }
         text("About", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);

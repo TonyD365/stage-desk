@@ -134,3 +134,8 @@ recorded go into the cue (PSD FX column) and start with it. `Learn 5 Enter` reco
 | `Tab 27 Enter` | open a display |
 | `Blind`, `Live`, `Format` | edit the next cue blind; back live; table/spreadsheet |
 | `Shift` | next key's second function: Clear→clear line, Undo→Redo, Last→Sel Last |
+| `Sub 8 Time 1 Time 2 Time 1 Enter` | sub bump timing: up, dwell, down |
+| `Effect 1 Label`, `Macro 2 Label` | name an effect or macro |
+| `CP 3 Absolute Enter`, `CP 3 Locked Enter`, `CP 3 By Type Enter` | palette options (toggle) |
+| `Group 5 About`, `CP 2 About`, `Cue 3 About` | About a target: contents, options, where it is used |
+| Magic Sheet edit: `Group 5` (or `CP 3`, `Macro 1`, `Cue 4`, `Sub 2`, `Effect 1`) then tap a cell; `Label` then a cell for text; `Delete` then a cell | build the Magic Sheet |

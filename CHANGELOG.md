@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Eos Magic Sheet, palette options, About on targets
+- Magic Sheet (Tab 3): in edit mode (tap the title) type a target (`Group 5`, `CP 3`, `Preset 2`, `Macro 1`, `Cue 4`, `Sub 2`, `Effect 1`) and tap a cell to place its button; `Label` then a cell places text; tap an object to pick it up and an empty cell to put it down; `Delete` then a cell removes it. Eight free rows past the channels hold objects. In Live a button acts like its key (selects the group, applies the palette, runs the macro, Go To Cue, bumps the sub, runs the effect) and turns gold when active, grey when it does not apply.
+- Palette options: `CP n {Absolute}` (recalled as plain values), `{Locked}` (no record, update or delete), `{By Type}` (one channel's data serves every channel of the same fixture type). Palette softkeys appear while a palette is on the command line; the palette lists show A / L / T columns, tap to toggle.
+- `[About]` with a target (`Group 5 About`, `CP 2 About`, `Cue 3 About`, `Sub 1 About`, `Macro 4 About`, `Effect 1 About`): its contents, options and, for palettes, the cues that reference it.
+
 ### Eos effect editor, sub bump timing, macro list, direct select states
 - Effect List (Tab 13) has the Eos effect editor fields: Label, Type, Pattern / steps, Parameter, Scale, Cycle, Entry and Exit (Immediate, Cascade, Fade by Size / Rate, Stop and Fade, Stop and Hold), Grouping, Trail, Attributes (Bounce, Reverse, Positive, Negative, Random Group) and Duration. Tap a field to change it; `Effect n Label` names it.
 - Stopping an effect runs its Exit mode; a Duration ends it after that many cycles.
