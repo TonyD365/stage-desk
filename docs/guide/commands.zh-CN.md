@@ -128,3 +128,5 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `CP 3 Absolute Enter`、`CP 3 Locked Enter`、`CP 3 By Type Enter` | 调色板选项（切换） |
 | `Group 5 About`、`CP 2 About`、`Cue 3 About` | 对象的 About：内容、选项、在哪里用到 |
 | Magic Sheet 编辑：输入 `Group 5`（或 `CP 3`、`Macro 1`、`Cue 4`、`Sub 2`、`Effect 1`）再点一个格子；`Label` 再点格子放文字；`Delete` 再点格子删除 | 自己搭 Magic Sheet |
+| `Tab 5`、`Tab 30`（直接打开）、`Tab 1 Enter` | 打开标签页；`Tab Enter` 移动焦点；`Escape` 关闭有焦点的标签页；`Shift Tab` 只留 Tab 1 / 2 |
+| Patch：`1 At 1/400 Enter`、`1 At Next Enter`、`1 At Enter Enter`、`1 Label`、`Format` | 按 universe/地址 patch、下一个空地址、取消 patch、给通道起名、按通道 / 按地址显示 |

@@ -23,6 +23,9 @@ final class DisplayRenderer {
     }
 
     private static final int FB = PanelDraw.FULL_BRIGHT;
+    /** Control tabs (Eos: magenta names): pickers, keyboards, controls. */
+    static final java.util.Set<Integer> CONTROL_TABS = java.util.Set.of(Displays.VKEY, Displays.MLCTRL, Displays.FADERS, Displays.COLOR,
+            Displays.DIRECT, Displays.LAMP, Displays.FADERCFG, Displays.CUSTOMDS, Displays.SHOWCTRL, Displays.ENCMAPS);
     static final int ORANGE = 0xFFF0A030, TXT = 0xFFD8DCE2, DIM = 0xFF6E737B, GREY = 0xFF9AA0A8;
     private static final int TILE = 0x1A1A1C, TILE_EDGE = 0x3A3B3E, BAR = 0x141416;
     private static final double Z = -0.06, TZ = -0.08;
@@ -146,7 +149,13 @@ final class DisplayRenderer {
             case Displays.PSD -> psd(e, m);
             case Displays.MLCTRL -> mlControls(e);
             case Displays.PATCH -> {
-                list(e, m, "Patch", new String[] {"Chan", "Address", "Type (tap)", "Footprint"}, new double[] {1, 7, TYPE_X0, TYPE_X1 + 1}, patchRows(e));
+                if (e.patchByAddress) {
+                    list(e, m, "Patch by Address (Format: by Channel)", new String[] {"Address", "Chan", "Type (tap)", "Label", "Output"},
+                            new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 31}, patchAddrRows(e));
+                } else {
+                    list(e, m, "Patch by Channel (Format: by Address)", new String[] {"Chan", "Address", "Type (tap)", "Label", "Footprint"},
+                            new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 31}, patchRows(e));
+                }
                 frame(AP_X0, AP_X1, AP_S0, AP_S1, 0xF0A030, 0x2A2010);
                 textC("Auto Patch", AP_X0, AP_X1, AP_S1 - 0.25, 0.6, ORANGE);
             }
@@ -231,12 +240,14 @@ final class DisplayRenderer {
         List<Integer> tabs = ds.tabs.get(m);
         for (int i = 0; i < tabs.size(); i++) {
             double x0 = TAB_X0 + i * TAB_W, x1 = x0 + TAB_W - 0.2;
-            boolean act = i == Math.min(ds.active[m], tabs.size() - 1);
+            boolean front = i == Math.min(ds.active[m], tabs.size() - 1);
+            // Eos: one focused tab (gold) across the monitors; the other front tab is lit but grey-edged
+            boolean act = front && m == ds.focus;
             int tb = tabs.get(i);
-            boolean popup = tb == Displays.VKEY || tb == Displays.MLCTRL || tb == Displays.FADERS;
-            frame(x0, x1, TAB_S0 + o, TAB_S1 + o, act ? 0xF0A030 : 0x3A3B3E, act ? 0x2A2010 : 0x101012);
-            String name = (popup ? "" : (m + 1) + "." + (i + 1) + " ") + tb + " " + Displays.tabName(tb);
-            text(fit(name, 0.6, TAB_W - 1.8), x0 + 0.3, TAB_S1 + o - 0.35, 0.6, act ? ORANGE : popup ? 0xFFC040A0 : TXT);
+            boolean popup = CONTROL_TABS.contains(tb);
+            frame(x0, x1, TAB_S0 + o, TAB_S1 + o, act ? 0xF0A030 : front ? 0x8A8C90 : 0x3A3B3E, act ? 0x2A2010 : front ? 0x1E1F22 : 0x101012);
+            String name = (m + 1) + "." + (i + 1) + " " + tb + " " + Displays.tabName(tb);
+            text(fit(name, 0.6, TAB_W - 1.8), x0 + 0.3, TAB_S1 + o - 0.35, 0.6, act ? ORANGE : popup ? 0xFFC040A0 : front ? TXT : GREY);
             text("x", x1 - 1.0, TAB_S1 + o - 0.35, 0.6, DIM);
         }
         double px = TAB_X0 + tabs.size() * TAB_W;
@@ -261,7 +272,13 @@ final class DisplayRenderer {
                         || k.equals("BLIND") && e.blind || k.equals("FORMAT") && e.format;
                 double sb = SOFT_S0 + DeskLayout.FB_H;
                 frame(i * w + 0.15, (i + 1) * w - 0.15, sb, sb + SOFT_S1 - SOFT_S0 - 0.1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x141518);
-                textC(DeskLayout.keyLabel(k).replace("\n", " "), i * w, (i + 1) * w, sb + 0.75, 0.55, on ? ORANGE : TXT);
+                // Eos two-row softkey window: the active page white below, the other page grey above
+                boolean paged = sk == DeskLayout.SOFT_PAGES[Math.max(0, Math.min(DeskLayout.SOFT_PAGES.length - 1, e.softPage))];
+                if (paged && i < sk.length) {
+                    String[] nx = DeskLayout.SOFT_PAGES[(e.softPage + 1) % DeskLayout.SOFT_PAGES.length];
+                    textC(i < nx.length ? DeskLayout.keyLabel(nx[i]).replace("\n", " ") : "", i * w, (i + 1) * w, sb + 1.12, 0.36, DIM);
+                }
+                textC(DeskLayout.keyLabel(k).replace("\n", " "), i * w, (i + 1) * w, sb + (paged ? 0.66 : 0.75), 0.5, on ? ORANGE : TXT);
                 textR(i < sk.length ? "S" + (i + 1) : "", (i + 1) * w - 0.3, sb + 0.45, 0.3, DIM);
             }
             faderStatusBar(e);
@@ -1278,7 +1295,20 @@ final class DisplayRenderer {
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
             int len = e.fixture(ch).slots().length;
             String addr = e.patch[ch] == 0 ? "-" : (e.universe + 1) + "/" + e.patch[ch] + (len > 1 ? "-" + (e.patch[ch] + len - 1) : "");
-            r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), len + " ch" + (e.overlaps(ch) ? "  OVERLAP" : "")});
+            r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), e.chanLabel(ch), len + " ch" + (e.overlaps(ch) ? "  OVERLAP" : "")});
+        }
+        return r;
+    }
+
+    /** Patch by address: every DMX address, the channel (and its slot) patched there, and the output value. */
+    private static List<String[]> patchAddrRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        byte[] dmx = e.dmx();
+        for (int a = 1; a <= 512; a++) {
+            int ch = e.channelAt(a);
+            String chs = ch < 0 ? "" : (ch + 1) + (e.fixture(ch).slots().length > 1 ? "  (" + (a - e.patch[ch] + 1) + "/" + e.fixture(ch).slots().length + ")" : "");
+            r.add(new String[] {(e.universe + 1) + "/" + a, chs, ch < 0 ? "" : e.fixture(ch).name(), ch < 0 ? "" : e.chanLabel(ch),
+                Integer.toString(dmx[a - 1] & 0xFF)});
         }
         return r;
     }
@@ -2003,20 +2033,40 @@ final class DisplayRenderer {
         }
     }
 
+    /** sACN Output Viewer (Eos): 512 cells; patched addresses outlined, the value as a black-to-red ramp, unpatched cells show
+     * only their address; the selected channels' addresses outlined in gold. */
     private static void output(DeskBlockEntity be) {
         DeskEngine e = be.engine;
-        text("Output Viewer: Universe " + (e.universe + 1), 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        text("sACN Output Viewer: Universe " + (e.universe + 1), 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
         byte[] dmx = e.dmx();
+        int[] owner = new int[513];
+        java.util.Arrays.fill(owner, -1);
+        for (int c = 0; c < DeskEngine.CHANNELS; c++) {
+            if (e.patch[c] > 0) {
+                for (int i = 0; i < e.fixture(c).slots().length && e.patch[c] + i <= 512; i++) {
+                    owner[e.patch[c] + i] = c;
+                }
+            }
+        }
+        java.util.Set<Integer> sel = new java.util.HashSet<>();
+        for (int c : e.selection) {
+            sel.add(c);
+        }
         int cols = 32;
         double w = 45.6 / cols, h = 1.25;
         for (int a = 0; a < 512; a++) {
             int r = a / cols, c = a % cols;
             int v = Byte.toUnsignedInt(dmx[a]);
             double x = 0.2 + c * w, s = 23.6 - r * h;
-            if (v > 0) {
-                rect(x + 0.05, x + w - 0.05, s - h + 0.1, s, 0x10283A);
+            int ch = owner[a + 1];
+            int fill = v == 0 ? 0x000000 : ((40 + v * 215 / 255) << 16) | ((v * 30 / 255) << 8) | (v * 30 / 255);
+            if (ch >= 0) {
+                frame(x + 0.04, x + w - 0.04, s - h + 0.08, s, sel.contains(ch) ? 0xF0B030 : 0x3A5A7A, fill);
+                textC(Integer.toString(v), x, x + w, s - 0.62, 0.4, v > 160 ? 0xFFFFFFFF : TXT);
+            } else if (v > 0) {
+                rect(x + 0.04, x + w - 0.04, s - h + 0.08, s, fill);
             }
-            textC(v > 0 ? Integer.toString(v) : (c % 8 == 0 ? Integer.toString(a + 1) : "."), x, x + w, s - 0.3, 0.42, v > 0 ? TXT : DIM);
+            text(Integer.toString(a + 1), x + 0.1, s - 0.12, 0.26, ch >= 0 ? GREY : 0xFF4A4D52);
         }
     }
 

@@ -858,6 +858,8 @@ public final class DeskEngine {
     public String blindKind = "CUE";
     /** [About] on a channel (-1: the console's About), and [Data] latched. */
     public int aboutCh = -1;
+    /** The key before this one and this one (for double presses). */
+    private String prevKey = "", lastKey = "";
     /** About on a target ("GROUP 5", "CP 2", "CUE 3", "SUB 1", "MACRO 4", "EFFECT 1"; "" none). */
     public String aboutTarget = "";
 
@@ -3014,10 +3016,13 @@ public final class DeskEngine {
                 case "ENTER" -> "REPOST";
                 case "UPDATE" -> "QUICKSAVE";
                 case "AT" -> "LASTCHANS";
+                case "TAB" -> "CLEARTABS";
                 case "FLEXI" -> "FLEXIALL";
                 default -> k;
             };
         }
+        prevKey = lastKey;
+        lastKey = k;
         if (learning >= 0 && !k.equals("LEARN")) {
             macros.computeIfAbsent(learning, x -> new ArrayList<>()).add(k);
         }
@@ -3144,6 +3149,13 @@ public final class DeskEngine {
             }
             case "BLIND" -> enterBlind();
             case "FORMAT" -> {
+                if (patchMode) {
+                    // Patch: [Format] toggles by Channel / by Address
+                    patchByAddress = !patchByAddress;
+                    displays.scroll[displays.focus] = 0;
+                    message = patchByAddress ? "Patch by Address" : "Patch by Channel";
+                    return;
+                }
                 if (groupMode) {
                     groupNumeric = !groupNumeric;
                     message = groupNumeric ? "Group List: numeric" : "Group List: ordered";
@@ -3199,8 +3211,27 @@ public final class DeskEngine {
                 }
             }
             case "ESC" -> {
+                // [Escape] on an empty line closes the focused tab (never Tab 1 / 2)
+                int ft = displays.current(displays.focus);
+                if (tokens.isEmpty() && labelTarget.isEmpty() && menuMon < 0 && !displays.tabs.get(displays.focus).isEmpty() && Displays.closable(ft)) {
+                    displays.close(displays.focus, displays.active[displays.focus]);
+                    message = "Closed Tab " + ft;
+                    syncMode();
+                    return;
+                }
                 tokens.clear();
                 message = "";
+            }
+            case "CLEARTABS" -> {
+                // [Shift]&[Tab]: the focused monitor's tabs but 1 / 2; twice in a row: every monitor
+                boolean again = "CLEARTABS".equals(prevKey);
+                for (int m = 0; m < Displays.MONITORS; m++) {
+                    if (again || m == displays.focus) {
+                        displays.clearTabs(m);
+                    }
+                }
+                message = again ? "Cleared tabs on all monitors" : "Cleared tabs on monitor " + (displays.focus + 1);
+                syncMode();
             }
             case "TIME2" -> key("TIME");
             case "STOPFX" -> {
@@ -3258,11 +3289,11 @@ public final class DeskEngine {
                 dataLatched = !dataLatched;
                 message = dataLatched ? "Data Latched" : "";
             }
-            case "UP", "PGDOWN" -> displays.scroll[0] = Math.max(0, displays.scroll[0] + (k.equals("UP") ? -1 : 1) * 7);
+            case "UP", "PGDOWN" -> displays.scroll[displays.focus] = Math.max(0, displays.scroll[displays.focus] + (k.equals("UP") ? -1 : 1) * 7);
             case "PGLEFT", "PGRIGHT" -> {
-                int n = displays.tabs.get(0).size();
+                int fm = displays.focus, n = displays.tabs.get(fm).size();
                 if (n > 0) {
-                    displays.select(0, Math.floorMod(displays.active[0] + (k.equals("PGLEFT") ? -1 : 1), n));
+                    displays.select(fm, Math.floorMod(displays.active[fm] + (k.equals("PGLEFT") ? -1 : 1), n));
                     syncMode();
                 }
             }
@@ -3313,6 +3344,10 @@ public final class DeskEngine {
             }
             case "NEXT", "LAST" -> {
                 int d = k.equals("NEXT") ? 1 : -1;
+                if (patchMode && !tokens.isEmpty() && (tokens.get(tokens.size() - 1).equals("AT") || tokens.get(tokens.size() - 1).equals("SLASH"))) {
+                    tokens.add(k); // patch: [At] [Next] = the next free address range
+                    return;
+                }
                 if (blind && tokens.isEmpty()) {
                     blindStep(d);
                     return;
@@ -3473,6 +3508,15 @@ public final class DeskEngine {
                         tokens.add(last);
                     } else {
                         tokens.add(k);
+                    }
+                    // [Tab]&[n]: the tab opens as soon as the number can only mean one tab (no Enter needed)
+                    if (tokens.size() == 2 && tokens.get(0).equals("TAB") && !k.equals(".")) {
+                        String n = tokens.get(1);
+                        boolean longer = Displays.ALL.stream().anyMatch(d -> Integer.toString(d.tab()).startsWith(n) && !Integer.toString(d.tab()).equals(n));
+                        boolean exists = Displays.ALL.stream().anyMatch(d -> Integer.toString(d.tab()).equals(n));
+                        if (exists && !longer) {
+                            execute();
+                        }
                     }
                 } else if (tokens.size() < 24) {
                     tokens.add(k);
@@ -3963,8 +4007,16 @@ public final class DeskEngine {
                 case "RECONLY" -> record(t);
                 case "UPDATE" -> update(t.subList(1, t.size()));
                 case "TAB" -> {
+                    if (t.size() == 1) {
+                        // [Tab] alone: focus to the next open tab
+                        displays.nextFocus();
+                        syncMode();
+                        int ft = displays.current(displays.focus);
+                        message = "Focus: Tab " + ft + " " + Displays.def(ft).name();
+                        return;
+                    }
                     int n = (int) number(t, 1);
-                    displays.openAuto(0, n);
+                    displays.openAuto(displays.focus, n);
                     syncMode();
                     message = "Tab " + n + ": " + Displays.def(n).name();
                 }
@@ -4279,8 +4331,51 @@ public final class DeskEngine {
             return;
         }
         if (patchMode) {
-            int addr = value.size() == 1 && value.get(0).equals("OUT") ? 0 : (int) number(value, 0);
-            if (addr < 0 || addr > 512) {
+            if (value.isEmpty() || value.size() == 1 && value.get(0).equals("OUT")) {
+                // Eos: [n] [At] [Enter] unpatches (type and label kept), after a confirm
+                if (!confirmed) {
+                    confirmLine = new ArrayList<>(lastLine);
+                    message = "Unpatch " + channelRange(chans) + "? [Enter] to confirm";
+                    return;
+                }
+                for (int c : chans) {
+                    patch[c] = 0;
+                }
+                message = "Unpatched " + channelRange(chans);
+                return;
+            }
+            int addr;
+            int slash = value.indexOf("SLASH");
+            int uni = universe + 1;
+            if (value.get(value.size() - 1).equals("NEXT")) {
+                // [At] [Next] / [At] u [/] [Next]: the first free range that holds them all
+                if (slash > 0) {
+                    uni = (int) number(value, 0);
+                }
+                int need = 0;
+                for (int c : chans) {
+                    need += fixture(c).slots().length;
+                }
+                addr = nextFreeAddress(need, chans);
+                if (addr < 0) {
+                    throw new IllegalArgumentException("no free range of " + need + " addresses");
+                }
+            } else if (slash > 0) {
+                // [At] u [/] address
+                uni = (int) number(value, 0);
+                addr = (int) number(value, slash + 1);
+            } else {
+                addr = (int) number(value, 0);
+                if (addr > 512) {
+                    // an absolute address: 513 = 2/1
+                    uni = (addr - 1) / 512 + 1;
+                    addr = (addr - 1) % 512 + 1;
+                }
+            }
+            if (uni != universe + 1) {
+                throw new IllegalArgumentException("this desk outputs universe " + (universe + 1) + " (Univ softkeys change it)");
+            }
+            if (addr < 1 || addr > 512) {
                 throw new IllegalArgumentException("address 1-512");
             }
             int next = addr, cleared = 0;
@@ -5444,6 +5539,7 @@ public final class DeskEngine {
         tag.putString("blindKind", blindKind);
         tag.putInt("aboutCh", aboutCh);
         tag.putString("aboutTarget", aboutTarget);
+        tag.putBoolean("patchByAddr", patchByAddress);
         tag.putInt("msPick", msPick);
         tag.putIntArray("subUp", subUp);
         tag.putIntArray("subDwell", subDwell);
@@ -5660,6 +5756,7 @@ public final class DeskEngine {
         blindKind = tag.contains("blindKind") ? tag.getString("blindKind") : "CUE";
         aboutCh = tag.contains("aboutCh") ? tag.getInt("aboutCh") : -1;
         aboutTarget = tag.getString("aboutTarget");
+        patchByAddress = tag.getBoolean("patchByAddr");
         msPick = tag.contains("msPick") ? tag.getInt("msPick") : -1;
         for (String[] k : new String[][] {{"subUp"}, {"subDwell"}, {"subDown"}}) {
             int[] a = tag.getIntArray(k[0]);
@@ -6052,8 +6149,67 @@ public final class DeskEngine {
         message = "Query: " + selection.length + " ch";
     }
 
+    /** The first address of a free run of {@code need} addresses (ignoring the channels being patched), -1 none. */
+    private int nextFreeAddress(int need, int[] moving) {
+        boolean[] used = new boolean[513];
+        for (int c = 0; c < CHANNELS; c++) {
+            if (patch[c] > 0 && !contains(moving, c)) {
+                for (int i = 0; i < fixture(c).slots().length && patch[c] + i <= 512; i++) {
+                    used[patch[c] + i] = true;
+                }
+            }
+        }
+        for (int a = 1; a + need - 1 <= 512; a++) {
+            boolean ok = true;
+            for (int i = 0; i < need && ok; i++) {
+                ok = !used[a + i];
+            }
+            if (ok) {
+                return a;
+            }
+        }
+        return -1;
+    }
+
+    /** Patch by address ([Format] in Patch): one row per DMX address instead of per channel. */
+    public boolean patchByAddress;
+
+    /** The channel on a Patch display row (by channel: the row; by address: the channel patched there, -1 none). */
+    public int patchRowChannel(int row) {
+        if (!patchByAddress) {
+            return row < CHANNELS ? row : -1;
+        }
+        return channelAt(row + 1);
+    }
+
+    /** The channel whose footprint covers DMX address a (-1 none). */
+    public int channelAt(int a) {
+        for (int c = 0; c < CHANNELS; c++) {
+            if (patch[c] > 0 && a >= patch[c] && a < patch[c] + fixture(c).slots().length) {
+                return c;
+            }
+        }
+        return -1;
+    }
+
+    /** A channel's label (Eos: [n] [Label] in Patch), "" none. */
+    public String chanLabel(int ch) {
+        return labels.getOrDefault("CHAN " + (ch + 1), "");
+    }
+
     /** Starts label entry for a cue, group or palette (the Label key at the end of the command). */
     private void startLabel(List<String> t) {
+        if (!t.isEmpty() && (t.get(0).equals("CHAN") || isNumber(t.get(0)))) {
+            // [n] [Label]: a channel label (shown in Patch and About)
+            int[] ch = parseSelection(new ArrayList<>(t));
+            if (ch.length != 1) {
+                throw new IllegalArgumentException("label one channel");
+            }
+            labelTarget = "CHAN " + (ch[0] + 1);
+            labelBuf = chanLabel(ch[0]);
+            message = "Label: type on the keyboard display, Enter to keep";
+            return;
+        }
         if (t.size() >= 2 && t.get(0).equals("CUE")) {
             cueRef(t, 1);
             Cue c = cues.get(refKey);

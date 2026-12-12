@@ -249,9 +249,14 @@ public class DeskBlock extends BaseEntityBlock {
         if (!inSight(be, player.level(), eye, look, player)) {
             return;
         }
+        DeskLayout.lastMonitor = -1;
         DeskLayout.Hit h = hitFor(be, eye, look);
+        int mon = DeskLayout.lastMonitor;
         if (h == null || h.kind().equals("none") || player.distanceToSqr(be.getBlockPos().getCenter()) > (REACH + 4) * (REACH + 4)) {
             return;
+        }
+        if (mon >= 0 && !be.engine.displays.tabs.get(mon).isEmpty()) {
+            be.engine.displays.focus = mon; // a click on a monitor gives its front tab the focus
         }
         if (right && contextMenu(be, h)) {
             be.changed();
@@ -527,7 +532,9 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case "drow" -> {
                 int m = h.index() / 1000, row = h.index() % 1000;
-                if (e.displays.current(m) == Displays.PATCH && h.value() >= DeskLayout.TYPE_X0 && h.value() < DeskLayout.TYPE_X1 && row < DeskEngine.CHANNELS) {
+                if (e.displays.current(m) == Displays.PATCH && h.value() >= DeskLayout.TYPE_X0 && h.value() < DeskLayout.TYPE_X1
+                        && e.patchRowChannel(row) >= 0) {
+                    row = e.patchRowChannel(row);
                     e.type[row] = (e.type[row] + 1) % DeskEngine.LIBRARY.size();
                     int cleared = e.clearOverlaps(row);
                     e.message = "Chan " + (row + 1) + ": " + e.fixture(row).name()
@@ -629,7 +636,7 @@ public class DeskBlock extends BaseEntityBlock {
         switch (e.displays.current(m)) {
             case Displays.SUBS -> {
                 if (row < DeskEngine.SUBS) {
-                    if (col >= 14 && col < 22) {
+                    if (col >= 17 && col < 23) {
                         e.subInhibit[row] = !e.subInhibit[row];
                         e.message = "Sub " + (row + 1) + ": " + (e.subInhibit[row] ? "Inhibitive" : "Additive");
                     } else {
@@ -638,9 +645,11 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.PATCH -> {
-                if (row < (e.displays.current(m) == Displays.PATCH ? DeskEngine.CHANNELS : DeskEngine.SUBS)) {
+                if (row < (e.displays.current(m) == Displays.PATCH ? (e.patchByAddress ? 512 : DeskEngine.CHANNELS) : DeskEngine.SUBS)) {
                     if (e.displays.current(m) == Displays.PATCH) {
-                        e.tapChannel(row);
+                        if (e.patchRowChannel(row) >= 0) {
+                            e.tapChannel(e.patchRowChannel(row));
+                        }
                     } else {
                         e.selectSub(row);
                     }

@@ -139,3 +139,5 @@ recorded go into the cue (PSD FX column) and start with it. `Learn 5 Enter` reco
 | `CP 3 Absolute Enter`, `CP 3 Locked Enter`, `CP 3 By Type Enter` | palette options (toggle) |
 | `Group 5 About`, `CP 2 About`, `Cue 3 About` | About a target: contents, options, where it is used |
 | Magic Sheet edit: `Group 5` (or `CP 3`, `Macro 1`, `Cue 4`, `Sub 2`, `Effect 1`) then tap a cell; `Label` then a cell for text; `Delete` then a cell | build the Magic Sheet |
+| `Tab 5`, `Tab 30` (opens at once), `Tab 1 Enter` | open a tab; `Tab Enter` moves the focus; `Escape` closes the focused tab; `Shift Tab` closes all but Tab 1 / 2 |
+| Patch: `1 At 1/400 Enter`, `1 At Next Enter`, `1 At Enter Enter`, `1 Label`, `Format` | patch to universe/address, next free range, unpatch, label a channel, by channel / by address |

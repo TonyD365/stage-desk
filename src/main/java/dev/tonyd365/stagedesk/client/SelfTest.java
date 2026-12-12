@@ -222,21 +222,24 @@ public final class SelfTest {
             {"tv-table", "1", "ESC FORMAT"},
             {"tv-table-scroll", "1", "1 0 1 THRU 1 0 2 AT FULL ENTER"},
             {"fsb-faders", "2", "SNEAK 0 ENTER"},
-            {"fsb-channels", "2", "ESC"},
-            {"menu-live", "1", "ESC"},
-            {"menu-tab", "1", "ESC"},
-            {"psd-eos", "2", "ESC"},
-            {"psd-eos-live", "1", "ESC"},
+            {"fsb-channels", "2", "CLR"},
+            {"menu-live", "1", "CLR"},
+            {"menu-tab", "1", "CLR"},
+            {"psd-eos", "2", "CLR"},
+            {"psd-eos-live", "1", "CLR"},
             {"blind-cue", "1", "BLIND CUE 2 ENTER"},
             {"blind-sheet", "1", "FORMAT FORMAT"},
             {"about-ch", "2", "LIVE CHAN 7 1 ABOUT"},
-            {"magic-sheet", "1", "ESC"},
-            {"pal-opts", "1", "ESC"},
-            {"ds-gold", "1", "ESC"},
-            {"about-target", "2", "ESC"},
-            {"file-browser", "2", "ESC"},
-            {"file-unsaved", "2", "ESC"},
-            {"file-parts", "2", "ESC"}};
+            {"magic-sheet", "1", "CLR"},
+            {"pal-opts", "1", "CLR"},
+            {"ds-gold", "1", "CLR"},
+            {"about-target", "2", "CLR"},
+            {"file-browser", "2", "CLR"},
+            {"file-unsaved", "2", "CLR"},
+            {"file-parts", "2", "CLR"},
+            {"patch-chan", "1", "CLR"},
+            {"patch-addr", "1", "CLR"},
+            {"output-eos", "1", "CLR"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -341,6 +344,27 @@ public final class SelfTest {
                         en.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.SHEET);
                         en.displays.scroll[0] = 31;
                         keys(d, "GROUP 1 ENTER");
+                        faceMonitor(server);
+                    }
+                    if (c[0].startsWith("patch-")) {
+                        var en = d.engine;
+                        d.fileDialog = "";
+                        en.labels.put("CHAN 1", "FOH L");
+                        en.labels.put("CHAN 2", "FOH R");
+                        en.labels.put("CHAN 3", "Spot");
+                        en.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.PATCH);
+                        en.syncMode();
+                        en.patchByAddress = c[0].equals("patch-addr");
+                        faceMonitor(server);
+                    }
+                    if (c[0].equals("output-eos")) {
+                        var en = d.engine;
+                        en.patchByAddress = false;
+                        en.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.OUTPUT);
+                        en.syncMode();
+                        keys(d, "CHAN 1 THRU 6 AT FULL ENTER");
+                        keys(d, "CHAN 7 THRU 1 2 AT 4 0 ENTER");
+                        keys(d, "CHAN 5 THRU 6 ENTER");
                         faceMonitor(server);
                     }
                     if (c[0].equals("pal-opts")) {
@@ -1465,6 +1489,52 @@ public final class SelfTest {
             e.groups.remove(72);
             e.aboutTarget = "";
             keys(d, "SNEAK 0 ENTER");
+            // phase 5: one focus, [Tab]&[n] without Enter, [Tab] cycles focus, [Escape] closes the focused tab, [Shift]&[Tab]
+            var dsp = e.displays;
+            e.tokens.clear();
+            keys(d, "TAB 3 0");
+            expect("Tab 30 opens without Enter (no longer number starts with 30)", dsp.current(dsp.focus) == 30 && e.tokens.isEmpty());
+            int fBefore = dsp.focus;
+            keys(d, "TAB ENTER");
+            expect("Tab alone moves the focus to another tab", dsp.current(dsp.focus) != 30 || dsp.focus != fBefore);
+            dsp.open(0, 30);
+            keys(d, "ESC");
+            expect("Escape on an empty line closes the focused tab", !dsp.tabs.get(0).contains(30));
+            dsp.open(0, dev.tonyd365.stagedesk.desk.Displays.CHANNELS);
+            keys(d, "ESC");
+            expect("Escape never closes Tab 1", dsp.tabs.get(0).contains(dev.tonyd365.stagedesk.desk.Displays.CHANNELS));
+            dsp.open(0, 30);
+            dsp.open(0, 21);
+            keys(d, "SHIFT TAB");
+            expect("Shift Tab leaves only Tab 1 / 2 on the focused monitor", dsp.tabs.get(0).stream().noneMatch(dev.tonyd365.stagedesk.desk.Displays::closable));
+            // phase 5: Patch
+            dsp.open(0, dev.tonyd365.stagedesk.desk.Displays.PATCH);
+            e.syncMode();
+            int keepP = e.patch[499];
+            keys(d, "CHAN 5 0 0 AT 1 SLASH 4 0 0 ENTER");
+            expect("Patch: 500 At 1/400", e.patch[499] == 400);
+            keys(d, "CHAN 5 0 0 AT 2 SLASH 1 ENTER");
+            expect("Patch: another universe is refused", e.message.startsWith("Error") && e.patch[499] == 400);
+            keys(d, "CHAN 5 0 0 AT NEXT ENTER");
+            expect("Patch: At Next finds a free address", e.patch[499] > 0 && e.channelAt(e.patch[499]) == 499);
+            keys(d, "CHAN 5 0 0 AT ENTER");
+            expect("Patch: unpatch waits for a confirm", e.patch[499] > 0);
+            keys(d, "ENTER");
+            expect("Patch: unpatched after Enter", e.patch[499] == 0);
+            keys(d, "CHAN 5 0 0 LABEL ENTER");
+            for (String k : "Spot".split("")) {
+                e.labelKey(k);
+            }
+            e.labelKey("ENTER");
+            expect("Patch: channel label", "Spot".equals(e.chanLabel(499)));
+            keys(d, "FORMAT");
+            expect("Patch: Format shows by address", e.patchByAddress);
+            keys(d, "FORMAT");
+            e.patch[499] = keepP;
+            e.labels.remove("CHAN 500");
+            dsp.close(0, dsp.tabs.get(0).indexOf(dev.tonyd365.stagedesk.desk.Displays.PATCH));
+            e.syncMode();
+            dsp.focus = 0;
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

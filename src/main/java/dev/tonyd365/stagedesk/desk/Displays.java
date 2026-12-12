@@ -44,7 +44,7 @@ public final class Displays {
         new Def(GROUPS, "Groups", 1, true), new Def(IP, "Intensity Palettes", 1, true), new Def(MACROS, "Macros", 1, true),
         new Def(SHEET, "Magic Sheet", 1, true), new Def(14, "Magic Sheet List", 1, true), new Def(100, "Manual", 1, true),
         new Def(PARK, "Park", 1, true), new Def(PATCH, "Patch", 1, true), new Def(9, "Pixel Maps", 1, true),
-        new Def(PRESETS, "Presets", 1, true), new Def(PSD, "PSD", 1, true), new Def(OUTPUT, "Output Viewer", 1, true),
+        new Def(PRESETS, "Presets", 1, true), new Def(PSD, "PSD", 1, true), new Def(OUTPUT, "sACN Output Viewer", 1, true),
         new Def(11, "Show Control", 1, true), new Def(SNAPSHOTS, "Snapshots", 1, true), new Def(SUBS, "Submaster List", 1, true),
         new Def(ABOUT, "About", 2, true), new Def(COLOR, "Color Picker", 2, true), new Def(HISTORY, "Command History", 2, true),
         new Def(DIRECT, "Direct Selects", 2, true), new Def(FXSTATUS, "Effect Status", 2, true), new Def(36, "Fader Config", 2, true),
@@ -73,6 +73,8 @@ public final class Displays {
     public final List<List<Integer>> tabs = new ArrayList<>();
     public final int[] active = new int[MONITORS];
     public final int[] scroll = new int[MONITORS];
+    /** The monitor whose front tab has focus (Eos: one focused tab, gold, across all monitors; keys act on it). */
+    public int focus;
 
     public Displays() {
         tabs.add(new ArrayList<>(List.of(CHANNELS)));
@@ -107,13 +109,47 @@ public final class Displays {
         }
         active[m] = i;
         scroll[m] = 0;
+        focus = m;
     }
 
     public void select(int m, int i) {
         if (i < tabs.get(m).size()) {
             active[m] = i;
             scroll[m] = 0;
+            focus = m;
         }
+    }
+
+    /** [Tab] alone: focus moves to the next open tab, in tab-number order across the monitors. */
+    public void nextFocus() {
+        List<int[]> all = new ArrayList<>();
+        for (int m = 0; m < MONITORS; m++) {
+            for (int i = 0; i < tabs.get(m).size(); i++) {
+                all.add(new int[] {tabs.get(m).get(i), m, i});
+            }
+        }
+        if (all.isEmpty()) {
+            return;
+        }
+        all.sort((a, b) -> a[0] != b[0] ? a[0] - b[0] : a[1] - b[1]);
+        int cur = 0;
+        for (int k = 0; k < all.size(); k++) {
+            if (all.get(k)[1] == focus && all.get(k)[2] == Math.min(active[focus], tabs.get(focus).size() - 1)) {
+                cur = k;
+            }
+        }
+        int[] n = all.get((cur + 1) % all.size());
+        active[n[1]] = n[2];
+        focus = n[1];
+    }
+
+    /** [Shift]&[Tab]: closes every tab on monitor m but Tab 1 / 2 (a locked monitor keeps its tabs). */
+    public void clearTabs(int m) {
+        if (locked[m]) {
+            return;
+        }
+        tabs.get(m).removeIf(Displays::closable);
+        active[m] = Math.max(0, Math.min(active[m], tabs.get(m).size() - 1));
     }
 
     public void close(int m, int i) {
@@ -172,6 +208,7 @@ public final class Displays {
         tag.putIntArray("tabScroll", scroll);
         tag.putByteArray("tabLocked", new byte[] {(byte) (locked[0] ? 1 : 0), (byte) (locked[1] ? 1 : 0)});
         tag.putInt("newTabsMon", newTabsMon);
+        tag.putInt("tabFocus", focus);
         int[] z = new int[zoom.size() * 2];
         int i = 0;
         for (var en : zoom.entrySet()) {
@@ -199,6 +236,7 @@ public final class Displays {
             locked[m] = m < lk.length && lk[m] != 0;
         }
         newTabsMon = tag.contains("newTabsMon") ? tag.getInt("newTabsMon") : -1;
+        focus = Math.max(0, Math.min(MONITORS - 1, tag.getInt("tabFocus")));
         zoom.clear();
         int[] z = tag.getIntArray("tabZoom");
         for (int i = 0; i + 1 < z.length; i += 2) {

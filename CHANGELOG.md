@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Eos UI system, part 1: focus, Tab key, softkeys, Patch, sACN Output Viewer
+- One focused tab across both monitors (gold); the other monitor's front tab is grey-edged. A click on a monitor gives it focus; Page keys and scrolling act on the focused tab. Control tabs have magenta names.
+- `Tab n` opens the tab as soon as the number can only mean one tab (`Tab 5`, `Tab 30`), with no Enter; `Tab 1 Enter` for ambiguous ones. `Tab Enter` moves the focus to the next open tab. `Escape` on an empty line closes the focused tab (never Tab 1 / 2). `Shift Tab` closes all tabs but 1 / 2 on the focused monitor; twice in a row, on both.
+- Softkeys show two rows like Eos: the active page in white, the other page in grey above it.
+- Patch: `n At u/address` (`1 At 1/400`), absolute addresses (`513` = 2/1), `n At Next` (next free range), `n At Enter` unpatches after a confirm, `n Label` names a channel (Label column, About). `Format` switches Patch by Channel / by Address (address, channel and slot, type, label, output value).
+- sACN Output Viewer: patched addresses outlined, the value as a black-to-red ramp, the selected channels' addresses outlined in gold.
+
 ### Eos Magic Sheet, palette options, About on targets
 - Magic Sheet (Tab 3): in edit mode (tap the title) type a target (`Group 5`, `CP 3`, `Preset 2`, `Macro 1`, `Cue 4`, `Sub 2`, `Effect 1`) and tap a cell to place its button; `Label` then a cell places text; tap an object to pick it up and an empty cell to put it down; `Delete` then a cell removes it. Eight free rows past the channels hold objects. In Live a button acts like its key (selects the group, applies the palette, runs the macro, Go To Cue, bumps the sub, runs the effect) and turns gold when active, grey when it does not apply.
 - Palette options: `CP n {Absolute}` (recalled as plain values), `{Locked}` (no record, update or delete), `{By Type}` (one channel's data serves every channel of the same fixture type). Palette softkeys appear while a palette is on the command line; the palette lists show A / L / T columns, tap to toggle.

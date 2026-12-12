@@ -930,8 +930,12 @@ public final class DeskLayout {
     }
 
     /** A point on the monitors: u across, s up the glass. */
+    /** The monitor the last {@link #screen} hit-test landed on (-1 none). */
+    public static int lastMonitor = -1;
+
     public static Hit screen(double u, double s, DeskEngine e) {
         int m = u >= S1_U0 && u < S1_U1 ? 0 : u >= S2_U0 && u < S2_U1 ? 1 : -1;
+        lastMonitor = m >= 0 && s >= GLASS_S0 && s <= GLASS_S1 ? m : -1;
         if (m < 0 || s < GLASS_S0 || s > GLASS_S1) {
             return null;
         }
