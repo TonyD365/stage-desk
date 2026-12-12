@@ -135,7 +135,7 @@ public final class DeskLayout {
         "UNIV+", "UNIV-", "REL", "HILITE", "LOWLT", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
         "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
         "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
-        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
+        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
 
     /** The printed name of a key ("\n" splits a two-line name). */
     public static String keyLabel(String k) {
@@ -233,6 +233,10 @@ public final class DeskLayout {
             case "REORDER" -> "Reorder";
             case "RANDOM" -> "Random";
             case "MAKEMAN" -> "Make\nManual";
+            case "LINK" -> "Link/\nLoop";
+            case "RATE" -> "Rate";
+            case "CURVE" -> "Curve";
+            case "ALLFADE" -> "AF/MF";
             case "MAKENULL" -> "Make\nNull";
             case "MIRRORIN" -> "Mirror\nIn";
             case "MIRROROUT" -> "Mirror\nOut";
@@ -401,6 +405,8 @@ public final class DeskLayout {
         {"FORMAT", "BLIND", "LIVE", "STOPFX", "BO", "CAPTURE"},
         {"ODD", "EVEN", "REVERSE", "OFFSET", "REMDIM", "TRACE"},
         {"MAKEMAN", "MAKEABS", "MAKENULL", "QUERY", "RECALL", "ADDRESS"}};
+    /** Cue {Attributes} softkeys, while a cue is on the command line (as Eos after [Cue] n). */
+    public static final String[] CUE_SOFT = {"LINK", "RATE", "CURVE", "ALLFADE", "BLOCK", "ASSERT"};
     /** {Offset} softkeys, while Offset is on the command line. */
     public static final String[] OFFSET_SOFT = {"ODD", "EVEN", "REVERSE", "RANDOM", "MIRRORIN", "MIRROROUT"};
     /** {Fan} styles, while a fan (At a Thru b) is on the command line. */
@@ -417,6 +423,9 @@ public final class DeskLayout {
             return GROUP_SOFT;
         }
         List<String> tk = e.tokens;
+        if (!tk.isEmpty() && (tk.get(0).equals("CUE") || tk.size() > 1 && tk.get(0).equals("REC") && tk.get(1).equals("CUE"))) {
+            return CUE_SOFT;
+        }
         if (!tk.isEmpty() && tk.contains("OFFSET") && !tk.contains("AT")) {
             return OFFSET_SOFT;
         }

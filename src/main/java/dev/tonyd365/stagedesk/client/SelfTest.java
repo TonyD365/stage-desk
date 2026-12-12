@@ -633,7 +633,7 @@ public final class SelfTest {
         keys(d, "CHAN 6 AT 8 0 ENTER");
         keys(d, "REC CUE 3 SLASH 2 ENTER");
         expect("Tracking: cue 3/2 does not move chan 5 but it tracks at 50", e.list == 3 && !e.cues.get(20).expl[4] && e.trackedLevel(e.cues, 20, 4) == 50 && e.cues.get(20).expl[5]);
-        keys(d, "CUE 3 SLASH 1 ENTER");
+        keys(d, "GOTOCUE 3 SLASH 1 TIME ENTER");
         keys(d, "CHAN 5 AT 3 0 ENTER");
         keys(d, "UPDATE ENTER");
         expect("Update tracks forward: 3/2 chan 5 at 30", e.trackedLevel(e.cues, 10, 4) == 30 && e.trackedLevel(e.cues, 20, 4) == 30);
@@ -646,13 +646,13 @@ public final class SelfTest {
         keys(d, "CUE 3 SLASH 2 MARK ENTER");
         expect("Mark on cue 3/2", e.cues.get(20).mark);
         keys(d, "CUE 3 SLASH 1 FOLLOW 0 ENTER");
-        keys(d, "CUE 3 SLASH 1 ENTER");
+        keys(d, "GOTOCUE 3 SLASH 1 TIME ENTER");
         for (int k = 0; k < 3; k++) {
             e.tick();
         }
         expect("Follow 0: cue 3/1 goes on to 3/2", e.current == 20);
-        keys(d, "CUE OUT ENTER");
-        for (int k = 0; k < 25; k++) {
+        keys(d, "GOTOCUE OUT ENTER");
+        for (int k = 0; k < 110; k++) {
             e.tick();
         }
         expect("Go To Cue Out", e.current == -1 && Math.round(e.play[4]) == 0);
@@ -663,7 +663,7 @@ public final class SelfTest {
         keys(d, "CHAN 7 AT OUT ENTER");
         keys(d, "CHAN 8 AT FULL ENTER");
         keys(d, "REC CUE 4 SLASH 2 ENTER");
-        keys(d, "CUE 4 SLASH 1 ENTER");
+        keys(d, "GOTOCUE 4 SLASH 1 TIME ENTER");
         e.tick();
         e.setMaster(0, 0);
         e.setMaster(0, 50);
@@ -716,7 +716,7 @@ public final class SelfTest {
         // milestone 8: blind, park, macros, snapshots, spreadsheet, show file
         keys(d, "SNEAK 0 ENTER");
         e.useList(4);
-        keys(d, "CUE 4 SLASH 1 ENTER");
+        keys(d, "GOTOCUE 4 SLASH 1 TIME ENTER");
         for (int k = 0; k < 5; k++) {
             e.tick();
         }
@@ -1111,6 +1111,51 @@ public final class SelfTest {
             e.displays.openAuto(1, dev.tonyd365.stagedesk.desk.Displays.MACROS);
             expect("Lock Frame: a new tab opens on the other monitor", !e.displays.tabs.get(1).contains(dev.tonyd365.stagedesk.desk.Displays.MACROS));
             e.displays.locked[1] = false;
+            // phase 2: cues and playback as Eos
+            e.useList(7);
+            keys(d, "SNEAK 0 ENTER");
+            keys(d, "7 1 AT FULL ENTER");
+            keys(d, "REC CUE 1 TIME 0 ENTER");
+            keys(d, "7 2 AT FULL ENTER");
+            keys(d, "REC CUE 2 TIME 0 ENTER");
+            keys(d, "7 3 AT FULL ENTER");
+            keys(d, "REC CUE 3 TIME 0 ENTER");
+            keys(d, "SNEAK 0 ENTER");
+            keys(d, "REC CUE 2 ENTER");
+            expect("Record over a cue asks for a second Enter", e.message.contains("exists"));
+            keys(d, "ESC");
+            keys(d, "GOTOCUE 1 TIME ENTER");
+            e.tick();
+            expect("Go To Cue 1 Time: the cue's own time", e.current == 10);
+            keys(d, "CUE 3 ENTER");
+            expect("Cue n Enter selects, it does not play", e.selCue == 30 && e.current == 10);
+            keys(d, "CUE 3");
+            e.key("MASTERBTN");
+            expect("Cue 3 Load: pending", e.pendingKey == 30);
+            e.go();
+            e.tick();
+            expect("Go runs the pending cue", e.current == 30);
+            keys(d, "CUE 3 LINK 1 LINK 2 ENTER");
+            expect("Link/Loop: cue 3 links to 1, loops 2", e.cues.get(30).linkKey == 10 && e.cues.get(30).loop == 2);
+            keys(d, "CUE 2 RATE 5 0 ENTER");
+            expect("Cue Rate 50 %", e.cues.get(20).rate == 50);
+            keys(d, "CUE 2 TIME 3 TIME 9 ENTER");
+            expect("Time 3 Time 9: up 3, down 9", e.cues.get(20).up == 30 && e.cues.get(20).down == 90);
+            keys(d, "CUE 2 DELAY SLASH 2 ENTER");
+            expect("Delay / 2: down delay", e.cues.get(20).ddelay == 20);
+            keys(d, "CUE 2 HANG MINUS 1 ENTER");
+            expect("Negative hang", e.cues.get(20).hang == -10);
+            keys(d, "CUE 3 BLOCK ENTER");
+            expect("Block is a flag: B, values held", e.cues.get(30).blocked && e.cues.get(30).blockedCh[70]);
+            keys(d, "CUE 3 BLOCK ENTER");
+            expect("Block again removes it and the held values", !e.cues.get(30).blocked && !e.cues.get(30).expl[70]);
+            keys(d, "8 1 AT 5 ENTER");
+            keys(d, "8 2 AT 5 ENTER");
+            keys(d, "8 1 REC CUE 4 ENTER");
+            expect("Selective store: only chan 81 goes into cue 4", e.cues.get(40).expl[80] && !e.cues.get(40).expl[81]);
+            keys(d, "SNEAK 0 ENTER");
+            keys(d, "GOTOCUE OUT ENTER");
+            e.useList(1);
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

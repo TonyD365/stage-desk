@@ -238,7 +238,7 @@ public final class DeskHud {
             case "key" -> switch (h.key()) {
                 case "GO" -> "Go";
                 case "BACK" -> "Stop/Back";
-                case "MASTERBTN" -> "Master";
+                case "MASTERBTN" -> "Load";
                 case "GM-", "GM+" -> "Grand Master: " + e.grandMaster + "%";
                 case "BO" -> "Blackout: " + (e.blackout ? "on" : "off");
                 default -> "Key: " + DeskLayout.keyLabel(h.key());

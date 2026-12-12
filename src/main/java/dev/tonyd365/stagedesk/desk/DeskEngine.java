@@ -92,6 +92,14 @@ public final class DeskEngine {
         public int ftime = -1, ctime = -1, btime = -1;
         /** Colour path: 0 straight RGB, 1 around the hue circle. */
         public int path;
+        /** Eos cue attributes: {Rate} 0-2000 % of every time, {Curve} on the intensity fade (-1 none), {AF/MF} AllFade,
+         * {Link/Loop} the cue to load after this one (list, cue key; -1 none) and its loop count (-1 none, 0 forever),
+         * the down delay ({Delay} / n, -1 = the delay). */
+        public int rate = 100, curve = -1, linkList = -1, linkKey = -1, loop = -1, ddelay = -1;
+        public boolean allFade;
+        /** Block flag: the values it holds that only tracked in (shown white); removing the block takes them out again. */
+        public boolean blocked;
+        public final boolean[] blockedCh = new boolean[CHANNELS];
         public String label = "";
         /** Part of each channel (0 = the cue's own times) and each part's up, down, delay. */
         public final byte[] part = new byte[CHANNELS];
@@ -119,6 +127,15 @@ public final class DeskEngine {
             btime = o.btime;
             path = o.path;
             label = o.label;
+            rate = o.rate;
+            curve = o.curve;
+            linkList = o.linkList;
+            linkKey = o.linkKey;
+            loop = o.loop;
+            ddelay = o.ddelay;
+            allFade = o.allFade;
+            blocked = o.blocked;
+            System.arraycopy(o.blockedCh, 0, blockedCh, 0, CHANNELS);
             System.arraycopy(o.part, 0, part, 0, CHANNELS);
             parts.clear();
             o.parts.forEach((k, v) -> parts.put(k, v.clone()));
@@ -293,6 +310,16 @@ public final class DeskEngine {
     public boolean trackMode = true;
     /** Ticks since the last Go, and when a follow or hang time fires the next Go (-1 none). */
     private int sinceGo, autoGoAt = -1;
+    /** The pending cue (what Go runs; -1 = the next one after the current cue) and the selected cue (-1 none), as on Eos. */
+    public int pendingKey = -1, selCue = -1;
+    /** Go To Cue time in tenths (Setup > Manual Control; Eos default). */
+    public static final int GTQ_TIME = 50;
+    /** Loop passes left by cue key (a cue with {Link/Loop} n loops n times). */
+    private final java.util.Map<Integer, Integer> loopsLeft = new java.util.HashMap<>();
+    /** Running fade: the cue's down delay (ticks, -1 = the delay) and its {Curve} (-1 none). */
+    private int fadeDDelay = -1, fadeCurve = -1;
+    /** A record that would overwrite a cue waits for a second Enter (Record Confirm, Eos default). */
+    private List<String> confirmLine;
     private int fadeUp, fadeDown, fadeDelay;
     public final float[] play = new float[CHANNELS];
     public final int[] subLevel = new int[SUBS];
@@ -1449,7 +1476,11 @@ public final class DeskEngine {
         }
         fadeElapsed = Math.min(fadeTicks, fadeElapsed + (float) Math.pow(2, (rate - 50) / 25.0));
         for (int i = 0; i < CHANNELS; i++) {
-            float t = part(fadeElapsed, chDelay[i], fadeTo[i] >= fadeFrom[i] ? chUp[i] : chDown[i]);
+            boolean down = fadeTo[i] < fadeFrom[i];
+            float t = part(fadeElapsed, down && fadeDDelay >= 0 ? fadeDDelay : chDelay[i], down ? chDown[i] : chUp[i]);
+            if (fadeCurve >= 0) {
+                t = curve(fadeCurve, t * 100, userCurve) / 100F; // the cue's {Curve} shapes its intensity fade
+            }
             play[i] = fadeFrom[i] + (fadeTo[i] - fadeFrom[i]) * t;
             for (int q = 0; q < NP; q++) {
                 int cat = category(q), ct = cat == 0 ? catF : cat == 1 ? catC : catB;
@@ -1612,6 +1643,39 @@ public final class DeskEngine {
     private void fadeTo(int cue, int up, int down, int delay) {
         Arrays.fill(nulled, false); // Go To Cue (any cue change) lifts Make Null
         Cue c = cues.get(cue);
+        boolean ownTimes = up == c.up && down == c.down && delay == c.delay;
+        if (ownTimes && c.rate != 100 && c.rate > 0) {
+            // {Rate}: every time of the cue scaled
+            up = up * 100 / c.rate;
+            down = down * 100 / c.rate;
+            delay = delay * 100 / c.rate;
+        }
+        fadeDDelay = ownTimes && c.ddelay >= 0 ? c.ddelay * 2 * 100 / Math.max(1, c.rate) : -1;
+        fadeCurve = c.curve;
+        if (c.allFade) {
+            // {AF/MF} AllFade: every lit channel the cue does not hold fades out in its down time
+            List<Integer> out = new ArrayList<>();
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                if (!captured[ch] && prog[ch] > 0 && trackedLevel(cues, cue, ch) == 0) {
+                    out.add(ch);
+                }
+            }
+            sneak(out.stream().mapToInt(Integer::intValue).toArray(), -1, true, down);
+        }
+        // {Link/Loop}: the linked cue goes to pending (a loop only so many times)
+        pendingKey = -1;
+        if (c.linkKey >= 0 && (c.linkList < 0 || c.linkList == list) && cues.containsKey(c.linkKey)) {
+            int left = loopsLeft.getOrDefault(cue, c.loop);
+            if (c.loop < 0 || c.loop == 0 || left > 0) {
+                pendingKey = c.linkKey;
+                if (c.loop > 0) {
+                    loopsLeft.put(cue, left - 1);
+                }
+            } else {
+                loopsLeft.remove(cue);
+            }
+        }
+        selCue = cue;
         current = cue;
         playList = list;
         playKey = cue;
@@ -1653,7 +1717,8 @@ public final class DeskEngine {
         fadeTicks = Math.max(1, Math.max(longest, fadeDelay + Math.max(fadeUp, fadeDown)));
         fadeElapsed = 0;
         sinceGo = 0;
-        autoGoAt = c.follow >= 0 ? c.follow * 2 : c.hang >= 0 ? fadeTicks + c.hang * 2 : -1;
+        // follow counts from Go, hang from the end of the fade (a negative hang lets the next cue overlap)
+        autoGoAt = c.follow >= 0 ? c.follow * 2 : c.hang != -1 ? Math.max(0, fadeTicks + c.hang * 2) : -1;
         if (fadeTicks <= 1) {
             tick();
         }
@@ -1673,13 +1738,123 @@ public final class DeskEngine {
             message = "Go: resumed Cue " + list + "/" + cueName(current);
             return;
         }
-        Integer next = current < 0 ? (cues.isEmpty() ? null : cues.firstKey()) : cues.higherKey(current);
+        Integer next = pendingKey >= 0 && cues.containsKey(pendingKey) ? Integer.valueOf(pendingKey)
+                : current < 0 ? (cues.isEmpty() ? null : cues.firstKey()) : cues.higherKey(current);
         if (next == null) {
-            message = "No next cue";
+            message = "No pending cue";
             return;
         }
         fadeTo(next);
-        message = "Go Cue " + list + "/" + cueName(next);
+        message = "Go Cue " + cueLabel(next);
+    }
+
+    /** The pending cue: what Go runs next. */
+    public Integer pending() {
+        return pendingKey >= 0 && cues.containsKey(pendingKey) ? Integer.valueOf(pendingKey)
+                : current < 0 ? (cues.isEmpty() ? null : cues.firstKey()) : cues.higherKey(current);
+    }
+
+    /** "5" in list 1, "2/5" in other lists, as Eos writes cue numbers. */
+    public String cueLabel(int key) {
+        return (list == 1 ? "" : list + "/") + cueName(key);
+    }
+
+    /** [Go To Cue]: n [Enter] in the Go To Cue time; n [Time] [Enter] in the cue's own times (and its follow / hang);
+     * n [Time] t (or t / d) in a given time; [Out] everything to its default; [0] the list's intensity out with the first
+     * cue pending; [Enter] refreshes the current cue; [Next] / [Last] step. */
+    private void goToCue(List<String> t) {
+        if (t.size() == 1 && t.get(0).equals("OUT")) {
+            for (int i = 0; i < CHANNELS; i++) {
+                fadeFrom[i] = play[i];
+                fadeTo[i] = 0;
+                prog[i] = captured[i] ? prog[i] : -1;
+                for (int q = 0; q < NP; q++) {
+                    fadeFromP[i][q] = playP[i][q];
+                    fadeToP[i][q] = HOME[q];
+                }
+            }
+            startManualFade(GTQ_TIME);
+            current = -1;
+            pendingKey = -1;
+            message = "Go To Cue Out";
+            return;
+        }
+        if (t.size() == 1 && t.get(0).equals("0")) {
+            // Go To Cue 0: the list's (and manual) intensity out, parameters stay, the first cue pending
+            for (int i = 0; i < CHANNELS; i++) {
+                fadeFrom[i] = play[i];
+                fadeTo[i] = 0;
+                if (!captured[i]) {
+                    prog[i] = -1;
+                }
+                for (int q = 0; q < NP; q++) {
+                    fadeFromP[i][q] = playP[i][q];
+                    fadeToP[i][q] = playP[i][q];
+                }
+            }
+            startManualFade(GTQ_TIME);
+            current = -1;
+            pendingKey = -1;
+            message = "Go To Cue 0";
+            return;
+        }
+        int key;
+        int i;
+        if (t.isEmpty()) {
+            if (current < 0) {
+                throw new IllegalArgumentException("no active cue");
+            }
+            key = current;
+            i = 0;
+        } else if (t.get(0).equals("NEXT") || t.get(0).equals("LAST")) {
+            Integer k = current < 0 ? (cues.isEmpty() ? null : cues.firstKey())
+                    : t.get(0).equals("NEXT") ? cues.higherKey(current) : cues.lowerKey(current);
+            if (k == null) {
+                throw new IllegalArgumentException("no " + (t.get(0).equals("NEXT") ? "next" : "last") + " cue");
+            }
+            key = k;
+            i = 1;
+        } else {
+            i = cueRef(t, 0);
+            key = refKey;
+        }
+        Cue c = cues.get(key);
+        if (c == null) {
+            throw new IllegalArgumentException("no cue " + cueLabel(key));
+        }
+        if (i < t.size() && t.get(i).equals("TIME")) {
+            if (i + 1 >= t.size()) {
+                fadeTo(key); // the cue's own times and follow / hang
+            } else {
+                int up = time(t, i + 1), dn = up;
+                if (i + 3 < t.size() && t.get(i + 2).equals("SLASH")) {
+                    dn = time(t, i + 3);
+                }
+                fadeTo(key, up, dn, 0);
+                autoGoAt = -1;
+            }
+        } else {
+            fadeTo(key, GTQ_TIME, GTQ_TIME, 0);
+            autoGoAt = -1;
+        }
+        message = "Go To Cue " + cueLabel(key);
+    }
+
+    /** A fade to what fadeFrom / fadeTo hold, in one time (tenths), with no cue behind it. */
+    private void startManualFade(int tenths) {
+        Arrays.fill(chUp, tenths * 2);
+        Arrays.fill(chDown, tenths * 2);
+        Arrays.fill(chDelay, 0);
+        catF = catC = catB = -1;
+        fadePath = 0;
+        fadeDDelay = -1;
+        fadeCurve = -1;
+        fadeUp = fadeDown = tenths * 2;
+        fadeDelay = 0;
+        fadeTicks = Math.max(1, fadeUp);
+        fadeElapsed = 0;
+        fadePaused = false;
+        autoGoAt = -1;
     }
 
     /** Stop/Back: holds a running fade, otherwise goes back one cue. */
@@ -1803,6 +1978,11 @@ public final class DeskEngine {
             case "OFFSET" -> "Offset";
             case "INSBEFORE" -> "Insert Before";
             case "REMDIM" -> "Rem Dim";
+            case "GOTOCUE" -> "Go To Cue";
+            case "LINK" -> "Link/Loop";
+            case "RATE" -> "Rate";
+            case "CURVE" -> "Curve";
+            case "ALLFADE" -> "AF/MF";
             case "HILITE" -> "Highlight";
             case "CAPTURE" -> "Capture";
             case "CAPTUREEN" -> "Capture Enable";
@@ -1862,6 +2042,9 @@ public final class DeskEngine {
         }
         if (learning >= 0 && !k.equals("LEARN")) {
             macros.computeIfAbsent(learning, x -> new ArrayList<>()).add(k);
+        }
+        if (confirmLine != null && !k.equals("ENTER")) {
+            confirmLine = null;
         }
         if (undoPending && !k.equals("ENTER") && !k.equals("UNDO") && !k.startsWith("SK")) {
             undoPending = false;
@@ -1995,6 +2178,18 @@ public final class DeskEngine {
                 message = format ? "Spreadsheet" : tableView ? "Table" : "Summary";
             }
             case "ENTER" -> {
+                if (confirmLine != null && tokens.isEmpty()) {
+                    List<String> again = confirmLine;
+                    confirmLine = null;
+                    confirmed = true;
+                    try {
+                        tokens.addAll(again);
+                        execute();
+                    } finally {
+                        confirmed = false;
+                    }
+                    return;
+                }
                 if (undoPending) {
                     undoPending = false;
                     int n = undoCount;
@@ -2200,10 +2395,32 @@ public final class DeskEngine {
                 message = "Grand Master " + grandMaster + "%";
             }
             case "PLUSP", "MINUSP" -> wheel(k.equals("PLUSP") ? 10 : -10);
-            case "GOTOCUE" -> key("CUE");
+            case "GOTOCUE" -> {
+                if (tokens.isEmpty()) {
+                    tokens.add("GOTOCUE");
+                } else {
+                    tokens.add("GOTOCUE");
+                }
+            }
             case "SNEAK2" -> key("SNEAK");
             case "BKSP2" -> key("BKSP");
-            case "MASTERBTN" -> message = "Master playback: cue list 1";
+            case "MASTERBTN" -> {
+                // [Load] over the master: [Cue] n [Load] puts cue n in pending; on an empty line the selected cue
+                int key = -1;
+                if (tokens.size() >= 2 && tokens.get(0).equals("CUE")) {
+                    cueRef(tokens, 1);
+                    key = refKey;
+                } else if (tokens.isEmpty()) {
+                    key = selCue;
+                }
+                tokens.clear();
+                if (key >= 0 && cues.containsKey(key)) {
+                    pendingKey = key;
+                    message = "Loaded Cue " + cueLabel(key) + " (pending)";
+                } else {
+                    message = "Error: no cue to load";
+                }
+            }
             case "BO" -> {
                 blackout = !blackout;
                 message = blackout ? "Blackout" : "Blackout off";
@@ -2633,10 +2850,17 @@ public final class DeskEngine {
                 copyMove(t.subList(0, copy), t.get(copy).equals("MOVE"), t.subList(copy + 1, t.size()));
             } else if (rec > 0) {
                 selection = parseSelection(t.subList(0, rec));
-                record(t.subList(rec + 1, t.size()));
+                // [chans] [Record] [Cue] n: a selective store, only those channels go into the cue
+                storeOnly = t.size() > rec + 1 && t.get(rec + 1).equals("CUE") ? selection.clone() : null;
+                try {
+                    record(t.subList(rec + 1, t.size()));
+                } finally {
+                    storeOnly = null;
+                }
             } else if (sneak >= 0) {
                 sneakCommand(t, sneak);
             } else switch (t.get(0)) {
+                case "GOTOCUE" -> goToCue(new ArrayList<>(t.subList(1, t.size())));
                 case "REC" -> record(t.subList(1, t.size()));
                 case "CUE" -> cueCommand(t.subList(1, t.size()));
                 case "DEL" -> delete(t.subList(1, t.size()));
@@ -3336,10 +3560,27 @@ public final class DeskEngine {
     private int attrPart;
     private boolean attrTrace, blockPending;
 
-    /** Block: every value of the cue becomes a move instruction at what it tracks to now. */
+    /** Block (a flag, as on Eos): the values that track into the cue are held there (shown white), so changes earlier in
+     * the list stop at it; [Cue] n [Block] again removes the flag and the held values. */
     private void applyBlock(int key, Cue c) {
         blockPending = false;
+        if (c.blocked) {
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                if (c.blockedCh[ch]) {
+                    c.expl[ch] = false;
+                    for (int q = 0; q < NP; q++) {
+                        c.explP[ch * NP + q] = false;
+                    }
+                    c.blockedCh[ch] = false;
+                }
+            }
+            c.blocked = false;
+            return;
+        }
         for (int ch = 0; ch < CHANNELS; ch++) {
+            if (c.expl[ch]) {
+                continue;
+            }
             int lv = trackedLevel(cues, key, ch);
             int[] pv = new int[NP];
             for (int q = 0; q < NP; q++) {
@@ -3347,11 +3588,15 @@ public final class DeskEngine {
             }
             c.levels[ch] = (byte) lv;
             c.expl[ch] = true;
+            c.blockedCh[ch] = true;
             for (int q = 0; q < NP; q++) {
-                c.params[ch * NP + q] = (byte) pv[q];
-                c.explP[ch * NP + q] = true;
+                if (!c.explP[ch * NP + q]) {
+                    c.params[ch * NP + q] = (byte) pv[q];
+                    c.explP[ch * NP + q] = true;
+                }
             }
         }
+        c.blocked = true;
     }
 
     private boolean attributes(Cue c, List<String> t) {
@@ -3359,7 +3604,82 @@ public final class DeskEngine {
         attrPart = 0;
         attrTrace = false;
         int cat = -1;
+        int timeStep = 0;
         for (int i = 0; i < t.size(); ) {
+            String tk = t.get(i);
+            // Eos timing: [Time] n = up (and down); a second [Time] = down; then Focus, Color, Beam
+            if (tk.equals("TIME") && cat < 0 && attrPart == 0) {
+                timeStep++;
+                if (i + 1 < t.size() && t.get(i + 1).equals("TIME")) {
+                    i++;
+                    continue;
+                }
+                if (timeStep > 1 && i + 1 < t.size() && isNumber(t.get(i + 1))) {
+                    int v = time(t, i + 1);
+                    switch (timeStep) {
+                        case 2 -> c.down = v;
+                        case 3 -> c.ftime = v;
+                        case 4 -> c.ctime = v;
+                        default -> c.btime = v;
+                    }
+                    i += 2;
+                    continue;
+                }
+                if (i + 1 < t.size() && t.get(i + 1).equals("SLASH") && i + 2 < t.size()) {
+                    // [Time] / n: the down time only
+                    c.down = time(t, i + 2);
+                    i += 3;
+                    continue;
+                }
+            }
+            if (tk.equals("DELAY") && i + 2 < t.size() && t.get(i + 1).equals("SLASH")) {
+                // [Delay] / n: the down fade's delay
+                c.ddelay = time(t, i + 2);
+                i += 3;
+                continue;
+            }
+            if (tk.equals("HANG") && i + 2 < t.size() && t.get(i + 1).equals("MINUS")) {
+                c.hang = -time(t, i + 2); // negative hang: the next cue overlaps
+                c.follow = -1;
+                i += 3;
+                continue;
+            }
+            if (tk.equals("LINK")) {
+                // {Link/Loop} n links to cue n (n / m: another list); {Link/Loop} n {Link/Loop} k loops k times; alone removes
+                if (i + 1 >= t.size() || !isNumber(t.get(i + 1))) {
+                    c.linkKey = -1;
+                    c.linkList = -1;
+                    c.loop = -1;
+                    i++;
+                    continue;
+                }
+                int keep = list;
+                int j = cueRef(t, i + 1);
+                c.linkKey = refKey;
+                c.linkList = list;
+                useList(keep);
+                i = j;
+                if (i + 1 < t.size() && t.get(i).equals("LINK") && isNumber(t.get(i + 1))) {
+                    c.loop = (int) number(t, i + 1);
+                    i += 2;
+                }
+                continue;
+            }
+            if (tk.equals("RATE")) {
+                c.rate = i + 1 < t.size() && isNumber(t.get(i + 1)) ? Math.max(0, Math.min(2000, (int) number(t, i + 1))) : 100;
+                i += i + 1 < t.size() && isNumber(t.get(i + 1)) ? 2 : 1;
+                continue;
+            }
+            if (tk.equals("CURVE")) {
+                c.curve = i + 1 < t.size() && isNumber(t.get(i + 1)) ? (int) number(t, i + 1) : -1;
+                i += i + 1 < t.size() && isNumber(t.get(i + 1)) ? 2 : 1;
+                continue;
+            }
+            if (tk.equals("ALLFADE")) {
+                c.allFade = !c.allFade;
+                i++;
+                continue;
+            }
             int[] pt = attrPart > 0 ? c.parts.computeIfAbsent(attrPart, k -> new int[] {c.up, c.down, 0}) : null;
             switch (t.get(i)) {
                 case "PART" -> {
@@ -3453,8 +3773,18 @@ public final class DeskEngine {
      * becomes move instructions where it differs from what tracks in; in cue-only mode the next cue
      * keeps the old values so the change does not track on.
      */
+    /** Channels a selective store records (null: all). */
+    private int[] storeOnly;
+    private boolean confirmed;
+
     private void store(int key, List<String> attrs, boolean manualOnly, boolean update) {
         Cue old = cues.get(key);
+        if (old != null && !update && !manualOnly && !confirmed) {
+            // Record Confirm: overwriting a cue needs a second [Enter]
+            confirmLine = new ArrayList<>(lastLine);
+            message = "Cue " + cueLabel(key) + " exists: [Enter] to replace";
+            return;
+        }
         Cue c = new Cue();
         if (old != null) {
             c.copyFrom(old);
@@ -3471,8 +3801,8 @@ public final class DeskEngine {
             }
         }
         for (int ch = 0; ch < CHANNELS; ch++) {
-            if (nulled[ch]) {
-                continue; // {Make Null}: Record ignores the channel
+            if (nulled[ch] || storeOnly != null && !contains(storeOnly, ch)) {
+                continue; // {Make Null}, or not in a selective store
             }
             int lvl = Math.round(base(ch));
             boolean take = manualOnly ? prog[ch] >= 0 : lvl != (prev == null ? 0 : trackedLevel(cues, prev, ch)) || c.expl[ch];
@@ -3486,10 +3816,12 @@ public final class DeskEngine {
             for (int q = 0; q < NP; q++) {
                 int v = Math.round(paramOut(ch, q));
                 int tracked = prev == null ? HOME[q] : trackedParam(cues, prev, ch, q);
-                boolean takeP = manualOnly ? progP[ch][q] >= 0 : v != tracked || c.explP[ch * NP + q];
+                // a manual value that now references a palette is a change even when the number is the same
+                boolean refMove = progP[ch][q] >= 0 && progRef[ch][1 + q] >= 0;
+                boolean takeP = manualOnly ? progP[ch][q] >= 0 : v != tracked || refMove || c.explP[ch * NP + q];
                 if (takeP) {
                     c.params[ch * NP + q] = (byte) v;
-                    c.explP[ch * NP + q] = v != tracked || manualOnly;
+                    c.explP[ch * NP + q] = v != tracked || refMove || manualOnly;
                 }
             }
         }
@@ -3573,28 +3905,7 @@ public final class DeskEngine {
 
     private void cueCommand(List<String> t) {
         if (t.size() == 1 && t.get(0).equals("OUT")) {
-            // Go To Cue Out: everything fades out
-            for (int i = 0; i < CHANNELS; i++) {
-                fadeFrom[i] = play[i];
-                fadeTo[i] = 0;
-                for (int q = 0; q < NP; q++) {
-                    fadeFromP[i][q] = playP[i][q];
-                    fadeToP[i][q] = playP[i][q];
-                }
-            }
-            current = -1;
-            Arrays.fill(chUp, BACK_TIME * 2);
-            Arrays.fill(chDown, BACK_TIME * 2);
-            Arrays.fill(chDelay, 0);
-            catF = catC = catB = -1;
-            fadePath = 0;
-            fadeUp = fadeDown = BACK_TIME * 2;
-            fadeDelay = 0;
-            fadeTicks = fadeUp;
-            fadeElapsed = 0;
-            fadePaused = false;
-            autoGoAt = -1;
-            message = "Go To Cue Out";
+            goToCue(new ArrayList<>(t));
             return;
         }
         int i = cueRef(t, 0);
@@ -3614,11 +3925,13 @@ public final class DeskEngine {
         }
         if (blind) {
             blindKey = key;
-            message = "Blind: Cue " + list + "/" + cueName(key);
+            selCue = key;
+            message = "Blind: Cue " + cueLabel(key);
             return;
         }
-        fadeTo(key);
-        message = "Go To Cue " + list + "/" + cueName(key);
+        // Eos: [Cue] n [Enter] selects the cue (gold outline in the PSD); [Go To Cue] plays it, [Load] makes it pending
+        selCue = key;
+        message = "Cue " + cueLabel(key) + " selected";
     }
 
     private void delete(List<String> t) {
@@ -3697,6 +4010,7 @@ public final class DeskEngine {
         tag.putBoolean("patchMode", patchMode);
         tag.putInt("groupEdit", groupEdit);
         tag.putBoolean("tableView", tableView);
+        tag.putIntArray("cueSel", new int[] {pendingKey, selCue});
         tag.putInt("liveCfg2", liveBits());
         tag.putInt("liveDefault", liveDefault);
         tag.putIntArray("tabMenu", new int[] {menuMon, menuTab, menuSub ? 1 : 0, replaceTab});
@@ -3789,6 +4103,8 @@ public final class DeskEngine {
                 c.putByteArray("expl", bits(q.expl));
                 c.putByteArray("explP", bits(q.explP));
                 c.putIntArray("more", new int[] {q.asserted ? 1 : 0, q.ftime, q.ctime, q.btime, q.path});
+                c.putIntArray("eosAttr", new int[] {q.rate, q.curve, q.linkList, q.linkKey, q.loop, q.ddelay, q.allFade ? 1 : 0, q.blocked ? 1 : 0});
+                c.putByteArray("blockedCh", bits(q.blockedCh));
                 c.putString("label", q.label);
                 c.putByteArray("part", q.part);
                 int[] pa = new int[q.parts.size() * 4];
@@ -3866,6 +4182,9 @@ public final class DeskEngine {
         groupEdit = tag.contains("groupEdit") ? tag.getInt("groupEdit") : -1;
         groupNumeric = tag.getBoolean("groupNumeric");
         tableView = tag.getBoolean("tableView");
+        int[] cs = tag.getIntArray("cueSel");
+        pendingKey = cs.length == 2 ? cs[0] : -1;
+        selCue = cs.length == 2 ? cs[1] : -1;
         setLiveBits(tag.contains("liveCfg2") ? tag.getInt("liveCfg2") : LIVE_EOS_DEFAULT);
         liveDefault = tag.contains("liveDefault") ? tag.getInt("liveDefault") : -1;
         int[] mn = tag.getIntArray("tabMenu");
@@ -4038,6 +4357,18 @@ public final class DeskEngine {
                         // older shows stored whole stages: every value is a move
                         Arrays.fill(cue.expl, true);
                         Arrays.fill(cue.explP, true);
+                    }
+                    int[] ea = c.getIntArray("eosAttr");
+                    if (ea.length == 8) {
+                        cue.rate = ea[0];
+                        cue.curve = ea[1];
+                        cue.linkList = ea[2];
+                        cue.linkKey = ea[3];
+                        cue.loop = ea[4];
+                        cue.ddelay = ea[5];
+                        cue.allFade = ea[6] != 0;
+                        cue.blocked = ea[7] != 0;
+                        unbits(c.getByteArray("blockedCh"), cue.blockedCh);
                     }
                     int[] more = c.getIntArray("more");
                     if (more.length == 5) {

@@ -714,6 +714,9 @@ final class DisplayRenderer {
         if (c == null) {
             return C_DEFAULT;
         }
+        if (c.blockedCh[ch]) {
+            return C_BLOCK; // held by the cue's Block flag
+        }
         if (!c.expl[ch]) {
             return C_TRACK;
         }
@@ -780,7 +783,9 @@ final class DisplayRenderer {
         // target status bar, as on Eos: Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link Loop Curve Rate | Label | FX
         double so = stripOff;
         frame(0.3, 45.7, STRIP_S0 + so, STRIP_S1 + so - 0.4, 0xB08A40, 0x1C1C20);
-        DeskEngine.Cue c = e.current >= 0 ? e.cues.get(e.current) : null;
+        // the selected cue detail line (Eos): the selected cue, else the active one
+        int shownKey = e.selCue >= 0 && e.cues.containsKey(e.selCue) ? e.selCue : e.current;
+        DeskEngine.Cue c = shownKey >= 0 ? e.cues.get(shownKey) : null;
         Object[][] groups = {
             {3.2, new String[] {"Cue"}},
             {15.0, new String[] {"Int Up", "Int Down", "Focus", "Color", "Beam"}},
@@ -812,14 +817,18 @@ final class DisplayRenderer {
 
     private static String statusValue(DeskEngine e, DeskEngine.Cue c, String col) {
         return switch (col) {
-            case "Cue" -> e.list + "/" + DeskEngine.cueName(e.current);
+            case "Cue" -> e.cueLabel(e.selCue >= 0 && e.cues.containsKey(e.selCue) ? e.selCue : e.current);
             case "Int Up" -> time(c.up);
             case "Int Down" -> time(c.down);
             case "Dur" -> c.delay > 0 ? time(c.delay) : "";
             case "M" -> c.mark ? "M" : "";
+            case "B" -> c.blocked ? "B" : "";
             case "A" -> c.asserted ? "A" : "";
-            case "Fw/Hg" -> c.follow >= 0 ? "F " + time(c.follow) : c.hang >= 0 ? "H " + time(c.hang) : "";
-            case "Rate" -> e.rate == 100 ? "" : e.rate + "%";
+            case "Fw/Hg" -> c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "";
+            case "Rate" -> c.rate == 100 ? "" : c.rate + "%";
+            case "Curve" -> c.curve < 0 ? "" : Integer.toString(c.curve);
+            case "Link" -> c.linkKey < 0 ? "" : DeskEngine.cueName(c.linkKey);
+            case "Loop" -> c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop);
             default -> "";
         };
     }
@@ -829,46 +838,81 @@ final class DisplayRenderer {
     }
 
     /** PSD as on the reference: the cue list as a full table, the master fader strip at the bottom. */
+    /** Whether a cue moves anything in a category (Focus 0, Color 1, Beam 2): its time shows white, else grey. */
+    private static boolean movesCat(DeskEngine.Cue c, int cat) {
+        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            for (int q = 0; q < DeskEngine.NP; q++) {
+                if (DeskEngine.categoryOf(q) == cat && c.explP[ch * DeskEngine.NP + q]) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** PSD (Tab 2) as Eos: the cue list with Eos's columns; the current cue gold, red while its fade runs, the selected cue
+     * with a gold outline, ">" before a cue a follow / hang will fire. */
     private static void psd(DeskEngine e, int m) {
-        String cur = e.current >= 0 ? DeskEngine.cueName(e.current) : "";
-        Integer next = e.current < 0 ? (e.cues.isEmpty() ? null : e.cues.firstKey()) : e.cues.higherKey(e.current);
-        text("List " + e.list, 0.5, CONTENT_S1 - 0.05, 0.6, TXT);
+        text("Cue List " + e.list, 0.5, CONTENT_S1 - 0.05, 0.6, TXT);
         textC(e.trackMode ? "Tracking" : "Cue Only", 0, 46, CONTENT_S1 - 0.05, 0.55, GREY);
         textR("Proportional", 45.5, CONTENT_S1 - 0.05, 0.55, GREY);
-        String[] head = {"Cue", "Int Up", "Int Dn", "Focus", "Color", "Beam", "Dur", "MBAP", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Execute", "Timecode"};
-        double[] w = {3, 2.6, 2.6, 2.3, 2.3, 2.3, 2, 2.8, 2.6, 2, 2, 2.2, 2, 6, 1.8, 3.4, 3.1};
+        String[] head = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "Flags", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Ext Links"};
+        double[] w = {3.2, 2.7, 2.9, 2.4, 2.4, 2.4, 2.3, 2.6, 2.6, 2.4, 2, 2.2, 2.2, 7, 1.8, 3.4};
         double top = CUE_TOP + 1.2, bottom = CUE_TOP - CUE_ROWS * CUE_ROW_H;
         rect(0.3, 45.7, CUE_TOP + 0.05, top, 0x161618);
         double x = 0.4;
         for (int i = 0; i < head.length; i++) {
-            text(head[i], x + 0.15, top - 0.3, 0.48, GREY);
+            text(head[i], x + 0.15, top - 0.3, 0.46, GREY);
             if (i > 0) {
                 rect(x - 0.05, x, bottom, top, 0x2A2B2E);
             }
             x += w[i];
         }
         List<Integer> vis = DeskLayout.visibleCues(e);
+        Integer pend = e.pending();
         for (int r = 0; r < vis.size(); r++) {
             int k = vis.get(r);
             DeskEngine.Cue c = e.cues.get(k);
-            boolean isCur = k == e.current, isNext = next != null && k == next;
+            boolean isCur = k == e.current, running = isCur && e.fading() && !e.fadePaused;
             double s = CUE_TOP - r * CUE_ROW_H;
-            if (isCur || isNext) {
-                rect(0.3, 45.7, s - CUE_ROW_H + 0.06, s, isCur ? 0x0F3018 : 0x2C2810);
+            if (isCur) {
+                rect(0.3, 45.7, s - CUE_ROW_H + 0.06, s, running ? 0x3A1010 : 0x2E2410);
             }
-            int color = isCur ? 0xFF6CFF8E : isNext ? 0xFFF0D060 : TXT;
-            String pct = isCur && e.fading() ? Math.round(100 * e.fadeElapsed / Math.max(1, e.fadeTicks)) + "%" : "";
+            if (k == e.selCue) {
+                fl(1, 0.3, 45.7, s - CUE_ROW_H + 0.04, s - 0.02, 0xD8A020, isCur ? (running ? 0x3A1010 : 0x2E2410) : 0x0A0A0B);
+            }
+            int color = running ? 0xFFFF5050 : isCur ? 0xFFF0B030 : TXT;
+            Integer prev = e.cues.lowerKey(k);
+            DeskEngine.Cue pc = prev == null ? null : e.cues.get(prev);
+            boolean fired = pc != null && (pc.follow >= 0 || pc.hang != -1);
+            int dur = c.delay + Math.max(Math.max(c.up, c.down), Math.max(c.ftime, Math.max(c.ctime, c.btime)));
+            String flags = (c.mark ? "M" : "") + (c.blocked ? "B" : "") + (c.asserted ? "A" : "") + (c.allFade ? "*" : "");
+            String link = c.linkKey < 0 ? "" : e.cues.containsKey(c.linkKey) || c.linkList != e.list
+                    ? (c.linkList == 1 || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
             Integer rt = e.rtc.get(k);
-            String[] cells = {DeskEngine.cueName(k), pct.isEmpty() ? Float.toString(c.up / 10F) : pct, Float.toString(c.down / 10F),
-                c.ftime >= 0 ? Float.toString(c.ftime / 10F) : "", c.ctime >= 0 ? Float.toString(c.ctime / 10F) : "",
-                c.btime >= 0 ? Float.toString(c.btime / 10F) : "", c.delay > 0 ? Float.toString(c.delay / 10F) : "",
-                (c.mark ? "M" : "") + (c.asserted ? "A" : "") + (c.parts.isEmpty() ? "" : "P"),
-                c.follow >= 0 ? "F" + c.follow / 10F : c.hang >= 0 ? "H" + c.hang / 10F : "", "", "", "", "", c.label, "", "",
-                rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24)};
+            String[] cells = {(fired ? ">" : "") + DeskEngine.cueName(k), time(c.up), time(c.down),
+                time(c.ftime >= 0 ? c.ftime : c.up), time(c.ctime >= 0 ? c.ctime : c.up), time(c.btime >= 0 ? c.btime : c.up),
+                time(dur), flags,
+                c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
+                c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve),
+                c.rate == 100 ? "" : c.rate + "%", c.label, "", rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24)};
             x = 0.4;
             for (int i = 0; i < cells.length; i++) {
-                text(fit(cells[i], 0.62, w[i] - 0.2), x + 0.15, s - 0.3, 0.62, color);
+                int col = color;
+                if (i >= 3 && i <= 5 && !isCur && !movesCat(c, i - 3)) {
+                    col = DIM; // the category does not move in this cue
+                }
+                text(fit(cells[i], 0.62, w[i] - 0.2), x + 0.15, s - 0.3, 0.62, col);
+                if (i == 1 && c.delay > 0) {
+                    text(time(c.delay), x + w[i] - PanelDraw.width(time(c.delay), 0.34) - 0.15, s - 0.15, 0.34, DIM); // the delay, small
+                }
+                if (i == 0 && !c.parts.isEmpty()) {
+                    text(Integer.toString(c.parts.size()), x + 0.25 + PanelDraw.width(cells[0], 0.62), s - 0.12, 0.34, DIM); // parts
+                }
                 x += w[i];
+            }
+            if (pend != null && k == pend && !isCur) {
+                text("pending", 45.5 - PanelDraw.width("pending", 0.34) - 0.2, s - 0.12, 0.34, DIM);
             }
         }
         if (vis.isEmpty()) {

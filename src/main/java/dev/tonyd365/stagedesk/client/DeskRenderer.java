@@ -142,7 +142,7 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
             p.box(C_U1 - 0.6, C_U1 - 0.2, KNOB_D - 1.5 + k * 0.7, KNOB_D - 1.25 + k * 0.7, DECK, DECK + 0.1, on ? 0x40FF60 : 0x2A3A2A, on ? FB : light);
         }
         p.box(C_U0, C_U1, MASTER_D0, MASTER_D1, DECK, DECK + 0.45, KEY, light);
-        p.topText("Master", cw("Master", 0.5, C_U0, C_U1), MASTER_D1 - 0.45, DECK + 0.45, 0.5, TXT);
+        p.topText("Load", cw("Load", 0.5, C_U0, C_U1), MASTER_D1 - 0.45, DECK + 0.45, 0.5, TXT);
         fader(p, A_U, MT_D0, MT_D1, e.master, 0x3A3D42, light);
         fader(p, B_U, MT_D0, MT_D1, e.masterB, 0x3A3D42, light);
         p.box(C_U0, C_U1, STOP_D0, STOP_D1, DECK, DECK + 0.45, KEY, light);

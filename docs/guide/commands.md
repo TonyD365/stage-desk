@@ -62,19 +62,26 @@ of list 2, and the list you name becomes the one on the master playback.
 
 | Command | Does |
 | --- | --- |
-| `Record Cue 5 Enter` | store the stage as cue 5 (tracking) |
+| `Record Cue 5 Enter` | store the stage as cue 5 (tracking); over an existing cue it asks, `Enter` again replaces it |
+| `1 Thru 5 Record Cue 4 Enter` | selective store: only channels 1-5 go into cue 4 |
 | `Record Cue 5 Time 3 Enter` | with a 3 s time |
-| `Record Cue 5 Time 3 / 5 Enter` | 3 s up, 5 s down |
+| `Record Cue 5 Time 3 / 5 Enter`, `Time 3 Time 5` | 3 s up, 5 s down (a third, fourth, fifth `Time`: focus, color, beam) |
 | `Record Cue 5 Q Only Enter` | cue only: the next cue keeps its old values |
 | `Record Only Cue 5 Enter` | store only manual values |
 | `Update Enter`, `Update Trace`, `Update Q Only` | put manual values into the current cue |
 | `Q Only` on an empty line | switch record mode between tracking and cue only |
-| `Cue 5 Enter` | go to cue 5 (with its times) |
-| `Cue Out Enter` | fade everything out |
-| `Cue 5 Time 6 Enter`, `Delay 2`, `Follow 4`, `Hang 4` | change times (seconds) |
+| `Cue 5 Enter` | select cue 5 (gold outline in the PSD; the selected cue detail line shows it); it does not play |
+| `Cue 5` then `Load` | cue 5 goes to pending: `Go` runs it |
+| `Go To Cue 5 Enter` | go to cue 5 in the Go To Cue time (5 s) |
+| `Go To Cue 5 Time Enter`, `Go To Cue 5 Time 2 Enter` | in the cue's own times (with its follow / hang) / in 2 s |
+| `Go To Cue Out Enter`, `Go To Cue 0 Enter` | everything to its default / the list's intensity out, first cue pending |
+| `Go To Cue Enter`, `Go To Cue Next`, `Go To Cue Last` | refresh the current cue / step |
+| `Cue 5 Time 6 Enter`, `Delay 2`, `Delay / 2`, `Follow 4`, `Hang 4`, `Hang - 1` | change times (seconds); `Delay /` the down fade's delay; a negative hang overlaps the next cue |
+| `Cue 5 {Link/Loop} 1 Enter`, `{Link/Loop} 1 {Link/Loop} 3`, `{Link/Loop} Enter` | link to cue 1 (it goes to pending), loop 3 times (0 forever), remove |
+| `Cue 5 {Rate} 50 Enter`, `{Curve} 2`, `{AF/MF}` | every time at 50 %, intensity fade curve, AllFade (lit channels the cue does not hold fade out) |
 | `Cue 5 Color Palette Time 6`, focus/beam likewise | time by parameter category |
 | `Cue 5 Mark Enter` | mark: move dark lights early (move in black) |
-| `Cue 5 Block Enter`, `Assert` | block (stop tracking), assert |
+| `Cue 5 Block Enter`, `Assert` | block flag `B` (tracked values held, shown white; again removes it), assert |
 | `Cue 5 Path 1 Enter` | colour fade around the hue circle |
 | `1 Thru 4 Record Cue 5 Part 1 Time 8 Enter` | part cue with its own time |
 | `Cue 5 Label` ... Enter | name it |
@@ -82,7 +89,7 @@ of list 2, and the list you name becomes the one on the master playback.
 | `Cue 5 Copy To Cue 6 Enter`, `Cue 5 Move To 6 Enter` | copy or move a cue |
 | `Recall From Cue 5 Enter` | bring cue 5's values for the selection into the programmer |
 
-`Go` runs the next cue, or resumes a fade held by `Stop/Back`. `Stop/Back` holds a fade, or goes back a cue.
+`Go` runs the pending cue (the next one, or one loaded or linked), or resumes a fade held by `Stop/Back`. `Stop/Back` holds a fade, or goes back a cue. The `Load` key sits over the master playback. After `Cue n` the softkeys are the Eos {Attributes}: Link/Loop, Rate, Curve, AF/MF, Block, Assert. The PSD shows the current cue in gold (red while its fade runs), the selected cue with a gold outline, ">" before a cue a follow or hang fires, Dur as the total time, the delay small beside the up time, Flags M B A *, Link, Loop, Curve and Rate; category times are grey when the cue does not move that category. Cue numbers in list 1 have no "1/".
 
 ## Groups, subs, palettes
 

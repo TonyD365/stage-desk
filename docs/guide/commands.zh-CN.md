@@ -55,32 +55,38 @@
 
 ## Cue
 
-Cue 编号可以带小数(`Cue 2.5`)。`List / Cue` 用来选择 cue 列表:`Cue 2 / 5` 是列表 2 的
-cue 5,你指定的列表会成为主播放上的列表。
+Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是 List 2 的 Cue 5。
 
 | 命令 | 作用 |
 | --- | --- |
-| `Record Cue 5 Enter` | 把舞台存为 cue 5(tracking) |
-| `Record Cue 5 Time 3 Enter` | 时间为 3 秒 |
-| `Record Cue 5 Time 3 / 5 Enter` | 上升 3 秒,下降 5 秒 |
-| `Record Cue 5 Q Only Enter` | 仅 cue:下一个 cue 保持其旧值 |
-| `Record Only Cue 5 Enter` | 只存储手动值 |
-| `Update Enter`、`Update Trace`、`Update Q Only` | 把手动值写入当前 cue |
-| 空行上的 `Q Only` | 在 tracking 与 cue only 之间切换录制模式 |
-| `Cue 5 Enter` | 跳到 cue 5(按其时间) |
-| `Cue Out Enter` | 全部淡出 |
-| `Cue 5 Time 6 Enter`、`Delay 2`、`Follow 4`、`Hang 4` | 修改时间(秒) |
-| `Cue 5 Color Palette Time 6`,focus/beam 同理 | 按参数类别设置时间 |
-| `Cue 5 Mark Enter` | mark:让暗着的灯提前移动(move in black) |
-| `Cue 5 Block Enter`、`Assert` | block(停止 tracking)、assert |
-| `Cue 5 Path 1 Enter` | 颜色绕色相环渐变 |
-| `1 Thru 4 Record Cue 5 Part 1 Time 8 Enter` | 带独立时间的 part cue |
+| `Record Cue 5 Enter` | 把舞台存为 Cue 5(Tracking);覆盖已有 Cue 时会提示,再按 `Enter` 才替换 |
+| `1 Thru 5 Record Cue 4 Enter` | 选择性录制:只把 1-5 号通道录进 Cue 4 |
+| `Record Cue 5 Time 3 Enter` | 时间 3 秒 |
+| `Record Cue 5 Time 3 / 5 Enter`、`Time 3 Time 5` | 升 3 秒、降 5 秒(第三、四、五个 `Time`:Focus、Color、Beam) |
+| `Record Cue 5 Q Only Enter` | Cue Only:下一个 Cue 保持原值 |
+| `Record Only Cue 5 Enter` | 只录手动值 |
+| `Update Enter`、`Update Trace`、`Update Q Only` | 把手动值更新进当前 Cue |
+| 空命令行按 `Q Only` | 在 Tracking 和 Cue Only 之间切换 |
+| `Cue 5 Enter` | 选中 Cue 5(PSD 里金框,下方 Cue 信息栏显示它),不播放 |
+| `Cue 5` 再按 `Load` | Cue 5 进入待执行,按 `Go` 播放它 |
+| `Go To Cue 5 Enter` | 用 Go To Cue 时间(5 秒)跳到 Cue 5 |
+| `Go To Cue 5 Time Enter`、`Go To Cue 5 Time 2 Enter` | 用 Cue 自己的时间(含 Follow / Hang)/ 用 2 秒 |
+| `Go To Cue Out Enter`、`Go To Cue 0 Enter` | 全部回默认 / 本 List 的亮度归 0,第一个 Cue 待执行 |
+| `Go To Cue Enter`、`Go To Cue Next`、`Go To Cue Last` | 刷新当前 Cue / 下一个 / 上一个 |
+| `Cue 5 Time 6 Enter`、`Delay 2`、`Delay / 2`、`Follow 4`、`Hang 4`、`Hang - 1` | 改时间(秒);`Delay /` 是下降的延迟;负 Hang 让下一个 Cue 提前重叠 |
+| `Cue 5 {Link/Loop} 1 Enter`、`{Link/Loop} 1 {Link/Loop} 3`、`{Link/Loop} Enter` | 链接到 Cue 1(放入待执行)、循环 3 次(0 为无限)、取消 |
+| `Cue 5 {Rate} 50 Enter`、`{Curve} 2`、`{AF/MF}` | 所有时间按 50 %、亮度渐变曲线、AllFade(Cue 不管的亮着的通道淡出) |
+| `Cue 5 Color Palette Time 6`,focus/beam 同理 | 按参数类别设时间 |
+| `Cue 5 Mark Enter` | Mark:灯在黑暗中提前移动 |
+| `Cue 5 Block Enter`、`Assert` | Block 标记 `B`(沿用值被固定,显示白色;再按一次取消)、Assert |
+| `Cue 5 Path 1 Enter` | 颜色沿色相环渐变 |
+| `1 Thru 4 Record Cue 5 Part 1 Time 8 Enter` | Part Cue,有自己的时间 |
 | `Cue 5 Label` ... Enter | 命名 |
 | `Delete Cue 5 Enter` | 删除 |
-| `Cue 5 Copy To Cue 6 Enter`、`Cue 5 Move To 6 Enter` | 复制或移动 cue |
-| `Recall From Cue 5 Enter` | 把 cue 5 中选区的值调入 programmer |
+| `Cue 5 Copy To Cue 6 Enter`、`Cue 5 Move To 6 Enter` | 复制或移动 Cue |
+| `Recall From Cue 5 Enter` | 把 Cue 5 里选中通道的值取到 programmer |
 
-`Go` 运行下一个 cue,或继续被 `Stop/Back` 暂停的渐变。`Stop/Back` 暂停渐变,或回退一个 cue。
+`Go` 播放待执行的 Cue(下一个,或 Load / Link 进来的),或继续被 `Stop/Back` 暂停的渐变。`Stop/Back` 暂停渐变,或回退一个 Cue。`Load` 键在主推子上方。输入 `Cue n` 后软键变成 Eos 的 {Attributes}:Link/Loop、Rate、Curve、AF/MF、Block、Assert。PSD:当前 Cue 金色(渐变中红色),选中的 Cue 金框,由 Follow / Hang 触发的 Cue 前有 ">",Dur 是总时长,Delay 小字显示在升时间旁,Flags 为 M B A *,另有 Link、Loop、Curve、Rate 列;Cue 不动的类别时间显示灰色。List 1 的 Cue 号不带 "1/"。
 
 ## 编组、子推子、调色板
 

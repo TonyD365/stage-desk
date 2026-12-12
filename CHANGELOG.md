@@ -16,6 +16,13 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
+- Cues and playback as Eos: `Cue n Enter` selects a cue (it no longer plays it); `Go To Cue n` plays in the Go To
+  Cue time (`Time` alone: the cue's own times; `Time t`; `Out`; `0`; `Enter`; `Next` / `Last`); the deck's master
+  button is `Load` (pending cue); Go runs the pending cue. Cue attributes {Link/Loop}, {Rate}, {Curve}, {AF/MF};
+  Block is a removable flag (held values white); `Time a Time b`, `Delay / n`, negative Hang; selective store
+  (`1 Thru 5 Record Cue 4`); overwriting a cue asks for a second Enter; palette references are recorded as moves.
+  The PSD is drawn after Eos (gold current, red while fading, gold outline selected, Flags, Dur total, Link, Loop,
+  Curve, Rate, grey category times, ">" follow marks, no "1/" for list 1).
 - Mouse as on Eos: left click on a monitor clicks the screen (any item in hand, never breaks the block). The Eos tab
   tools menu (gear left of the tabs, or right-click / double-click a tab): Close Tab, Replace Tab, Close All Tabs But
   This, Close All Tabs, Reset Columns, Lock Frame, Open New Tabs In This Frame, Zoom Out / In, and on Live its
