@@ -99,6 +99,16 @@ of list 2, and the list you name becomes the one on the master playback.
 
 ## Groups, subs, palettes
 
+Record targets as Eos: `Record Group n`, `Record CP n`, `Record Preset n`, `Record Sub n` with no channels take every
+channel not at its default (a preset: all parameters of each such channel); `1 Thru 5 Record ...` is a selective store
+(into an existing palette or sub it merges); `Record Only ...` takes manual values and adds them; recording over an
+existing group or palette asks for a second `Enter`. `Update CP n` changes the channels already in it, `1 Update Group n`
+/ `1 Update CP n` adds channel 1. `1 Delete Group n` / `1 Delete CP n` takes channel 1 out. `Record CP Next` uses the next
+free number. After recording a palette the channels reference it (`CP n`). `Group Cue 3`, `Group Sub 2`, `Group CP 5`
+select the channels in that target. Pressing a target key twice (`Group Group`, `Sub Sub`, `Macro Macro`, `CP CP`, ...)
+opens its list. `Sub 2 Copy To Sub 9`, `Move To`. Deletes ask for a second `Enter`. Effects running when a cue is
+recorded go into the cue (PSD FX column) and start with it. `Learn 5 Enter` records macro 5 (`Learn` again ends it).
+
 | Command | Does |
 | --- | --- |
 | `1 Thru 5 Record Group 1 Enter` | record a group |

@@ -111,6 +111,8 @@ public final class DeskEngine {
         public final boolean[] assertCh = new boolean[CHANNELS], markCh = new boolean[CHANNELS];
         /** {Scene}: the cue starts a scene (green bar in the PSD) with this name; {Execute} Macro n when the cue runs (-1). */
         public String scene = "";
+        /** Effects the cue runs: effect number and its channels. */
+        public final List<int[]> fxRuns = new ArrayList<>();
         public int execMacro = -1;
         /** Block flag: the values it holds that only tracked in (shown white); removing the block takes them out again. */
         public boolean blocked;
@@ -156,6 +158,8 @@ public final class DeskEngine {
             System.arraycopy(o.assertCh, 0, assertCh, 0, CHANNELS);
             System.arraycopy(o.markCh, 0, markCh, 0, CHANNELS);
             scene = o.scene;
+            fxRuns.clear();
+            o.fxRuns.forEach(r -> fxRuns.add(r.clone()));
             execMacro = o.execMacro;
             blocked = o.blocked;
             System.arraycopy(o.blockedCh, 0, blockedCh, 0, CHANNELS);
@@ -234,19 +238,90 @@ public final class DeskEngine {
     }
 
     /** Records palette {@code n} of a kind from the selected channels' current values. */
-    private void recordPalette(int kind, int n) {
-        if (selection.length == 0) {
-            throw new IllegalArgumentException("no channels selected");
-        }
-        int[] v = new int[CHANNELS * (NP + 1)];
-        Arrays.fill(v, -1);
-        for (int ch : selection) {
-            for (int q : PAL_PARAMS[kind]) {
-                v[palSlot(ch, q)] = Math.round(q == INT ? base(ch) : paramOut(ch, q));
+    /** Channels with manual (red) data. */
+    private int[] manualChans() {
+        List<Integer> l = new ArrayList<>();
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            if (prog[ch] >= 0 || Arrays.stream(progP[ch]).anyMatch(x -> x >= 0)) {
+                l.add(ch);
             }
         }
-        palettes.get(PAL_KINDS[kind]).put(n, v);
-        message = "Recorded " + PAL_NAMES[kind] + " " + n + " (" + selection.length + " ch)";
+        return l.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    private static int nextFree(TreeMap<Integer, ?> m) {
+        int n = 1;
+        while (m.containsKey(n)) {
+            n++;
+        }
+        return n;
+    }
+
+    /**
+     * Records palette / preset {@code n} as Eos: with no channels named, every channel not at default for the palette's
+     * parameters (a preset: all parameters of each channel with any off home); named channels are a selective store that
+     * merges into an existing one; Record Only takes manual values and adds them; Update changes only the channels already
+     * in it (or adds the named ones). Overwriting asks for a second Enter. The recorded channels then reference it.
+     */
+    private void recordPalette(int kind, int n, boolean only, boolean update) {
+        String key = PAL_KINDS[kind];
+        int[] old = palettes.get(key).get(n);
+        if (old != null && !update && !only && recChans == null && !confirmed) {
+            confirmLine = new ArrayList<>(lastLine);
+            message = PAL_NAMES[kind] + " " + n + " exists: [Enter] to replace";
+            return;
+        }
+        int[] params = kind == 4 ? ALL_PARAMS : PAL_PARAMS[kind];
+        int[] chs;
+        if (recChans != null) {
+            chs = recChans;
+        } else if (update) {
+            if (old == null) {
+                throw new IllegalArgumentException("no " + PAL_NAMES[kind] + " " + n);
+            }
+            List<Integer> l = new ArrayList<>();
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                for (int q : params) {
+                    if (old[palSlot(ch, q)] >= 0) {
+                        l.add(ch);
+                        break;
+                    }
+                }
+            }
+            chs = l.stream().mapToInt(Integer::intValue).toArray();
+        } else {
+            chs = only ? manualChans() : nonDefault(params);
+        }
+        if (chs.length == 0) {
+            throw new IllegalArgumentException("no channels to record");
+        }
+        int[] v;
+        if (old != null && (recChans != null || only || update)) {
+            v = old.clone();
+        } else {
+            v = new int[CHANNELS * (NP + 1)];
+            Arrays.fill(v, -1);
+        }
+        for (int ch : chs) {
+            for (int q : params) {
+                if (q != INT && !fixture(ch).has(q)) {
+                    continue;
+                }
+                if (only && (q == INT ? prog[ch] < 0 : progP[ch][q] < 0)) {
+                    continue;
+                }
+                if (update && recChans == null && old[palSlot(ch, q)] < 0) {
+                    continue;
+                }
+                v[palSlot(ch, q)] = Math.round(q == INT ? base(ch) : paramOut(ch, q));
+                // the recorded values now reference the palette (Live shows "CP n")
+                if (q == INT ? prog[ch] >= 0 : progP[ch][q] >= 0) {
+                    progRef[ch][q == INT ? 0 : 1 + q] = kind * 1000 + n;
+                }
+            }
+        }
+        palettes.get(key).put(n, v);
+        message = (update ? "Updated " : only ? "Recorded (only) " : "Recorded ") + PAL_NAMES[kind] + " " + n + " (" + chs.length + " ch)";
     }
 
     /** Applies palette {@code n} to the selection (or, with nothing selected, to the channels it holds). */
@@ -2142,6 +2217,12 @@ public final class DeskEngine {
         catDF = back || c.fdelay < 0 ? -1 : c.fdelay * 2;
         catDC = back || c.cdelay < 0 ? -1 : c.cdelay * 2;
         catDB = back || c.bdelay < 0 ? -1 : c.bdelay * 2;
+        for (int[] r : c.fxRuns) {
+            // the cue's effects start with it
+            if (fx.effects.containsKey(r[0])) {
+                fx.start(r[0], Arrays.copyOfRange(r, 1, r.length));
+            }
+        }
         if (c.execMacro >= 0 && macros.containsKey(c.execMacro)) {
             queuedMacro = c.execMacro; // {Execute}: the cue fires its macro
         }
@@ -2380,6 +2461,14 @@ public final class DeskEngine {
 
     // ---- command line ----
 
+    private static String commandLineOf(List<String> t) {
+        StringBuilder sb = new StringBuilder();
+        for (String x : t) {
+            sb.append(sb.isEmpty() ? "" : " ").append(label(x));
+        }
+        return sb.toString();
+    }
+
     public String commandLine() {
         StringBuilder sb = new StringBuilder();
         for (String t : tokens) {
@@ -2505,6 +2594,13 @@ public final class DeskEngine {
         // a number on an empty line posts "Chan" (the keypad selects channels by default)
         if (k.length() == 1 && Character.isDigit(k.charAt(0)) && tokens.isEmpty() && !patchMode) {
             tokens.add("CHAN");
+        }
+        if (tokens.size() == 1 && tokens.get(0).equals(k) && TARGET_LISTS.containsKey(k)) {
+            // a target key pressed twice opens its list: [Group] [Group], [Sub] [Sub], [Macro] [Macro], ...
+            tokens.clear();
+            displays.openAuto(1, TARGET_LISTS.get(k));
+            syncMode();
+            return;
         }
         if (k.equals("DEL") && tokens.isEmpty() && displays.showing(Displays.FILE)) {
             fileRequest = "DEL"; // [Delete] on the selected show in File > Open
@@ -3326,8 +3422,8 @@ public final class DeskEngine {
                 selection = sel;
                 message = "Park: " + sel.length + " ch";
             } else if (!t.isEmpty() && t.get(0).equals("LEARN")) {
-                expect(t, 1, "MACRO");
-                learning = (int) number(t, 2);
+                // Eos: [Learn] n [Enter] (or [Learn] [Macro] n) starts recording macro n; [Learn] again ends it
+                learning = (int) number(t, t.size() > 1 && t.get(1).equals("MACRO") ? 2 : 1);
                 macros.put(learning, new ArrayList<>());
                 message = "Learning Macro " + learning + " (press Learn to end)";
             } else if (!t.isEmpty() && t.get(0).equals("MACRO")) {
@@ -3364,10 +3460,46 @@ public final class DeskEngine {
                 selection = parseSelection(t.subList(0, rec));
                 // [chans] [Record] [Cue] n: a selective store, only those channels go into the cue
                 storeOnly = t.size() > rec + 1 && t.get(rec + 1).equals("CUE") ? selection.clone() : null;
+                recChans = selection.clone();
                 try {
                     record(t.subList(rec + 1, t.size()));
                 } finally {
                     storeOnly = null;
+                    recChans = null;
+                }
+            } else if (t.indexOf("UPDATE") > 0) {
+                // [chans] [Update] target: adds the channels to it
+                recChans = parseSelection(new ArrayList<>(t.subList(0, t.indexOf("UPDATE"))));
+                try {
+                    update(t.subList(t.indexOf("UPDATE") + 1, t.size()));
+                } finally {
+                    recChans = null;
+                }
+            } else if (t.size() >= 3 && t.indexOf("DEL") > 0 && t.indexOf("DEL") + 1 < t.size()
+                    && (t.get(t.indexOf("DEL") + 1).equals("GROUP") || palKind(t.get(t.indexOf("DEL") + 1)) >= 0)) {
+                // [chans] [Delete] [Group] n / [Palette] n: those channels come out of it
+                int di = t.indexOf("DEL");
+                int[] chs = parseSelection(new ArrayList<>(t.subList(0, di)));
+                List<String> tg = t.subList(di + 1, t.size());
+                int n = (int) number(tg, 1);
+                if (tg.get(0).equals("GROUP")) {
+                    int[] g = groups.get(n);
+                    if (g == null) {
+                        throw new IllegalArgumentException("no group " + n);
+                    }
+                    groups.put(n, Arrays.stream(g).filter(c -> !contains(chs, c)).toArray());
+                    message = "Removed " + chs.length + " ch from Group " + n;
+                } else {
+                    int[] pv = palettes.get(tg.get(0)).get(n);
+                    if (pv == null) {
+                        throw new IllegalArgumentException("no " + label(tg.get(0)) + " " + n);
+                    }
+                    for (int c : chs) {
+                        for (int q = -1; q < NP; q++) {
+                            pv[palSlot(c, q < 0 ? INT : q)] = -1;
+                        }
+                    }
+                    message = "Removed " + chs.length + " ch from " + label(tg.get(0)) + " " + n;
                 }
             } else if (sneak >= 0) {
                 sneakCommand(t, sneak);
@@ -3794,6 +3926,22 @@ public final class DeskEngine {
             message = what + label(src.get(0)) + " " + from + " to " + to;
             return;
         }
+        if (src.size() == 2 && src.get(0).equals("SUB")) {
+            // [Sub] 2 [Copy To] [Sub] 9: contents, label and properties
+            int from = subIndex(src, 1), to = subIndex(dst, dst.size() > 1 && dst.get(0).equals("SUB") ? 1 : 0);
+            System.arraycopy(subContent[from], 0, subContent[to], 0, CHANNELS);
+            System.arraycopy(subParams[from], 0, subParams[to], 0, subParams[to].length);
+            subBumpMode[to] = subBumpMode[from];
+            subInhibit[to] = subInhibit[from];
+            labels.put("SUB " + (to + 1), labels.getOrDefault("SUB " + (from + 1), ""));
+            if (move && from != to) {
+                Arrays.fill(subContent[from], (byte) 0);
+                Arrays.fill(subParams[from], (byte) -1);
+                labels.remove("SUB " + (from + 1));
+            }
+            message = what + "Sub " + (from + 1) + " to " + (to + 1);
+            return;
+        }
         if (src.size() == 2 && src.get(0).equals("GROUP")) {
             int from = (int) number(src, 1), to = (int) number(dst, dst.size() > 1 ? 1 : 0);
             int[] g = groups.get(from);
@@ -3959,6 +4107,52 @@ public final class DeskEngine {
         int i = t.get(0).equals("CHAN") ? 1 : 0;
         boolean add = true;
         while (i < t.size()) {
+            if (t.get(i).equals("GROUP") && i + 1 < t.size() && (t.get(i + 1).equals("CUE") || t.get(i + 1).equals("SUB")
+                    || palKind(t.get(i + 1)) >= 0)) {
+                // Group as a channel collector: [Group] [Cue] n, [Group] [Sub] n, [Group] [Palette] n
+                String what = t.get(i + 1);
+                List<Integer> col = new ArrayList<>();
+                if (what.equals("CUE")) {
+                    Cue cc = cues.get(cueKey(t, i + 2));
+                    for (int ch = 0; ch < CHANNELS && cc != null; ch++) {
+                        if (cc.expl[ch]) {
+                            col.add(ch);
+                        }
+                    }
+                } else if (what.equals("SUB")) {
+                    int sb = subIndex(t, i + 2);
+                    for (int ch = 0; ch < CHANNELS; ch++) {
+                        if (subContent[sb][ch] != 0) {
+                            col.add(ch);
+                        }
+                    }
+                } else {
+                    int[] pv = palettes.get(what).get((int) number(t, i + 2));
+                    for (int ch = 0; ch < CHANNELS && pv != null; ch++) {
+                        for (int q = -1; q < NP; q++) {
+                            if (pv[palSlot(ch, q < 0 ? INT : q)] >= 0) {
+                                col.add(ch);
+                                break;
+                            }
+                        }
+                    }
+                }
+                for (int c : col) {
+                    if (add) {
+                        set.add(c);
+                        typed.add(c);
+                    } else {
+                        set.remove(c);
+                        typed.remove(c);
+                    }
+                }
+                i += 3;
+                if (i < t.size()) {
+                    String op = t.get(i++);
+                    add = op.equals("PLUS");
+                }
+                continue;
+            }
             if (t.get(i).equals("GROUP")) {
                 int g0 = (int) number(t, i + 1), g1 = g0;
                 if (i + 3 < t.size() + 1 && i + 2 < t.size() && t.get(i + 2).equals("THRU")) {
@@ -4033,31 +4227,54 @@ public final class DeskEngine {
     }
 
     private void record(List<String> t) {
-        if (!t.isEmpty() && palKind(t.get(0)) >= 0) {
-            recordPalette(palKind(t.get(0)), (int) number(t, 1));
+        boolean only = !t.isEmpty() && t.get(0).equals("RECONLY");
+        List<String> tt = only ? t.subList(1, t.size()) : t;
+        if (!tt.isEmpty() && palKind(tt.get(0)) >= 0) {
+            int k = palKind(tt.get(0));
+            int n = tt.size() > 1 && tt.get(1).equals("NEXT") ? nextFree(palettes.get(tt.get(0))) : (int) number(tt, 1);
+            recordPalette(k, n, only, false);
             return;
         }
-        if (!t.isEmpty() && t.get(0).equals("GROUP")) {
-            int g = (int) number(t, 1);
-            if (selection.length == 0) {
-                throw new IllegalArgumentException("no channels selected");
+        if (!tt.isEmpty() && tt.get(0).equals("GROUP")) {
+            int g = (int) number(tt, 1);
+            // [Record] [Group] n with no channels: every channel not at its default; Record Only: the manual ones
+            int[] chs = recChans != null ? recChans : only ? manualChans() : nonDefault(ALL_PARAMS);
+            if (chs.length == 0) {
+                throw new IllegalArgumentException("no channels to record");
             }
-            groups.put(g, selection.clone());
-            message = "Recorded Group " + g + " (" + selection.length + " ch)";
+            if (groups.containsKey(g) && !confirmed) {
+                confirmLine = new ArrayList<>(lastLine);
+                message = "Group " + g + " exists: [Enter] to replace";
+                return;
+            }
+            groups.put(g, chs.clone());
+            if (tt.size() > 2 && tt.get(2).equals("LABEL")) {
+                startLabel(List.of("GROUP", Integer.toString(g)));
+            }
+            message = "Recorded Group " + g + " (" + chs.length + " ch)";
             return;
         }
-        if (!t.isEmpty() && t.get(0).equals("SUB")) {
-            int s = subIndex(t, 1);
-            for (int ch = 0; ch < CHANNELS; ch++) {
-                subContent[s][ch] = (byte) Math.max(0, prog[ch]);
+        if (!tt.isEmpty() && tt.get(0).equals("SUB")) {
+            int s = subIndex(tt, 1);
+            // [Record] [Sub] n: all current values; Record Only: manual values; with channels: a selective store into it
+            int[] chs = recChans != null ? recChans : only ? manualChans() : nonDefault(ALL_PARAMS);
+            if (recChans == null && !only) {
+                Arrays.fill(subContent[s], (byte) 0);
+                Arrays.fill(subParams[s], (byte) -1);
+            }
+            for (int ch : chs) {
+                int lv = Math.round(base(ch));
+                subContent[s][ch] = (byte) Math.max(0, lv);
                 for (int q = 0; q < NP; q++) {
-                    // colour, focus and beam come along for channels the sub holds
-                    subParams[s][ch * NP + q] = (byte) (prog[ch] > 0 && progP[ch][q] >= 0 ? progP[ch][q] : -1);
+                    boolean take = only ? progP[ch][q] >= 0 : fixture(ch).has(q) && Math.round(paramOut(ch, q)) != HOME[q];
+                    if (take) {
+                        subParams[s][ch * NP + q] = (byte) Math.round(paramOut(ch, q));
+                    }
                 }
             }
             releaseLevels();
             releaseParams(null);
-            message = "Recorded Sub " + (s + 1);
+            message = "Recorded Sub " + (s + 1) + " (" + chs.length + " ch)";
             return;
         }
         boolean recOnly = false, update = false;
@@ -4085,6 +4302,47 @@ public final class DeskEngine {
 
     /** Update: puts the manual values into the current cue (tracking or cue only), then clears them. */
     private void update(List<String> t) {
+        if (!t.isEmpty() && palKind(t.get(0)) >= 0) {
+            recordPalette(palKind(t.get(0)), (int) number(t, 1), false, true);
+            return;
+        }
+        if (!t.isEmpty() && t.get(0).equals("GROUP")) {
+            int g = (int) number(t, 1);
+            int[] old = groups.getOrDefault(g, new int[0]);
+            List<Integer> l = new ArrayList<>();
+            for (int c : old) {
+                l.add(c);
+            }
+            for (int c : recChans == null ? new int[0] : recChans) {
+                if (!l.contains(c)) {
+                    l.add(c); // added at the end of the ordered list
+                }
+            }
+            groups.put(g, l.stream().mapToInt(Integer::intValue).toArray());
+            message = "Updated Group " + g + " (" + l.size() + " ch)";
+            return;
+        }
+        if (!t.isEmpty() && t.get(0).equals("SUB")) {
+            int s = subIndex(t, 1);
+            List<Integer> l = new ArrayList<>();
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                if (subContent[s][ch] != 0 || recChans != null && contains(recChans, ch)) {
+                    l.add(ch);
+                }
+            }
+            for (int ch : l) {
+                subContent[s][ch] = (byte) Math.round(base(ch));
+                for (int q = 0; q < NP; q++) {
+                    if (progP[ch][q] >= 0) {
+                        subParams[s][ch * NP + q] = (byte) progP[ch][q];
+                    }
+                }
+            }
+            releaseLevels();
+            releaseParams(null);
+            message = "Updated Sub " + (s + 1) + " (" + l.size() + " ch)";
+            return;
+        }
         int i = !t.isEmpty() && t.get(0).equals("CUE") ? 1 : 0;
         int key = current;
         if (i < t.size() && isNumber(t.get(i))) {
@@ -4355,6 +4613,39 @@ public final class DeskEngine {
      * becomes move instructions where it differs from what tracks in; in cue-only mode the next cue
      * keeps the old values so the change does not track on.
      */
+    static final java.util.Map<String, Integer> TARGET_LISTS = java.util.Map.of("GROUP", Displays.GROUPS, "SUB", Displays.SUBS,
+            "MACRO", Displays.MACROS, "EFFECT", Displays.EFFECTS, "PRESET", Displays.PRESETS, "IP", Displays.IP, "FP", Displays.FP,
+            "CP", Displays.CP, "BP", Displays.BP, "CUE", Displays.CUES);
+
+    /** Channels named on a Record / Update line ([chans] [Record] target), null when the line starts with Record. */
+    private int[] recChans;
+
+    /** Channels with anything not at its default: intensity up, or a parameter off home (for the parameters asked). */
+    private int[] nonDefault(int[] params) {
+        List<Integer> l = new ArrayList<>();
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            for (int q : params) {
+                boolean on = q == INT ? Math.round(base(ch)) > 0 : fixture(ch).has(q) && Math.round(paramOut(ch, q)) != HOME[q];
+                if (on) {
+                    l.add(ch);
+                    break;
+                }
+            }
+        }
+        return l.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    private static final int[] ALL_PARAMS = allParams();
+
+    private static int[] allParams() {
+        int[] a = new int[NP + 1];
+        a[0] = INT;
+        for (int q = 0; q < NP; q++) {
+            a[q + 1] = q;
+        }
+        return a;
+    }
+
     /** Channels a selective store records (null: all). */
     private int[] storeOnly;
     private boolean confirmed;
@@ -4372,6 +4663,14 @@ public final class DeskEngine {
             c.copyFrom(old);
         }
         boolean cueOnly = attributes(c, attrs);
+        // manual effects running on stage are recorded into the cue (Eos records effects into cues)
+        for (Effects.Run r : fx.running) {
+            int[] run = new int[r.chans().length + 1];
+            run[0] = r.effect();
+            System.arraycopy(r.chans(), 0, run, 1, r.chans().length);
+            c.fxRuns.removeIf(x -> x[0] == r.effect());
+            c.fxRuns.add(run);
+        }
         Integer prev = cues.lowerKey(key), next = cues.higherKey(key);
         int changed = 0;
         int[] beforeL = new int[CHANNELS];
@@ -4548,6 +4847,12 @@ public final class DeskEngine {
     }
 
     private void delete(List<String> t) {
+        if (!confirmed) {
+            // Eos: a delete waits for a second [Enter]
+            confirmLine = new ArrayList<>(lastLine);
+            message = "Delete " + commandLineOf(t) + "? [Enter] to confirm";
+            return;
+        }
         if (!t.isEmpty() && palKind(t.get(0)) >= 0) {
             int k = palKind(t.get(0)), n = (int) number(t, 1);
             if (palettes.get(PAL_KINDS[k]).remove(n) == null) {
@@ -4739,6 +5044,11 @@ public final class DeskEngine {
                 c.putByteArray("assertCh", bits(q.assertCh));
                 c.putByteArray("markCh", bits(q.markCh));
                 c.putString("scene", q.scene);
+                ListTag fxl = new ListTag();
+                for (int[] r : q.fxRuns) {
+                    fxl.add(new net.minecraft.nbt.IntArrayTag(r));
+                }
+                c.put("fxRuns", fxl);
                 c.putString("label", q.label);
                 c.putByteArray("part", q.part);
                 int[] pa = new int[q.parts.size() * 4];
@@ -5031,6 +5341,9 @@ public final class DeskEngine {
                         unbits(c.getByteArray("assertCh"), cue.assertCh);
                         unbits(c.getByteArray("markCh"), cue.markCh);
                         cue.scene = c.getString("scene");
+                        for (net.minecraft.nbt.Tag ft : c.getList("fxRuns", Tag.TAG_INT_ARRAY)) {
+                            cue.fxRuns.add(((net.minecraft.nbt.IntArrayTag) ft).getAsIntArray());
+                        }
                     }
                     int[] more = c.getIntArray("more");
                     if (more.length == 5) {

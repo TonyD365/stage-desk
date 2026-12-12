@@ -987,7 +987,8 @@ final class DisplayRenderer {
                 time(dur), flags,
                 c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
                 c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve),
-                c.rate == 100 ? "" : c.rate + "%", c.label, "", (c.execMacro >= 0 ? "Mac " + c.execMacro + " " : "")
+                c.rate == 100 ? "" : c.rate + "%", c.label, c.fxRuns.isEmpty() ? "" : Integer.toString(c.fxRuns.get(0)[0]) + (c.fxRuns.size() > 1 ? "+" : ""),
+                (c.execMacro >= 0 ? "Mac " + c.execMacro + " " : "")
                 + (rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24))};
             if (!c.scene.isEmpty()) {
                 // a scene starts here: a green bar above the cue, with its name

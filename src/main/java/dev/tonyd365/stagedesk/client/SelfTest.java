@@ -631,7 +631,7 @@ public final class SelfTest {
         keys(d, "HOME");
         d.serverTick();
         expect("Home: green back to full", fixture(level).getGreen() == 255);
-        keys(d, "DEL CUE 9 ENTER");
+        keys(d, "DEL CUE 9 ENTER ENTER");
         // the keypad follows the reference facepanel
         expect("Keypad: Enter is double width", DeskLayout.KEYS.stream().anyMatch(k -> k.key().equals("ENTER") && k.u1() - k.u0() > 3.5));
         DeskLayout.Hit kh = DeskLayout.deck(DeskLayout.KEYS.stream().filter(k -> k.key().equals("THRU")).findFirst().get().u0() + 0.5,
@@ -683,7 +683,7 @@ public final class SelfTest {
         keys(d, "PRESET 2 ENTER");
         expect("Preset 2 recalled on its channels", e.prog[0] == 40 && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 0);
         keys(d, "CP 1 COPY 3 ENTER");
-        keys(d, "DEL CP 1 ENTER");
+        keys(d, "DEL CP 1 ENTER ENTER");
         expect("Copy/Delete palette", e.palettes.get("CP").containsKey(3) && !e.palettes.get("CP").containsKey(1));
         keys(d, "SNEAK 0 ENTER");
         keys(d, "SNEAK 0 ENTER");
@@ -743,7 +743,7 @@ public final class SelfTest {
         expect("Inhibitive sub 3 at 40 limits chan 8", Math.round(e.output(7)) == 40);
         e.subInhibit[2] = false;
         e.setSub(2, 0);
-        keys(d, "DEL SUB 3 ENTER");
+        keys(d, "DEL SUB 3 ENTER ENTER");
         // milestone 7: effects
         keys(d, "SNEAK 0 ENTER");
         keys(d, "CHAN 2 1 THRU 2 4 EFFECT 3 ENTER");
@@ -847,7 +847,7 @@ public final class SelfTest {
         d.saveShow("Selftest Show");
         expect("Save: the show is in the archive, no unsaved changes", d.archive.containsKey("Selftest Show") && !d.dirty()
                 && d.showName.equals("Selftest Show"));
-        keys(d, "DEL CUE 4 SLASH 2 ENTER");
+        keys(d, "DEL CUE 4 SLASH 2 ENTER ENTER");
         expect("A change leaves unsaved changes (*)", d.dirty());
         int versBefore = d.archive.get("Selftest Show").size();
         d.saveShow("Selftest Show");
@@ -1025,7 +1025,7 @@ public final class SelfTest {
         e.displays.close(1, e.displays.active[1]);
         e.patch[89] = 90;
         e.type[89] = 0;
-        keys(d, "DEL SUB 5 ENTER");
+        keys(d, "DEL SUB 5 ENTER ENTER");
         keys(d, "SNEAK 0 ENTER");
         // milestone 12: the look of the reference: softkeys under monitor 2's command line, encoders in ML Controls
         DeskLayout.Hit skh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 6.5, 1.4 + DeskLayout.FB_H, e);
@@ -1310,6 +1310,37 @@ public final class SelfTest {
             keys(d, "DEL CUE 9 9 ENTER ENTER");
             keys(d, "GOTOCUE OUT ENTER");
             e.faderMode = 3;
+            // phase 4: record targets as Eos
+            keys(d, "SNEAK 0 ENTER");
+            keys(d, "9 1 THRU 9 3 AT 5 ENTER");
+            keys(d, "REC GROUP 6 1 ENTER");
+            expect("Record Group with no channels: every channel not at default", e.groups.get(61) != null && e.groups.get(61).length >= 3
+                    && java.util.Arrays.stream(e.groups.get(61)).anyMatch(c -> c == 90));
+            keys(d, "REC GROUP 6 1 ENTER");
+            expect("Recording over a group asks first", e.message.contains("exists"));
+            keys(d, "ESC");
+            int g61 = e.groups.get(61).length;
+            keys(d, "9 9 UPDATE GROUP 6 1 ENTER");
+            expect("[chans] Update Group adds them at the end", e.groups.get(61).length == g61 + 1 && e.groups.get(61)[g61] == 98);
+            keys(d, "9 9 DEL GROUP 6 1 ENTER");
+            expect("[chans] Delete Group takes them out", e.groups.get(61).length == g61);
+            keys(d, "GROUP GROUP");
+            expect("Group Group opens the Group List", e.displays.showing(dev.tonyd365.stagedesk.desk.Displays.GROUPS));
+            e.displays.close(1, e.displays.active[1]);
+            e.syncMode();
+            keys(d, "LEARN 4 4 ENTER");
+            expect("Learn 44 records macro 44", e.learning == 44);
+            keys(d, "LEARN");
+            keys(d, "DEL SUB 6 0 ENTER ENTER");
+            keys(d, "REC SUB 6 0 ENTER");
+            expect("Record Sub: all current values", e.subContent[59][90] == 50);
+            keys(d, "SUB 6 0 COPY SUB 6 1 ENTER");
+            expect("Sub Copy To Sub", e.subContent[60][90] == 50);
+            keys(d, "DEL SUB 6 0 ENTER ENTER");
+            keys(d, "DEL SUB 6 1 ENTER ENTER");
+            keys(d, "DEL GROUP 6 1 ENTER ENTER");
+            expect("Delete Group with a second Enter", !e.groups.containsKey(61));
+            keys(d, "SNEAK 0 ENTER");
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);
