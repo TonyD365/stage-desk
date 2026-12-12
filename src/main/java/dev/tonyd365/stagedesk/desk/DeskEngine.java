@@ -927,8 +927,82 @@ public final class DeskEngine {
     // ---- output ----
 
     /** Level of a channel from the programmer and playback, before submasters. */
+    /** Cue lists loaded on faders (index = the fader's submaster slot), null where the fader is a submaster. */
+    public final Playback[] fpb = new Playback[SUBS];
+    /** The fader slots that hold a cue list. */
+    private int[] pbSlots = new int[0];
+    /** Move counter: each Go stamps the channels it moves; the latest stamp owns the channel (LTP). */
+    public long moveStamp;
+    public final long[] masterMoved = new long[CHANNELS];
+    private CompoundTag pendingPb;
+
+    private void refreshPbSlots() {
+        List<Integer> l = new ArrayList<>();
+        for (int s = 0; s < SUBS; s++) {
+            if (fpb[s] != null) {
+                l.add(s);
+            }
+        }
+        pbSlots = l.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** The fader playback that owns a channel (moved it last), or -1 for the master. */
+    public int owner(int ch) {
+        long best = masterMoved[ch];
+        int o = -1;
+        for (int s : pbSlots) {
+            if (fpb[s].moved[ch] > best) {
+                best = fpb[s].moved[ch];
+                o = s;
+            }
+        }
+        return o;
+    }
+
     public float base(int ch) {
-        return prog[ch] >= 0 ? prog[ch] : play[ch];
+        if (prog[ch] >= 0) {
+            return prog[ch];
+        }
+        if (pbSlots.length > 0) {
+            int o = owner(ch);
+            if (o >= 0) {
+                // a cue list on a fader: its fader is a proportional master for the list's intensity
+                return fpb[o].play[ch] * subLevel[o] / 100F;
+            }
+        }
+        return play[ch];
+    }
+
+    /** [Cue] n [/] then a fader's Load (select) button: cue list n goes on that fader, its first cue pending. */
+    public void loadFader(int s, int listNo) {
+        if (!lists.containsKey(listNo) || lists.get(listNo).isEmpty()) {
+            message = "Error: no cue list " + listNo;
+            return;
+        }
+        fpb[s] = new Playback(listNo);
+        if (subLevel[s] == 0) {
+            subLevel[s] = 100;
+        }
+        refreshPbSlots();
+        message = "Cue list " + listNo + " on fader " + (s + 1);
+    }
+
+    public void unloadFader(int s) {
+        fpb[s] = null;
+        refreshPbSlots();
+        message = "Fader " + (s + 1) + " released";
+    }
+
+    public void faderGo(int s) {
+        if (fpb[s] != null) {
+            message = fpb[s].go(this, ++moveStamp);
+        }
+    }
+
+    public void faderBack(int s) {
+        if (fpb[s] != null) {
+            message = fpb[s].stopBack(this, ++moveStamp);
+        }
     }
 
     public float sub(int ch) {
@@ -1015,6 +1089,12 @@ public final class DeskEngine {
             if (f > best && subParams[s][ch * NP + q] >= 0) {
                 best = f;
                 val = subParams[s][ch * NP + q];
+            }
+        }
+        if (val < 0 && pbSlots.length > 0) {
+            int o = owner(ch);
+            if (o >= 0) {
+                return fpb[o].playP[ch][q];
             }
         }
         return val >= 0 ? val : playP[ch][q];
@@ -1297,6 +1377,9 @@ public final class DeskEngine {
     public boolean tick() {
         fx.ticks++;
         boolean moved = tickFade();
+        for (int s : pbSlots) {
+            moved |= fpb[s].tick();
+        }
         moved |= tickSneak();
         moved |= latchSubParams();
         return moved || fx.active();
@@ -1673,6 +1756,18 @@ public final class DeskEngine {
                 }
             } else {
                 loopsLeft.remove(cue);
+            }
+        }
+        // LTP: the channels this Go moves belong to the master now (an out-of-sequence cue takes all it holds)
+        boolean inSeq = current >= 0 && cues.higherKey(current) != null && cues.higherKey(current) == cue;
+        long stamp = ++moveStamp;
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            boolean mv = c.expl[ch] || c.asserted || !inSeq && trackedLevel(cues, cue, ch) > 0;
+            for (int q = 0; q < NP && !mv; q++) {
+                mv = c.explP[ch * NP + q];
+            }
+            if (mv) {
+                masterMoved[ch] = stamp;
             }
         }
         selCue = cue;
@@ -3882,6 +3977,17 @@ public final class DeskEngine {
             current = key;
             fadeTicks = 0;
             autoGoAt = -1;
+            // the recorded cue is now active on the master: its moves belong to the master (LTP)
+            long stamp = ++moveStamp;
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                boolean mv = c.expl[ch];
+                for (int q = 0; q < NP && !mv; q++) {
+                    mv = c.explP[ch * NP + q];
+                }
+                if (mv) {
+                    masterMoved[ch] = stamp;
+                }
+            }
             for (int ch = 0; ch < CHANNELS; ch++) {
                 play[ch] = trackedLevel(cues, key, ch);
                 for (int q = 0; q < NP; q++) {
@@ -4011,6 +4117,15 @@ public final class DeskEngine {
         tag.putInt("groupEdit", groupEdit);
         tag.putBoolean("tableView", tableView);
         tag.putIntArray("cueSel", new int[] {pendingKey, selCue});
+        CompoundTag pbs = new CompoundTag();
+        for (int sl : pbSlots) {
+            CompoundTag pt = new CompoundTag();
+            fpb[sl].save(pt);
+            pbs.put(Integer.toString(sl), pt);
+        }
+        tag.put("faderPlaybacks", pbs);
+        tag.putLong("moveStamp", moveStamp);
+        tag.putLongArray("masterMoved", masterMoved);
         tag.putInt("liveCfg2", liveBits());
         tag.putInt("liveDefault", liveDefault);
         tag.putIntArray("tabMenu", new int[] {menuMon, menuTab, menuSub ? 1 : 0, replaceTab});
@@ -4185,6 +4300,11 @@ public final class DeskEngine {
         int[] cs = tag.getIntArray("cueSel");
         pendingKey = cs.length == 2 ? cs[0] : -1;
         selCue = cs.length == 2 ? cs[1] : -1;
+        moveStamp = tag.getLong("moveStamp");
+        long[] mm = tag.getLongArray("masterMoved");
+        Arrays.fill(masterMoved, 0);
+        System.arraycopy(mm, 0, masterMoved, 0, Math.min(mm.length, CHANNELS));
+        pendingPb = tag.getCompound("faderPlaybacks");
         setLiveBits(tag.contains("liveCfg2") ? tag.getInt("liveCfg2") : LIVE_EOS_DEFAULT);
         liveDefault = tag.contains("liveDefault") ? tag.getInt("liveDefault") : -1;
         int[] mn = tag.getIntArray("tabMenu");
@@ -4405,6 +4525,18 @@ public final class DeskEngine {
                 Arrays.fill(subContent[s], (byte) 0);
                 System.arraycopy(l, 0, subContent[s], 0, Math.min(l.length, CHANNELS));
             }
+        }
+        if (pendingPb != null) {
+            // fader playbacks stand at their cues again (rebuilt once the cue lists are loaded)
+            Arrays.fill(fpb, null);
+            for (String k : pendingPb.getAllKeys()) {
+                int sl = Integer.parseInt(k);
+                if (sl >= 0 && sl < SUBS) {
+                    fpb[sl] = Playback.load(this, pendingPb.getCompound(k));
+                }
+            }
+            refreshPbSlots();
+            pendingPb = null;
         }
     }
 

@@ -16,6 +16,10 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
+- Cue lists on faders as Eos playbacks: `Cue n /` then a fader's Load (select) button loads list n; the bump button is
+  Go, select is Stop/Back, the fader is a proportional master, Shift + Load releases it. Several lists play at once and
+  the latest move owns a channel (LTP). The fader status bar shows them green with list and cue. Tab 16 is the Cue List
+  Index: every list with where it plays, its current and pending cue, then the cues.
 - Cues and playback as Eos: `Cue n Enter` selects a cue (it no longer plays it); `Go To Cue n` plays in the Go To
   Cue time (`Time` alone: the cue's own times; `Time t`; `Out`; `0`; `Enter`; `Next` / `Last`); the deck's master
   button is `Load` (pending cue); Go runs the pending cue. Cue attributes {Link/Loop}, {Rate}, {Curve}, {AF/MF};

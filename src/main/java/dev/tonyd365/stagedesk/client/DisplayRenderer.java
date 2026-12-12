@@ -147,8 +147,8 @@ final class DisplayRenderer {
                 frame(AP_X0, AP_X1, AP_S0, AP_S1, 0xF0A030, 0x2A2010);
                 textC("Auto Patch", AP_X0, AP_X1, AP_S1 - 0.25, 0.6, ORANGE);
             }
-            case Displays.CUES -> list(e, m, "Cue List Index: List " + e.list + " (" + e.lists.size() + " lists)",
-                    new String[] {"Cue", "Up", "Down", "Delay", "Fw/Hg", "M", "Moves", "Label"}, new double[] {1, 6, 10.5, 15, 19.5, 25, 27.5, 32}, cueRows(e));
+            case Displays.CUES -> list(e, m, "Cue List Index",
+                    new String[] {"List", "Cues", "Playback", "Current", "Pending", "", "", ""}, new double[] {1, 6, 10.5, 18, 24, 30, 34, 38}, cueListIndexRows(e));
             case Displays.GROUPS -> groupList(e, m);
             case Displays.SUBS -> list(e, m, "Submasters (Sub n Label: name it)", new String[] {"Sub", "Level", "Mode", "Chans", "Bump", "Label"},
                     new double[] {1, 7, 14, 22, 29, 33}, subRows(e));
@@ -386,6 +386,12 @@ final class DisplayRenderer {
                 edge = empty ? 0x3A3B3E : e.subInhibit[sub] ? 0xC02020 : 0xC8B020;
                 if (empty) {
                     label = "";
+                }
+                if (sub >= 0 && e.fpb[sub] != null) {
+                    // a cue list on the fader: green, the list and its current cue
+                    var pb = e.fpb[sub];
+                    edge = 0x30C048;
+                    label = "L" + pb.list + (pb.current >= 0 ? " Q" + DeskEngine.cueName(pb.current) : "");
                 }
             }
             fl(0, x0 + 0.06, x0 + w - 0.06, top - h + 0.06, top - 0.03, edge, 0x2A1408);
@@ -1237,6 +1243,34 @@ final class DisplayRenderer {
         if (keys.size() > DeskLayout.listRows(m)) {
             textR((off + 1) + "-" + Math.min(keys.size(), off + DeskLayout.listRows(m)) + " of " + keys.size(), 40, CONTENT_S1 - 0.1, 0.55, DIM);
         }
+    }
+
+    /** Cue List Index (Tab 16) as Eos: every cue list with where it plays, then the cues of the master's list. */
+    private static List<String[]> cueListIndexRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (var en : e.lists.entrySet()) {
+            int n = en.getKey();
+            String pb = n == e.list ? "Master" : "";
+            String cur = n == e.list && e.current >= 0 ? DeskEngine.cueName(e.current) : "";
+            String pend = "";
+            if (n == e.list) {
+                Integer p = e.pending();
+                pend = p == null ? "" : DeskEngine.cueName(p);
+            }
+            for (int sl = 0; sl < DeskEngine.SUBS; sl++) {
+                if (e.fpb[sl] != null && e.fpb[sl].list == n) {
+                    pb = (pb.isEmpty() ? "" : pb + ", ") + "Fader " + (sl + 1);
+                    cur = e.fpb[sl].current >= 0 ? DeskEngine.cueName(e.fpb[sl].current) : cur;
+                    Integer p = e.fpb[sl].pending(e);
+                    pend = p == null ? pend : DeskEngine.cueName(p);
+                }
+            }
+            r.add(new String[] {Integer.toString(n), Integer.toString(en.getValue().size()), pb, cur, pend, "", "", ""});
+        }
+        r.add(new String[] {"", "", "", "", "", "", "", ""});
+        r.add(new String[] {"Cue", "Up", "Down", "Delay", "Fw/Hg", "M", "Moves", "Label"});
+        r.addAll(cueRows(e));
+        return r;
     }
 
     private static List<String[]> subRows(DeskEngine e) {

@@ -82,6 +82,7 @@ of list 2, and the list you name becomes the one on the master playback.
 | `Cue 5 Color Palette Time 6`, focus/beam likewise | time by parameter category |
 | `Cue 5 Mark Enter` | mark: move dark lights early (move in black) |
 | `Cue 5 Block Enter`, `Assert` | block flag `B` (tracked values held, shown white; again removes it), assert |
+| `Cue 7 /` then a fader's select (Load) button | cue list 7 on that fader: its bump button is Go, select is Stop/Back, the fader is the list's proportional master; `Shift` + select releases it. Between lists the latest move wins (LTP) |
 | `Cue 5 Path 1 Enter` | colour fade around the hue circle |
 | `1 Thru 4 Record Cue 5 Part 1 Time 8 Enter` | part cue with its own time |
 | `Cue 5 Label` ... Enter | name it |

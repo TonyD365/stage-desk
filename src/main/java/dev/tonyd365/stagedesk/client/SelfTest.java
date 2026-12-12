@@ -1178,6 +1178,37 @@ public final class SelfTest {
             keys(d, "SNEAK 0 ENTER");
             keys(d, "GOTOCUE OUT ENTER");
             e.useList(1);
+            // cue list 7 on fader 30 (slot 29): Load, Go, LTP against the master, proportional fader, Stop/Back, release
+            e.faderMode = 3;
+            int slot = 29, fi = slot % dev.tonyd365.stagedesk.desk.DeskEngine.FADERS;
+            e.faderMode = 3 + slot / dev.tonyd365.stagedesk.desk.DeskEngine.FADERS;
+            keys(d, "CUE 7 SLASH");
+            DeskBlock.apply(d, new DeskLayout.Hit("select", fi, null, 0));
+            expect("Cue 7 / then the fader's Load: list 7 on the fader", e.fpb[slot] != null && e.fpb[slot].list == 7);
+            DeskBlock.apply(d, new DeskLayout.Hit("bump", fi, null, 0));
+            for (int k = 0; k < 5; k++) {
+                e.tick();
+            }
+            expect("Fader Go runs list 7 cue 1: chan 71 full", Math.round(e.output(70)) == 100);
+            e.setSub(slot, 50);
+            expect("The fader is a proportional master", Math.round(e.output(70)) == 50);
+            e.setSub(slot, 100);
+            keys(d, "7 1 AT 2 0 ENTER");
+            keys(d, "REC CUE 9 9 TIME 0 ENTER");
+            keys(d, "SNEAK 0 ENTER");
+            e.tick();
+            expect("LTP: the master's newer move owns chan 71", Math.round(e.output(70)) == 20);
+            DeskBlock.apply(d, new DeskLayout.Hit("bump", fi, null, 0));
+            for (int k = 0; k < 5; k++) {
+                e.tick();
+            }
+            expect("LTP: the fader's Go owns chans it moves", e.owner(71) == slot);
+            e.shift = true;
+            DeskBlock.apply(d, new DeskLayout.Hit("select", fi, null, 0));
+            expect("Shift + Load releases the fader", e.fpb[slot] == null);
+            keys(d, "DEL CUE 9 9 ENTER ENTER");
+            keys(d, "GOTOCUE OUT ENTER");
+            e.faderMode = 3;
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

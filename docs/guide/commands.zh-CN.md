@@ -79,6 +79,7 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `Cue 5 Color Palette Time 6`,focus/beam 同理 | 按参数类别设时间 |
 | `Cue 5 Mark Enter` | Mark:灯在黑暗中提前移动 |
 | `Cue 5 Block Enter`、`Assert` | Block 标记 `B`(沿用值被固定,显示白色;再按一次取消)、Assert |
+| `Cue 7 /` 再按某个推子的 select(Load)键 | 把 Cue List 7 放到这个推子上:bump 键是 Go,select 是 Stop/Back,推子按比例控制这个 List 的亮度;`Shift` + select 释放。多个 List 之间后动的优先(LTP) |
 | `Cue 5 Path 1 Enter` | 颜色沿色相环渐变 |
 | `1 Thru 4 Record Cue 5 Part 1 Time 8 Enter` | Part Cue,有自己的时间 |
 | `Cue 5 Label` ... Enter | 命名 |

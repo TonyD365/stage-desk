@@ -424,6 +424,26 @@ public class DeskBlock extends BaseEntityBlock {
             case "gm" -> e.grandMaster = (int) Math.round(h.value());
             case "wheel" -> e.wheel((int) h.value());
             case "select" -> {
+                int sl = e.faderSub(h.index());
+                // [Cue] n [/] then the fader's Load (select) button: cue list n on that fader (Eos playback fader)
+                if (sl >= 0 && e.tokens.size() >= 3 && e.tokens.get(0).equals("CUE") && e.tokens.contains("SLASH")) {
+                    int listNo = (int) Double.parseDouble(e.tokens.get(1));
+                    e.tokens.clear();
+                    e.loadFader(sl, listNo);
+                    be.changed();
+                    return;
+                }
+                if (sl >= 0 && e.fpb[sl] != null) {
+                    // a cue list fader: Shift & Load releases it; otherwise the button is its Stop/Back
+                    if (e.shift) {
+                        e.shift = false;
+                        e.unloadFader(sl);
+                    } else {
+                        e.faderBack(sl);
+                    }
+                    be.changed();
+                    return;
+                }
                 // Record, then a fader's select button: records the stage into that fader
                 if (e.tokens.equals(java.util.List.of("REC")) && e.faderSub(h.index()) >= 0) {
                     e.tokens.add("SUB");
@@ -442,7 +462,10 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case "bump" -> {
                 int ch = e.faderChannel(h.index());
-                if (ch >= 0) {
+                int sl = e.faderSub(h.index());
+                if (ch < 0 && sl >= 0 && e.fpb[sl] != null) {
+                    e.faderGo(sl); // a cue list fader: the button is its Go
+                } else if (ch >= 0) {
                     e.chanFlash[ch] = !e.chanFlash[ch];
                 } else if (e.faderSub(h.index()) >= 0 && e.subBumpMode[e.faderSub(h.index())] != 2) {
                     e.subBump[e.faderSub(h.index())] = !e.subBump[e.faderSub(h.index())];
@@ -728,9 +751,16 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.CUES -> {
+                // Cue List Index: a list row posts "Cue n /" (ready for a fader's Load); a cue row posts the cue
+                var lists = new java.util.ArrayList<>(e.lists.keySet());
                 var keys = new java.util.ArrayList<>(e.cues.keySet());
-                if (row < keys.size()) {
-                    e.tapCue(keys.get(row));
+                if (row < lists.size()) {
+                    e.tokens.clear();
+                    e.tokens.add("CUE");
+                    e.tokens.add(Integer.toString(lists.get(row)));
+                    e.tokens.add("SLASH");
+                } else if (row - lists.size() - 2 >= 0 && row - lists.size() - 2 < keys.size()) {
+                    e.tapCue(keys.get(row - lists.size() - 2));
                 }
             }
             case Displays.GROUPS -> {
