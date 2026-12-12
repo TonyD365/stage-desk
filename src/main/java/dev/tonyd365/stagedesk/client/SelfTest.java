@@ -239,7 +239,11 @@ public final class SelfTest {
             {"file-parts", "2", "CLR"},
             {"patch-chan", "1", "CLR"},
             {"patch-addr", "1", "CLR"},
-            {"output-eos", "1", "CLR"}};
+            {"output-eos", "1", "CLR"},
+            {"park-eos", "1", "CLR"},
+            {"file-clear", "2", "CLR"},
+            {"clear-confirm", "2", "CLR"},
+            {"help-key", "2", "CLR"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -366,6 +370,27 @@ public final class SelfTest {
                         keys(d, "CHAN 7 THRU 1 2 AT 4 0 ENTER");
                         keys(d, "CHAN 5 THRU 6 ENTER");
                         faceMonitor(server);
+                    }
+                    if (c[0].equals("park-eos")) {
+                        keys(d, "CHAN 3 AT 7 0 PARK ENTER");
+                        keys(d, "CHAN 9 AT SLASH 5 0 PARK ENTER");
+                        keys(d, "ADDRESS 4 0 0 AT FULL PARK ENTER");
+                        keys(d, "ADDRESS 4 0 1 AT 2 5 PARK ENTER");
+                        d.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.PARK);
+                        faceMonitor(server);
+                    }
+                    if (c[0].equals("file-clear") || c[0].equals("clear-confirm")) {
+                        d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+                        d.fileOpen = false;
+                        d.fileClear = true;
+                        d.fileDialog = c[0].equals("clear-confirm") ? "confirm" : "";
+                        d.dialogFor = "clrpatch";
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("help-key")) {
+                        d.fileDialog = "";
+                        keys(d, "HELP PARK");
+                        faceMonitor2(server);
                     }
                     if (c[0].equals("pal-opts")) {
                         // a colour palette list with the Absolute / Locked / By Type options set
@@ -936,7 +961,10 @@ public final class SelfTest {
         d.takeShow("Selftest Show", 0, true);
         expect("Merge only Groups: groups back, cues kept", e.groups.size() == groupsBefore && e.cues.size() == cuesBefore);
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
-        int newRow = d.fileRows().size() - 1;
+        int newRow = 0;
+        while (!d.fileRows().get(newRow).kind().equals("new")) {
+            newRow++;
+        }
         d.fileTap(newRow, 5);
         expect("New with unsaved changes: the save warning first", d.fileDialog.equals("unsaved"));
         d.fileTap(6, 30);
@@ -1214,7 +1242,7 @@ public final class SelfTest {
             keys(d, "REMDIM");
             expect("Rem Dim again puts the stage back", e.prog[16] == 100 && !e.remDim);
             keys(d, "1 6 PARK ENTER");
-            keys(d, "PARK ENTER");
+            keys(d, "PARK ENTER ENTER");
             expect("Park Enter unparks all", e.parked[15] == -1);
             keys(d, "1 6 MAKEMAN ENTER");
             expect("Make Manual", e.prog[15] >= 0);
@@ -1535,6 +1563,40 @@ public final class SelfTest {
             dsp.close(0, dsp.tabs.get(0).indexOf(dev.tonyd365.stagedesk.desk.Displays.PATCH));
             e.syncMode();
             dsp.focus = 0;
+            // phase 5 part 2: address park, scaled park, Park Enter confirm, Park Park, patch Offset, Label Label, Help, Clear
+            keys(d, "ADDRESS 4 0 0 AT 5 0 PARK ENTER");
+            expect("Address 400 parked at 50", Integer.valueOf(50).equals(e.parkedAddr.get(400)) && Byte.toUnsignedInt(e.dmx()[399]) == 128);
+            keys(d, "ADDRESS PARK ENTER");
+            expect("Address Park Enter unparks the addresses", e.parkedAddr.isEmpty());
+            keys(d, "CHAN 2 0 0 AT FULL ENTER");
+            keys(d, "CHAN 2 0 0 AT SLASH 5 0 PARK ENTER");
+            expect("Scaled park: half the live level", e.parkScale[199] == 50 && Math.round(e.output(199)) == 50);
+            keys(d, "PARK ENTER");
+            expect("Park Enter waits for a confirm", e.parkScale[199] == 50);
+            keys(d, "ENTER");
+            expect("Park Enter Enter unparks", e.parkScale[199] == -1);
+            keys(d, "CHAN 2 0 0 OUT");
+            keys(d, "PARK PARK");
+            expect("Park Park opens the Park display", e.displays.showing(dev.tonyd365.stagedesk.desk.Displays.PARK));
+            e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.PATCH);
+            e.syncMode();
+            int[] keepPatch = e.patch.clone(), keepTyp5 = e.type.clone();
+            keys(d, "CHAN 3 0 1 THRU 3 0 3 AT 4 0 1 OFFSET 4 ENTER");
+            expect("Patch Offset 4: 401, 405, 409", e.patch[300] == 401 && e.patch[301] == 405 && e.patch[302] == 409);
+            System.arraycopy(keepPatch, 0, e.patch, 0, keepPatch.length);
+            e.labels.put("CHAN 301", "Spot");
+            keys(d, "CHAN 3 0 1 LABEL LABEL");
+            expect("Label Label clears the channel label", e.chanLabel(300).isEmpty());
+            e.displays.close(0, e.displays.tabs.get(0).indexOf(dev.tonyd365.stagedesk.desk.Displays.PATCH));
+            e.syncMode();
+            keys(d, "HELP AT");
+            expect("Help then At describes At (and does not run it)", "HELP AT".equals(e.aboutTarget) && e.tokens.isEmpty()
+                    && e.aboutTargetLines().get(0).startsWith("Sets the level"));
+            e.aboutTarget = "";
+            d.clearFunction("patch1to1");
+            expect("Patch 1 to 1", e.patch[0] == 1 && e.patch[511] == 512 && e.type[0] == 0);
+            System.arraycopy(keepPatch, 0, e.patch, 0, keepPatch.length);
+            System.arraycopy(keepTyp5, 0, e.type, 0, keepTyp5.length);
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

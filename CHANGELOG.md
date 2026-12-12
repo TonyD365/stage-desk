@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Eos UI system, part 2: Park, Patch Offset, Label Label, Clear functions, Help
+- Park: `Address 5 At 50 Park Enter` parks an address (`Address 5 Park` toggles it at its value, `Address Park Enter` unparks all addresses); `1 At / 125 Park Enter` is a scaled park; `Park Enter` asks for a confirm; `Park Park` opens the Park display, which lists parked channels on top and parked addresses below. "Parked Dimmers" shows when only addresses are parked.
+- Patch: `1 Thru 10 At 101 Offset 4 Enter` leaves 4 addresses between starts.
+- `Label Label` clears the label of the target on the command line (channels, groups, palettes, subs, macros, cues, effects).
+- Browser > Clear: Clear Targets (choose the data), Clear Show, Clear Patch, Patch 1 to 1, each with a confirm. Browser rows use Eos's colours: Save / Save As green, Open / New / Clear red, Merge yellow.
+- `Help` then any key shows what the key does and example syntax (the key does not run).
+
 ### Eos UI system, part 1: focus, Tab key, softkeys, Patch, sACN Output Viewer
 - One focused tab across both monitors (gold); the other monitor's front tab is grey-edged. A click on a monitor gives it focus; Page keys and scrolling act on the focused tab. Control tabs have magenta names.
 - `Tab n` opens the tab as soon as the number can only mean one tab (`Tab 5`, `Tab 30`), with no Enter; `Tab 1 Enter` for ambiguous ones. `Tab Enter` moves the focus to the next open tab. `Escape` on an empty line closes the focused tab (never Tab 1 / 2). `Shift Tab` closes all tabs but 1 / 2 on the focused monitor; twice in a row, on both.

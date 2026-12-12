@@ -141,3 +141,7 @@ recorded go into the cue (PSD FX column) and start with it. `Learn 5 Enter` reco
 | Magic Sheet edit: `Group 5` (or `CP 3`, `Macro 1`, `Cue 4`, `Sub 2`, `Effect 1`) then tap a cell; `Label` then a cell for text; `Delete` then a cell | build the Magic Sheet |
 | `Tab 5`, `Tab 30` (opens at once), `Tab 1 Enter` | open a tab; `Tab Enter` moves the focus; `Escape` closes the focused tab; `Shift Tab` closes all but Tab 1 / 2 |
 | Patch: `1 At 1/400 Enter`, `1 At Next Enter`, `1 At Enter Enter`, `1 Label`, `Format` | patch to universe/address, next free range, unpatch, label a channel, by channel / by address |
+| `Address 5 At 5 0 Park Enter`, `1 At / 125 Park Enter`, `Park Park` | park an address, scaled park, open the Park display |
+| `1 Thru 10 At 101 Offset 4 Enter` (Patch) | patch with a gap between starts |
+| `Group 1 Label Label` | clear a label |
+| `Help` then a key | what the key does |

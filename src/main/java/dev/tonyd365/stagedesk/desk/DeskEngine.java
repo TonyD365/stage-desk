@@ -698,6 +698,10 @@ public final class DeskEngine {
     private int[] lastSelection = new int[0];
     /** Live {Address} levels (address 1-512 to percent). */
     public final java.util.Map<Integer, Integer> addrLive = new java.util.TreeMap<>();
+    /** Parked addresses (Eos {Address} n [At] v [Park]): address -> level 0-100; they override the output. */
+    public final java.util.TreeMap<Integer, Integer> parkedAddr = new java.util.TreeMap<>();
+    /** Scaled park (Eos [At] [/] n [Park]): the channel's live intensity times n percent (-1 none). */
+    public final int[] parkScale = newMinus(CHANNELS);
     /** [Capture] [Capture]: every later manual change is captured. */
     public boolean captureLatch;
     /** The last executed command line, for [Shift] & [Enter]. */
@@ -858,6 +862,50 @@ public final class DeskEngine {
     public String blindKind = "CUE";
     /** [About] on a channel (-1: the console's About), and [Data] latched. */
     public int aboutCh = -1;
+    /** [Help] was pressed: the next key is described, not run. */
+    public boolean helpNext;
+    /** Help text by key: what it does, then syntax examples. */
+    static final java.util.Map<String, String[]> HELP = java.util.Map.ofEntries(
+        java.util.Map.entry("AT", new String[] {"Sets the level or value of the selected channels.", "1 At 5 Enter (50%)", "1 Thru 5 At Full", "At At = Level"}),
+        java.util.Map.entry("THRU", new String[] {"Selects a range of channels or targets.", "1 Thru 10 At 5", "Cue 1 Thru 5 Time 3 Enter"}),
+        java.util.Map.entry("PLUS", new String[] {"Adds to the selection; after At, raises the level.", "1 + 3 + 5 At Full", "At + 1 0 Enter"}),
+        java.util.Map.entry("MINUS", new String[] {"Takes channels out of the selection; after At, lowers the level.", "1 Thru 10 - 5 At 5"}),
+        java.util.Map.entry("FULL", new String[] {"Full (100%). Pressed twice, ends the command.", "1 Full Full"}),
+        java.util.Map.entry("OUT", new String[] {"Zero. Ends the command after a selection.", "1 Thru 5 Out"}),
+        java.util.Map.entry("ENTER", new String[] {"Ends the command line. Shift Enter repeats the last command.", "1 At 5 Enter"}),
+        java.util.Map.entry("CLR", new String[] {"Removes the last keystroke; on a finished line, clears it. Shift Clear clears the line.", ""}),
+        java.util.Map.entry("REC", new String[] {"Records a cue or target. Pressed with channels named, records only those.", "Record Cue 5 Enter", "Record Group 3 Enter", "1 Thru 5 Record CP 2 Enter"}),
+        java.util.Map.entry("UPDATE", new String[] {"Updates the target the manual values came from. Shift Update quick-saves the show.", "Update Enter", "Update Cue 5 Enter"}),
+        java.util.Map.entry("CUE", new String[] {"Names a cue; twice opens the Cue List Index.", "Cue 5 Time 3 Enter", "Cue 2 / 5 Enter"}),
+        java.util.Map.entry("GROUP", new String[] {"Selects or names a group; twice opens the Group List.", "Group 1 At Full", "Record Group 2 Enter"}),
+        java.util.Map.entry("SUB", new String[] {"Names a submaster; twice opens the Submaster List.", "Sub 3 At 5 Enter", "Sub 8 Time 1 Time 2 Time 1 Enter"}),
+        java.util.Map.entry("TIME", new String[] {"Sets fade times.", "Cue 5 Time 3 / 6 Enter", "1 At 5 Time 2 Enter"}),
+        java.util.Map.entry("DELAY", new String[] {"Sets a delay before the fade.", "Cue 5 Delay 2 Enter"}),
+        java.util.Map.entry("LABEL", new String[] {"Names a target or channel. Label Label clears the label.", "Cue 5 Label Enter", "Group 1 Label Label"}),
+        java.util.Map.entry("DEL", new String[] {"Deletes a target, after a second Enter.", "Delete Cue 5 Enter Enter"}),
+        java.util.Map.entry("COPY", new String[] {"Copies channels, cues or targets.", "Group 1 Copy To 2 Enter", "Cue 2 Copy To Cue 3 Enter"}),
+        java.util.Map.entry("SNEAK", new String[] {"Takes manual values back to the cue, in time.", "Sneak Enter", "1 Sneak Time 5 Enter"}),
+        java.util.Map.entry("PARK", new String[] {"Parks channels or addresses (they ignore playback). Twice opens the Park display.", "1 At 5 Park Enter", "Address 5 At 5 Park Enter", "1 At / 125 Park Enter"}),
+        java.util.Map.entry("BLIND", new String[] {"Edits a target without changing the stage.", "Blind Cue 5 Enter"}),
+        java.util.Map.entry("LIVE", new String[] {"Back to Live: the stage follows the edits.", ""}),
+        java.util.Map.entry("FORMAT", new String[] {"Changes the display format (Summary, Table, Spreadsheet; Patch by Address).", ""}),
+        java.util.Map.entry("TAB", new String[] {"Opens a tab by number; alone moves the focus. Shift Tab clears tabs.", "Tab 1 2", "Tab Enter"}),
+        java.util.Map.entry("ESC", new String[] {"Clears the line; on an empty line closes the focused tab.", ""}),
+        java.util.Map.entry("UNDO", new String[] {"Opens the command history; Enter Enter undoes the last command. Shift Undo redoes.", ""}),
+        java.util.Map.entry("ABOUT", new String[] {"Shows details of the selected channel or a target.", "1 About", "Group 5 About"}),
+        java.util.Map.entry("GO", new String[] {"Runs the pending cue on the selected cue list.", ""}),
+        java.util.Map.entry("BACK", new String[] {"Stop / Back: stops a fade, or goes back one cue.", ""}),
+        java.util.Map.entry("HILITE", new String[] {"Highlight: the selected channels at highlight levels while you work.", ""}),
+        java.util.Map.entry("MACRO", new String[] {"Runs a macro; twice opens the Macro List.", "Macro 5 Enter", "Learn 5 Enter ... Learn"}),
+        java.util.Map.entry("EFFECT", new String[] {"Runs an effect on the selected channels; twice opens the Effect List.", "1 Thru 8 Effect 1 Enter"}),
+        java.util.Map.entry("ADDRESS", new String[] {"Works on a DMX address instead of a channel.", "Address 5 At Full Enter", "Address 5 At 5 Park Enter"}),
+        java.util.Map.entry("PATCH", new String[] {"Opens Patch.", "1 At 1 / 400 Enter", "1 Thru 10 At 1 0 1 Offset 4 Enter", "1 At Next Enter"}),
+        java.util.Map.entry("DATA", new String[] {"Shows the values behind palette references; twice latches it.", ""}),
+        java.util.Map.entry("QUERY", new String[] {"Selects channels by what they hold.", "Query Cue 5 Enter", "Query Full Enter"}),
+        java.util.Map.entry("NEXT", new String[] {"The next channel or target; in Patch, the next free address.", "1 At Next Enter"}),
+        java.util.Map.entry("LAST", new String[] {"The previous channel or target. Shift Last selects the last channels.", ""}),
+        java.util.Map.entry("MORESK", new String[] {"Turns to the other softkey page.", ""}),
+        java.util.Map.entry("SHIFT", new String[] {"The next key's second function.", "Shift Enter", "Shift Undo", "Shift Tab", "Shift Update"}));
     /** The key before this one and this one (for double presses). */
     private String prevKey = "", lastKey = "";
     /** About on a target ("GROUP 5", "CP 2", "CUE 3", "SUB 1", "MACRO 4", "EFFECT 1"; "" none). */
@@ -937,6 +985,19 @@ public final class DeskEngine {
                 l.add("Channels: " + on + "    Level: " + subEff(s) + "%    " + (subInhibit[s] ? "Inhibitive" : "Additive"));
                 l.add("Bump: " + new String[] {"Bump", "Solo", "Off"}[Math.max(0, Math.min(2, subBumpMode[s]))]
                         + (subTimed(s) ? "    Up " + subUp[s] / 10F + "  Dwell " + (subDwell[s] < 0 ? "Hold" : subDwell[s] / 10F) + "  Down " + subDown[s] / 10F : ""));
+            }
+            case "HELP" -> {
+                String[] h = HELP.get(k[1]);
+                if (h == null) {
+                    l.add("No help text for this key yet.");
+                } else {
+                    l.add(h[0]);
+                    for (int i = 1; i < h.length; i++) {
+                        if (!h[i].isEmpty()) {
+                            l.add("Syntax: " + h[i]);
+                        }
+                    }
+                }
             }
             case "MACRO" -> {
                 List<String> m = macros.get(Integer.parseInt(k[1]));
@@ -1799,6 +1860,9 @@ public final class DeskEngine {
         if (parked[ch] >= 0) {
             return parked[ch];
         }
+        if (parkScale[ch] >= 0) {
+            v = Math.min(100, v * parkScale[ch] / 100F);
+        }
         for (int s = 0; s < SUBS; s++) {
             if (subInhibit[s] && subContent[s][ch] != 0) {
                 v = Math.min(v, subContent[s][ch] * subEff(s) / 100F);
@@ -1928,6 +1992,11 @@ public final class DeskEngine {
         }
         // {Address} n At level in Live: the address itself, until the command line moves on
         addrLive.forEach((a, v) -> {
+            if (a >= 1 && a <= 512) {
+                out[a - 1] = (byte) Math.round(v * 255 / 100F);
+            }
+        });
+        parkedAddr.forEach((a, v) -> {
             if (a >= 1 && a <= 512) {
                 out[a - 1] = (byte) Math.round(v * 255 / 100F);
             }
@@ -3023,6 +3092,20 @@ public final class DeskEngine {
         }
         prevKey = lastKey;
         lastKey = k;
+        if (helpNext && !k.equals("HELP")) {
+            // [Help] then a key: its name, what it does and how it is used (the key does not run)
+            helpNext = false;
+            aboutCh = -1;
+            aboutTarget = "HELP " + k;
+            displays.open(1, Displays.ABOUT);
+            message = "Help: " + DeskLayout.keyLabel(k).replace("\n", " ");
+            return;
+        }
+        if (k.equals("HELP")) {
+            helpNext = !helpNext;
+            message = helpNext ? "Help: press any key" : "";
+            return;
+        }
         if (learning >= 0 && !k.equals("LEARN")) {
             macros.computeIfAbsent(learning, x -> new ArrayList<>()).add(k);
         }
@@ -3038,6 +3121,26 @@ public final class DeskEngine {
         // a number on an empty line posts "Chan" (the keypad selects channels by default)
         if (k.length() == 1 && Character.isDigit(k.charAt(0)) && tokens.isEmpty() && !patchMode) {
             tokens.add("CHAN");
+        }
+        if (k.equals("LABEL") && tokens.size() > 1 && tokens.get(tokens.size() - 1).equals("LABEL")) {
+            // [Label] [Label] clears the label of the target on the line
+            List<String> t = new ArrayList<>(tokens.subList(0, tokens.size() - 1));
+            tokens.clear();
+            try {
+                startLabel(t);
+                String what = labelTarget;
+                labelBuf = "";
+                labelKey("ENTER");
+                if (what.startsWith("CHAN ") || what.startsWith("GROUP ") || what.startsWith("SUB ") || what.startsWith("MACRO ")
+                        || palKind(what.split(" ")[0]) >= 0) {
+                    labels.remove(what);
+                }
+                message = "Label cleared: " + commandLineOf(t);
+            } catch (IllegalArgumentException x) {
+                labelTarget = "";
+                message = "Error: " + x.getMessage();
+            }
+            return;
         }
         if (tokens.size() == 1 && tokens.get(0).equals(k) && TARGET_LISTS.containsKey(k)) {
             // a target key pressed twice opens its list: [Group] [Group], [Sub] [Sub], [Macro] [Macro], ...
@@ -3761,9 +3864,28 @@ public final class DeskEngine {
             } else if (!t.isEmpty() && t.get(0).equals("ADDRESS")) {
                 // {Address} n [At] level [Enter]; {Address} n [Enter] alone selects the address
                 int at = t.indexOf("AT");
+                if (t.size() == 2 && t.get(1).equals("PARK")) {
+                    // {Address} [Park] [Enter]: unparks every address
+                    message = "Unparked " + parkedAddr.size() + " addresses";
+                    parkedAddr.clear();
+                    return;
+                }
                 int a = (int) number(t, 1);
                 if (a < 1 || a > 512) {
                     throw new IllegalArgumentException("address 1-512");
+                }
+                if (t.get(t.size() - 1).equals("PARK")) {
+                    // {Address} n [At] v [Park]: parks the address; {Address} n [Park] toggles it at its current value
+                    if (at > 0 && at < t.size() - 2) {
+                        parkedAddr.put(a, level(t.subList(at + 1, t.size() - 1)));
+                    } else if (parkedAddr.remove(a) == null) {
+                        parkedAddr.put(a, Math.round(Byte.toUnsignedInt(dmx()[a - 1]) * 100 / 255F));
+                    } else {
+                        message = "Address " + a + " unparked";
+                        return;
+                    }
+                    message = "Address " + a + " parked at " + parkedAddr.get(a);
+                    return;
                 }
                 if (at < 0) {
                     message = "Address " + a;
@@ -3790,11 +3912,17 @@ public final class DeskEngine {
             } else if (t.size() >= 2 && (t.get(t.size() - 1).equals("MAKEMAN") || t.get(t.size() - 1).equals("MAKEABS"))) {
                 makeVerb(t);
             } else if (t.size() == 1 && t.get(0).equals("PARK")) {
-                // [Park] [Enter]: unpark everything
+                // [Park] [Enter]: unpark every channel, after a confirm
+                if (!confirmed) {
+                    confirmLine = new ArrayList<>(lastLine);
+                    message = "Unpark all channels? [Enter] to confirm";
+                    return;
+                }
                 int n = 0;
                 for (int ch = 0; ch < CHANNELS; ch++) {
-                    n += parked[ch] >= 0 ? 1 : 0;
+                    n += parked[ch] >= 0 || parkScale[ch] >= 0 ? 1 : 0;
                     parked[ch] = -1;
+                    parkScale[ch] = -1;
                 }
                 message = "Unparked " + n + " ch";
             } else if (!t.isEmpty() && t.get(0).equals("MINUS") && rec > 0) {
@@ -3912,8 +4040,17 @@ public final class DeskEngine {
                 int at = t.indexOf("AT");
                 int[] sel = parseSelection(t.subList(0, at > 0 && at < park ? at : park));
                 boolean atPark = at == park - 1;
+                boolean scaled = at > 0 && at + 1 < park && t.get(at + 1).equals("SLASH");
                 for (int ch : sel) {
-                    parked[ch] = at > 0 && at < park && !atPark ? level(t.subList(at + 1, park)) : parked[ch] >= 0 ? -1 : Math.round(output(ch));
+                    if (scaled) {
+                        // [At] [/] n [Park]: scaled park, n percent of the live intensity
+                        parkScale[ch] = (int) number(t, at + 2);
+                        parked[ch] = -1;
+                    } else if (parkScale[ch] >= 0 && !(at > 0 && at < park && !atPark)) {
+                        parkScale[ch] = -1;
+                    } else {
+                        parked[ch] = at > 0 && at < park && !atPark ? level(t.subList(at + 1, park)) : parked[ch] >= 0 ? -1 : Math.round(output(ch));
+                    }
                 }
                 selection = sel;
                 message = "Park: " + sel.length + " ch";
@@ -4344,6 +4481,12 @@ public final class DeskEngine {
                 message = "Unpatched " + channelRange(chans);
                 return;
             }
+            // {Offset} n: each channel starts n addresses after the one before
+            int pOff = -1, oi = value.indexOf("OFFSET");
+            if (oi > 0) {
+                pOff = (int) number(value, oi + 1);
+                value = value.subList(0, oi);
+            }
             int addr;
             int slash = value.indexOf("SLASH");
             int uni = universe + 1;
@@ -4381,7 +4524,7 @@ public final class DeskEngine {
             int next = addr, cleared = 0;
             for (int i = 0; i < chans.length; i++) {
                 patch[chans[i]] = addr == 0 ? 0 : Math.min(512, next);
-                next += fixture(chans[i]).slots().length;
+                next += pOff > 0 ? pOff : fixture(chans[i]).slots().length;
             }
             for (int c : chans) {
                 cleared += clearOverlaps(c);
@@ -5184,9 +5327,11 @@ public final class DeskEngine {
      * becomes move instructions where it differs from what tracks in; in cue-only mode the next cue
      * keeps the old values so the change does not track on.
      */
-    static final java.util.Map<String, Integer> TARGET_LISTS = java.util.Map.of("GROUP", Displays.GROUPS, "SUB", Displays.SUBS,
-            "MACRO", Displays.MACROS, "EFFECT", Displays.EFFECTS, "PRESET", Displays.PRESETS, "IP", Displays.IP, "FP", Displays.FP,
-            "CP", Displays.CP, "BP", Displays.BP, "CUE", Displays.CUES);
+    static final java.util.Map<String, Integer> TARGET_LISTS = java.util.Map.ofEntries(java.util.Map.entry("GROUP", Displays.GROUPS),
+            java.util.Map.entry("SUB", Displays.SUBS), java.util.Map.entry("MACRO", Displays.MACROS), java.util.Map.entry("EFFECT", Displays.EFFECTS),
+            java.util.Map.entry("PRESET", Displays.PRESETS), java.util.Map.entry("IP", Displays.IP), java.util.Map.entry("FP", Displays.FP),
+            java.util.Map.entry("CP", Displays.CP), java.util.Map.entry("BP", Displays.BP), java.util.Map.entry("CUE", Displays.CUES),
+            java.util.Map.entry("PARK", Displays.PARK));
 
     /** Channels named on a Record / Update line ([chans] [Record] target), null when the line starts with Record. */
     private int[] recChans;
@@ -5551,6 +5696,14 @@ public final class DeskEngine {
         tag.putIntArray("viewChans", viewChans);
         tag.putIntArray("picker", new int[] {cpLib, cpSort, cpGamut, cpBright, cpCone ? 1 : 0});
         tag.putIntArray("parked", parked);
+        tag.putIntArray("parkScale", parkScale);
+        int[] pkA = new int[parkedAddr.size() * 2];
+        int pkI = 0;
+        for (var en : parkedAddr.entrySet()) {
+            pkA[pkI++] = en.getKey();
+            pkA[pkI++] = en.getValue();
+        }
+        tag.putIntArray("parkedAddr", pkA);
         tag.putIntArray("curve", curve);
         tag.putIntArray("userCurve", userCurve);
         tag.putIntArray("pathVia", pathVia);
@@ -5822,6 +5975,15 @@ public final class DeskEngine {
         }
         if (tag.contains("parked")) {
             copy(tag.getIntArray("parked"), parked);
+        }
+        Arrays.fill(parkScale, -1);
+        if (tag.contains("parkScale")) {
+            copy(tag.getIntArray("parkScale"), parkScale);
+        }
+        parkedAddr.clear();
+        int[] pkA = tag.getIntArray("parkedAddr");
+        for (int i = 0; i + 1 < pkA.length; i += 2) {
+            parkedAddr.put(pkA[i], pkA[i + 1]);
         }
         learning = tag.contains("learning") ? tag.getInt("learning") : -1;
         if (tag.contains("macros", Tag.TAG_COMPOUND)) {

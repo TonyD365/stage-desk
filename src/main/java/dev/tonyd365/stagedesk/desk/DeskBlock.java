@@ -712,10 +712,19 @@ public class DeskBlock extends BaseEntityBlock {
             case Displays.PARK -> {
                 int k = 0;
                 for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-                    if (e.parked[ch] >= 0 && k++ == row) {
+                    if ((e.parked[ch] >= 0 || e.parkScale[ch] >= 0) && k++ == row) {
                         e.parked[ch] = -1;
+                        e.parkScale[ch] = -1;
                         e.message = "Chan " + (ch + 1) + " unparked";
+                        return;
                     }
+                }
+                // past the header row: the parked addresses
+                int ai = row - k - 1;
+                if (ai >= 0 && ai < e.parkedAddr.size()) {
+                    int a = new java.util.ArrayList<>(e.parkedAddr.keySet()).get(ai);
+                    e.parkedAddr.remove(a);
+                    e.message = "Address " + a + " unparked";
                 }
             }
             case Displays.INUSE -> {

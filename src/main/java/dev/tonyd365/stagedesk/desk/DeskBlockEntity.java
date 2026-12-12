@@ -109,7 +109,7 @@ public class DeskBlockEntity extends BlockEntity {
     /** The archive as the File browser shows it: show name to its version stamps, newest first. */
     public final java.util.TreeMap<String, java.util.List<String>> archive = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     /** Browser state: Open / Merge expanded, the show whose versions are expanded, the selected row. */
-    public boolean fileOpen = true, fileMerge;
+    public boolean fileOpen = true, fileMerge, fileClear;
     public String fileExpand = "";
     public int fileSel = -1;
     /** A dialog over the browser: "" none, "new", "unsaved", "parts"; what it is for ("new", "open", "merge"); its show. */
@@ -142,6 +142,14 @@ public class DeskBlockEntity extends BlockEntity {
             tree(r, "mshow", "mver");
         }
         r.add(new FileRow("new", "New", 1, false, false, false, "", 0));
+        // Eos Browser > Clear: each asks for a confirm and cannot be undone
+        r.add(new FileRow("hdr", "Clear", 0, false, true, fileClear, "", 0));
+        if (fileClear) {
+            r.add(new FileRow("clrtargets", "Clear Targets", 1, false, false, false, "", 0));
+            r.add(new FileRow("clrshow", "Clear Show", 1, false, false, false, "", 0));
+            r.add(new FileRow("clrpatch", "Clear Patch", 1, false, false, false, "", 0));
+            r.add(new FileRow("patch1to1", "Patch 1 to 1", 1, false, false, false, "", 0));
+        }
         return r;
     }
 
@@ -210,6 +218,33 @@ public class DeskBlockEntity extends BlockEntity {
             engine.savedEditCount = engine.editCount;
         }
         engine.message = (merge ? "Merged " : "Opened ") + name + " (" + chosen.size() + " of " + parts.length + ")";
+    }
+
+    /** Browser > Clear: Clear Show, Clear Patch, Patch 1 to 1 (after their confirm). */
+    public void clearFunction(String what) {
+        switch (what) {
+            case "clrshow" -> {
+                newShow();
+                engine.message = "Show cleared";
+            }
+            case "clrpatch" -> {
+                java.util.Arrays.fill(engine.patch, 0);
+                java.util.Arrays.fill(engine.type, 0);
+                engine.labels.keySet().removeIf(k -> k.startsWith("CHAN "));
+                engine.editCount++;
+                engine.message = "Patch cleared";
+            }
+            case "patch1to1" -> {
+                // every channel a dimmer at the address of its number (channels past 512 unpatched)
+                for (int c = 0; c < DeskEngine.CHANNELS; c++) {
+                    engine.type[c] = 0;
+                    engine.patch[c] = c < 512 ? c + 1 : 0;
+                }
+                engine.editCount++;
+                engine.message = "Patched 1 to 1";
+            }
+            default -> { }
+        }
     }
 
     public void newShow() {
@@ -282,6 +317,21 @@ public class DeskBlockEntity extends BlockEntity {
             }
             case "ver", "mver" -> startFlow(fr.kind().equals("ver") ? "open" : "merge", fr.show(), fr.version());
             case "new" -> startFlow("new", "", 0);
+            case "hdr" -> {
+                if (fr.text().equals("Clear")) {
+                    fileClear = !fileClear;
+                }
+            }
+            case "clrtargets" -> {
+                // choose the targets to clear, as on Eos (the show-data buttons)
+                dialogFor = "cleartargets";
+                java.util.Arrays.fill(parts, false);
+                fileDialog = "parts";
+            }
+            case "clrshow", "clrpatch", "patch1to1" -> {
+                dialogFor = fr.kind();
+                fileDialog = "confirm";
+            }
             default -> { }
         }
     }
@@ -298,6 +348,14 @@ public class DeskBlockEntity extends BlockEntity {
                     fileDialog = "";
                     if (left) {
                         newShow();
+                    }
+                }
+            }
+            case "confirm" -> {
+                if (row == 4) {
+                    fileDialog = "";
+                    if (left) {
+                        clearFunction(dialogFor);
                     }
                 }
             }
@@ -332,7 +390,22 @@ public class DeskBlockEntity extends BlockEntity {
                         java.util.Arrays.fill(parts, false); // Deselect All
                     } else if (x < 30) {
                         fileDialog = "";
-                        takeShow(dialogShow, dialogVersion, dialogFor.equals("merge")); // OK
+                        if (dialogFor.equals("cleartargets")) {
+                            // Clear Targets: the chosen data taken from an empty show
+                            java.util.Set<String> sel = new java.util.HashSet<>();
+                            for (int i = 0; i < parts.length; i++) {
+                                if (parts[i]) {
+                                    sel.add(DeskEngine.SHOW_PARTS[i]);
+                                }
+                            }
+                            CompoundTag blank = new CompoundTag();
+                            new DeskEngine().save(blank, true);
+                            engine.takeShow(blank, sel, false);
+                            engine.editCount++;
+                            engine.message = sel.isEmpty() ? "Nothing cleared" : "Cleared " + String.join(", ", sel);
+                        } else {
+                            takeShow(dialogShow, dialogVersion, dialogFor.equals("merge")); // OK
+                        }
                     } else {
                         fileDialog = ""; // Cancel
                     }
@@ -524,7 +597,7 @@ public class DeskBlockEntity extends BlockEntity {
         });
         tag.put("archive", ar);
         tag.putString("showName", showName);
-        tag.putString("fileUi", (fileOpen ? "1" : "0") + (fileMerge ? "1" : "0") + "\t" + fileExpand + "\t" + fileSel + "\t" + fileDialog + "\t"
+        tag.putString("fileUi", (fileOpen ? "1" : "0") + (fileMerge ? "1" : "0") + (fileClear ? "1" : "0") + "\t" + fileExpand + "\t" + fileSel + "\t" + fileDialog + "\t"
                 + dialogFor + "\t" + dialogShow + "\t" + dialogVersion + "\t" + deleteShow);
         byte[] pb = new byte[parts.length];
         for (int i = 0; i < parts.length; i++) {
@@ -571,6 +644,7 @@ public class DeskBlockEntity extends BlockEntity {
         if (ui.length == 8) {
             fileOpen = ui[0].charAt(0) == '1';
             fileMerge = ui[0].charAt(1) == '1';
+            fileClear = ui[0].length() > 2 && ui[0].charAt(2) == '1';
             fileExpand = ui[1];
             fileSel = Integer.parseInt(ui[2]);
             fileDialog = ui[3];

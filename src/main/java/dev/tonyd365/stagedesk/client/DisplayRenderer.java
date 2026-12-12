@@ -176,7 +176,8 @@ final class DisplayRenderer {
                     new double[] {1, 9, 18, 30}, fxStatusRows(e));
             case Displays.FXCHANS -> list(e, m, "Effect Channels (tap to stop the effect on that channel)", new String[] {"Chan", "Effect", "Type", "Param", "Now"},
                     new double[] {1, 8, 15, 24, 33}, fxChanRows(e));
-            case Displays.PARK -> list(e, m, "Park (tap to unpark)", new String[] {"Chan", "Parked at"}, new double[] {1, 8}, parkRows(e));
+            case Displays.PARK -> list(e, m, "Park (tap to unpark)", new String[] {"Chan / Address", "Parked at", "Scaled", "Channels"},
+                    new double[] {1, 9, 16, 22}, parkRows(e));
             case Displays.INUSE -> list(e, m, "Channels In Use", new String[] {"Chan", "Level", "Type"}, new double[] {1, 8, 15}, inUseRows(e));
             case Displays.SNAPSHOTS -> list(e, m, "Snapshots", new String[] {"#", "Monitor 1", "Monitor 2"}, new double[] {1, 6, 26}, snapRows(e));
             case Displays.MACROS -> list(e, m, "Macro List (Learn n Enter ... Learn; Macro n Label; tap to run)", new String[] {"Macro", "Label", "Contents"},
@@ -860,10 +861,12 @@ final class DisplayRenderer {
         }
         boolean anyParked = false;
         for (int ch = 0; ch < DeskEngine.CHANNELS && !anyParked; ch++) {
-            anyParked = e.parked[ch] >= 0;
+            anyParked = e.parked[ch] >= 0 || e.parkScale[ch] >= 0;
         }
-        if (anyParked) {
-            textC("Parked Channels", 0, 46, top, 0.6, 0xFFFFFFFF);
+        if (anyParked || !e.parkedAddr.isEmpty()) {
+            anyParked = true;
+            textC(anyParked && !e.parkedAddr.isEmpty() && java.util.Arrays.stream(e.parked).allMatch(x -> x < 0)
+                    && java.util.Arrays.stream(e.parkScale).allMatch(x -> x < 0) ? "Parked Dimmers" : "Parked Channels", 0, 46, top, 0.6, 0xFFFFFFFF);
         }
         if (e.remDim) {
             textC((anyParked ? "                                  " : "") + "Rem Dim", 0, 46, top, 0.6, ORANGE);
@@ -1810,10 +1813,18 @@ final class DisplayRenderer {
 
     private static List<String[]> parkRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
+        // Eos Park display: parked channels on top, parked addresses below
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            if (e.parked[ch] >= 0) {
-                r.add(new String[] {Integer.toString(ch + 1), e.parked[ch] + "%"});
+            if (e.parked[ch] >= 0 || e.parkScale[ch] >= 0) {
+                r.add(new String[] {"Chan " + (ch + 1), e.parked[ch] >= 0 ? e.parked[ch] + "%" : "", e.parkScale[ch] >= 0 ? e.parkScale[ch] + "%" : "", ""});
             }
+        }
+        if (!e.parkedAddr.isEmpty()) {
+            r.add(new String[] {"Addresses:", "", "", ""});
+            e.parkedAddr.forEach((a, v) -> {
+                int ch = e.channelAt(a);
+                r.add(new String[] {"Addr " + (e.universe + 1) + "/" + a, v + "%", "", ch < 0 ? "" : "Chan " + (ch + 1)});
+            });
         }
         return r;
     }
@@ -1895,7 +1906,11 @@ final class DisplayRenderer {
             }
             boolean del = !be.deleteShow.isEmpty() && fr.show().equals(be.deleteShow) && fr.version() == be.deleteVersion
                     && (fr.kind().equals("show") || fr.kind().equals("ver"));
-            int col = del ? 0xFFFF5050 : fr.kind().equals("ver") || fr.kind().equals("mver") ? GREY : TXT;
+            // Eos browser colours: Save / Save As green, Open / New / Clear red, Merge yellow
+            int col = del ? 0xFFFF5050 : fr.kind().equals("ver") || fr.kind().equals("mver") ? GREY
+                    : fr.kind().equals("save") || fr.kind().equals("saveas") ? 0xFF50D050
+                    : fr.kind().equals("open") || fr.kind().equals("new") || fr.text().equals("Clear") || fr.kind().startsWith("clr") || fr.kind().equals("patch1to1") ? 0xFFFF5A50
+                    : fr.kind().equals("merge") ? 0xFFF0D040 : TXT;
             String t = fr.text();
             text(fit(t, 0.6, 45 - tx), tx, s - 0.3, 0.6, col);
             if (fr.bold()) {
@@ -1921,10 +1936,23 @@ final class DisplayRenderer {
                 dlgBtn("Continue w/o Saving", 6, 4);
                 dlgBtn("Cancel", 6, 18);
             }
+            case "confirm" -> {
+                String what = switch (be.dialogFor) {
+                    case "clrshow" -> "clear the show";
+                    case "clrpatch" -> "clear the patch";
+                    default -> "patch every channel 1 to 1";
+                };
+                text("Do you really want to " + what + "?", 2, r1 - 0.3, 0.75, 0xFFE03030);
+                text("This cannot be undone.", 2, r1 - 1.3 - 0.3, 0.65, 0xFFE03030);
+                dlgBtn("OK", 4, 4);
+                dlgBtn("Cancel", 4, 18);
+            }
             case "parts" -> {
-                text((be.dialogFor.equals("merge") ? "Merge: " : "Open: ") + be.dialogShow
-                        + (be.dialogVersion > 0 ? " (older version)" : "") + "  - choose the show data", 2, r1 - 0.3, 0.65, TXT);
-                if (!be.dialogFor.equals("merge")) {
+                text((be.dialogFor.equals("merge") ? "Merge: " : be.dialogFor.equals("cleartargets") ? "Clear Targets: " : "Open: ") + be.dialogShow
+                        + (be.dialogVersion > 0 ? " (older version)" : "") + (be.dialogFor.equals("cleartargets") ? "choose what to clear" : "  - choose the show data"), 2, r1 - 0.3, 0.65, TXT);
+                if (be.dialogFor.equals("cleartargets")) {
+                    text("The data chosen is cleared from the console. This cannot be undone.", 2, r1 - 1.3 - 0.3, 0.5, 0xFFE03030);
+                } else if (!be.dialogFor.equals("merge")) {
                     text("Data not chosen is cleared from the console (use Merge to keep it)", 2, r1 - 1.3 - 0.3, 0.5, 0xFFE03030);
                 }
                 for (int i = 0; i < be.parts.length; i++) {
@@ -2135,7 +2163,8 @@ final class DisplayRenderer {
         }
         if (!e.aboutTarget.isEmpty()) {
             String[] k = e.aboutTarget.split(" ");
-            text("About " + DeskEngine.label(k[0]) + " " + k[1], 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+            text(k[0].equals("HELP") ? "Help: " + DeskLayout.keyLabel(k[1]).replace("\n", " ") : "About " + DeskEngine.label(k[0]) + " " + k[1],
+                    0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
             var l = e.aboutTargetLines();
             for (int i = 0; i < l.size(); i++) {
                 text(fit(l.get(i), 0.65, 44), 1, 22.6 - i * 1.3, 0.65, i == 0 ? TXT : GREY);
