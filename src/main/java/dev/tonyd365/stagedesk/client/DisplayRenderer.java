@@ -92,7 +92,8 @@ final class DisplayRenderer {
         for (int i = 0; i < 3; i++) {
             frame(ix + 1.8 + i * 1.6, ix + 3.0 + i * 1.6, TOP_S0 + 0.3, GLASS_S1 - 0.3, i == 0 ? ORANGE : GREY, 0x000000);
         }
-        textC("(show)*", 0, 46, GLASS_S1 - 0.3, 0.6, blue ? 0xFF4AA8FF : TXT);
+        // the open show's name, with "*" while it has unsaved changes (Eos)
+        textC((be.showName.isEmpty() ? "(new show)" : be.showName) + (be.dirty() ? "*" : ""), 0, 46, GLASS_S1 - 0.3, 0.6, blue ? 0xFF4AA8FF : TXT);
         long t = Minecraft.getInstance().level == null ? 0 : (Minecraft.getInstance().level.getDayTime() + 6000) % 24000;
         textR(String.format("%d:%02d", t / 1000, (t % 1000) * 60 / 1000), 45.6, GLASS_S1 - 0.3, 0.7, TXT);
         p.box(u0, u0 + 46, Z - 0.012, Z, TOP_S0 - 0.06, TOP_S0, 0xF0A030, FB);
@@ -172,8 +173,7 @@ final class DisplayRenderer {
                     macroRows(e));
             case Displays.DIRECT -> list(e, m, "Direct Selects (tap a bank's top button to change what it shows)", new String[] {"Bank 1", "Bank 2", "Bank 3"},
                     new double[] {1, 16.3, 31.5}, directRows(e));
-            case Displays.FILE -> list(e, m, "File: show files in this world", new String[] {"Slot", "Show", "", ""}, new double[] {1, 6, 34.5, 40.5},
-                    fileRows(be));
+            case Displays.FILE -> fileBrowser(be, m);
             case Displays.COLOR -> colorPicker(e);
             case Displays.CURVES -> list(e, m, "Curves (tap to apply to the selected channels)", new String[] {"#", "Curve", "Shape", "Chans"},
                     new double[] {1, 5, 18, 38}, curveRows(e));
@@ -1768,13 +1768,89 @@ final class DisplayRenderer {
         return r;
     }
 
-    private static List<String[]> fileRows(DeskBlockEntity be) {
-        List<String[]> r = new ArrayList<>();
-        for (int i = 0; i < be.showNames.length; i++) {
-            String n = be.showNames[i];
-            r.add(new String[] {Integer.toString(i + 1), n == null || n.isEmpty() ? "(empty)" : n, "[Save]", n == null || n.isEmpty() ? "" : "[Load]"});
+    /** Eos Browser > File: a tree (Save, Save As..., Open > Show File Archive > shows and their versions, Merge, New) with a
+     * red title bar; the newest version of a show in bold, older ones under its arrow; the selected row dark red. */
+    private static void fileBrowser(DeskBlockEntity be, int m) {
+        DeskEngine e = be.engine;
+        fl(0, 0.3, 45.7, LIST_TOP + 0.2, CONTENT_S1 + 0.05, 0xF0A030, 0x101012);
+        text("Browser: File" + (be.fileOpen ? " Open" : ""), 0.6, CONTENT_S1 - 0.12, 0.55, 0xFFE03030);
+        if (!be.fileDialog.isEmpty()) {
+            fileDialog(be);
+            return;
         }
-        return r;
+        var rows = be.fileRows();
+        int off = e.displays.scroll[m];
+        for (int r = 0; r < DeskLayout.listRows(m) && r + off < rows.size(); r++) {
+            var fr = rows.get(r + off);
+            double s = LIST_TOP - r * LIST_ROW_H, x = 0.6 + fr.depth() * 1.4;
+            if (r + off == be.fileSel) {
+                rect(0.4, 45.6, s - LIST_ROW_H + 0.08, s - 0.04, 0x5A0A0A);
+            }
+            if (fr.expandable()) {
+                text(fr.expanded() ? "v" : ">", x, s - 0.3, 0.6, TXT);
+            }
+            double tx = x + 1.0;
+            if (fr.kind().equals("archive")) {
+                // a folder
+                fl(1, tx, tx + 0.9, s - 1.0, s - 0.35, 0xC8C8D0, 0x101012);
+                tx += 1.3;
+            }
+            boolean del = !be.deleteShow.isEmpty() && fr.show().equals(be.deleteShow) && fr.version() == be.deleteVersion
+                    && (fr.kind().equals("show") || fr.kind().equals("ver"));
+            int col = del ? 0xFFFF5050 : fr.kind().equals("ver") || fr.kind().equals("mver") ? GREY : TXT;
+            String t = fr.text();
+            text(fit(t, 0.6, 45 - tx), tx, s - 0.3, 0.6, col);
+            if (fr.bold()) {
+                text(fit(t, 0.6, 45 - tx), tx + 0.04, s - 0.3, 0.6, col); // bold: the newest of several versions
+            }
+        }
+    }
+
+    /** The dialogs over the browser, worded as Eos's. Buttons sit on browser rows (DeskBlockEntity.dialogTap). */
+    private static void fileDialog(DeskBlockEntity be) {
+        double r1 = LIST_TOP;
+        switch (be.fileDialog) {
+            case "new" -> {
+                text("Do you really want to create a new show?", 2, r1 - 1.3 - 0.3, 0.75, 0xFFE03030);
+                dlgBtn("OK", 4, 4);
+                dlgBtn("Cancel", 4, 18);
+            }
+            case "unsaved" -> {
+                text("There are unsaved changes to your show.", 2, r1 - 0.3, 0.7, 0xFFE03030);
+                text("Would you like to save them before continuing?", 2, r1 - 1.3 - 0.3, 0.7, 0xFFE03030);
+                dlgBtn("Save", 4, 4);
+                dlgBtn("Save As", 4, 18);
+                dlgBtn("Continue w/o Saving", 6, 4);
+                dlgBtn("Cancel", 6, 18);
+            }
+            case "parts" -> {
+                text((be.dialogFor.equals("merge") ? "Merge: " : "Open: ") + be.dialogShow
+                        + (be.dialogVersion > 0 ? " (older version)" : "") + "  - choose the show data", 2, r1 - 0.3, 0.65, TXT);
+                if (!be.dialogFor.equals("merge")) {
+                    text("Data not chosen is cleared from the console (use Merge to keep it)", 2, r1 - 1.3 - 0.3, 0.5, 0xFFE03030);
+                }
+                for (int i = 0; i < be.parts.length; i++) {
+                    int row = 3 + i / 2;
+                    double x = i % 2 == 0 ? 2 : 16;
+                    double s = LIST_TOP - row * LIST_ROW_H;
+                    fl(1, x, x + 12, s - LIST_ROW_H + 0.12, s - 0.06, 0x6A6C72, be.parts[i] ? 0x5A5C62 : 0x101012);
+                    textC(DeskEngine.SHOW_PARTS[i], x, x + 12, s - 0.32, 0.55, be.parts[i] ? TXT : GREY);
+                }
+                String[] b = {"Reset", "Deselect All", "OK", "Cancel"};
+                for (int i = 0; i < 4; i++) {
+                    double s = LIST_TOP - 9 * LIST_ROW_H, x = 2 + i * 10;
+                    fl(1, x, x + 8, s - LIST_ROW_H + 0.12, s - 0.06, 0x6A6C72, 0x2A2B30);
+                    textC(b[i], x, x + 8, s - 0.32, 0.55, TXT);
+                }
+            }
+            default -> { }
+        }
+    }
+
+    private static void dlgBtn(String t, int row, double x) {
+        double s = LIST_TOP - row * LIST_ROW_H;
+        fl(1, x, x + 12, s - LIST_ROW_H * 2 + 0.2, s - 0.06, 0x8A8C92, 0x1E1F23);
+        textC(t, x, x + 12, s - LIST_ROW_H + 0.3, 0.6, TXT);
     }
 
     private static List<String[]> effectRows(DeskEngine e) {

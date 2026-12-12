@@ -95,7 +95,7 @@ The browser is tab 0. It has three columns of entries. Each entry is a coloured 
 | Diagnostics [99] | Presets [26] | Pixel Map Preview [10] |
 | Effect Channels [8] | PSD [2] | Virtual Keyboard [7] |
 | Effects [13] | Output Viewer [37] | Video Stream [41] |
-| Encoder Maps [40] | Show Control [11] | File: Save / Load Show [42] |
+| Encoder Maps [40] | Show Control [11] | File [42] |
 | Fader List Display [35] | Snapshots [19] | |
 | Focus Palettes [23] | Submasters [15] | |
 
@@ -621,17 +621,27 @@ Green, Blue; Shutter: Strobe; Image: Gobo, Gobo Rot, Prism; Form: Zoom, Iris, Ed
 
 A placeholder: a dark frame that says `No video source connected`.
 
-## File: Save / Load Show (Tab 42)
+## File (Tab 42)
 
 ![File, tab 42](../images/wiki/doc-tab42.jpg)
 
-**Title:** `File: show files in this world`. **Columns:** `Slot`, `Show`, `[Save]` and `[Load]`; eight slots. An empty
-slot reads `(empty)` and has no `[Load]`. Shows live in the **world save**, so they can be loaded on any desk in
-the world.
+Eos's Browser > File. Shows live in the world's **Show File Archive**, so every desk in the world opens, merges and
+saves the same shows. Each save adds a version stamped with the date and time; a show with several versions is
+written **bold** (its newest version), and its arrow lists the older ones.
 
-**Tap:** the left part of a row saves the whole desk show into that slot (`Saved show n`); the right part
-(from about x 34, where `[Save]` and `[Load]` are written) loads it (`Loaded show n`). Loading an empty slot
-says `Error: show slot n is empty`.
+- **Save** (`Save (Show File Archive\name)`): a new version of the open show. `Shift` + `Update` does the same from
+  anywhere. A new show not saved yet asks for a name.
+- **Save As...**: type a name on the label keyboard, `Enter`.
+- **Open > Show File Archive > show** (or one of its older versions): the save warning first if the show has unsaved
+  changes (`Save`, `Save As`, `Continue w/o Saving`, `Cancel`), then the partial open screen: every part chosen
+  (Cues, Groups, Palettes, Presets, Subs, Effects, Macros, Snapshots, Curves, Patch); tap a part to leave it out,
+  `Reset`, `Deselect All`, `OK`, `Cancel`. Parts left out are cleared, as on Eos.
+- **Merge > Show File Archive > show**: the same screen with nothing chosen; only the chosen parts come in, over the
+  existing ones; everything else stays.
+- **New**: after the save warning, `Do you really want to create a new show?` `OK` / `Cancel`.
+- **Delete**: select a show (or a version) under Open, press `Delete`, then `Enter`.
+
+The top of each monitor shows the open show's name, with `*` while it has unsaved changes.
 
 ## Diagnostics (Tab 99)
 

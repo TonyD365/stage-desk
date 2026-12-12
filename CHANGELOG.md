@@ -16,6 +16,10 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
+- Show files as Eos: a world-wide Show File Archive (every desk in the world sees the same shows), named shows with a
+  dated version per save (newest bold, older ones under the arrow), Browser > File with Save, Save As..., Open, Merge,
+  New and Delete, the save warning for unsaved changes, the partial open / merge screen, `Shift` + `Update` quick save,
+  and the show name with `*` at the top of the monitors. The old numbered slots move into the archive as "Show n".
 - Blind as Eos: opens the selected cue; cues, palettes, presets and subs can be Blind targets; every edit (levels, At
   Enter, palettes, ML Controls, encoders) changes only the target; Next / Last step targets; Blind colours; Blind
   spreadsheet with cues as rows. Data key ("Data Latched"), About Channel, tile indicators R and I, fading values in a

@@ -296,6 +296,123 @@ public final class DeskEngine {
     public final java.util.Map<String, String> labels = new java.util.HashMap<>();
     /** Label entry: what is being labelled ("" none) and the text so far. */
     public String labelTarget = "", labelBuf = "";
+    /** Show edits (each executed command): the show has unsaved changes while this differs from the count at its last save. */
+    public int editCount, savedEditCount;
+    /** A file action for the desk to carry out in the world (Save, Save As name), set by keys. */
+    public String fileRequest = "";
+
+    /** The record target components of a show, as Eos's partial open / merge screen lists them. */
+    public static final String[] SHOW_PARTS = {"Cues", "Groups", "Palettes", "Presets", "Subs", "Effects", "Macros", "Snapshots",
+        "Curves", "Patch"};
+
+    /** Takes components of a saved show: partial open (merge false) clears the components not taken, as Eos does; merge keeps
+     * them and lays the incoming targets over the existing ones. */
+    public void takeShow(CompoundTag show, java.util.Set<String> parts, boolean merge) {
+        DeskEngine src = new DeskEngine();
+        src.load(show);
+        for (String part : SHOW_PARTS) {
+            boolean take = parts.contains(part);
+            if (!take && merge) {
+                continue;
+            }
+            DeskEngine from = take ? src : new DeskEngine();
+            switch (part) {
+                case "Cues" -> {
+                    if (!merge) {
+                        lists.clear();
+                    }
+                    from.lists.forEach((n, l) -> {
+                        TreeMap<Integer, Cue> mine = lists.computeIfAbsent(n, k -> new TreeMap<>());
+                        l.forEach((k, c) -> {
+                            Cue cc = new Cue();
+                            cc.copyFrom(c);
+                            mine.put(k, cc);
+                        });
+                    });
+                    if (!lists.containsKey(1)) {
+                        lists.put(1, new TreeMap<>());
+                    }
+                    useList(1);
+                    cues = lists.get(1);
+                    current = -1;
+                    pendingKey = -1;
+                    selCue = -1;
+                }
+                case "Groups" -> {
+                    if (!merge) {
+                        groups.clear();
+                    }
+                    groups.putAll(from.groups);
+                    copyLabels(from, "GROUP ", merge);
+                }
+                case "Palettes", "Presets" -> {
+                    for (String kind : part.equals("Presets") ? new String[] {"PRESET"} : new String[] {"IP", "FP", "CP", "BP"}) {
+                        if (!merge) {
+                            palettes.get(kind).clear();
+                        }
+                        from.palettes.get(kind).forEach((n, v) -> palettes.get(kind).put(n, v.clone()));
+                        copyLabels(from, kind + " ", merge);
+                    }
+                }
+                case "Subs" -> {
+                    for (int sb = 0; sb < SUBS; sb++) {
+                        boolean has = from.subUsed(sb);
+                        if (has || !merge) {
+                            System.arraycopy(from.subContent[sb], 0, subContent[sb], 0, CHANNELS);
+                            System.arraycopy(from.subParams[sb], 0, subParams[sb], 0, subParams[sb].length);
+                            subBumpMode[sb] = from.subBumpMode[sb];
+                            subInhibit[sb] = from.subInhibit[sb];
+                        }
+                    }
+                    copyLabels(from, "SUB ", merge);
+                }
+                case "Effects" -> {
+                    if (!merge) {
+                        fx.effects.clear();
+                    }
+                    fx.effects.putAll(from.fx.effects);
+                }
+                case "Macros" -> {
+                    if (!merge) {
+                        macros.clear();
+                    }
+                    from.macros.forEach((n, m) -> macros.put(n, new ArrayList<>(m)));
+                }
+                case "Snapshots" -> {
+                    if (!merge) {
+                        snapshots.clear();
+                    }
+                    snapshots.putAll(from.snapshots);
+                }
+                case "Curves" -> {
+                    System.arraycopy(from.userCurve, 0, userCurve, 0, userCurve.length);
+                    System.arraycopy(from.curve, 0, curve, 0, CHANNELS);
+                }
+                case "Patch" -> {
+                    System.arraycopy(from.patch, 0, patch, 0, CHANNELS);
+                    System.arraycopy(from.type, 0, type, 0, CHANNELS);
+                }
+                default -> { }
+            }
+        }
+        if (!merge) {
+            releaseLevels();
+            releaseParams(null);
+            Arrays.fill(play, 0);
+        }
+        editCount++;
+    }
+
+    private void copyLabels(DeskEngine from, String prefix, boolean merge) {
+        if (!merge) {
+            labels.keySet().removeIf(k -> k.startsWith(prefix));
+        }
+        from.labels.forEach((k, v) -> {
+            if (k.startsWith(prefix)) {
+                labels.put(k, v);
+            }
+        });
+    }
     /** Label keyboard: Caps lock and a one-key Shift. */
     public boolean labelCaps, labelShift;
     /** Shift held for the next key; softkey page. */
@@ -2367,6 +2484,7 @@ public final class DeskEngine {
                 case "UNDO" -> "REDO";
                 case "LAST" -> "SELLAST";
                 case "ENTER" -> "REPOST";
+                case "UPDATE" -> "QUICKSAVE";
                 case "AT" -> "LASTCHANS";
                 case "FLEXI" -> "FLEXIALL";
                 default -> k;
@@ -2387,6 +2505,10 @@ public final class DeskEngine {
         // a number on an empty line posts "Chan" (the keypad selects channels by default)
         if (k.length() == 1 && Character.isDigit(k.charAt(0)) && tokens.isEmpty() && !patchMode) {
             tokens.add("CHAN");
+        }
+        if (k.equals("DEL") && tokens.isEmpty() && displays.showing(Displays.FILE)) {
+            fileRequest = "DEL"; // [Delete] on the selected show in File > Open
+            return;
         }
         switch (k) {
             case "SHIFT" -> {
@@ -2504,6 +2626,10 @@ public final class DeskEngine {
                 message = format ? "Spreadsheet" : tableView ? "Table" : "Summary";
             }
             case "ENTER" -> {
+                if (tokens.isEmpty() && displays.showing(Displays.FILE)) {
+                    fileRequest = "ENTER"; // confirms a delete in the File browser
+                    return;
+                }
                 if (confirmLine != null && tokens.isEmpty()) {
                     List<String> again = confirmLine;
                     confirmLine = null;
@@ -2690,6 +2816,7 @@ public final class DeskEngine {
                     tokens.add("HILITE");
                 }
             }
+            case "QUICKSAVE" -> fileRequest = "SAVE"; // [Shift] & [Update]: save to the current show
             case "REPOST" -> {
                 // [Shift] & [Enter]: the last command line again, unterminated
                 tokens.clear();
@@ -3289,6 +3416,7 @@ public final class DeskEngine {
             }
             undo.push(before);
             redo.clear();
+            editCount++;
             while (undo.size() > 100) {
                 undo.removeLast();
             }
@@ -4531,6 +4659,7 @@ public final class DeskEngine {
         tag.putInt("blindKey", blindKey);
         tag.putString("blindKind", blindKind);
         tag.putInt("aboutCh", aboutCh);
+        tag.putIntArray("edits", new int[] {editCount, savedEditCount});
         tag.putBoolean("dataLatched", dataLatched);
         tag.putBoolean("format", format);
         tag.putInt("flexiEos", flexi);
@@ -4730,6 +4859,11 @@ public final class DeskEngine {
         blindKey = tag.contains("blindKey") ? tag.getInt("blindKey") : -1;
         blindKind = tag.contains("blindKind") ? tag.getString("blindKind") : "CUE";
         aboutCh = tag.contains("aboutCh") ? tag.getInt("aboutCh") : -1;
+        int[] ed = tag.getIntArray("edits");
+        if (ed.length == 2) {
+            editCount = ed[0];
+            savedEditCount = ed[1];
+        }
         dataLatched = tag.getBoolean("dataLatched");
         format = tag.getBoolean("format");
         // shows saved before the Eos order kept "flexi" in the old order: All, Patched, Selected, Active, Manual, Show, In Use, View
@@ -5125,6 +5259,12 @@ public final class DeskEngine {
         switch (k) {
             case "ENTER" -> {
                 String[] p = labelTarget.split(" ");
+                if (labelTarget.equals("SHOWNAME")) {
+                    // Save As: the typed name, then [Enter]
+                    fileRequest = "SAVEAS\t" + labelBuf.trim();
+                    labelTarget = "";
+                    return;
+                }
                 if (p[0].equals("CUE")) {
                     Cue c = lists.getOrDefault(Integer.parseInt(p[1]), new TreeMap<>()).get(Integer.parseInt(p[2]));
                     if (c != null) {

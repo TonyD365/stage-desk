@@ -80,7 +80,7 @@
 | Diagnostics [99] | Presets [26] | Pixel Map Preview [10] |
 | Effect Channels [8] | PSD [2] | Virtual Keyboard [7] |
 | Effects [13] | Output Viewer [37] | Video Stream [41] |
-| Encoder Maps [40] | Show Control [11] | File: Save / Load Show [42] |
+| Encoder Maps [40] | Show Control [11] | File [42] |
 | Fader List Display [35] | Snapshots [19] | |
 | Focus Palettes [23] | Submasters [15] | |
 
@@ -515,13 +515,20 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 占位页:一个深色的框,写着 `No video source connected`。
 
-## File: Save / Load Show(Tab 42)
+## File(Tab 42)
 
 ![File, tab 42](../images/wiki/doc-tab42.jpg)
 
-**标题:** `File: show files in this world`。**列:** `Slot`、`Show`、`[Save]` 和 `[Load]`;共八个槽位。空槽位显示 `(empty)`,没有 `[Load]`。演出保存在**世界存档**中,所以世界里的任何控台都可以载入。
+即 Eos 的 Browser > File。Show 保存在整个世界的 **Show File Archive** 里,世界里每台控台都能打开、合并、保存同样的 Show。每次保存都新增一个带日期时间的版本;有多个版本的 Show 显示为**粗体**(最新版本),点它的箭头展开旧版本。
 
-**点击:** 一行的左侧部分会把整个控台演出存入该槽位(`Saved show n`);右侧部分(从约 x 34 起,即 `[Save]` 和 `[Load]` 写着的位置)会载入它(`Loaded show n`)。载入空槽位会提示 `Error: show slot n is empty`。
+- **Save**(`Save (Show File Archive\名字)`):保存当前 Show 的新版本。任何时候按 `Shift` + `Update` 也是保存。还没保存过的新 Show 会先要求输入名字。
+- **Save As...**:在标签键盘上输入名字,按 `Enter`。
+- **Open > Show File Archive > Show**(或它的旧版本):如果当前 Show 有未保存的修改,先弹出保存提示(`Save`、`Save As`、`Continue w/o Saving`、`Cancel`),然后是部分打开界面:默认全部选中(Cues、Groups、Palettes、Presets、Subs、Effects、Macros、Snapshots、Curves、Patch),点一下取消某部分,`Reset`、`Deselect All`、`OK`、`Cancel`。没选的部分会被清空,同 Eos。
+- **Merge > Show File Archive > Show**:同样的界面,默认全部不选;只把选中的部分合并进来,其他保持不变。
+- **New**:先保存提示,然后 `Do you really want to create a new show?` `OK` / `Cancel`。
+- **删除**:在 Open 下选中一个 Show(或版本),按 `Delete`,再按 `Enter`。
+
+每块屏幕顶部显示当前 Show 的名字,有未保存修改时带 `*`。
 
 ## Diagnostics(Tab 99)
 

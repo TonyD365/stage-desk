@@ -229,7 +229,10 @@ public final class SelfTest {
             {"psd-eos-live", "1", "ESC"},
             {"blind-cue", "1", "BLIND CUE 2 ENTER"},
             {"blind-sheet", "1", "FORMAT FORMAT"},
-            {"about-ch", "2", "LIVE CHAN 7 1 ABOUT"}};
+            {"about-ch", "2", "LIVE CHAN 7 1 ABOUT"},
+            {"file-browser", "2", "ESC"},
+            {"file-unsaved", "2", "ESC"},
+            {"file-parts", "2", "ESC"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -260,6 +263,31 @@ public final class SelfTest {
                     }
                     if (c[0].startsWith("tv")) {
                         d.engine.displays.scroll[0] = c[0].equals("tv-table-scroll") ? 5 : 0;
+                    }
+                    if (c[0].startsWith("file-")) {
+                        // the File browser on monitor 2 with two shows, one of them with older versions
+                        d.engine.aboutCh = -1;
+                        d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+                        if (c[0].equals("file-browser")) {
+                            d.saveShow("Romeo and Juliet");
+                            d.saveShow("Romeo and Juliet");
+                            d.saveShow("Spring Concert");
+                            d.saveShow("Romeo and Juliet");
+                            d.fileExpand = "Romeo and Juliet";
+                            d.fileSel = 4;
+                            d.engine.editCount++;
+                        } else if (c[0].equals("file-unsaved")) {
+                            d.fileTap(d.fileRows().size() - 1, 5);
+                        } else {
+                            d.fileDialog = "";
+                            d.fileTap(4, 20);
+                            d.fileDialog = "parts";
+                            d.dialogFor = "open";
+                            d.dialogShow = "Romeo and Juliet";
+                            java.util.Arrays.fill(d.parts, true);
+                            d.parts[9] = false;
+                        }
+                        faceMonitor2(server);
                     }
                     if (c[0].startsWith("blind") || c[0].equals("about-ch")) {
                         d.engine.useList(7);
@@ -814,11 +842,32 @@ public final class SelfTest {
         keys(d, "FORMAT");
         keys(d, "LIVE");
         expect("Back to Live Summary", !e.format && !e.tableView && !e.blind);
+        // show files (Eos Browser > File, the world's Show File Archive)
         int cuesBefore = e.cues.size();
-        d.showFile(1, false);
+        d.saveShow("Selftest Show");
+        expect("Save: the show is in the archive, no unsaved changes", d.archive.containsKey("Selftest Show") && !d.dirty()
+                && d.showName.equals("Selftest Show"));
         keys(d, "DEL CUE 4 SLASH 2 ENTER");
-        d.showFile(1, true);
-        expect("Show file saved and loaded back", e.cues.size() == cuesBefore && d.showNames[0].startsWith("Show 1"));
+        expect("A change leaves unsaved changes (*)", d.dirty());
+        int versBefore = d.archive.get("Selftest Show").size();
+        d.saveShow("Selftest Show");
+        expect("Every save adds a version", d.archive.get("Selftest Show").size() == versBefore + 1);
+        java.util.Arrays.fill(d.parts, true);
+        d.takeShow("Selftest Show", 1, false);
+        expect("Open the older version: the deleted cue is back", e.cues.size() == cuesBefore && !d.dirty());
+        java.util.Arrays.fill(d.parts, false);
+        d.parts[1] = true;
+        int groupsBefore = e.groups.size();
+        e.groups.clear();
+        d.takeShow("Selftest Show", 0, true);
+        expect("Merge only Groups: groups back, cues kept", e.groups.size() == groupsBefore && e.cues.size() == cuesBefore);
+        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+        int newRow = d.fileRows().size() - 1;
+        d.fileTap(newRow, 5);
+        expect("New with unsaved changes: the save warning first", d.fileDialog.equals("unsaved"));
+        d.fileTap(6, 30);
+        expect("Cancel closes it", d.fileDialog.isEmpty());
+        e.displays.close(1, e.displays.active[1]);
         keys(d, "SNEAK 0 ENTER");
         // milestone 9: Color Picker
         keys(d, "CHAN 1 ENTER");

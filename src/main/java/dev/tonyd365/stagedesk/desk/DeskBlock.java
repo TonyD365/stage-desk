@@ -533,7 +533,7 @@ public class DeskBlock extends BaseEntityBlock {
                     e.message = "Chan " + (row + 1) + ": " + e.fixture(row).name()
                         + (cleared > 0 ? " (" + cleared + " overlapping channel" + (cleared == 1 ? "" : "s") + " unpatched)" : "");
                 } else if (e.displays.current(m) == Displays.FILE) {
-                    be.showFile(row + 1, h.value() >= 34);
+                    be.fileTap(row, h.value());
                 } else {
                     listRow(e, m, row, h.value());
                 }
