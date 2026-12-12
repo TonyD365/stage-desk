@@ -418,7 +418,7 @@ final class DisplayRenderer {
                         int ref = man ? e.progRef[ch][1 + q] : -1;
                         int color = man ? C_MANUAL : C_DEFAULT;
                         if (!man && e.playCue() != null) {
-                            color = e.playCue().explP[ch * DeskEngine.NP + q] ? C_UP : C_TRACK;
+                            color = paramColor(e, ch, q);
                         }
                         String v = ref >= 0 ? refText(ref) : Integer.toString(Math.round(e.paramLive(ch, q)));
                         textC(v, x0, x1, t.s1() - 0.3, 0.42, color);
@@ -476,7 +476,8 @@ final class DisplayRenderer {
                 if (e.progP[ch][q] >= 0) {
                     color = C_MANUAL;
                 } else if (color != C_MANUAL && e.playCue() != null) {
-                    color = e.playCue().explP[ch * DeskEngine.NP + q] ? C_UP : color == C_DEFAULT ? C_TRACK : color;
+                    int pc = paramColor(e, ch, q);
+                    color = pc == C_UP ? C_UP : color == C_DEFAULT ? pc : color;
                 }
             }
             if (first == Integer.MIN_VALUE) {
@@ -491,6 +492,25 @@ final class DisplayRenderer {
     private static String refText(int ref) {
         String[] pre = {"IP", "FP", "CP", "BP", "Pr"};
         return pre[Math.min(4, ref / 1000)] + " " + ref % 1000;
+    }
+
+    /** A parameter set in the cue that is playing: blue; set in an earlier cue and tracked: magenta; never set by any cue
+     * (the fixture's default): grey. */
+    private static int paramColor(DeskEngine e, int ch, int q) {
+        DeskEngine.Cue c = e.playCue();
+        int i = ch * DeskEngine.NP + q;
+        if (c == null) {
+            return C_DEFAULT;
+        }
+        if (c.explP[i]) {
+            return C_UP;
+        }
+        for (DeskEngine.Cue p : e.playCues().headMap(e.playKey, false).values()) {
+            if (p.explP[i]) {
+                return C_TRACK;
+            }
+        }
+        return C_DEFAULT;
     }
 
     private static int intColor(DeskEngine e, int ch, int out) {
