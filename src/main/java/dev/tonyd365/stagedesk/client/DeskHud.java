@@ -63,14 +63,95 @@ public final class DeskHud {
         if (t == null) {
             return false;
         }
+        Minecraft mc0 = Minecraft.getInstance();
+        if (mc0.player.isShiftKeyDown() && onMonitor(t.be(), mc0)) {
+            // Shift + right-click on a monitor: the screen view, with a free mouse pointer
+            MonitorView.enter(t.be());
+            return true;
+        }
         FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         buf.writeBlockPos(t.be().getBlockPos());
         // the view at the moment of the click (the server may not have the latest rotation yet)
         buf.writeFloat(Minecraft.getInstance().player.getYRot());
         buf.writeFloat(Minecraft.getInstance().player.getXRot());
+        buf.writeByte(1);
         NetworkManager.sendToServer(StageDesk.CLICK, buf);
         Minecraft.getInstance().player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         return true;
+    }
+
+    /** Left click on a monitor, whatever is in the hand: a click on the screen (as a mouse's left button on Eos), never
+     * breaking the block. True when it went to the desk. */
+    public static boolean attack() {
+        Target t = target();
+        Minecraft mc = Minecraft.getInstance();
+        if (t == null || !onMonitor(t.be(), mc)) {
+            return false;
+        }
+        FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        buf.writeBlockPos(t.be().getBlockPos());
+        buf.writeFloat(mc.player.getYRot());
+        buf.writeFloat(mc.player.getXRot());
+        buf.writeByte(0);
+        NetworkManager.sendToServer(StageDesk.CLICK, buf);
+        mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        return true;
+    }
+
+    /** Holding left on a monitor neither mines nor repeats. */
+    public static boolean onMonitorNow() {
+        Target t = target();
+        return t != null && onMonitor(t.be(), Minecraft.getInstance());
+    }
+
+    /** Breaking the desk: only from the deck, and only after a second left click within a second of the first. */
+    private static long breakArmedAt = -1;
+    private static boolean breaking;
+
+    /** Left click on the desk's deck: the first click only warns; true when this click may start breaking. */
+    public static boolean mayBreak() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || deskInView(mc) == null) {
+            return true;
+        }
+        long now = System.currentTimeMillis();
+        if (breakArmedAt >= 0 && now - breakArmedAt <= 1000) {
+            breakArmedAt = -1;
+            breaking = true;
+            return true;
+        }
+        breakArmedAt = now;
+        breaking = false;
+        mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("stagedesk.break_confirm"), true);
+        return false;
+    }
+
+    /** Holding left on the deck mines only after the confirming second click (and until the button is let go). */
+    public static boolean holdMayBreak(boolean down) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!down) {
+            breaking = false;
+            return true;
+        }
+        return mc.player == null || mc.level == null || deskInView(mc) == null || breaking;
+    }
+
+    /** Whether the crosshair is on the monitors' glass (not the deck). */
+    private static boolean onMonitor(DeskBlockEntity be, Minecraft mc) {
+        var f = be.getBlockState().getValue(DeskBlock.FACING);
+        var main = be.getBlockPos();
+        var eye = mc.player.getEyePosition().subtract(main.getX(), main.getY(), main.getZ());
+        double[] o = DeskBlock.panelOf(f, eye, true), v = DeskBlock.panelOf(f, mc.player.getViewVector(1F), false);
+        return DeskLayout.onGlass(o[0], o[1], o[2], v[0], v[1], v[2]);
+    }
+
+    /** Hits the mouse wheel turns. */
+    public static boolean scrollable(DeskLayout.Hit h) {
+        return switch (h.kind()) {
+            case "fader", "master", "rate", "wheel", "enc", "drow", "dlist", "fswitch", "lmove" -> true;
+            case "grid" -> h.key() != null;
+            default -> false;
+        };
     }
 
     /** Middle mouse held on the desk (deck or monitors): the view zooms in; it eases back when released. */

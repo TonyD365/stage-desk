@@ -34,6 +34,8 @@ public final class StageDesk {
     public static final ResourceLocation SCROLL = id("scroll");
     /** Client to server: a right-click on the desk beyond block reach (the server finds the control). */
     public static final ResourceLocation CLICK = id("click");
+    /** Click (dir 0) or wheel (dir ±1) from the screen view: the camera position and the ray through the mouse pointer. */
+    public static final ResourceLocation CLICK_AT = id("click_at");
 
     public static ResourceLocation id(String path) {
         return new ResourceLocation(MOD_ID, path);
@@ -78,10 +80,33 @@ public final class StageDesk {
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, CLICK, (buf, ctx) -> {
             var pos = buf.readBlockPos();
             float yaw = buf.readFloat(), pitch = buf.readFloat();
+            boolean right = buf.readableBytes() > 0 && buf.readByte() == 1;
             var player = ctx.getPlayer();
             ctx.queue(() -> {
                 if (player.level().getBlockEntity(pos) instanceof DeskBlockEntity be) {
-                    DeskBlock.click(be, player, net.minecraft.world.phys.Vec3.directionFromRotation(pitch, yaw));
+                    DeskBlock.click(be, player, player.getEyePosition(), net.minecraft.world.phys.Vec3.directionFromRotation(pitch, yaw), right);
+                }
+            });
+        });
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S, CLICK_AT, (buf, ctx) -> {
+            var pos = buf.readBlockPos();
+            var eye = new net.minecraft.world.phys.Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
+            var look = new net.minecraft.world.phys.Vec3(buf.readFloat(), buf.readFloat(), buf.readFloat());
+            int dir = buf.readByte();
+            boolean right = buf.readableBytes() > 0 && buf.readByte() == 1;
+            var player = ctx.getPlayer();
+            ctx.queue(() -> {
+                // the camera must be in front of this desk and the player near it
+                if (player.level().getBlockEntity(pos) instanceof DeskBlockEntity be && eye.distanceTo(pos.getCenter()) < DeskBlock.REACH + 2
+                        && player.distanceToSqr(pos.getCenter()) < (DeskBlock.REACH + 4) * (DeskBlock.REACH + 4)) {
+                    if (dir == 0) {
+                        DeskBlock.click(be, player, eye, look, right);
+                    } else if (DeskBlock.inSight(be, player.level(), eye, look, player)) {
+                        var h = DeskBlock.hitFor(be, eye, look);
+                        if (h != null) {
+                            DeskBlock.scroll(be, h, dir > 0 ? 1 : -1);
+                        }
+                    }
                 }
             });
         });

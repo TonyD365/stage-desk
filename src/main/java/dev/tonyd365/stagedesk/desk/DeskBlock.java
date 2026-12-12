@@ -216,11 +216,52 @@ public class DeskBlock extends BaseEntityBlock {
 
     /** As {@link #click(DeskBlockEntity, Player)}, aimed along {@code look} (the client's view when it clicked). */
     public static void click(DeskBlockEntity be, Player player, net.minecraft.world.phys.Vec3 look) {
-        if (!inSight(be, player.level(), player.getEyePosition(), look, player)) {
+        click(be, player, player.getEyePosition(), look, false);
+    }
+
+    public static void click(DeskBlockEntity be, Player player, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 look) {
+        click(be, player, eye, look, false);
+    }
+
+    /** A right-click on a monitor, as on Eos: on a tab the tab tools menu, on the Live / Blind channels the Live
+     * configuration menu; true when a menu opened (else the click presses like a left click). */
+    private static boolean contextMenu(DeskBlockEntity be, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 look, DeskLayout.Hit h) {
+        DeskEngine e = be.engine;
+        if (e.menuMon >= 0) {
+            return false;
+        }
+        Direction f = be.getBlockState().getValue(FACING);
+        BlockPos main = be.getBlockPos();
+        double[] o = panel(f, eye.subtract(main.getX(), main.getY(), main.getZ()), true), v = panel(f, look, false);
+        double[] gp = DeskLayout.glassPoint(o[0], o[1], o[2], v[0], v[1], v[2]);
+        if (gp == null) {
+            return false;
+        }
+        int m = (int) gp[0];
+        String kind = h.kind().equals("dtab") || h.kind().equals("dclose") ? "tab"
+                : e.displays.current(m) == Displays.CHANNELS && (h.kind().equals("grid") || h.kind().equals("dlist")) ? "live" : "";
+        if (kind.isEmpty()) {
+            return false;
+        }
+        e.menuKind = kind;
+        e.menuMon = m;
+        e.menuTab = kind.equals("tab") ? h.index() % 32 : e.displays.active[m];
+        e.menuX = gp[1];
+        e.menuS = gp[2];
+        return true;
+    }
+
+    /** As above, from {@code eye} (the screen view's camera in front of the monitors); {@code right} for the right button. */
+    public static void click(DeskBlockEntity be, Player player, net.minecraft.world.phys.Vec3 eye, net.minecraft.world.phys.Vec3 look, boolean right) {
+        if (!inSight(be, player.level(), eye, look, player)) {
             return;
         }
-        DeskLayout.Hit h = hitFor(be, player.getEyePosition(), look);
+        DeskLayout.Hit h = hitFor(be, eye, look);
         if (h == null || h.kind().equals("none") || player.distanceToSqr(be.getBlockPos().getCenter()) > (REACH + 4) * (REACH + 4)) {
+            return;
+        }
+        if (right && contextMenu(be, eye, look, h)) {
+            be.changed();
             return;
         }
         if (press(player, be.getLevel().getGameTime(), h)) {
@@ -304,6 +345,22 @@ public class DeskBlock extends BaseEntityBlock {
     }
 
     /** A point (or direction) relative to the front-left block, as panel (u, depth, h) in 1/16 block. */
+    /** The inverse of {@link #panel}: a panel point (u, d, h in pixels) or direction as a world offset from the main block. */
+    public static net.minecraft.world.phys.Vec3 world(Direction f, double u, double d, double h, boolean point) {
+        double ub = u / 16, db = d / 16, k = point ? 1 : 0, x, z;
+        switch (f) {
+            case SOUTH -> { x = ub; z = k - db; }
+            case EAST -> { z = k - ub; x = k - db; }
+            case WEST -> { z = ub; x = db; }
+            default -> { x = k - ub; z = db; }
+        }
+        return new net.minecraft.world.phys.Vec3(x, h / 16, z);
+    }
+
+    public static double[] panelOf(Direction f, net.minecraft.world.phys.Vec3 w, boolean point) {
+        return panel(f, w, point);
+    }
+
     static double[] panel(Direction f, net.minecraft.world.phys.Vec3 w, boolean point) {
         double x = w.x, z = w.z, k = point ? 1 : 0, u, d;
         switch (f) {
@@ -417,7 +474,21 @@ public class DeskBlock extends BaseEntityBlock {
             case "dtab" -> e.displays.select(h.index() / 32, h.index() % 32);
             case "dclose" -> e.displays.close(h.index() / 32, h.index() % 32);
             case "dplus" -> e.displays.open(h.index(), Displays.BROWSER);
-            case "dopen" -> e.displays.open(h.index() / 1000, h.index() % 1000);
+            case "dopen" -> {
+                int m = h.index() / 1000, tab = h.index() % 1000;
+                if (e.replaceTab >= 0 && e.replaceTab / 32 == m && e.replaceTab % 32 < e.displays.tabs.get(m).size()) {
+                    // Replace Tab: the chosen display takes the old tab's place
+                    e.displays.tabs.get(m).remove(Integer.valueOf(Displays.BROWSER));
+                    int i = Math.min(e.replaceTab % 32, e.displays.tabs.get(m).size() - 1);
+                    e.displays.tabs.get(m).set(i, tab);
+                    e.displays.active[m] = i;
+                    e.replaceTab = -1;
+                } else {
+                    e.displays.open(m, tab);
+                }
+            }
+            case "menu" -> e.menuPick(h.key());
+            case "menuclose" -> e.menuMon = -1;
             case "drow" -> {
                 int m = h.index() / 1000, row = h.index() % 1000;
                 if (e.displays.current(m) == Displays.PATCH && h.value() >= DeskLayout.TYPE_X0 && h.value() < DeskLayout.TYPE_X1 && row < DeskEngine.CHANNELS) {

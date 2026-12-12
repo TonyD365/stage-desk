@@ -40,7 +40,14 @@ final class DisplayRenderer {
         p.face(u0 + x0 + 0.1, u0 + x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.012, fill, FB);
     }
 
+    /** The open right-click menu's box on the monitor being drawn (x0, x1, s0, s1), or null: text under it is not drawn
+     * (screen text always draws on top). */
+    private static double[] clip;
+
     private static void text(String t, double x, double sTop, double size, int argb) {
+        if (clip != null && x < clip[1] && x + PanelDraw.width(t, size) > clip[0] && sTop > clip[2] && sTop - size < clip[3]) {
+            return;
+        }
         p.frontText(t, u0 + x, sTop, TZ, size, argb);
     }
 
@@ -56,6 +63,11 @@ final class DisplayRenderer {
         p = draw;
         u0 = monitorU0(m);
         DeskEngine e = be.engine;
+        clip = null;
+        if (e.menuMon == m) {
+            double[] b = DeskLayout.menuBox(e);
+            clip = new double[] {b[0] - 0.1, b[0] + DeskLayout.MENU_W + 0.1, b[1] - DeskLayout.menuItems(e).size() * DeskLayout.MENU_ROW - 0.1, b[1] + 0.1};
+        }
         Displays ds = e.displays;
         int tab = ds.current(m);
         // top bar: monitor number, layout icons, show name, clock
@@ -232,6 +244,25 @@ final class DisplayRenderer {
             }
             faderStatusBar(e);
         }
+        if (e.menuMon == m) {
+            contextMenu(e);
+        }
+    }
+
+    /** The right-click menu: a grey box of entries at the click, as Eos's tab tools and Live configuration menu. */
+    private static void contextMenu(DeskEngine e) {
+        var items = DeskLayout.menuItems(e);
+        double[] b = DeskLayout.menuBox(e);
+        double x0 = b[0], x1 = x0 + DeskLayout.MENU_W, top = b[1], bot = top - items.size() * DeskLayout.MENU_ROW;
+        // in front of everything on the screen, text included (the screen's text sits at TZ)
+        fl(6, x0 - 0.1, x1 + 0.1, bot - 0.1, top + 0.1, 0x8A8C92, 0x1E1F23);
+        for (int i = 0; i < items.size(); i++) {
+            double s1 = top - i * DeskLayout.MENU_ROW;
+            if (i > 0) {
+                rl(7, x0 + 0.2, x1 - 0.2, s1 - 0.02, s1, 0x3A3B40);
+            }
+            p.frontText(fit(items.get(i)[1], 0.5, DeskLayout.MENU_W - 0.6), u0 + x0 + 0.35, s1 - 0.35, -0.115, 0.5, TXT);
+        }
     }
 
     /** Eos fader status bar (Element 2 L1 workbook p.6): the forty faders the Fader Mode Switch puts on the deck, two rows of
@@ -373,7 +404,7 @@ final class DisplayRenderer {
         if (shown.length > first + rows * GRID_COLS || first > 0) {
             textC((first + 1) + "-" + Math.min(shown.length, first + rows * GRID_COLS) + " of " + shown.length, 0, 46, top, 0.55, DIM);
         }
-        double tw = DeskLayout.tileW();
+        double tw = DeskLayout.tileW(e);
         java.util.Set<Integer> sel = new java.util.HashSet<>();
         for (int i : e.selection) {
             sel.add(i);
@@ -386,7 +417,7 @@ final class DisplayRenderer {
                     break;
                 }
                 int ch = shown[idx];
-                double x0 = DeskLayout.colX(col) + 0.05, x1 = x0 + tw - 0.1;
+                double x0 = DeskLayout.colX(e, col) + 0.05, x1 = x0 + tw - 0.1;
                 // a gap in the channel numbers: a vertical line before the tile
                 if (idx > 0 && col > 0 && shown[idx - 1] != ch - 1) {
                     rl(2, x0 - 0.16, x0 - 0.08, s0, s1, 0xC8C8D0);
@@ -532,9 +563,20 @@ final class DisplayRenderer {
     }
 
     /** "IP 1", "FP 2", "CP 3", "BP 4", "Pr 5": a palette reference, its label when it has one. */
+    private static DeskEngine refEngine;
+
     private static String refText(int ref) {
         String[] pre = {"IP", "FP", "CP", "BP", "Pr"};
-        return pre[Math.min(4, ref / 1000)] + " " + ref % 1000;
+        String r = pre[Math.min(4, ref / 1000)] + " " + ref % 1000;
+        if (refEngine != null && refEngine.refLabels) {
+            // Live config: Show Reference Labels: the palette's label instead of its number, when it has one
+            String[] key = {"IP", "FP", "CP", "BP", "PRESET"};
+            String lb = refEngine.labels.getOrDefault(key[Math.min(4, ref / 1000)] + " " + ref % 1000, "");
+            if (!lb.isEmpty()) {
+                return lb;
+            }
+        }
+        return r;
     }
 
     /** A parameter set in the cue that is playing: blue; set in an earlier cue and tracked: magenta; never set by any cue
@@ -579,7 +621,8 @@ final class DisplayRenderer {
     }
 
     // Eos value colours (support article "Color and Text Indicators on Channels/Tombstones")
-    private static final int C_MANUAL = 0xFFE81818, C_UP = 0xFF2E9BFF, C_DOWN = 0xFF7EE02A, C_TRACK = 0xFFE040E0, C_SUB = 0xFFF0E030,
+    private static int C_TRACK = 0xFFE040E0;
+    private static final int C_MANUAL = 0xFFE81818, C_UP = 0xFF2E9BFF, C_DOWN = 0xFF7EE02A, C_SUB = 0xFFF0E030,
             C_BLOCK = 0xFFFFFFFF, C_DEFAULT = 0xFF8A8A94;
 
     private static boolean manualAny(DeskEngine e) {
@@ -593,6 +636,9 @@ final class DisplayRenderer {
 
     /** Live summary view after the Eos reference: tiles in groups of five, number strip, intensity band, F / C / B rows. */
     private static void channels(DeskEngine e, int m) {
+        // Live config: High Contrast brightens the magenta of tracked values
+        C_TRACK = e.highContrast ? 0xFFF060F0 : 0xFFB030B0;
+        refEngine = e;
         double top = CONTENT_S1 - 0.05;
         String mode = e.trackMode ? "Tracking" : "Cue Only";
         text(mode, 0.5, top, 0.6, ORANGE);
@@ -625,6 +671,9 @@ final class DisplayRenderer {
             tableView(e, m);
         } else {
             summaryTiles(e, m, top);
+        }
+        if (e.suppressStatus) {
+            return; // Live config: Suppress Target Status Bar
         }
         // target status bar, as on Eos: Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link Loop Curve Rate | Label | FX
         double so = stripOff;

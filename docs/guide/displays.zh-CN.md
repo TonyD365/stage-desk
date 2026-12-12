@@ -100,6 +100,8 @@
 
 **推子状态栏(右屏最下方):** 同 Eos(Element 2),显示推子模式旋钮当前放在台面上的 40 个推子,两行各 20 个,在软键下面。通道模式(Channels 1-40 / 41-80 / 81-120):`Ch n`、通道号和推子电平。推子模式:推子号、Sub 的 Label(`Sub n Label`)、电平(左侧竖条和百分比);普通 Sub 黄框,抑制型 Sub 红框,空推子灰框。
 
+**显示器上的鼠标操作(同 Eos):** 左键点显示器就是点屏幕,手里拿什么都行,不会拆掉控台;右键打开 Eos 的右键菜单:在标签页上是标签工具(Close Tab、Replace Tab、Close All Tabs but This、Close All Tabs),在 Live / Blind 通道区是 Live 设置菜单(Suppress Target Status Bar、Show Reference Labels、Group Channels By 5、High Contrast、Reset to Eos Default);其他地方右键和左键一样按下。**Shift + 右键**显示器进入屏幕模式:视角移到两块屏幕正前方,鼠标解锁,左右键和滚轮直接操作屏幕;按 **Esc** 退出。要拆控台,左键点台面(按键、推子):第一下会弹出提示,1 秒内再点一下才拆除。
+
 **Group List(Tab 17):** 打开后命令行变成蓝色的 `BLIND: Group n`,同 Eos。`Group 4` Enter 选中(或新建)组 4,再输入 `7 1 Thru 8 2` Enter 就把这些通道放进去(按输入顺序)。`+ 39` Enter 加到末尾,`- 39` Enter 移除,`11 {Insert Before} 7` Enter 把 11 移到 7 前面(`{Insert After}` 移到后面),`7 Delete` Enter 删除 7,`{Reorder}`、`{Reverse}`、`{Random}` Enter 重新排序,`Label` 命名。`Format` 切换按存储顺序/按编号显示。点一行即选中该组。
 
 **Summary 布局(同 Eos Live Summary):** 每行 20 个图块,五个一组;鼠标滚轮可以滚动全部 512 个通道(或 Flexi 显示的那些),标题行显示计数(`1-120 of 512`)。图块顶部灰条是通道编号(已配接为亮色,未配接为暗色;选中的通道带**金色外框**),中间黑条是亮度(`FL` 表示满,来自调色板时显示 `IP 1`);不止亮度的灯具还有 Focus、Color、Beam 三行:同类参数一致时显示数值,不一致时显示 `+`,来自调色板时显示 `FP 2`、`CP 3`、`BP 1`。只有亮度的通道那一行图块较矮。数值颜色同 Eos:红=手动,蓝=比上一个 Cue 升高,绿=降低,洋红=沿用(Tracking),黄=来自推子,灰=默认。`P` 表示 park,黄色 `C` 表示 capture,通道编号不连续时中间有一条竖线。顶行显示 `Tracking`,有手动数据时再显示红色 `Manual Channels`;右上角显示视图和 Flexi 状态(如 `Live Summary Manual`)。图块下方的 target status bar 照 Eos 显示当前 Cue:Cue | Int Up、Int Down、Focus、Color、Beam | Dur | M B A P Mv R | Fw/Hg、Link、Loop、Curve、Rate | Label | FX。

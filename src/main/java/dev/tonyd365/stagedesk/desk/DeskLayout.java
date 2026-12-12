@@ -385,6 +385,11 @@ public final class DeskLayout {
     public static double gridBottom(int m) {
         return GRID_BOTTOM + off(m);
     }
+
+    /** As above; with the target status bar suppressed (Live config menu) the channels use its space too. */
+    public static double gridBottom(DeskEngine e, int m) {
+        return e.suppressStatus ? STRIP_S0 + 0.2 + off(m) : gridBottom(m);
+    }
     // PSD encoder band: page buttons, then four encoders
     public static final double ENC_S0 = 11.0, ENC_S1 = 19.0, ENC_PAGE_W = 4.6, ENC_X0 = 19.6, ENC_W = 6.5;
     // Patch display: Auto Patch button, and the Type column (tap to change the type)
@@ -470,10 +475,19 @@ public final class DeskLayout {
         return GRID_X0 + col * tileW() + (col / 5) * GRID_GAP;
     }
 
+    /** As {@link #colX(int)}, with the Live config "Group Channels By 5" (off: no gaps between groups of five). */
+    public static double colX(DeskEngine e, int col) {
+        return e.groupBy5 ? colX(col) : GRID_X0 + col * (GRID_X1 - GRID_X0) / GRID_COLS;
+    }
+
+    public static double tileW(DeskEngine e) {
+        return e.groupBy5 ? tileW() : (GRID_X1 - GRID_X0) / GRID_COLS;
+    }
+
     /** Column under x, -1 in a gap between groups of five. */
-    public static int colAt(double x) {
+    public static int colAt(DeskEngine e, double x) {
         for (int c = 0; c < GRID_COLS; c++) {
-            if (x >= colX(c) && x < colX(c) + tileW()) {
+            if (x >= colX(e, c) && x < colX(e, c) + tileW(e)) {
                 return c;
             }
         }
@@ -501,7 +515,7 @@ public final class DeskLayout {
                 t |= tall(e, shown[i]);
             }
             double h = t ? TILE_TALL : TILE_SHORT;
-            if (s - h < gridBottom(m)) {
+            if (s - h < gridBottom(e, m)) {
                 break;
             }
             r.add(s);
@@ -591,7 +605,7 @@ public final class DeskLayout {
         List<TItem> r = new ArrayList<>();
         for (TItem t : tableAll(e)) {
             double s0 = t.s0() + off, s1 = t.s1() + off;
-            if (s1 <= GRID_TOP + 0.01 && s0 >= gridBottom(m) - 0.01) {
+            if (s1 <= GRID_TOP + 0.01 && s0 >= gridBottom(e, m) - 0.01) {
                 r.add(new TItem(t.kind(), t.ch(), t.type(), t.x0(), t.x1(), s0, s1));
             }
         }
@@ -604,7 +618,7 @@ public final class DeskLayout {
         if (!layout && d == Displays.CHANNELS && e.tableView && !e.format) {
             List<TItem> all = tableAll(e);
             double bottom = all.isEmpty() ? GRID_TOP : all.get(all.size() - 1).s0();
-            int over = (int) Math.ceil((gridBottom(m) - bottom) / TB_SCROLL);
+            int over = (int) Math.ceil((gridBottom(e, m) - bottom) / TB_SCROLL);
             return Math.max(0, Math.min(e.displays.scroll[m], over));
         }
         int rows = ((layout ? LAYOUT_CELLS : e.flexiChans().length) + GRID_COLS - 1) / GRID_COLS;
@@ -615,6 +629,34 @@ public final class DeskLayout {
     public static boolean gridScroll(DeskEngine e, int m) {
         int d = e.displays.current(m);
         return d == Displays.SHEET || d == Displays.PIXPREVIEW || d == Displays.CHANNELS && !e.format;
+    }
+
+    // ---- right-click context menus (Eos: tab tools; Live / Blind configuration menu) ----
+    public static final double MENU_W = 14, MENU_ROW = 1.2;
+
+    /** The menu's entries: the key the engine runs, and the text (with the state of a toggle). */
+    public static List<String[]> menuItems(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        if (e.menuKind.equals("tab")) {
+            r.add(new String[] {"close", "Close Tab"});
+            r.add(new String[] {"replace", "Replace Tab"});
+            r.add(new String[] {"closeothers", "Close All Tabs but This"});
+            r.add(new String[] {"closeall", "Close All Tabs"});
+        } else if (e.menuKind.equals("live")) {
+            r.add(new String[] {"statusbar", (e.suppressStatus ? "[x] " : "[ ] ") + "Suppress Target Status Bar"});
+            r.add(new String[] {"reflabels", (e.refLabels ? "[x] " : "[ ] ") + "Show Reference Labels"});
+            r.add(new String[] {"group5", (e.groupBy5 ? "[x] " : "[ ] ") + "Group Channels By 5"});
+            r.add(new String[] {"contrast", (e.highContrast ? "[x] " : "[ ] ") + "High Contrast"});
+            r.add(new String[] {"default", "Reset to Eos Default"});
+        }
+        return r;
+    }
+
+    /** Where the open menu sits on its monitor: left edge, top. */
+    public static double[] menuBox(DeskEngine e) {
+        int n = menuItems(e).size();
+        double x0 = Math.min(e.menuX, 46 - MENU_W - 0.2), top = Math.max(e.menuS, 4.5 + n * MENU_ROW);
+        return new double[] {x0, top};
     }
 
     public record Hit(String kind, int index, String key, double value) {
@@ -780,6 +822,18 @@ public final class DeskLayout {
         return null;
     }
 
+    /** Where the ray meets the monitors' glass: {monitor, x on it, s up the glass}, or null. */
+    public static double[] glassPoint(double ou, double od, double oh, double vu, double vd, double vh) {
+        if (!onGlass(ou, od, oh, vu, vd, vh)) {
+            return null;
+        }
+        double nd = SCR_DH, nh = -SCR_DD, den = vd * nd + vh * nh;
+        double t = ((SCR_D0 - od) * nd + (SCR_H0 - oh) * nh) / den;
+        double pu = ou + vu * t, s = (od + vd * t - SCR_D0) * SCR_DD + (oh + vh * t - SCR_H0) * SCR_DH;
+        int m = pu < S1_U1 ? 0 : 1;
+        return new double[] {m, pu - monitorU0(m), s};
+    }
+
     /** Whether the ray meets the monitors' glass. */
     public static boolean onGlass(double ou, double od, double oh, double vu, double vd, double vh) {
         double nd = SCR_DH, nh = -SCR_DD, den = vd * nd + vh * nh;
@@ -799,6 +853,17 @@ public final class DeskLayout {
         }
         double x = u - monitorU0(m);
         Displays ds = e.displays;
+        if (e.menuMon >= 0) {
+            if (e.menuMon == m) {
+                double[] b = menuBox(e);
+                int i = (int) Math.floor((b[1] - s) / MENU_ROW);
+                if (x >= b[0] && x < b[0] + MENU_W && i >= 0 && i < menuItems(e).size()) {
+                    return new Hit("menu", i, menuItems(e).get(i)[0], 0);
+                }
+            }
+            // a click anywhere else closes the menu
+            return new Hit("menuclose", m, null, 0);
+        }
         if (m == 1 && s < SOFT_S0 + FB_H) {
             // the fader status bar: a tap selects nothing
             return new Hit("dlist", m, null, 0);
@@ -863,7 +928,7 @@ public final class DeskLayout {
                     int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
                     return row >= 0 && row < listRows(m) ? new Hit("drow", m * 1000 + row + ds.scroll[m], null, x) : new Hit("dlist", m, null, 0);
                 }
-                int col = colAt(x);
+                int col = colAt(e, x);
                 double[] tops = rowTops(e, m);
                 int row = -1;
                 for (int i = 0; i + 1 < tops.length; i++) {

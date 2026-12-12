@@ -116,6 +116,25 @@ public final class SelfTest {
             server.execute(() -> sdxTest(server.overworld()));
         } else if (stage == 2 && tick == 200) {
             Screenshot.grab(mc.gameDirectory, "stagedesk-sdx.png", mc.getMainRenderTarget(), m -> log("{}", m.getString()));
+        } else if (stage == 2 && tick == 204) {
+            // screen view: the camera in front of both monitors; the pointer's ray reaches each monitor
+            if (mc.level.getBlockEntity(DESK.atY(y)) instanceof DeskBlockEntity cbe) {
+                MonitorView.enter(cbe);
+                var left = DeskBlock.hitFor(cbe, MonitorView.eye(), MonitorView.ray(-0.5, 0.3));
+                var right = DeskBlock.hitFor(cbe, MonitorView.eye(), MonitorView.ray(0.5, 0.3));
+                var dl = cbe.getBlockPos();
+                var ev = MonitorView.eye().subtract(dl.getX(), dl.getY(), dl.getZ());
+                double[] gl = DeskBlock.panelOf(cbe.getBlockState().getValue(DeskBlock.FACING), ev, true);
+                double[] lv = DeskBlock.panelOf(cbe.getBlockState().getValue(DeskBlock.FACING), MonitorView.ray(-0.5, 0.3), false);
+                double[] rv = DeskBlock.panelOf(cbe.getBlockState().getValue(DeskBlock.FACING), MonitorView.ray(0.5, 0.3), false);
+                double[] pl = DeskLayout.glassPoint(gl[0], gl[1], gl[2], lv[0], lv[1], lv[2]);
+                double[] pr = DeskLayout.glassPoint(gl[0], gl[1], gl[2], rv[0], rv[1], rv[2]);
+                log("screen view: eye {} left {} right {}", MonitorView.eye(), left == null ? "null" : left.kind(), right == null ? "null" : right.kind());
+                expect("Screen view: the pointer reaches monitor 1 on the left and monitor 2 on the right",
+                        MonitorView.active() && pl != null && pl[0] == 0 && pr != null && pr[0] == 1);
+                mc.setScreen(null);
+                expect("Esc (closing the screen) leaves the screen view", !MonitorView.active());
+            }
         } else if (stage == 2 && tick == 210) {
             log("desk render (with SD-X): {} ms per frame", String.format("%.2f", DeskRenderer.RENDER_NS / 1e6 / Math.max(1, DeskRenderer.RENDERS)));
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
@@ -203,7 +222,9 @@ public final class SelfTest {
             {"tv-table", "1", "ESC FORMAT"},
             {"tv-table-scroll", "1", "1 0 1 THRU 1 0 2 AT FULL ENTER"},
             {"fsb-faders", "2", "SNEAK 0 ENTER"},
-            {"fsb-channels", "2", "ESC"}};
+            {"fsb-channels", "2", "ESC"},
+            {"menu-live", "1", "ESC"},
+            {"menu-tab", "1", "ESC"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -234,6 +255,14 @@ public final class SelfTest {
                     }
                     if (c[0].startsWith("tv")) {
                         d.engine.displays.scroll[0] = c[0].equals("tv-table-scroll") ? 5 : 0;
+                    }
+                    if (c[0].startsWith("menu")) {
+                        d.engine.menuKind = c[0].equals("menu-live") ? "live" : "tab";
+                        d.engine.menuMon = 0;
+                        d.engine.menuTab = 0;
+                        d.engine.menuX = c[0].equals("menu-live") ? 14 : 3;
+                        d.engine.menuS = c[0].equals("menu-live") ? 18 : 9;
+                        faceMonitor(server);
                     }
                     if (c[0].startsWith("fsb")) {
                         // the fader status bar along the bottom of monitor 2
@@ -498,7 +527,7 @@ public final class SelfTest {
         DeskBlock.apply(d, new DeskLayout.Hit("key", 0, "BO", 0));
         DeskBlock.apply(d, new DeskLayout.Hit("gm", 0, null, 100));
         // a click on the tilted display: eye in front of the desk, aimed at the middle of the third tile
-        double tu = DeskLayout.S1_U0 + DeskLayout.colX(2) + DeskLayout.tileW() / 2, ts = DeskLayout.GRID_TOP - 0.5;
+        double tu = DeskLayout.S1_U0 + DeskLayout.colX(e, 2) + DeskLayout.tileW(e) / 2, ts = DeskLayout.GRID_TOP - 0.5;
         double td = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * ts, th = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * ts;
         DeskLayout.Hit hit = DeskLayout.ray(20, -12, 26, tu - 20, td + 12, th - 26, e, 0);
         expect("Monitor hit -> channel 3", hit != null && hit.kind().equals("grid") && hit.index() == 2);
@@ -1056,6 +1085,22 @@ public final class SelfTest {
             keys(d, "SNEAK 0 ENTER");
             DeskBlock.apply(d, new DeskLayout.Hit("wheel", 0, null, 0));
             keys(d, "SNEAK 0 ENTER");
+            // right-click menus: Live configuration and tab tools
+            e.menuKind = "live";
+            e.menuMon = 0;
+            e.menuPick("group5");
+            expect("Live config: Group Channels By 5 off", !e.groupBy5 && e.menuMon == -1);
+            e.menuKind = "live";
+            e.menuMon = 0;
+            e.menuPick("default");
+            expect("Live config: Reset to Eos Default", e.groupBy5 && !e.suppressStatus);
+            e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MACROS);
+            int nTabs = e.displays.tabs.get(1).size();
+            e.menuKind = "tab";
+            e.menuMon = 1;
+            e.menuTab = e.displays.active[1];
+            e.menuPick("close");
+            expect("Tab menu: Close Tab", e.displays.tabs.get(1).size() == nTabs - 1);
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

@@ -582,6 +582,50 @@ public final class DeskEngine {
     /** Live / Blind channel view: false Summary (tiles), true Table (fixture-type tables). Spreadsheet ({@link #format})
      * exists only in Blind, as on Eos. */
     public boolean tableView;
+    /** Live / Blind configuration menu (right-click on Live), as on Eos. */
+    public boolean suppressStatus, refLabels, groupBy5 = true, highContrast = true;
+    /** The open right-click menu: its monitor (-1 none), kind ("tab", "live"), the tab it is for, and where it opens. */
+    public int menuMon = -1, menuTab;
+    public String menuKind = "";
+    public double menuX, menuS;
+    /** Replace Tab: the tab (monitor * 32 + index) the next display chosen in the browser replaces, -1 none. */
+    public int replaceTab = -1;
+
+    /** Runs a menu entry. */
+    public void menuPick(String k) {
+        int m = menuMon;
+        switch (k) {
+            case "close" -> displays.close(m, menuTab);
+            case "closeall" -> {
+                while (!displays.tabs.get(m).isEmpty()) {
+                    displays.close(m, 0);
+                }
+            }
+            case "closeothers" -> {
+                int keep = displays.tabs.get(m).get(menuTab);
+                displays.tabs.get(m).removeIf(t -> t != keep);
+                displays.active[m] = 0;
+            }
+            case "replace" -> {
+                replaceTab = m * 32 + menuTab;
+                displays.open(m, Displays.BROWSER);
+                message = "Replace Tab: choose a display";
+            }
+            case "statusbar" -> suppressStatus = !suppressStatus;
+            case "reflabels" -> refLabels = !refLabels;
+            case "group5" -> groupBy5 = !groupBy5;
+            case "contrast" -> highContrast = !highContrast;
+            case "default" -> {
+                suppressStatus = false;
+                refLabels = false;
+                groupBy5 = true;
+                highContrast = true;
+            }
+            default -> { }
+        }
+        menuMon = -1;
+        syncMode();
+    }
     /** Dimmer curves: how a channel's level maps to its DMX intensity. */
     public static final String[] CURVES = {"Linear", "Square", "Inverse Square", "Preheat 10%", "Slow Top", "Switch at 50%", "User"};
     /** The user curve: output at 0, 25, 50, 75 and 100 % in (straight lines between). */
@@ -3591,6 +3635,9 @@ public final class DeskEngine {
         tag.putBoolean("patchMode", patchMode);
         tag.putInt("groupEdit", groupEdit);
         tag.putBoolean("tableView", tableView);
+        tag.putByte("liveCfg", (byte) ((suppressStatus ? 1 : 0) | (refLabels ? 2 : 0) | (groupBy5 ? 0 : 4) | (highContrast ? 0 : 8)));
+        tag.putIntArray("menu", new int[] {menuMon, menuTab, (int) Math.round(menuX * 100), (int) Math.round(menuS * 100), replaceTab});
+        tag.putString("menuKind", menuKind);
         byte[] nb = new byte[CHANNELS];
         for (int ch = 0; ch < CHANNELS; ch++) {
             nb[ch] = (byte) (nulled[ch] ? 1 : 0);
@@ -3757,6 +3804,22 @@ public final class DeskEngine {
         groupEdit = tag.contains("groupEdit") ? tag.getInt("groupEdit") : -1;
         groupNumeric = tag.getBoolean("groupNumeric");
         tableView = tag.getBoolean("tableView");
+        int cfg = tag.getByte("liveCfg");
+        suppressStatus = (cfg & 1) != 0;
+        refLabels = (cfg & 2) != 0;
+        groupBy5 = (cfg & 4) == 0;
+        highContrast = (cfg & 8) == 0;
+        int[] mn = tag.getIntArray("menu");
+        if (mn.length == 5) {
+            menuMon = mn[0];
+            menuTab = mn[1];
+            menuX = mn[2] / 100.0;
+            menuS = mn[3] / 100.0;
+            replaceTab = mn[4];
+        } else {
+            menuMon = -1;
+        }
+        menuKind = tag.getString("menuKind");
         byte[] nb = tag.getByteArray("nulled");
         for (int ch = 0; ch < CHANNELS; ch++) {
             nulled[ch] = ch < nb.length && nb[ch] != 0;
