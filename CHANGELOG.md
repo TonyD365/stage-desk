@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Eos effect editor, sub bump timing, macro list, direct select states
+- Effect List (Tab 13) has the Eos effect editor fields: Label, Type, Pattern / steps, Parameter, Scale, Cycle, Entry and Exit (Immediate, Cascade, Fade by Size / Rate, Stop and Fade, Stop and Hold), Grouping, Trail, Attributes (Bounce, Reverse, Positive, Negative, Random Group) and Duration. Tap a field to change it; `Effect n Label` names it.
+- Stopping an effect runs its Exit mode; a Duration ends it after that many cycles.
+- `Sub n Time up Time dwell Time down` sets bump timing; a bump then runs that fade up, hold and fade down. The Submaster List shows Label, Button mode and the times.
+- Macro List shows Label and Contents; `Macro n Label` names it.
+- Direct Selects turn gold when active for the selection (the group is the selection, the palette is applied, the channel is selected, the sub is up) and grey when the palette holds nothing for the selected channels.
+
 - **ML Controls rebuilt after Eos's Tab 5**: category keys down the left (Intens, Focus, Color, Form, Image, Shutter,
   Home, AllNPs; greyed when the selection has none of that category); every category as a block of a header column
   (Home, Invert Pan / Invert Tilt / Center, Open White / Gel), its tool (Pan/Tilt grid with Home and Flip, color picker,

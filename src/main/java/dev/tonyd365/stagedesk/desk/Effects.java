@@ -22,11 +22,26 @@ public final class Effects {
     public static final int P_COLOR = 8;
     static final int[][] COLORS = {{100, 0, 0}, {0, 100, 0}, {0, 0, 100}, {100, 100, 0}, {100, 0, 100}, {0, 100, 100}, {100, 100, 100}, {100, 50, 0}};
 
+    /** Eos entry / exit modes. */
+    public static final String[] ENTRY = {"Immediate", "Cascade", "Fade by Size", "Fade by Rate", "Fade by Size and Rate"};
+    public static final String[] EXIT = {"Immediate", "Cascade", "Fade by Size", "Fade by Rate", "Fade by Size and Rate", "Stop and Fade",
+        "Stop and Hold"};
+    /** Attribute flags (Eos effect attributes). */
+    public static final int BOUNCE = 1, REVERSE = 2, POSITIVE = 4, NEGATIVE = 8, RANDOM_GROUP = 16;
+
     public static final class Effect {
         public int type = RELATIVE, pattern = SINE, param, size = 50, cycle = 20, steps = 4;
+        /** Eos editor properties: label; entry / exit mode and time (tenths); grouping (0 = spread, else channels per group);
+         * trail (-1 even, else 0-200 % of the cycle between groups); attribute flags; duration in cycles (0 infinite). */
+        public String label = "";
+        public int entry, exit, entryTime = 20, exitTime = 20, grouping, trail = -1, attrs, cycles;
     }
 
-    public record Run(int effect, int[] chans, long start) {
+    /** A running effect; {@code stopAt} >= 0 once it is exiting (its exit mode runs out from then). */
+    public record Run(int effect, int[] chans, long start, long stopAt) {
+        public Run(int effect, int[] chans, long start) {
+            this(effect, chans, start, -1);
+        }
     }
 
     public final TreeMap<Integer, Effect> effects = new TreeMap<>();
@@ -55,16 +70,62 @@ public final class Effects {
 
     /** Starts effect n on the channels (replacing it where it already runs on them). */
     public void start(int n, int[] chans) {
-        stop(n, chans);
+        running.removeIf(r -> r.effect() == n && java.util.Arrays.equals(r.chans(), chans));
+        stopNow(n, chans);
         running.add(new Run(n, chans.clone(), ticks));
     }
 
-    /** Stops effect n (or all, n < 0) on the channels (or all, null). */
+    /** Takes effect n off the channels at once (no exit). */
+    private void stopNow(int n, int[] chans) {
+        List<Run> keep = new ArrayList<>();
+        for (Run r : running) {
+            if (r.effect() != n) {
+                keep.add(r);
+                continue;
+            }
+            List<Integer> left = new ArrayList<>();
+            for (int c : r.chans()) {
+                boolean in = false;
+                for (int x : chans) {
+                    in |= x == c;
+                }
+                if (!in) {
+                    left.add(c);
+                }
+            }
+            if (!left.isEmpty()) {
+                keep.add(new Run(r.effect(), left.stream().mapToInt(Integer::intValue).toArray(), r.start(), r.stopAt()));
+            }
+        }
+        running.clear();
+        running.addAll(keep);
+    }
+
+    /** Drops runs whose exit or duration has run out (called each tick). */
+    public void cleanup() {
+        running.removeIf(r -> {
+            Effect e = effects.get(r.effect());
+            if (e == null) {
+                return true;
+            }
+            if (r.stopAt() >= 0 && e.exit != 6 && ticks - r.stopAt() >= Math.max(1, e.exitTime * 2)) {
+                return true;
+            }
+            return e.cycles > 0 && r.stopAt() < 0 && ticks - r.start() >= (long) e.cycles * Math.max(1, e.cycle * 2);
+        });
+    }
+
+    /** Stops effect n (or all, n < 0) on the channels (or all, null): its Exit mode runs (Immediate removes it). */
     public void stop(int n, int[] chans) {
         List<Run> keep = new ArrayList<>();
         for (Run r : running) {
             if (n >= 0 && r.effect() != n) {
                 keep.add(r);
+                continue;
+            }
+            Effect fe = effects.get(r.effect());
+            if (chans == null && fe != null && fe.exit != 0 && r.stopAt() < 0) {
+                keep.add(new Run(r.effect(), r.chans(), r.start(), ticks)); // exiting: fades / holds out in its exit time
                 continue;
             }
             if (chans != null) {
@@ -79,7 +140,7 @@ public final class Effects {
                     }
                 }
                 if (!left.isEmpty()) {
-                    keep.add(new Run(r.effect(), left.stream().mapToInt(Integer::intValue).toArray(), r.start()));
+                    keep.add(new Run(r.effect(), left.stream().mapToInt(Integer::intValue).toArray(), r.start(), r.stopAt()));
                 }
             }
         }
@@ -117,7 +178,39 @@ public final class Effects {
                 continue;
             }
             double cyc = Math.max(1, e.cycle * 2);
-            double ph = (ticks - r.start()) / cyc;
+            long now = r.stopAt() >= 0 && e.exit == 6 ? r.stopAt() : ticks; // Stop and Hold freezes it
+            // Grouping: channels in groups of n move together; Random Group shuffles the order once
+            int n = r.chans().length;
+            int ord = idx;
+            if ((e.attrs & RANDOM_GROUP) != 0) {
+                ord = (int) Math.floorMod((long) idx * 7919L + r.start(), (long) Math.max(1, n));
+            }
+            int grp = e.grouping > 0 ? ord / e.grouping : ord;
+            int groups = e.grouping > 0 ? (n + e.grouping - 1) / e.grouping : n;
+            idx = grp;
+            double ph = (now - r.start()) / cyc;
+            // Cascade entry: each group starts a step after the one before
+            if (e.entry == 1) {
+                double startAt = groups > 0 ? (double) grp / groups * cyc : 0;
+                if (now - r.start() < startAt) {
+                    continue;
+                }
+            }
+            if ((e.attrs & BOUNCE) != 0) {
+                double f = ph - Math.floor(ph);
+                ph = Math.floor(ph) + (((long) Math.floor(ph * 2)) % 2 == 0 ? f * 2 : 2 - f * 2) / 2;
+            }
+            if ((e.attrs & REVERSE) != 0) {
+                ph = -ph;
+            }
+            // amplitude: Fade by Size in (entry) and out (exit)
+            double amp = 1;
+            if ((e.entry == 2 || e.entry == 4) && e.entryTime > 0) {
+                amp = Math.min(1, (now - r.start()) / (e.entryTime * 2.0));
+            }
+            if (r.stopAt() >= 0 && e.exit != 6 && e.exit != 0) {
+                amp *= Math.max(0, 1 - (ticks - r.stopAt()) / Math.max(1.0, e.exitTime * 2.0));
+            }
             boolean color = e.param == P_COLOR;
             int target = e.param == 0 ? -1 : color ? -2 : e.param - 1;
             switch (e.type) {
@@ -137,13 +230,20 @@ public final class Effects {
                     }
                 }
                 default -> {
-                    double spread = r.chans().length > 1 ? (double) idx / r.chans().length : 0;
+                    // Trail: Even spreads the groups over one cycle; else trail % of a cycle between groups
+                    double spread = groups > 1 ? (e.trail < 0 ? (double) idx / groups : idx * e.trail / 100.0 / groups) : 0;
                     if (e.pattern == CIRCLE && (what == DeskEngine.PAN || what == DeskEngine.TILT) && (target == DeskEngine.PAN || target == DeskEngine.TILT)) {
                         double a = (ph + spread) * 2 * Math.PI;
-                        v += (float) ((what == DeskEngine.PAN ? Math.sin(a) : Math.cos(a)) * e.size / 2);
+                        v += (float) ((what == DeskEngine.PAN ? Math.sin(a) : Math.cos(a)) * e.size / 2 * amp);
                     } else if (target == what || color && what >= DeskEngine.RED && what <= DeskEngine.BLUE) {
                         double off = color ? (what - DeskEngine.RED) / 3.0 : 0;
-                        v += (float) (wave(e.pattern, ph + spread + off) * e.size / 2);
+                        double w = wave(e.pattern, ph + spread + off);
+                        if ((e.attrs & POSITIVE) != 0) {
+                            w = (w + 1) / 2; // only above the channel's own value
+                        } else if ((e.attrs & NEGATIVE) != 0) {
+                            w = (w - 1) / 2; // only below it
+                        }
+                        v += (float) (w * e.size / 2 * amp * ((e.attrs & (POSITIVE | NEGATIVE)) != 0 ? 2 : 1));
                     }
                 }
             }
@@ -169,14 +269,19 @@ public final class Effects {
 
     public void save(CompoundTag tag) {
         CompoundTag ef = new CompoundTag();
-        effects.forEach((n, e) -> ef.putIntArray(Integer.toString(n), new int[] {e.type, e.pattern, e.param, e.size, e.cycle, e.steps}));
+        effects.forEach((n, e) -> ef.putIntArray(Integer.toString(n), new int[] {e.type, e.pattern, e.param, e.size, e.cycle, e.steps,
+            e.entry, e.exit, e.entryTime, e.exitTime, e.grouping, e.trail, e.attrs, e.cycles}));
         tag.put("effects", ef);
+        CompoundTag fl = new CompoundTag();
+        effects.forEach((n, e) -> fl.putString(Integer.toString(n), e.label));
+        tag.put("fxLabels", fl);
         ListTag rl = new ListTag();
         for (Run r : running) {
             CompoundTag c = new CompoundTag();
             c.putInt("fx", r.effect());
             c.putIntArray("chans", r.chans());
             c.putLong("start", r.start());
+            c.putLong("stopAt", r.stopAt());
             rl.add(c);
         }
         tag.put("fxRunning", rl);
@@ -191,14 +296,26 @@ public final class Effects {
         CompoundTag ef = tag.getCompound("effects");
         for (String k : ef.getAllKeys()) {
             int[] a = ef.getIntArray(k);
-            if (a.length == 6) {
+            if (a.length == 6 || a.length == 14) {
                 put(Integer.parseInt(k), a[0], a[1], a[2], a[3], a[4], a[5]);
+                Effect fe = effects.get(Integer.parseInt(k));
+                if (a.length == 14) {
+                    fe.entry = a[6];
+                    fe.exit = a[7];
+                    fe.entryTime = a[8];
+                    fe.exitTime = a[9];
+                    fe.grouping = a[10];
+                    fe.trail = a[11];
+                    fe.attrs = a[12];
+                    fe.cycles = a[13];
+                }
+                fe.label = tag.getCompound("fxLabels").getString(k);
             }
         }
         running.clear();
         for (Tag t : tag.getList("fxRunning", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
-            running.add(new Run(c.getInt("fx"), c.getIntArray("chans"), c.getLong("start")));
+            running.add(new Run(c.getInt("fx"), c.getIntArray("chans"), c.getLong("start"), c.contains("stopAt") ? c.getLong("stopAt") : -1));
         }
         ticks = tag.getLong("fxTicks");
     }

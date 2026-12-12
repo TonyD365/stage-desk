@@ -153,15 +153,15 @@ final class DisplayRenderer {
             case Displays.CUES -> list(e, m, "Cue List Index",
                     new String[] {"List", "Cues", "Playback", "Current", "Pending", "", "", ""}, new double[] {1, 6, 10.5, 18, 24, 30, 34, 38}, cueListIndexRows(e));
             case Displays.GROUPS -> groupList(e, m);
-            case Displays.SUBS -> list(e, m, "Submasters (Sub n Label: name it)", new String[] {"Sub", "Level", "Mode", "Chans", "Bump", "Label"},
-                    new double[] {1, 7, 14, 22, 29, 33}, subRows(e));
+            case Displays.SUBS -> list(e, m, "Submaster List", new String[] {"Sub", "Label", "Level", "Mode", "Chans", "Button", "Up", "Dwell", "Down"},
+                    new double[] {1, 4.5, 13, 17, 23, 27, 32, 36, 40.5}, subRows(e));
             case Displays.HISTORY -> list(e, m, "Command History", new String[] {"#", "Command"}, new double[] {1, 5}, historyRows(e));
             case Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> {
                 int k = Displays.paletteKind(tab);
                 list(e, m, Displays.def(tab).name(), new String[] {"#", "Chans", "Values"}, new double[] {1, 6, 12}, paletteRows(e, k));
             }
-            case Displays.EFFECTS -> list(e, m, "Effects (tap a field to change it)", new String[] {"#", "Type", "Pattern", "Param", "Size", "Cycle", "Steps"},
-                    new double[] {1, 5, 12, 18, 25, 31, 38}, effectRows(e));
+            case Displays.EFFECTS -> list(e, m, "Effect List (tap a field to change it)", new String[] {"Fx", "Label", "Type", "Pattern",
+                "Param", "Scale", "Cycle", "Entry", "Exit", "Grp", "Trail", "Attributes", "Dur"}, DeskLayout.FX_COLS, effectRows(e));
             case Displays.FXSTATUS -> list(e, m, "Effect Status (tap to stop)", new String[] {"Effect", "Type", "Chans", "Running"},
                     new double[] {1, 9, 18, 30}, fxStatusRows(e));
             case Displays.FXCHANS -> list(e, m, "Effect Channels (tap to stop the effect on that channel)", new String[] {"Chan", "Effect", "Type", "Param", "Now"},
@@ -169,10 +169,19 @@ final class DisplayRenderer {
             case Displays.PARK -> list(e, m, "Park (tap to unpark)", new String[] {"Chan", "Parked at"}, new double[] {1, 8}, parkRows(e));
             case Displays.INUSE -> list(e, m, "Channels In Use", new String[] {"Chan", "Level", "Type"}, new double[] {1, 8, 15}, inUseRows(e));
             case Displays.SNAPSHOTS -> list(e, m, "Snapshots", new String[] {"#", "Monitor 1", "Monitor 2"}, new double[] {1, 6, 26}, snapRows(e));
-            case Displays.MACROS -> list(e, m, "Macros (Learn Macro n Enter ... Learn; tap to run)", new String[] {"#", "Keys"}, new double[] {1, 6},
-                    macroRows(e));
-            case Displays.DIRECT -> list(e, m, "Direct Selects (tap a bank's top button to change what it shows)", new String[] {"Bank 1", "Bank 2", "Bank 3"},
-                    new double[] {1, 16.3, 31.5}, directRows(e));
+            case Displays.MACROS -> list(e, m, "Macro List (Learn n Enter ... Learn; Macro n Label; tap to run)", new String[] {"Macro", "Label", "Contents"},
+                    new double[] {1, 6, 15}, macroRows(e));
+            case Displays.DIRECT -> {
+                // Eos direct selects: gold when active for the selection, grey when not applicable
+                cellColor = (row, col) -> row == 0 ? TXT : switch (e.dsState(col, row - 1)) {
+                    case 1 -> 0xFFF0B030;
+                    case -1 -> DIM;
+                    default -> TXT;
+                };
+                list(e, m, "Direct Selects (tap a bank's top button to change what it shows)", new String[] {"Bank 1", "Bank 2", "Bank 3"},
+                        new double[] {1, 16.3, 31.5}, directRows(e));
+                cellColor = null;
+            }
             case Displays.FILE -> fileBrowser(be, m);
             case Displays.COLOR -> colorPicker(e);
             case Displays.CURVES -> list(e, m, "Curves (tap to apply to the selected channels)", new String[] {"#", "Curve", "Shape", "Chans"},
@@ -382,7 +391,7 @@ final class DisplayRenderer {
                 edge = 0xC8601E;
             } else {
                 head = sub < 0 ? "" : Integer.toString(sub + 1);
-                lvl = sub < 0 ? 0 : e.subBump[sub] ? 100 : e.subLevel[sub];
+                lvl = sub < 0 ? 0 : e.subEff(sub);
                 label = sub < 0 ? "" : e.subLabel(sub);
                 boolean empty = sub < 0 || !e.subUsed(sub);
                 edge = empty ? 0x3A3B3E : e.subInhibit[sub] ? 0xC02020 : 0xC8B020;
@@ -1234,6 +1243,9 @@ final class DisplayRenderer {
         }
     }
 
+    /** Optional per-cell text colour for the next list (row, column) -> argb. */
+    private static java.util.function.BiFunction<Integer, Integer, Integer> cellColor;
+
     private static void list(DeskEngine e, int m, String title, String[] head, double[] col, List<String[]> rows) {
         text(title, 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
         for (int i = 0; i < head.length; i++) {
@@ -1252,7 +1264,7 @@ final class DisplayRenderer {
             }
             for (int i = 0; i < row.length && i < col.length; i++) {
                 double wMax = (i + 1 < col.length ? col[i + 1] : 45.5) - col[i] - 0.3;
-                text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, TXT);
+                text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, cellColor == null ? TXT : cellColor.apply(r + off, i));
             }
         }
         if (rows.size() > DeskLayout.listRows(m)) {
@@ -1373,7 +1385,10 @@ final class DisplayRenderer {
             for (byte b : e.subContent[s]) {
                 on += b != 0 ? 1 : 0;
             }
-            r.add(new String[] {Integer.toString(s + 1), e.subLevel[s] + "%", e.subInhibit[s] ? "Inhibitive" : "Additive", Integer.toString(on), e.subBump[s] ? "On" : "", e.subLabel(s)});
+            String btn = new String[] {"Bump", "Solo", "Off"}[Math.max(0, Math.min(2, e.subBumpMode[s]))];
+            r.add(new String[] {Integer.toString(s + 1), e.subLabel(s), e.subEff(s) + "%", e.subInhibit[s] ? "Inhibitive" : "Additive",
+                Integer.toString(on), btn + (e.subBump[s] ? " *" : ""), e.subTimed(s) ? time(e.subUp[s]) : "",
+                e.subTimed(s) ? (e.subDwell[s] < 0 ? "Hold" : time(e.subDwell[s])) : "", e.subTimed(s) ? time(e.subDown[s]) : ""});
         }
         return r;
     }
@@ -1754,7 +1769,7 @@ final class DisplayRenderer {
             for (String k : l) {
                 sb.append(sb.isEmpty() ? "" : " ").append(DeskEngine.label(k));
             }
-            r.add(new String[] {Integer.toString(n) + (e.learning == n ? " (learning)" : ""), sb.toString()});
+            r.add(new String[] {Integer.toString(n) + (e.learning == n ? " (learning)" : ""), e.labels.getOrDefault("MACRO " + n, ""), sb.toString()});
         });
         return r;
     }
@@ -1856,9 +1871,19 @@ final class DisplayRenderer {
 
     private static List<String[]> effectRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
-        e.fx.effects.forEach((n, f) -> r.add(new String[] {Integer.toString(n), dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
-            f.type == dev.tonyd365.stagedesk.desk.Effects.RELATIVE ? dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern] : "-",
-            dev.tonyd365.stagedesk.desk.Effects.PARAMS[f.param], f.size + "%", f.cycle / 10F + "s", Integer.toString(f.steps)}));
+        String[] ent = {"Imm", "Casc", "Size", "Rate", "S+R", "St+F", "St+H"};
+        e.fx.effects.forEach((n, f) -> {
+            String attr = ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.BOUNCE) != 0 ? "Bounce " : "")
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.REVERSE) != 0 ? "Rev " : "")
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.POSITIVE) != 0 ? "Pos " : "")
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.NEGATIVE) != 0 ? "Neg " : "")
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.RANDOM_GROUP) != 0 ? "RndGrp" : "");
+            r.add(new String[] {Integer.toString(n), f.label, dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
+                f.type == dev.tonyd365.stagedesk.desk.Effects.RELATIVE ? dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern] : f.steps + " steps",
+                dev.tonyd365.stagedesk.desk.Effects.PARAMS[f.param], f.size + "%", time(f.cycle), ent[f.entry], ent[f.exit],
+                f.grouping == 0 ? "Spr" : Integer.toString(f.grouping), f.trail < 0 ? "Even" : f.trail + "%", attr.trim(),
+                f.cycles == 0 ? "Inf" : Integer.toString(f.cycles)});
+        });
         return r;
     }
 

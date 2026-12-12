@@ -468,7 +468,7 @@ public class DeskBlock extends BaseEntityBlock {
                 } else if (ch >= 0) {
                     e.chanFlash[ch] = !e.chanFlash[ch];
                 } else if (e.faderSub(h.index()) >= 0 && e.subBumpMode[e.faderSub(h.index())] != 2) {
-                    e.subBump[e.faderSub(h.index())] = !e.subBump[e.faderSub(h.index())];
+                    e.bump(e.faderSub(h.index()));
                 }
             }
             case "grid" -> {
@@ -647,21 +647,46 @@ public class DeskBlock extends BaseEntityBlock {
                 if (row < keys.size()) {
                     int n = keys.get(row);
                     Effects.Effect fx = e.fx.effects.get(n);
-                    if (col < 5) {
-                        e.tokens.add("EFFECT");
-                        e.tokens.add(Integer.toString(n));
-                    } else if (col < 12) {
-                        fx.type = (fx.type + 1) % Effects.TYPES.length;
-                    } else if (col < 18) {
-                        fx.pattern = (fx.pattern + 1) % Effects.PATTERNS.length;
-                    } else if (col < 25) {
-                        fx.param = (fx.param + 1) % Effects.PARAMS.length;
-                    } else if (col < 31) {
-                        fx.size = fx.size % 100 + 25;
-                    } else if (col < 38) {
-                        fx.cycle = fx.cycle >= 80 ? 5 : fx.cycle * 2;
-                    } else {
-                        fx.steps = fx.steps >= 8 ? 2 : fx.steps + 1;
+                    // Effect List (Eos effect editor fields): a tap on a field steps its value
+                    double[] x = DeskLayout.FX_COLS;
+                    int f = 0;
+                    while (f + 1 < x.length && col >= x[f + 1]) {
+                        f++;
+                    }
+                    switch (f) {
+                        case 0 -> {
+                            e.tokens.add("EFFECT");
+                            e.tokens.add(Integer.toString(n));
+                        }
+                        case 1 -> {
+                            e.labelTarget = "EFFECT " + n;
+                            e.labelBuf = fx.label;
+                        }
+                        case 2 -> fx.type = (fx.type + 1) % Effects.TYPES.length;
+                        case 3 -> {
+                            if (fx.type == Effects.RELATIVE) {
+                                fx.pattern = (fx.pattern + 1) % Effects.PATTERNS.length;
+                            } else {
+                                fx.steps = fx.steps >= 8 ? 2 : fx.steps + 1;
+                            }
+                        }
+                        case 4 -> fx.param = (fx.param + 1) % Effects.PARAMS.length;
+                        case 5 -> fx.size = fx.size >= 200 ? 25 : fx.size + 25;
+                        case 6 -> fx.cycle = fx.cycle >= 600 ? 5 : fx.cycle * 2;
+                        case 7 -> fx.entry = (fx.entry + 1) % Effects.ENTRY.length;
+                        case 8 -> fx.exit = (fx.exit + 1) % Effects.EXIT.length;
+                        case 9 -> fx.grouping = (fx.grouping + 1) % 5;
+                        case 10 -> fx.trail = fx.trail < 0 ? 0 : fx.trail >= 200 ? -1 : fx.trail + 50;
+                        case 11 -> {
+                            int[] seq = {0, Effects.BOUNCE, Effects.REVERSE, Effects.POSITIVE, Effects.NEGATIVE, Effects.RANDOM_GROUP,
+                                Effects.BOUNCE | Effects.REVERSE};
+                            int i = 0;
+                            while (i < seq.length && seq[i] != fx.attrs) {
+                                i++;
+                            }
+                            fx.attrs = seq[(i + 1) % seq.length];
+                        }
+                        default -> fx.cycles = fx.cycles >= 8 ? 0 : fx.cycles + 1;
                     }
                 }
             }

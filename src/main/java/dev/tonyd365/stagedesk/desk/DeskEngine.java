@@ -1175,8 +1175,8 @@ public final class DeskEngine {
                     l.add(new String[] {"Chan " + (ch + 1), "CHAN " + (ch + 1) + " ENTER"});
                 }
             }
-            case 7 -> macros.keySet().forEach(n -> l.add(new String[] {"Macro " + n, "MACRO " + n + " ENTER"}));
-            case 8 -> fx.effects.keySet().forEach(n -> l.add(new String[] {"Effect " + n, "EFFECT " + n + " ENTER"}));
+            case 7 -> macros.keySet().forEach(n -> l.add(new String[] {"Macro " + n + lbl("MACRO " + n), "MACRO " + n + " ENTER"}));
+            case 8 -> fx.effects.forEach((n, f) -> l.add(new String[] {"Effect " + n + (f.label.isEmpty() ? "" : " " + f.label), "EFFECT " + n + " ENTER"}));
             default -> {
                 for (int s = 0; s < SUBS; s++) {
                     l.add(new String[] {"Sub " + (s + 1) + lbl("SUB " + (s + 1)), "SUBSEL " + s});
@@ -1184,6 +1184,56 @@ public final class DeskEngine {
             }
         }
         return l;
+    }
+
+    /** A direct select's state, as Eos shows it: 1 active (gold: the group is the selection, the palette applies to the
+     * selected channels, the channel is selected, the sub is up), -1 not applicable (grey: the palette holds nothing for the
+     * selected channels), 0 otherwise. */
+    public int dsState(int bank, int i) {
+        List<String[]> items = dsItems(bank);
+        if (i >= items.size()) {
+            return 0;
+        }
+        String[] k = items.get(i)[1].split(" ");
+        switch (k[0]) {
+            case "GROUP" -> {
+                int[] g = groups.get(Integer.parseInt(k[1]));
+                if (g == null || selection.length == 0) {
+                    return 0;
+                }
+                int[] a = g.clone(), b = selection.clone();
+                Arrays.sort(a);
+                Arrays.sort(b);
+                return Arrays.equals(a, b) ? 1 : 0;
+            }
+            case "CHAN" -> {
+                int ch = Integer.parseInt(k[1]) - 1;
+                return contains(selection, ch) ? 1 : 0;
+            }
+            case "SUBSEL" -> {
+                return subEff(Integer.parseInt(k[1])) > 0 ? 1 : 0;
+            }
+            case "IP", "FP", "CP", "BP", "PRESET" -> {
+                if (selection.length == 0) {
+                    return 0;
+                }
+                int kind = palKind(k[0]), n = Integer.parseInt(k[1]);
+                int[] pv = palettes.get(k[0]).get(n);
+                boolean any = false, applied = true;
+                for (int ch : selection) {
+                    for (int q : PAL_PARAMS[kind]) {
+                        if (pv != null && pv[palSlot(ch, q)] >= 0) {
+                            any = true;
+                            applied &= progRef[ch][q == INT ? 0 : 1 + q] == kind * 1000 + n;
+                        }
+                    }
+                }
+                return !any ? -1 : applied ? 1 : 0;
+            }
+            default -> {
+                return 0;
+            }
+        }
     }
 
     private String lbl(String key) {
@@ -1396,7 +1446,7 @@ public final class DeskEngine {
             if (subInhibit[s]) {
                 continue;
             }
-            int f = subBump[s] ? 100 : subLevel[s];
+            int f = subEff(s);
             v = Math.max(v, subContent[s][ch] * f / 100F);
         }
         return v;
@@ -1420,7 +1470,7 @@ public final class DeskEngine {
         }
         for (int s = 0; s < SUBS; s++) {
             if (subInhibit[s] && subContent[s][ch] != 0) {
-                v = Math.min(v, subContent[s][ch] * (subBump[s] ? 100 : subLevel[s]) / 100F);
+                v = Math.min(v, subContent[s][ch] * subEff(s) / 100F);
             }
         }
         if (highlight) {
@@ -1465,7 +1515,7 @@ public final class DeskEngine {
         }
         int best = 0, val = -1;
         for (int s = 0; s < SUBS; s++) {
-            int f = subBump[s] ? 100 : subLevel[s];
+            int f = subEff(s);
             if (f > best && subParams[s][ch * NP + q] >= 0) {
                 best = f;
                 val = subParams[s][ch * NP + q];
@@ -1776,6 +1826,18 @@ public final class DeskEngine {
     /** Advances effects, a running fade and follow / hang timers by one tick; true if the output changed. */
     public boolean tick() {
         fx.ticks++;
+        fx.cleanup();
+        subTicks++;
+        for (int s = 0; s < SUBS; s++) {
+            if (subEnvAt[s] >= 0) {
+                long t = subTicks - subEnvAt[s];
+                long end = (subUp[s] + Math.max(0, subDwell[s]) + subDown[s]) * 2L;
+                if (subDwell[s] >= 0 && t > end) {
+                    subEnvAt[s] = -1;
+                    subBump[s] = false;
+                }
+            }
+        }
         boolean moved = tickFade();
         if (queuedMacro >= 0) {
             List<String> mk = macros.get(queuedMacro);
@@ -1816,7 +1878,7 @@ public final class DeskEngine {
                 int best = 0, val = -1;
                 for (int i = 0; i < n; i++) {
                     int s = up[i];
-                    int f = subBump[s] ? 100 : subLevel[s];
+                    int f = subEff(s);
                     if (f > best && subParams[s][ch * NP + q] >= 0) {
                         best = f;
                         val = subParams[s][ch * NP + q];
@@ -2452,6 +2514,51 @@ public final class DeskEngine {
         }
         if (selection.length > 0) {
             message = "Wheel: " + selection.length + " ch @ " + prog[selection[0]];
+        }
+    }
+
+    /** Sub bump timing (Eos [Sub] n [Time] up [Time] dwell [Time] down, tenths; dwell -1 = hold while pressed), and the
+     * running envelope's start tick (-1 none). */
+    public final int[] subUp = new int[SUBS], subDwell = new int[SUBS], subDown = new int[SUBS];
+    public final long[] subEnvAt = newMinusL(SUBS);
+    private long subTicks;
+
+    static long[] newMinusL(int n) {
+        long[] a = new long[n];
+        Arrays.fill(a, -1);
+        return a;
+    }
+
+    /** A sub's effective level: a running bump envelope, else full while bumped, else its fader. */
+    public int subEff(int s) {
+        if (subEnvAt[s] >= 0) {
+            long t = subTicks - subEnvAt[s];
+            int up = subUp[s] * 2, dw = Math.max(0, subDwell[s]) * 2, dn = subDown[s] * 2;
+            float v;
+            if (t < up) {
+                v = up == 0 ? 100 : 100F * t / up;
+            } else if (subDwell[s] < 0 && subBump[s] || t < up + dw) {
+                v = 100;
+            } else {
+                long td = subDwell[s] < 0 ? t - up : t - up - dw;
+                v = dn == 0 ? 0 : 100 - 100F * td / dn;
+            }
+            return Math.max(subLevel[s], Math.round(Math.max(0, Math.min(100, v))));
+        }
+        return subBump[s] ? 100 : subLevel[s];
+    }
+
+    public boolean subTimed(int s) {
+        return subUp[s] > 0 || subDwell[s] != 0 || subDown[s] > 0;
+    }
+
+    /** A bump press: a timed sub runs its envelope; otherwise the bump flashes / latches as before. */
+    public void bump(int s) {
+        if (subTimed(s)) {
+            subEnvAt[s] = subTicks;
+            subBump[s] = true;
+        } else {
+            subBump[s] = !subBump[s];
         }
     }
 
@@ -3536,6 +3643,20 @@ public final class DeskEngine {
                         blindKind = "SUB";
                         blindKey = s;
                         message = "Blind: " + blindTitle();
+                        return;
+                    }
+                    if (t.size() > 2 && t.get(2).equals("TIME")) {
+                        // [Sub] n [Time] up [Time] dwell [Time] down; [Time] [Enter] resets
+                        List<Integer> v = new ArrayList<>();
+                        for (int i = 3; i < t.size(); i++) {
+                            if (isNumber(t.get(i))) {
+                                v.add(time(t, i));
+                            }
+                        }
+                        subUp[s] = v.size() > 0 ? v.get(0) : 0;
+                        subDwell[s] = v.size() > 1 ? v.get(1) : 0;
+                        subDown[s] = v.size() > 2 ? v.get(2) : 0;
+                        message = "Sub " + (s + 1) + " bump time " + subUp[s] / 10F + " / " + subDwell[s] / 10F + " / " + subDown[s] / 10F;
                         return;
                     }
                     expect(t, 2, "AT");
@@ -4964,6 +5085,9 @@ public final class DeskEngine {
         tag.putInt("blindKey", blindKey);
         tag.putString("blindKind", blindKind);
         tag.putInt("aboutCh", aboutCh);
+        tag.putIntArray("subUp", subUp);
+        tag.putIntArray("subDwell", subDwell);
+        tag.putIntArray("subDown", subDown);
         tag.putIntArray("edits", new int[] {editCount, savedEditCount});
         tag.putBoolean("dataLatched", dataLatched);
         tag.putBoolean("format", format);
@@ -5169,6 +5293,11 @@ public final class DeskEngine {
         blindKey = tag.contains("blindKey") ? tag.getInt("blindKey") : -1;
         blindKind = tag.contains("blindKind") ? tag.getString("blindKind") : "CUE";
         aboutCh = tag.contains("aboutCh") ? tag.getInt("aboutCh") : -1;
+        for (String[] k : new String[][] {{"subUp"}, {"subDwell"}, {"subDown"}}) {
+            int[] a = tag.getIntArray(k[0]);
+            int[] dst = k[0].equals("subUp") ? subUp : k[0].equals("subDwell") ? subDwell : subDown;
+            System.arraycopy(a, 0, dst, 0, Math.min(a.length, SUBS));
+        }
         int[] ed = tag.getIntArray("edits");
         if (ed.length == 2) {
             editCount = ed[0];
@@ -5555,7 +5684,14 @@ public final class DeskEngine {
             }
             labelTarget = "CUE " + list + " " + refKey;
             labelBuf = c.label;
-        } else if (t.size() == 2 && (t.get(0).equals("GROUP") || t.get(0).equals("SUB") || palKind(t.get(0)) >= 0)) {
+        } else if (t.size() == 2 && t.get(0).equals("EFFECT")) {
+            int n = (int) number(t, 1);
+            if (!fx.effects.containsKey(n)) {
+                throw new IllegalArgumentException("no effect " + n);
+            }
+            labelTarget = "EFFECT " + n;
+            labelBuf = fx.effects.get(n).label;
+        } else if (t.size() == 2 && (t.get(0).equals("GROUP") || t.get(0).equals("SUB") || t.get(0).equals("MACRO") || palKind(t.get(0)) >= 0)) {
             if (t.get(0).equals("SUB") && ((int) number(t, 1) < 1 || (int) number(t, 1) > SUBS)) {
                 throw new IllegalArgumentException("no sub " + (int) number(t, 1));
             }
@@ -5575,6 +5711,12 @@ public final class DeskEngine {
                 if (labelTarget.equals("SHOWNAME")) {
                     // Save As: the typed name, then [Enter]
                     fileRequest = "SAVEAS\t" + labelBuf.trim();
+                    labelTarget = "";
+                    return;
+                }
+                if (p[0].equals("EFFECT") && fx.effects.containsKey(Integer.parseInt(p[1]))) {
+                    fx.effects.get(Integer.parseInt(p[1])).label = labelBuf;
+                    message = "Labelled Effect " + p[1] + ": " + labelBuf;
                     labelTarget = "";
                     return;
                 }

@@ -1341,6 +1341,45 @@ public final class SelfTest {
             keys(d, "DEL GROUP 6 1 ENTER ENTER");
             expect("Delete Group with a second Enter", !e.groups.containsKey(61));
             keys(d, "SNEAK 0 ENTER");
+            // phase 4 part 2: sub bump timing, effect editor properties, effect label, direct select states
+            e.subContent[62][95] = 100;
+            keys(d, "SUB 6 3 TIME 1 TIME 0 TIME 1 ENTER");
+            expect("Sub 63 bump time 1 / 0 / 1", e.subUp[62] == 10 && e.subDown[62] == 10);
+            e.bump(62);
+            for (int k = 0; k < 10; k++) {
+                e.tick();
+            }
+            expect("Timed bump: half way up after 0.5 s", e.subEff(62) > 30 && e.subEff(62) < 70);
+            for (int k = 0; k < 40; k++) {
+                e.tick();
+            }
+            expect("Timed bump: back down after up + down", e.subEff(62) == 0 && !e.subBump[62]);
+            e.subContent[62][95] = 0;
+            var fx1 = e.fx.effects.get(1);
+            int keepExit = fx1.exit;
+            fx1.exit = 5;
+            fx1.exitTime = 10;
+            e.fx.start(1, new int[] {95});
+            e.fx.stop(-1, null);
+            expect("Stop and Fade: the effect keeps running while it fades out", !e.fx.running.isEmpty());
+            for (int k = 0; k < 30; k++) {
+                e.tick();
+            }
+            expect("Stop and Fade: gone after its exit time", e.fx.running.isEmpty());
+            fx1.exit = keepExit;
+            keys(d, "EFFECT 1 LABEL ENTER");
+            for (String k : "Wave".split("")) {
+                e.labelKey(k);
+            }
+            e.labelKey("ENTER");
+            expect("Effect 1 Label", "Wave".equals(e.fx.effects.get(1).label));
+            keys(d, "9 6 ENTER");
+            e.groups.put(70, new int[] {95});
+            e.dsBanks[0] = 0;
+            int gi = new java.util.ArrayList<>(e.groups.keySet()).indexOf(70);
+            expect("Direct select of Group 70 is gold while it is the selection", e.dsState(0, gi) == 1);
+            e.groups.remove(70);
+            keys(d, "SNEAK 0 ENTER");
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

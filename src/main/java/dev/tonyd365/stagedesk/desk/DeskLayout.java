@@ -408,7 +408,9 @@ public final class DeskLayout {
         {"ODD", "EVEN", "REVERSE", "OFFSET", "REMDIM", "TRACE"},
         {"MAKEMAN", "MAKEABS", "MAKENULL", "QUERY", "RECALL", "ADDRESS"}};
     /** Cue {Attributes} softkeys, while a cue is on the command line (as Eos after [Cue] n). */
-    public static final String[] CUE_SOFT = {"LINK", "RATE", "CURVE", "ALLFADE", "SCENE", "EXECUTE"};
+    /** Effect List column starts (Eos effect editor fields). */
+    public static final double[] FX_COLS = {0.8, 3, 7.6, 12.4, 16.6, 21.6, 24.2, 27, 30, 33, 35.3, 38.3, 43.2};
+        public static final String[] CUE_SOFT = {"LINK", "RATE", "CURVE", "ALLFADE", "SCENE", "EXECUTE"};
     /** {Offset} softkeys, while Offset is on the command line. */
     public static final String[] OFFSET_SOFT = {"ODD", "EVEN", "REVERSE", "RANDOM", "MIRRORIN", "MIRROROUT"};
     /** {Fan} styles, while a fan (At a Thru b) is on the command line. */
