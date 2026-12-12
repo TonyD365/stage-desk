@@ -155,7 +155,7 @@ public final class SelfTest {
             String shot = mlShots[i - defs.size()];
             if (at == 0) {
                 server.execute(() -> {
-                    server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F);
+                    faceMonitor(server);
                     var e = desk(server.overworld()).engine;
                     var lib = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList();
                     for (int c = 100; c < 104; c++) {
@@ -195,7 +195,7 @@ public final class SelfTest {
         int tab = defs.get(i).tab();
         if (at == 0) {
             server.execute(() -> {
-                server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F);
+                faceMonitor(server);
                 var d = desk(server.overworld());
                 d.engine.displays.open(0, tab);
                 d.engine.syncMode();
@@ -204,6 +204,17 @@ public final class SelfTest {
         } else if (at == 12) {
             Screenshot.grab(mc.gameDirectory, "doc-tab" + tab + ".png", mc.getMainRenderTarget(), m -> { });
         }
+    }
+
+    /** Spectator camera square on monitor 1, close enough that the page fills the frame. */
+    private static void faceMonitor(net.minecraft.server.MinecraftServer server) {
+        ServerPlayer pl = server.getPlayerList().getPlayers().get(0);
+        pl.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        double s = (DeskLayout.GLASS_S0 + DeskLayout.GLASS_S1) / 2, dist = 20.5;
+        double u = (DeskLayout.S1_U0 + DeskLayout.S1_U1) / 2;
+        double d = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * s - DeskLayout.SCR_DH * dist;
+        double h = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * s + DeskLayout.SCR_DD * dist;
+        pl.teleportTo(server.overworld(), 1 - u / 16, y + h / 16 - pl.getEyeHeight(), d / 16, 0F, (float) DeskLayout.TILT_DEG);
     }
 
     private static DeskBlockEntity desk(ServerLevel level) {
