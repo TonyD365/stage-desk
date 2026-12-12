@@ -187,6 +187,38 @@ public final class SelfTest {
             }
             return;
         }
+        int j = i - defs.size() - mlShots.length;
+        // Channel list: record a group, then Group n + Shift Flexi shows only those channels in Live
+        String[][] clShots = {
+            {"cl-live", "1", "SNEAK ENTER CHAN 2 1 THRU 2 6 AT 5 0 ENTER CHAN 4 1 PLUS 4 3 PLUS 4 5 AT FULL ENTER"},
+            {"cl-record", "1", "CHAN 2 1 THRU 2 6 PLUS 4 1 PLUS 4 3 PLUS 4 5 REC GROUP 2 0"},
+            {"cl-groups", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "ENTER"},
+            {"cl-select", "1", "GROUP 2 0 ENTER"},
+            {"cl-view", "1", "SHIFT FLEXI"},
+            {"cl-view-cmd", "1", "CHAN 4 1 AT 3 0"}};
+        if (j >= 0 && j < clShots.length) {
+            String[] c = clShots[j];
+            if (at == 0) {
+                server.execute(() -> {
+                    faceMonitor(server);
+                    var d = desk(server.overworld());
+                    if (j == 0) {
+                        d.engine.selection = new int[0];
+                        d.engine.tokens.clear();
+                    }
+                    keys(d, c[2]);
+                    if (j == 3) {
+                        d.engine.flexi = 6;
+                    }
+                    d.engine.displays.open(0, Integer.parseInt(c[1]));
+                    d.engine.syncMode();
+                    d.changed();
+                });
+            } else if (at == 12) {
+                Screenshot.grab(mc.gameDirectory, "doc-" + c[0] + ".png", mc.getMainRenderTarget(), m -> { });
+            }
+            return;
+        }
         if (i >= defs.size()) {
             log("docshots done");
             mc.stop();
