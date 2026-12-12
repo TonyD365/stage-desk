@@ -249,7 +249,7 @@ public final class DeskLayout {
     public static final double TOP_S0 = 25.2, CONTENT_S0 = 3.9, CONTENT_S1 = 25.0, TAB_S0 = 2.3, TAB_S1 = 3.6, CMD_S0 = 0.8, CMD_S1 = 2.1;
     public static final double TAB_X0 = 1.4, TAB_W = 8, PLUS_W = 1.6;
     // Channels (Table): tiles, and the cue strip under them
-    public static final int GRID_COLS = 15, GRID_ROWS = 8;
+    public static final int GRID_COLS = 20, GRID_ROWS = 4;
     /** Cells on the Layout Sheet and the Pixel Map, one per channel; 15 x 8 show at a time and the wheel scrolls. */
     public static final int LAYOUT_CELLS = DeskEngine.CHANNELS, LAYOUT_ROWS = 8;
     public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, GRID_ROW_H = 1.75, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
@@ -411,6 +411,58 @@ public final class DeskLayout {
 
     /** What a click hits. kind: fader, select, bump, master, rate, wheel, key, grid, cue, soft, none. */
     /** First grid row shown on the Live table of display {@code m}, clamped to the channels Flexi shows. */
+    /** Live summary as on Eos: 20 tiles a row in groups of 5, a row of intensity-only channels short, one with F/C/B rows tall. */
+    public static final double GRID_GAP = 0.7, GRID_BOTTOM = 9.0, TILE_SHORT = 1.75, TILE_TALL = 2.85;
+
+    public static double tileW() {
+        return (GRID_X1 - GRID_X0 - 3 * GRID_GAP) / GRID_COLS;
+    }
+
+    public static double colX(int col) {
+        return GRID_X0 + col * tileW() + (col / 5) * GRID_GAP;
+    }
+
+    /** Column under x, -1 in a gap between groups of five. */
+    public static int colAt(double x) {
+        for (int c = 0; c < GRID_COLS; c++) {
+            if (x >= colX(c) && x < colX(c) + tileW()) {
+                return c;
+            }
+        }
+        return -1;
+    }
+
+    /** A channel whose fixture has more than intensity: its tile shows the Focus, Color and Beam rows. */
+    public static boolean tall(DeskEngine e, int ch) {
+        for (int q = 0; q < DeskEngine.NP; q++) {
+            if (e.fixture(ch).has(q)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Top of each visible grid row (and one more entry: the bottom of the last), from the scroll position. */
+    public static double[] rowTops(DeskEngine e, int m) {
+        int[] shown = e.flexiChans();
+        List<Double> r = new ArrayList<>();
+        double s = GRID_TOP;
+        for (int row = gridTop(e, m); row * GRID_COLS < shown.length; row++) {
+            boolean t = false;
+            for (int i = row * GRID_COLS; i < Math.min(shown.length, (row + 1) * GRID_COLS); i++) {
+                t |= tall(e, shown[i]);
+            }
+            double h = t ? TILE_TALL : TILE_SHORT;
+            if (s - h < GRID_BOTTOM) {
+                break;
+            }
+            r.add(s);
+            s -= h + 0.3;
+        }
+        r.add(s);
+        return r.stream().mapToDouble(Double::doubleValue).toArray();
+    }
+
     public static int gridTop(DeskEngine e, int m) {
         int d = e.displays.current(m);
         boolean layout = d == Displays.SHEET || d == Displays.PIXPREVIEW;
@@ -658,9 +710,13 @@ public final class DeskLayout {
                     int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
                     return row >= 0 && row < LIST_ROWS ? new Hit("drow", m * 1000 + row + ds.scroll[m], null, x) : new Hit("dlist", m, null, 0);
                 }
-                int col = (int) ((x - GRID_X0) / ((GRID_X1 - GRID_X0) / GRID_COLS));
-                int row = (int) Math.floor((GRID_TOP - s) / GRID_ROW_H);
-                if (x >= GRID_X0 && row >= 0 && row < GRID_ROWS && col < GRID_COLS) {
+                int col = colAt(x);
+                double[] tops = rowTops(e, m);
+                int row = -1;
+                for (int i = 0; i + 1 < tops.length; i++) {
+                    row = s <= tops[i] && s > tops[i + 1] ? i : row;
+                }
+                if (col >= 0 && row >= 0) {
                     int[] shown = e.flexiChans();
                     int slot = (gridTop(e, m) + row) * GRID_COLS + col;
                     // the key names the display, so the wheel scrolls the grid

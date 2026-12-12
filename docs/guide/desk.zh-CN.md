@@ -235,7 +235,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 | `Tab` | `Tab n Enter` 在 1 号显示器上打开 *n* 号显示页。 |
 | `Time` | 与下方按键区的 `Time` 相同。 |
 | `Format` | 让 Channels 显示页在图块和电子表格之间切换(`Spreadsheet` / `Table`)。 |
-| `Flexi` | Flexichannel:决定 Live 表格显示哪些通道。按 `Flexi` 在 已配接 / 已选中 / 全部 之间切换;按 `Shift` `Flexi` 依次切换全部状态(All、Patched、Selected、Active、Manual、Show、In Use、View Channels)。切到 View Channels 时如果有选中的通道,就把它们设为自定义视图,并按输入顺序排列(`9 + 2 + 7` 显示为 9、2、7),之后一直保持,直到重新设置。当前状态显示在表格顶部。 |
+| `Flexi` | Flexichannel,顺序同 Eos:每按一次依次切换 All、Patched、Manual、Show、Active、In Use、Selected、View Channels(View 设置过才出现)。选中的通道在任何状态下都保留显示。`Shift` `Flexi` 等同 Eos 的 [Flexi] & {View Chans}:把选中的通道(例如 `Group 9` `Enter`)设为 View Channels,按输入顺序排列(`9 + 2 + 7` 显示为 9、2、7),并切换过去。当前状态显示在 Live 右上角。 |
 | `Expand`, `Data` | 暂未启用。 |
 
 ### Softkey 与翻页

@@ -12,8 +12,13 @@
   no such channels) Strobe chops the intensity and Iris narrows the beam; Beam palettes and presets store them too.
 - **Sub n Label**: name a submaster as on Eos (`Sub 3 Label` Enter, type, Enter); the name shows in Submasters,
   Fader List, Direct Selects and on the Faders display.
-- Live: with Flexi on View Channels showing exactly a group, the header names it (Group 9 then Shift Flexi to View
-  Channels is Eos's way to see only a list of channels).
+- Live redrawn after Eos Live Summary: tiles in groups of five with number strip, intensity band (`FL`, palette references)
+  and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
+  gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
+  Loop Curve Rate | Label | FX).
+- Flexi now steps the states in Eos order (All, Patched, Manual, Show, Active, In Use, Selected, View) and always keeps
+  the selected channels in view; Shift Flexi is {View Chans}: the selected channels (e.g. Group 9 Enter) become View
+  Channels, and the header names the group.
 - Shows saved by earlier versions load unchanged (cues, palettes, submasters and manual values move to the new layout).
 - Dev runs: the self-test window never shows on the screen (created invisible), the game is silent, and Minecraft's
   first-run accessibility screen, which stopped the self-test, is turned off.

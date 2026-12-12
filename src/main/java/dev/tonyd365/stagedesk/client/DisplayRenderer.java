@@ -325,93 +325,196 @@ final class DisplayRenderer {
         }
     }
 
+    /** One channel tombstone. */
+    private static void tile(DeskEngine e, int ch, double x0, double x1, double s0, double s1, boolean sel) {
+        boolean patched = e.patch[ch] > 0;
+        fl(0, x0, x1, s0, s1, sel ? 0xD8A020 : 0x6A6A78, 0x1C1C20);
+        rl(1, x0 + 0.08, x1 - 0.08, s1 - 0.62, s1 - 0.08, 0x2A2A30);
+        rl(1, x0 + 0.08, x1 - 0.08, s1 - 1.22, s1 - 0.62, 0x000000);
+        int num = sel ? 0xFFF0F0F0 : e.parked[ch] >= 0 ? 0xFFFFFFFF : e.captured[ch] ? 0xFFD89A10 : patched ? 0xFFC8C8D0 : 0xFF5A5A64;
+        textC(Integer.toString(ch + 1), x0, x1, s1 - 0.13, 0.5, num);
+        int out = level(e, ch);
+        boolean data = out > 0 || e.prog[ch] >= 0 || e.current >= 0 && e.cues.containsKey(e.current) && e.cues.get(e.current).expl[ch];
+        if (data) {
+            int ref = e.prog[ch] >= 0 ? e.progRef[ch][0] : -1;
+            String v = ref >= 0 ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out);
+            textC(v, x0, x1, s1 - 0.7, ref >= 0 ? 0.42 : 0.55, intColor(e, ch, out));
+        }
+        if (e.captured[ch]) {
+            textR("C", x1 - 0.12, s1 - 0.68, 0.32, 0xFFF0E030);
+        }
+        if (e.parked[ch] >= 0) {
+            text("P", x0 + 0.15, s0 + 0.45, 0.32, 0xFFFFFFFF);
+        }
+        if (!DeskLayout.tall(e, ch)) {
+            return;
+        }
+        // Focus, Color, Beam rows: palette reference, the value when the category agrees, "+" when its parameters differ
+        int[][] cats = {{DeskEngine.PAN, DeskEngine.TILT}, {DeskEngine.RED, DeskEngine.GREEN, DeskEngine.BLUE},
+            {DeskEngine.FOCUS, DeskEngine.GOBO, DeskEngine.IRIS, DeskEngine.EDGE, DeskEngine.FROST, DeskEngine.STROBE, DeskEngine.GOBOROT, DeskEngine.PRISM}};
+        for (int k = 0; k < 3; k++) {
+            String v = null;
+            int color = C_DEFAULT, ref = -2;
+            boolean differ = false;
+            int first = Integer.MIN_VALUE;
+            for (int q : cats[k]) {
+                if (!e.fixture(ch).has(q)) {
+                    continue;
+                }
+                int val = Math.round(e.paramLive(ch, q));
+                differ |= first != Integer.MIN_VALUE && first != val;
+                first = first == Integer.MIN_VALUE ? val : first;
+                int r = e.progP[ch][q] >= 0 ? e.progRef[ch][1 + q] : -1;
+                ref = ref == -2 ? r : ref == r ? ref : -1;
+                if (e.progP[ch][q] >= 0) {
+                    color = C_MANUAL;
+                } else if (color != C_MANUAL && e.current >= 0 && e.cues.containsKey(e.current)) {
+                    color = e.cues.get(e.current).explP[ch * DeskEngine.NP + q] ? C_UP : color == C_DEFAULT ? C_TRACK : color;
+                }
+            }
+            if (first == Integer.MIN_VALUE) {
+                continue;
+            }
+            v = ref >= 0 ? refText(ref) : differ ? "+" : Integer.toString(first);
+            textC(v, x0, x1, s1 - 1.32 - k * 0.5, 0.36, color);
+        }
+    }
+
+    /** "IP 1", "FP 2", "CP 3", "BP 4", "Pr 5": a palette reference, its label when it has one. */
+    private static String refText(int ref) {
+        String[] pre = {"IP", "FP", "CP", "BP", "Pr"};
+        return pre[Math.min(4, ref / 1000)] + " " + ref % 1000;
+    }
+
+    private static int intColor(DeskEngine e, int ch, int out) {
+        if (e.prog[ch] >= 0) {
+            return C_MANUAL;
+        }
+        if (e.sub(ch) > e.base(ch)) {
+            return C_SUB;
+        }
+        DeskEngine.Cue c = e.current >= 0 ? e.cues.get(e.current) : null;
+        if (c == null) {
+            return C_DEFAULT;
+        }
+        if (!c.expl[ch]) {
+            return C_TRACK;
+        }
+        Integer pk = e.cues.lowerKey(e.current);
+        int prev = pk == null ? 0 : e.trackedLevel(e.cues, pk, ch);
+        return out > prev ? C_UP : out < prev ? C_DOWN : C_TRACK;
+    }
+
+    // Eos value colours (support article "Color and Text Indicators on Channels/Tombstones")
+    private static final int C_MANUAL = 0xFFE81818, C_UP = 0xFF2E9BFF, C_DOWN = 0xFF7EE02A, C_TRACK = 0xFFE040E0, C_SUB = 0xFFF0E030,
+            C_BLOCK = 0xFFFFFFFF, C_DEFAULT = 0xFF8A8A94;
+
+    private static boolean manualAny(DeskEngine e) {
+        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            if (e.prog[ch] >= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Live summary view after the Eos reference: tiles in groups of five, number strip, intensity band, F / C / B rows. */
     private static void channels(DeskEngine e, int m) {
-        text(e.trackMode ? "Tracking" : "Cue Only", 0.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
+        double top = CONTENT_S1 - 0.05;
+        String mode = e.trackMode ? "Tracking" : "Cue Only";
+        text(mode, 0.5, top, 0.6, ORANGE);
+        double hx = 0.5 + PanelDraw.width(mode, 0.6);
+        if (manualAny(e)) {
+            text(" | ", hx, top, 0.6, DIM);
+            text("Manual Channels", hx + PanelDraw.width(" | ", 0.6), top, 0.6, C_MANUAL);
+        }
         if (e.blind) {
-            textC("BLIND: Cue " + e.list + "/" + (e.blindKey >= 0 ? DeskEngine.cueName(e.blindKey) : "-"), 0, 46, CONTENT_S1 - 0.05, 0.6, 0xFF6EA8FF);
+            textC("BLIND: Cue " + e.list + "/" + (e.blindKey >= 0 ? DeskEngine.cueName(e.blindKey) : "-"), 0, 46, top, 0.6, 0xFF6EA8FF);
         }
+        // the flexi state shows at the top right, as "Live Summary Manual"
+        String label = (e.blind ? "Blind" : "Live") + " Summary" + (e.flexi == 0 ? "" : " " + DeskEngine.FLEXI_SHORT[e.flexi])
+                + (e.flexi == 7 ? e.viewGroupName() : "");
+        textR(label, 45.5, top, 0.6, TXT);
         if (e.highlight) {
-            textR(e.lowlight ? "Highlight / Lowlight" : "Highlight", 45.5, CONTENT_S1 - 0.05, 0.6, ORANGE);
+            textR((e.lowlight ? "Highlight / Lowlight" : "Highlight") + "   ", 45.5 - PanelDraw.width(label, 0.6), top, 0.6, ORANGE);
         }
-        double cw = (GRID_X1 - GRID_X0) / GRID_COLS;
         int[] shown = e.flexiChans();
         int first = DeskLayout.gridTop(e, m) * GRID_COLS;
-        String range = shown.length > GRID_COLS * GRID_ROWS
-                ? (first + 1) + "-" + Math.min(shown.length, first + GRID_COLS * GRID_ROWS) + " of " + shown.length + " (scroll)" : "";
-        if (e.flexi != 0 || !range.isEmpty()) {
-            text((e.flexi != 0 ? "Flexi: " + DeskEngine.FLEXI[e.flexi] + (e.flexi == 7 ? e.viewGroupName() : "") + "  " : "") + range, 8, CONTENT_S1 - 0.05, 0.6, 0xFF6EA8FF);
+        double[] tops = DeskLayout.rowTops(e, m);
+        int rows = tops.length - 1;
+        if (shown.length > first + rows * GRID_COLS || first > 0) {
+            textC((first + 1) + "-" + Math.min(shown.length, first + rows * GRID_COLS) + " of " + shown.length, 0, 46, top, 0.55, DIM);
         }
-        for (int slot = 0; slot + first < shown.length && slot < GRID_COLS * GRID_ROWS; slot++) {
-            int ch = shown[slot + first];
-            int row = slot / GRID_COLS, col = slot % GRID_COLS;
-            double x = GRID_X0 + col * cw, s = GRID_TOP - row * GRID_ROW_H;
-            boolean sel = false;
-            for (int i : e.selection) {
-                sel |= i == ch;
-            }
-            // tile as on the reference: number in a header strip, a divider, a dark body; selected = orange outline
-            frame(x + 0.1, x + cw - 0.1, s - GRID_ROW_H + 0.15, s, sel ? 0xF0A030 : 0x55555F, 0x0A0A0B);
-            rect(x + 0.2, x + cw - 0.2, s - 0.62, s - 0.1, 0x1A1A1C);
-            rect(x + 0.2, x + cw - 0.2, s - 0.66, s - 0.62, sel ? 0xF0A030 : 0x55555F);
-            textC(Integer.toString(ch + 1), x, x + cw, s - 0.18, 0.45, sel ? 0xFFF0A030 : 0xFF8A8A94);
-            var ft = e.fixture(ch);
-            if (ft.has(DeskEngine.RED)) {
-                int swatch = (Math.round(e.paramLive(ch, DeskEngine.RED) * 2.55F) << 16) | (Math.round(e.paramLive(ch, DeskEngine.GREEN) * 2.55F) << 8)
-                        | Math.round(e.paramLive(ch, DeskEngine.BLUE) * 2.55F);
-                rect(x + 0.3, x + cw - 0.3, s - GRID_ROW_H + 0.25, s - GRID_ROW_H + 0.4, swatch);
-            }
-            if (ft.has(DeskEngine.PAN) || ft.has(DeskEngine.FOCUS)) {
-                text((ft.has(DeskEngine.PAN) ? "F" : "") + (ft.has(DeskEngine.FOCUS) ? "B" : ""), x + 0.25, s - 0.2, 0.35, DIM);
-            }
-            int out = level(e, ch);
-            if (e.parked[ch] >= 0) {
-                text("P", x + cw - 0.55, s - 0.2, 0.35, 0xFFFF8080);
-            }
-            if (e.captured[ch]) {
-                text("C", x + 0.2, s - GRID_ROW_H + 0.55, 0.35, 0xFFFF8080);
-            }
-            if (out > 0) {
-                String v = out >= 100 ? "Full" : Integer.toString(out);
-                int color;
-                if (e.prog[ch] >= 0) {
-                    color = 0xFFFF4040;
-                } else if (e.sub(ch) > e.base(ch)) {
-                    color = 0xFFF0D060;
-                } else if (e.current >= 0 && e.cues.containsKey(e.current) && !e.cues.get(e.current).expl[ch]) {
-                    color = 0xFFD050D0;
-                } else {
-                    Integer pk = e.current < 0 ? null : e.cues.lowerKey(e.current);
-                    color = pk != null && e.trackedLevel(e.cues, pk, ch) > out ? 0xFF40D060 : 0xFF5A8CFF;
+        double tw = DeskLayout.tileW();
+        java.util.Set<Integer> sel = new java.util.HashSet<>();
+        for (int i : e.selection) {
+            sel.add(i);
+        }
+        for (int row = 0; row < rows; row++) {
+            double s1 = tops[row], s0 = tops[row + 1] + 0.3;
+            for (int col = 0; col < GRID_COLS; col++) {
+                int idx = first + row * GRID_COLS + col;
+                if (idx >= shown.length) {
+                    break;
                 }
-                textC(v, x, x + cw, s - 0.8, 0.6, color);
+                int ch = shown[idx];
+                double x0 = DeskLayout.colX(col) + 0.05, x1 = x0 + tw - 0.1;
+                // a gap in the channel numbers: a vertical line before the tile
+                if (idx > 0 && col > 0 && shown[idx - 1] != ch - 1) {
+                    rl(2, x0 - 0.16, x0 - 0.08, s0, s1, 0xC8C8D0);
+                }
+                tile(e, ch, x0, x1, s0, s1, sel.contains(ch));
             }
         }
-        // cue strip: list header and the current cue
+        // target status bar, as on Eos: Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link Loop Curve Rate | Label | FX
         double so = stripOff;
-        text("List " + e.list, 0.5, STRIP_S1 + so + 0.1, 0.6, TXT);
-        String[] cols = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "M B A P", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Execute"};
-        double[] w = {2.6, 2.6, 2.8, 2.4, 2.4, 2.4, 2.2, 3.4, 2.6, 2.2, 2.2, 2.4, 2.2, 5, 2, 4.5};
-        frame(0.3, 45.7, STRIP_S0 + so, STRIP_S1 + so - 0.6, 0x3A3B3E, 0x0C0C0E);
-        double x = 0.5;
+        frame(0.3, 45.7, STRIP_S0 + so, STRIP_S1 + so - 0.4, 0xB08A40, 0x1C1C20);
         DeskEngine.Cue c = e.current >= 0 ? e.cues.get(e.current) : null;
-        for (int i = 0; i < cols.length; i++) {
-            text(cols[i], x + 0.1, STRIP_S1 + so - 0.9, 0.5, GREY);
-            String v = "";
-            if (c != null) {
-                v = switch (i) {
-                    case 0 -> DeskEngine.cueName(e.current);
-                    case 1 -> Float.toString(c.up / 10F);
-                    case 2 -> Float.toString(c.down / 10F);
-                    case 6 -> c.delay > 0 ? Float.toString(c.delay / 10F) : "";
-                    case 7 -> c.mark ? "M" : "";
-                    case 8 -> c.follow >= 0 ? "F" + c.follow / 10F : c.hang >= 0 ? "H" + c.hang / 10F : "";
-                    case 12 -> e.rate + "%";
-                    default -> "";
-                };
+        Object[][] groups = {
+            {3.2, new String[] {"Cue"}},
+            {15.0, new String[] {"Int Up", "Int Down", "Focus", "Color", "Beam"}},
+            {2.6, new String[] {"Dur"}},
+            {6.8, new String[] {"M", "B", "A", "P", "Mv", "R"}},
+            {11.0, new String[] {"Fw/Hg", "Link", "Loop", "Curve", "Rate"}},
+            {4.6, new String[] {"Label"}},
+            {2.0, new String[] {"FX"}}};
+        double gx = 0.45, head = STRIP_S1 + so - 0.6, b0 = STRIP_S0 + so + 0.25, b1 = STRIP_S1 + so - 1.6;
+        for (Object[] g : groups) {
+            double gw = (Double) g[0];
+            String[] cols = (String[]) g[1];
+            if (gx > 0.5) {
+                rect(gx - 0.12, gx - 0.06, STRIP_S0 + so + 0.1, STRIP_S1 + so - 0.5, 0x3A3B40);
             }
-            text(v, x + 0.1, STRIP_S1 + so - 2.3, 0.6, TXT);
-            x += w[i];
+            if (cols.length > 1 || !cols[0].equals("Cue") && !cols[0].equals("Dur")) {
+                fl(1, gx + 0.1, gx + gw - 0.15, b0, b1, 0x2A2A30, 0x000000);
+            }
+            double cw = (gw - 0.2) / cols.length;
+            for (int i = 0; i < cols.length; i++) {
+                double cx = gx + 0.1 + i * cw;
+                textC(cols[i], cx, cx + cw, head, 0.48, GREY);
+                String v = c == null ? "" : statusValue(e, c, cols[i]);
+                textC(fit(v, 0.55, cw - 0.1), cx, cx + cw, b1 - 0.3, 0.55, cols[i].equals("Cue") ? ORANGE : TXT);
+            }
+            gx += gw;
         }
+    }
+
+    private static String statusValue(DeskEngine e, DeskEngine.Cue c, String col) {
+        return switch (col) {
+            case "Cue" -> e.list + "/" + DeskEngine.cueName(e.current);
+            case "Int Up" -> time(c.up);
+            case "Int Down" -> time(c.down);
+            case "Dur" -> c.delay > 0 ? time(c.delay) : "";
+            case "M" -> c.mark ? "M" : "";
+            case "A" -> c.asserted ? "A" : "";
+            case "Fw/Hg" -> c.follow >= 0 ? "F " + time(c.follow) : c.hang >= 0 ? "H " + time(c.hang) : "";
+            case "Rate" -> e.rate == 100 ? "" : e.rate + "%";
+            default -> "";
+        };
+    }
+
+    private static String time(int tenths) {
+        return tenths % 10 == 0 ? Integer.toString(tenths / 10) : String.format("%.1f", tenths / 10F);
     }
 
     /** PSD as on the reference: the cue list as a full table, the master fader strip at the bottom. */

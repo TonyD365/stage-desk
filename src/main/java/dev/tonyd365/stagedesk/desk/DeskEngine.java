@@ -326,8 +326,11 @@ public final class DeskEngine {
     public String message = "";
     public int[] selection = new int[0];
     /** Flexichannel: which channels the Live / Blind table shows. */
-    public static final String[] FLEXI = {"All Channels", "Patched Channels", "Selected Channels", "Active Channels", "Manual Channels",
-        "Show Channels", "In Use Channels", "View Channels"};
+    /** Eos order: [Flexi] steps through them; View Channels exists once {View Chans} defined it. */
+    public static final String[] FLEXI = {"All Channels", "Patched Channels", "Manual Channels", "Show Channels", "Active Channels",
+        "In Use Channels", "Selected Channels", "View Channels"};
+    /** Short state names for the label at the top right of Live ("Live Summary Manual"). */
+    public static final String[] FLEXI_SHORT = {"", "Patched", "Manual", "Show", "Active", "In Use", "Selected", "View"};
     public int flexi;
     /** The View Channels set, in the order it was selected. */
     public int[] viewChans = new int[0];
@@ -337,21 +340,30 @@ public final class DeskEngine {
         if (flexi == 7) {
             return viewChans.clone();
         }
-        if (flexi == 2) {
-            return selection.clone();
+        if (flexi == 6) {
+            int[] s = selection.clone();
+            Arrays.sort(s);
+            return s;
         }
         List<Integer> r = new ArrayList<>();
         for (int ch = 0; ch < CHANNELS; ch++) {
             final int c = ch;
+            boolean sel = Arrays.stream(selection).anyMatch(x -> x == c);
             boolean in = switch (flexi) {
                 case 1 -> patch[ch] > 0;
-                case 3 -> Math.round(output(ch)) > 0;
-                case 4 -> prog[ch] >= 0 || Arrays.stream(progP[ch]).anyMatch(v -> v >= 0);
-                case 5 -> lists.values().stream().anyMatch(l -> l.values().stream().anyMatch(q -> q.expl[c]));
-                case 6 -> Math.round(output(ch)) > 0 || prog[ch] >= 0 || lists.values().stream().anyMatch(l -> l.values().stream().anyMatch(q -> q.expl[c]));
+                // Manual: manual (red) data, plus the selected channels
+                case 2 -> prog[ch] >= 0 || Arrays.stream(progP[ch]).anyMatch(v -> v >= 0);
+                // Show: data stored in a cue, group or submaster, or active now
+                case 3 -> Math.round(output(ch)) > 0 || lists.values().stream().anyMatch(l -> l.values().stream().anyMatch(q -> q.expl[c]))
+                        || groups.values().stream().anyMatch(g -> Arrays.stream(g).anyMatch(x -> x == c));
+                // Active: intensity above zero or a move instruction (a manual parameter)
+                case 4 -> Math.round(output(ch)) > 0 || Arrays.stream(progP[ch]).anyMatch(v -> v >= 0);
+                // In Use: Active, plus channels marking for a later cue
+                case 5 -> Math.round(output(ch)) > 0 || Arrays.stream(progP[ch]).anyMatch(v -> v >= 0) || markingLater(ch);
                 default -> true;
             };
-            if (in) {
+            // in every flexi state the selected channels stay in view
+            if (in || sel) {
                 r.add(ch);
             }
         }
@@ -368,18 +380,35 @@ public final class DeskEngine {
         return "";
     }
 
-    /** [Flexi] steps Patched, Selected, All; [Shift] [Flexi] steps through every state. Entering View Channels with channels
-     * selected makes them the view, in the order selected. */
-    void flexiKey(boolean all) {
-        if (all) {
-            flexi = (flexi + 1) % FLEXI.length;
-            if (flexi == 7 && selection.length > 0) {
-                int[] a = typedOrder.clone(), b = selection.clone();
-                Arrays.sort(a);
-                viewChans = Arrays.equals(a, b) ? typedOrder.clone() : selection.clone();
+    /** A dark channel that a later cue's mark will move: In Use counts it. */
+    private boolean markingLater(int ch) {
+        if (current < 0 || Math.round(output(ch)) > 0) {
+            return false;
+        }
+        for (Cue q : cues.tailMap(current, false).values()) {
+            if (q.mark && q.expl[ch]) {
+                return true;
             }
+        }
+        return false;
+    }
+
+    /** [Flexi] steps through the states in Eos order (View Channels only once defined). [Flexi] & {View Chans} ([Shift] [Flexi]
+     * here) makes the selected channels the View Channels state, in the order they were selected, and shows it. */
+    void flexiKey(boolean viewChansKey) {
+        if (viewChansKey) {
+            if (selection.length == 0) {
+                message = "Error: select channels for View Chans";
+                return;
+            }
+            int[] a = typedOrder.clone(), b = selection.clone();
+            Arrays.sort(a);
+            viewChans = Arrays.equals(a, b) ? typedOrder.clone() : selection.clone();
+            flexi = 7;
         } else {
-            flexi = flexi == 1 ? 2 : flexi == 2 ? 0 : 1;
+            do {
+                flexi = (flexi + 1) % FLEXI.length;
+            } while (flexi == 7 && viewChans.length == 0);
         }
         message = "Flexi: " + FLEXI[flexi] + " (" + flexiChans().length + ")";
     }
@@ -2632,7 +2661,7 @@ public final class DeskEngine {
         tag.putBoolean("blind", blind);
         tag.putInt("blindKey", blindKey);
         tag.putBoolean("format", format);
-        tag.putInt("flexi", flexi);
+        tag.putInt("flexiEos", flexi);
         tag.putIntArray("viewChans", viewChans);
         tag.putIntArray("picker", new int[] {cpLib, cpSort, cpGamut, cpBright, cpCone ? 1 : 0});
         tag.putIntArray("parked", parked);
@@ -2789,7 +2818,9 @@ public final class DeskEngine {
         blind = tag.getBoolean("blind");
         blindKey = tag.contains("blindKey") ? tag.getInt("blindKey") : -1;
         format = tag.getBoolean("format");
-        flexi = Math.floorMod(tag.getInt("flexi"), FLEXI.length);
+        // shows saved before the Eos order kept "flexi" in the old order: All, Patched, Selected, Active, Manual, Show, In Use, View
+        flexi = tag.contains("flexiEos") ? Math.floorMod(tag.getInt("flexiEos"), FLEXI.length)
+                : new int[] {0, 1, 6, 4, 2, 3, 5, 7}[Math.floorMod(tag.getInt("flexi"), FLEXI.length)];
         viewChans = Arrays.stream(tag.getIntArray("viewChans")).filter(c -> c >= 0 && c < CHANNELS).toArray();
         int[] pk = tag.getIntArray("picker");
         if (pk.length == 5) {

@@ -207,9 +207,6 @@ public final class SelfTest {
                         d.engine.tokens.clear();
                     }
                     keys(d, c[2]);
-                    if (j == 3) {
-                        d.engine.flexi = 6;
-                    }
                     d.engine.displays.open(0, Integer.parseInt(c[1]));
                     d.engine.syncMode();
                     d.changed();
@@ -438,8 +435,9 @@ public final class SelfTest {
         expect("Blackout", e.dmx()[1] == 0);
         DeskBlock.apply(d, new DeskLayout.Hit("key", 0, "BO", 0));
         DeskBlock.apply(d, new DeskLayout.Hit("gm", 0, null, 100));
-        // a click on the tilted display: eye in front of the desk, aimed at u 10, 9.5 up the glass
-        double tu = 10, td = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * 23, th = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * 23;
+        // a click on the tilted display: eye in front of the desk, aimed at the middle of the third tile
+        double tu = DeskLayout.S1_U0 + DeskLayout.colX(2) + DeskLayout.tileW() / 2, ts = DeskLayout.GRID_TOP - 0.5;
+        double td = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * ts, th = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * ts;
         DeskLayout.Hit hit = DeskLayout.ray(20, -12, 26, tu - 20, td + 12, th - 26, e, 0);
         expect("Monitor hit -> channel 3", hit != null && hit.kind().equals("grid") && hit.index() == 2);
         // and a look at the Go button on the deck
@@ -870,6 +868,12 @@ public final class SelfTest {
             e.flexi = 6;
             keys(d, "SHIFT FLEXI");
             expect("Group 9 then Flexi View Channels shows only it", e.flexi == 7 && e.flexiChans().length == 3 && e.viewGroupName().contains("Group 9"));
+            e.flexi = 0;
+            keys(d, "FLEXI");
+            expect("Flexi steps in Eos order: All then Patched", e.flexi == 1);
+            keys(d, "FLEXI");
+            expect("then Manual Channels", e.flexi == 2 && dev.tonyd365.stagedesk.desk.DeskEngine.FLEXI[2].equals("Manual Channels"));
+            expect("Manual flexi keeps the selected channels in view", java.util.Arrays.stream(e.flexiChans()).anyMatch(x -> x == e.selection[0]));
             e.flexi = fl;
             var old = new net.minecraft.nbt.CompoundTag();
             byte[] p7 = new byte[dev.tonyd365.stagedesk.desk.DeskEngine.CHANNELS * 7];

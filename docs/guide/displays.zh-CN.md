@@ -96,7 +96,7 @@
 
 **多选:** 先按 `Shift`,再点通道:每点一个就把它加进选择,点已选中的则把它移出。按下其他键之前 Shift 一直有效,可以连续点。所有能点通道的显示页都适用(Live 表格及其表格格式、Layout Sheet、Pixel Map)。
 
-**图块布局:** 一屏 120 个图块,15 列 8 行;鼠标滚轮可以滚动浏览全部 512 个通道(或 Flexi 显示的那些),标题行会显示类似 `1-120 of 512 (scroll)` 的计数。图块的标题条里是通道编号(通道被选中时编号为橙色)。彩色灯具的图块底边带一小条颜色样本;摇头灯在左上角带 `F`(focus:pan 和 tilt)和 `B`(beam:focus 和 gobo)字母;图块右上角的 `P` 表示已 *park*,左下角的 `C` 表示已 *capture*。被选中的通道带**橙色外框**。
+**Summary 布局(同 Eos Live Summary):** 每行 20 个图块,五个一组;鼠标滚轮可以滚动全部 512 个通道(或 Flexi 显示的那些),标题行显示计数(`1-120 of 512`)。图块顶部灰条是通道编号(已配接为亮色,未配接为暗色;选中的通道带**金色外框**),中间黑条是亮度(`FL` 表示满,来自调色板时显示 `IP 1`);不止亮度的灯具还有 Focus、Color、Beam 三行:同类参数一致时显示数值,不一致时显示 `+`,来自调色板时显示 `FP 2`、`CP 3`、`BP 1`。只有亮度的通道那一行图块较矮。数值颜色同 Eos:红=手动,蓝=比上一个 Cue 升高,绿=降低,洋红=沿用(Tracking),黄=来自推子,灰=默认。`P` 表示 park,黄色 `C` 表示 capture,通道编号不连续时中间有一条竖线。顶行显示 `Tracking`,有手动数据时再显示红色 `Manual Channels`;右上角显示视图和 Flexi 状态(如 `Live Summary Manual`)。图块下方的 target status bar 照 Eos 显示当前 Cue:Cue | Int Up、Int Down、Focus、Color、Beam | Dur | M B A P Mv R | Fw/Hg、Link、Loop、Curve、Rate | Label | FX。
 
 图块里的电平是输出值,100 时显示 `Full`,通道不亮时不显示。**数字的颜色说明它的来源:**
 

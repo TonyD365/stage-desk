@@ -112,11 +112,7 @@ section below says.
 
 **Multi-select:** press `Shift`, then tap channels: each tap adds that channel to the selection, and tapping a selected one takes it out. Shift stays on for further taps until you press another key. This works on every display where you tap channels (Live table and its spreadsheet, Layout Sheet, Pixel Map).
 
-**Table layout:** 120 tiles in 15 columns by 8 rows at a time; the mouse wheel scrolls through all 512 channels (or the ones Flexi shows), and the title line counts them, like `1-120 of 512 (scroll)`. A tile has the channel number in a header strip
-(the number is orange when the channel is selected). Tiles of colour fixtures carry a small colour
-swatch along the bottom edge; moving lights carry `F` (focus: pan and tilt) and `B` (beam: focus and
-gobo) letters at the top left; `P` at the top right of a tile means *parked*, `C` at the bottom left
-means *captured*. The selected channels have an **orange outline**.
+**Summary layout (as Eos Live Summary):** 20 tiles a row in groups of five; the mouse wheel scrolls through all 512 channels (or the ones Flexi shows), and the title line counts them (`1-120 of 512`). Each tile has the channel number in a grey strip (bright when patched, dim when not; a selected channel gets a **gold outline**), the intensity in a black band (`FL` is full, a palette reference shows as `IP 1`), and, for fixtures with more than intensity, three rows for Focus, Color and Beam: the value when the category agrees, `+` when its parameters differ, or the palette reference (`FP 2`, `CP 3`, `BP 1`). Rows of intensity-only channels are short. Value colours follow Eos: red manual, blue up from the previous cue, green down, magenta tracked, yellow from a submaster, grey default. `P` marks a parked channel, a yellow `C` a captured one, and a vertical line marks a gap in the channel numbers. The top line shows `Tracking` and, while any channel has manual data, a red `Manual Channels`; the top right names the view and Flexi state (`Live Summary Manual`). Under the tiles, the target status bar shows the current cue as Eos does: Cue | Int Up, Int Down, Focus, Color, Beam | Dur | M B A P Mv R | Fw/Hg, Link, Loop, Curve, Rate | Label | FX.
 
 The level in the tile is the output, `Full` at 100, and nothing when the channel is dark. The
 **colour of the number says where it comes from**:
