@@ -226,7 +226,10 @@ public final class SelfTest {
             {"menu-live", "1", "ESC"},
             {"menu-tab", "1", "ESC"},
             {"psd-eos", "2", "ESC"},
-            {"psd-eos-live", "1", "ESC"}};
+            {"psd-eos-live", "1", "ESC"},
+            {"blind-cue", "1", "BLIND CUE 2 ENTER"},
+            {"blind-sheet", "1", "FORMAT FORMAT"},
+            {"about-ch", "2", "LIVE CHAN 7 1 ABOUT"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -257,6 +260,15 @@ public final class SelfTest {
                     }
                     if (c[0].startsWith("tv")) {
                         d.engine.displays.scroll[0] = c[0].equals("tv-table-scroll") ? 5 : 0;
+                    }
+                    if (c[0].startsWith("blind") || c[0].equals("about-ch")) {
+                        d.engine.useList(7);
+                        d.engine.tableView = false;
+                        if (c[0].equals("about-ch")) {
+                            faceMonitor2(server);
+                        } else {
+                            faceMonitor(server);
+                        }
                     }
                     if (c[0].startsWith("psd-eos")) {
                         // cue list 7 from the self-test, with Eos attributes, the current cue fading, another selected
@@ -743,9 +755,31 @@ public final class SelfTest {
             e.tick();
         }
         keys(d, "BLIND");
+        expect("Blind opens the selected (active) cue 4/1", e.blind && e.blindKind.equals("CUE") && e.blindKey == 10);
+        keys(d, "NEXT");
+        expect("Next in Blind (empty line) steps to cue 4/2", e.blindKey == 20);
         keys(d, "CHAN 9 AT 6 0 ENTER");
         expect("Blind edits cue 4/2, stage unchanged", e.blind && e.blindKey == 20 && e.trackedLevel(e.cues, 20, 8) == 60 && Math.round(e.output(8)) == 0);
+        keys(d, "CHAN 9 AT ENTER");
+        expect("At Enter in Blind removes the move", !e.cues.get(20).expl[8]);
+        e.palettes.get("CP").put(4, new int[dev.tonyd365.stagedesk.desk.DeskEngine.CHANNELS * (dev.tonyd365.stagedesk.desk.DeskEngine.NP + 1)]);
+        java.util.Arrays.fill(e.palettes.get("CP").get(4), -1);
+        keys(d, "CP 4 ENTER");
+        expect("Color Palette 4 opens in Blind", e.blindKind.equals("CP") && e.blindKey == 4);
+        keys(d, "CHAN 1 ENTER");
+        int keepRed = Math.round(e.paramOut(0, dev.tonyd365.stagedesk.desk.DeskEngine.RED));
+        e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.RED, 20);
+        expect("Blind: the palette changes, the stage does not", e.blindValue(0, dev.tonyd365.stagedesk.desk.DeskEngine.RED) == 20
+                && Math.round(e.paramOut(0, dev.tonyd365.stagedesk.desk.DeskEngine.RED)) == keepRed);
+        e.palettes.get("CP").remove(4);
         keys(d, "LIVE");
+        keys(d, "DATA");
+        expect("Data latches", e.dataLatched);
+        keys(d, "DATA");
+        keys(d, "CHAN 1 ENTER");
+        keys(d, "ABOUT");
+        expect("About with chan 1 selected: About Channel 1", e.aboutCh == 0 && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.ABOUT);
+        e.displays.close(1, e.displays.active[1]);
         keys(d, "CHAN 1 1 AT 7 0 PARK ENTER");
         expect("Park chan 11 at 70", Math.round(e.output(10)) == 70);
         keys(d, "CHAN 1 1 PARK ENTER");

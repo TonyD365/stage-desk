@@ -624,9 +624,163 @@ public final class DeskEngine {
         double[] c = ColorPicker.rgb(x, y);
         setColor(c[0] * 100, c[1] * 100, c[2] * 100);
     }
-    /** Blind: commands edit cue {@code blindKey} instead of the stage. */
+    /** Blind: commands edit a record target instead of the stage: {@code blindKind} CUE (key {@code blindKey} in the list),
+     * IP / FP / CP / BP / PRESET (number), or SUB (index). Nothing done in Blind reaches the stage. */
     public boolean blind;
     public int blindKey = -1;
+    public String blindKind = "CUE";
+    /** [About] on a channel (-1: the console's About), and [Data] latched. */
+    public int aboutCh = -1;
+    public boolean dataLatched;
+
+    /** The Blind target's name, as the top of the Blind display shows it. */
+    public String blindTitle() {
+        int k = palKind(blindKind);
+        if (k >= 0) {
+            return PAL_NAMES[k] + " " + blindKey;
+        }
+        if (blindKind.equals("SUB")) {
+            return "Sub " + (blindKey + 1);
+        }
+        return blindKey < 0 ? "no cue" : "Cue " + cueLabel(blindKey);
+    }
+
+    /** Whether the Blind target stores data for channel {@code ch} / parameter {@code q} (INT for intensity). */
+    public boolean blindHas(int ch, int q) {
+        int k = palKind(blindKind);
+        if (k >= 0) {
+            int[] v = palettes.get(blindKind).get(blindKey);
+            return v != null && v[palSlot(ch, q)] >= 0;
+        }
+        if (blindKind.equals("SUB")) {
+            return q == INT ? subContent[blindKey][ch] != 0 : subParams[blindKey][ch * NP + q] >= 0;
+        }
+        Cue c = cues.get(blindKey);
+        return c != null && (q == INT ? c.expl[ch] : c.explP[ch * NP + q]);
+    }
+
+    /** The Blind target's value for a channel / parameter (a cue: what tracks into it), -1 when it holds none. */
+    public int blindValue(int ch, int q) {
+        int k = palKind(blindKind);
+        if (k >= 0) {
+            int[] v = palettes.get(blindKind).get(blindKey);
+            return v == null ? -1 : v[palSlot(ch, q)];
+        }
+        if (blindKind.equals("SUB")) {
+            return q == INT ? (subContent[blindKey][ch] != 0 ? subContent[blindKey][ch] : -1) : subParams[blindKey][ch * NP + q];
+        }
+        if (!cues.containsKey(blindKey)) {
+            return -1;
+        }
+        return q == INT ? trackedLevel(cues, blindKey, ch) : trackedParam(cues, blindKey, ch, q);
+    }
+
+    /** Sets (v >= 0) or removes (v < 0, [At] [Enter] in Blind) the Blind target's data for a channel / parameter. */
+    public void blindSet(int ch, int q, int v) {
+        int k = palKind(blindKind);
+        if (k >= 0) {
+            int[] pv = palettes.get(blindKind).get(blindKey);
+            if (pv != null) {
+                pv[palSlot(ch, q)] = v < 0 ? -1 : v;
+            }
+            return;
+        }
+        if (blindKind.equals("SUB")) {
+            if (q == INT) {
+                subContent[blindKey][ch] = (byte) Math.max(0, v);
+            } else {
+                subParams[blindKey][ch * NP + q] = (byte) (v < 0 ? -1 : v);
+            }
+            return;
+        }
+        Cue c = cues.get(blindKey);
+        if (c == null) {
+            throw new IllegalArgumentException("no cue in Blind");
+        }
+        if (q == INT) {
+            c.levels[ch] = (byte) Math.max(0, v);
+            c.expl[ch] = v >= 0;
+        } else {
+            c.params[ch * NP + q] = (byte) Math.max(0, v);
+            c.explP[ch * NP + q] = v >= 0;
+        }
+    }
+
+    /** A channel held down by an inhibitive submaster. */
+    public boolean inhibited(int ch) {
+        for (int s = 0; s < SUBS; s++) {
+            if (subInhibit[s] && subContent[s][ch] != 0 && subLevel[s] < 100) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A channel whose intensity is still on its way in the running fade. */
+    public boolean fadingCh(int ch) {
+        return fading() && !fadePaused && Math.abs(fadeTo[ch] - play[ch]) > 0.5F;
+    }
+
+    /** Where a channel's intensity comes from, for About Channel. */
+    public String sourceOf(int ch) {
+        if (parked[ch] >= 0) {
+            return "Parked at " + parked[ch];
+        }
+        if (prog[ch] >= 0) {
+            return captured[ch] ? "Manual (captured)" : "Manual";
+        }
+        if (sub(ch) > 0 && sub(ch) >= play[ch]) {
+            for (int s = 0; s < SUBS; s++) {
+                if (subContent[s][ch] != 0 && subLevel[s] > 0) {
+                    return "Sub " + (s + 1);
+                }
+            }
+        }
+        int o = owner(ch);
+        if (o >= 0) {
+            return "Cue " + fpb[o].list + "/" + cueName(fpb[o].current) + " (fader " + (o + 1) + ")";
+        }
+        if (current >= 0) {
+            Integer src = null;
+            for (var en : cues.headMap(current, true).descendingMap().entrySet()) {
+                if (en.getValue().expl[ch]) {
+                    src = en.getKey();
+                    break;
+                }
+            }
+            return src == null ? "Default" : "Cue " + cueLabel(src) + (src == current ? "" : " (tracked)");
+        }
+        return "Default";
+    }
+
+    /** [Blind]: the selected cue (else the active one, else the pending one), as Eos opens Blind. */
+    private void enterBlind() {
+        blind = true;
+        blindKind = "CUE";
+        Integer pend = pending();
+        blindKey = selCue >= 0 && cues.containsKey(selCue) ? selCue : current >= 0 ? current : pend != null ? pend : -1;
+        displays.openAuto(0, Displays.CHANNELS);
+        message = "Blind: " + blindTitle();
+    }
+
+    /** [Next] / [Last] on an empty line in Blind: the next / last target of the same kind. */
+    private void blindStep(int d) {
+        TreeMap<Integer, ?> m = palKind(blindKind) >= 0 ? palettes.get(blindKind) : blindKind.equals("SUB") ? null : cues;
+        if (m == null) {
+            blindKey = Math.floorMod(blindKey + d, SUBS);
+        } else {
+            Integer k = d > 0 ? m.higherKey(blindKey) : m.lowerKey(blindKey);
+            if (k == null) {
+                message = "Blind: no " + (d > 0 ? "next" : "last") + " target";
+                return;
+            }
+            blindKey = k;
+        }
+        if (blindKind.equals("CUE")) {
+            selCue = blindKey;
+        }
+        message = "Blind: " + blindTitle();
+    }
     /** Live / Blind table in spreadsheet format. */
     public boolean format;
     /** Live / Blind channel view: false Summary (tiles), true Table (fixture-type tables). Spreadsheet ({@link #format})
@@ -1298,6 +1452,15 @@ public final class DeskEngine {
 
     /** Sets one parameter of the selected channels (ML Controls). */
     public void setParam(int q, int v) {
+        if (blind) {
+            for (int ch : selection) {
+                if (q == INT || hasParam(ch, q)) {
+                    blindSet(ch, q, Math.max(0, Math.min(100, v)));
+                }
+            }
+            message = "Blind: " + blindTitle() + " " + (q == INT ? "Intensity" : PARAMS[q]) + " " + v + "%";
+            return;
+        }
         for (int ch : selection) {
             if (q == INT) {
                 prog[ch] = Math.max(0, Math.min(100, v));
@@ -1388,6 +1551,17 @@ public final class DeskEngine {
             return;
         }
         int q = ps[i];
+        if (blind) {
+            // encoders in Blind edit the target, not the stage
+            for (int ch : selection) {
+                if (hasParam(ch, q)) {
+                    int cur = blindValue(ch, q);
+                    blindSet(ch, q, Math.max(0, Math.min(100, (cur < 0 ? HOME[q] : cur) + delta)));
+                }
+            }
+            message = "Blind: " + PARAMS[q];
+            return;
+        }
         for (int ch : selection) {
             progP[ch][q] = Math.max(0, Math.min(100, Math.round(paramOut(ch, q)) + delta));
         }
@@ -2311,13 +2485,7 @@ public final class DeskEngine {
                     tokens.add("LEARN");
                 }
             }
-            case "BLIND" -> {
-                blind = true;
-                Integer next = current < 0 ? (cues.isEmpty() ? null : cues.firstKey()) : cues.higherKey(current);
-                blindKey = next != null ? next : current;
-                displays.open(0, Displays.CHANNELS);
-                message = blindKey < 0 ? "Blind: no cue" : "Blind: Cue " + list + "/" + cueName(blindKey);
-            }
+            case "BLIND" -> enterBlind();
             case "FORMAT" -> {
                 if (groupMode) {
                     groupNumeric = !groupNumeric;
@@ -2390,6 +2558,7 @@ public final class DeskEngine {
             case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.softkeys(this)[k.charAt(2) - '1']);
             case "LIVE" -> {
                 blind = false;
+                blindKind = "CUE";
                 format = false;
                 for (int m = 0; m < Displays.MONITORS; m++) {
                     if (displays.current(m) == Displays.PATCH) {
@@ -2399,7 +2568,22 @@ public final class DeskEngine {
                 displays.open(0, Displays.CHANNELS);
                 syncMode();
             }
-            case "ABOUT" -> displays.toggle(Displays.ABOUT);
+            case "ABOUT" -> {
+                // [About] with channels selected (or typed): About Channel for the first one; else the console's About
+                int[] sel = !tokens.isEmpty() && selectionLine() ? parseSelection(new ArrayList<>(tokens)) : selection;
+                tokens.clear();
+                aboutCh = sel.length > 0 ? sel[0] : -1;
+                if (displays.current(1) == Displays.ABOUT && aboutCh < 0) {
+                    displays.toggle(Displays.ABOUT);
+                } else {
+                    displays.open(1, Displays.ABOUT);
+                }
+            }
+            case "DATA" -> {
+                // [Data]: the values behind palette references instead of the references ("Data Latched")
+                dataLatched = !dataLatched;
+                message = dataLatched ? "Data Latched" : "";
+            }
             case "UP", "PGDOWN" -> displays.scroll[0] = Math.max(0, displays.scroll[0] + (k.equals("UP") ? -1 : 1) * 7);
             case "PGLEFT", "PGRIGHT" -> {
                 int n = displays.tabs.get(0).size();
@@ -2455,6 +2639,10 @@ public final class DeskEngine {
             }
             case "NEXT", "LAST" -> {
                 int d = k.equals("NEXT") ? 1 : -1;
+                if (blind && tokens.isEmpty()) {
+                    blindStep(d);
+                    return;
+                }
                 int ch;
                 if (selection.length > 1) {
                     // with a list selected, [Next] takes its first channel (and [Last] its last) and keeps the list
@@ -3069,9 +3257,28 @@ public final class DeskEngine {
                     syncMode();
                     message = "Tab " + n + ": " + Displays.def(n).name();
                 }
-                case "IP", "FP", "CP", "BP", "PRESET" -> recallPalette(palKind(t.get(0)), (int) number(t, 1));
+                case "IP", "FP", "CP", "BP", "PRESET" -> {
+                    if (blind && t.size() == 2) {
+                        // in Blind, a palette or preset number opens it as the Blind target
+                        int n = (int) number(t, 1);
+                        if (!palettes.get(t.get(0)).containsKey(n)) {
+                            throw new IllegalArgumentException("no " + PAL_NAMES[palKind(t.get(0))] + " " + n);
+                        }
+                        blindKind = t.get(0);
+                        blindKey = n;
+                        message = "Blind: " + blindTitle();
+                    } else {
+                        recallPalette(palKind(t.get(0)), (int) number(t, 1));
+                    }
+                }
                 case "SUB" -> {
                     int s = subIndex(t, 1);
+                    if (blind && t.size() == 2) {
+                        blindKind = "SUB";
+                        blindKey = s;
+                        message = "Blind: " + blindTitle();
+                        return;
+                    }
                     expect(t, 2, "AT");
                     setSub(s, level(t.subList(3, t.size())));
                 }
@@ -3295,16 +3502,40 @@ public final class DeskEngine {
         }
         List<String> value = t.subList(at + 1, t.size());
         if (blind && !patchMode) {
-            Cue bc = blindKey < 0 ? null : cues.get(blindKey);
-            if (bc == null) {
-                throw new IllegalArgumentException("no cue in blind");
+            // Blind: the target changes, the stage does not; [At] [Enter] removes the data
+            if (!value.isEmpty() && palKind(value.get(0)) >= 0 && blindKind.equals("CUE")) {
+                int pk = palKind(value.get(0)), pn = (int) number(value, 1);
+                int[] pv = palettes.get(PAL_KINDS[pk]).get(pn);
+                if (pv == null) {
+                    throw new IllegalArgumentException("no " + PAL_NAMES[pk] + " " + pn);
+                }
+                for (int ch : chans) {
+                    for (int q : PAL_PARAMS[pk]) {
+                        if (pv[palSlot(ch, q)] >= 0) {
+                            blindSet(ch, q, pv[palSlot(ch, q)]);
+                            Cue bc = cues.get(blindKey);
+                            if (bc != null) {
+                                bc.refs[ch * (NP + 1) + (q == INT ? 0 : 1 + q)] = pk * 1000 + pn;
+                            }
+                        }
+                    }
+                }
+                message = "Blind: " + blindTitle() + ": " + label(value.get(0)) + " " + pn + " on " + chans.length + " ch";
+                return;
             }
-            int v = level(value);
             for (int ch : chans) {
-                bc.levels[ch] = (byte) v;
-                bc.expl[ch] = true;
+                int v;
+                if (value.isEmpty()) {
+                    v = -1;
+                } else if (value.get(0).equals("PLUS") || value.get(0).equals("MINUS")) {
+                    int cur = Math.max(0, blindValue(ch, INT));
+                    v = Math.max(0, Math.min(100, cur + level(value.subList(1, value.size())) * (value.get(0).equals("PLUS") ? 1 : -1)));
+                } else {
+                    v = level(value);
+                }
+                blindSet(ch, INT, v);
             }
-            message = "Blind: Cue " + list + "/" + cueName(blindKey) + " " + chans.length + " ch @ " + v;
+            message = "Blind: " + blindTitle() + " " + chans.length + " ch " + (value.isEmpty() ? "removed" : "@ " + label(value.get(0)));
             return;
         }
         if (!patchMode && !value.isEmpty() && palKind(value.get(0)) >= 0) {
@@ -4177,6 +4408,7 @@ public final class DeskEngine {
             return;
         }
         if (blind) {
+            blindKind = "CUE";
             blindKey = key;
             selCue = key;
             message = "Blind: Cue " + cueLabel(key);
@@ -4297,6 +4529,9 @@ public final class DeskEngine {
         displays.save(tag);
         tag.putBoolean("blind", blind);
         tag.putInt("blindKey", blindKey);
+        tag.putString("blindKind", blindKind);
+        tag.putInt("aboutCh", aboutCh);
+        tag.putBoolean("dataLatched", dataLatched);
         tag.putBoolean("format", format);
         tag.putInt("flexiEos", flexi);
         tag.putIntArray("viewChans", viewChans);
@@ -4493,6 +4728,9 @@ public final class DeskEngine {
         displays.load(tag);
         blind = tag.getBoolean("blind");
         blindKey = tag.contains("blindKey") ? tag.getInt("blindKey") : -1;
+        blindKind = tag.contains("blindKind") ? tag.getString("blindKind") : "CUE";
+        aboutCh = tag.contains("aboutCh") ? tag.getInt("aboutCh") : -1;
+        dataLatched = tag.getBoolean("dataLatched");
         format = tag.getBoolean("format");
         // shows saved before the Eos order kept "flexi" in the old order: All, Patched, Selected, Active, Manual, Show, In Use, View
         flexi = tag.contains("flexiEos") ? Math.floorMod(tag.getInt("flexiEos"), FLEXI.length)

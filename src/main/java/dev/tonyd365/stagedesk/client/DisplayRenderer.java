@@ -132,9 +132,11 @@ final class DisplayRenderer {
             case Displays.BROWSER -> browser();
             case Displays.CHANNELS -> {
                 stripOff = off(m);
-                if (e.format) {
+                if (e.format && e.blind) {
+                    blindSpreadsheet(e, m);
+                } else if (e.format) {
                     String[] head = {"Chan", "Int", "Pan", "Tilt", "Red", "Grn", "Blue", "Focus", "Gobo", "Type"};
-                    list(e, m, (e.blind ? "Blind" : "Live") + ": Channels (Spreadsheet)", head, new double[] {1, 5, 9, 13, 17, 21, 25, 29, 33, 37},
+                    list(e, m, "Live: Channels (Spreadsheet)", head, new double[] {1, 5, 9, 13, 17, 21, 25, 29, 33, 37},
                             sheetRows(e));
                 } else {
                     channels(e, m);
@@ -505,7 +507,8 @@ final class DisplayRenderer {
         double[] tops = DeskLayout.rowTops(e, m);
         int rows = tops.length - 1;
         if (shown.length > first + rows * cols || first > 0) {
-            textC((first + 1) + "-" + Math.min(shown.length, first + rows * cols) + " of " + shown.length, 0, 46, top, 0.55, DIM);
+            // the count sits right of centre (the middle is Blind's target name)
+            text((first + 1) + "-" + Math.min(shown.length, first + rows * cols) + " of " + shown.length, 30, top, 0.55, DIM);
         }
         double tw = DeskLayout.tileW(e, m);
         java.util.Set<Integer> sel = new java.util.HashSet<>();
@@ -582,20 +585,23 @@ final class DisplayRenderer {
                     boolean data = out > 0 || e.prog[ch] >= 0;
                     if (data) {
                         int ref = e.prog[ch] >= 0 ? e.progRef[ch][0] : -1;
-                        textC(ref >= 0 ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out), cols[1], cols[2], t.s1() - 0.3, 0.45,
+                        textC(ref >= 0 && !e.dataLatched ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out), cols[1], cols[2], t.s1() - 0.3, 0.45,
                                 intColor(e, ch, out));
                     }
                     for (int i = 0; i < ps.length; i++) {
                         int q = ps[i];
                         double x0 = cols[2 + i] + 0.05, x1 = cols[3 + i] - 0.05;
                         fl(0, x0, x1, t.s0() + 0.06, t.s1() - 0.06, edge, 0x000000);
-                        boolean man = e.progP[ch][q] >= 0;
+                        boolean man = !e.blind && e.progP[ch][q] >= 0;
                         int ref = man ? e.progRef[ch][1 + q] : -1;
                         int color = man ? C_MANUAL : C_DEFAULT;
-                        if (!man && e.playCue() != null) {
+                        if (e.blind) {
+                            color = e.blindHas(ch, q) ? C_UP : C_TRACK;
+                        } else if (!man && e.playCue() != null) {
                             color = paramColor(e, ch, q);
                         }
-                        String v = ref >= 0 ? refText(ref) : Integer.toString(Math.round(e.paramLive(ch, q)));
+                        int bv = e.blind ? e.blindValue(ch, q) : 0;
+                        String v = e.blind ? (bv < 0 ? "" : Integer.toString(bv)) : ref >= 0 && !e.dataLatched ? refText(ref) : Integer.toString(Math.round(e.paramLive(ch, q)));
                         textC(v, x0, x1, t.s1() - 0.3, 0.42, color);
                     }
                     if (e.parked[ch] >= 0) {
@@ -623,11 +629,23 @@ final class DisplayRenderer {
         boolean data = out > 0 || e.prog[ch] >= 0 || e.playCue() != null && e.playCue().expl[ch];
         if (data) {
             int ref = e.prog[ch] >= 0 ? e.progRef[ch][0] : -1;
-            String v = ref >= 0 ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out);
-            textC(v, x0, x1, s1 - 0.7 * z, (ref >= 0 ? 0.42 : 0.55) * z, intColor(e, ch, out));
+            String v = ref >= 0 && !e.dataLatched ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out);
+            int ic = intColor(e, ch, out);
+            if (!e.blind && e.fadingCh(ch)) {
+                ic = lighter(ic); // data in transition: a lighter shade
+            }
+            textC(v, x0, x1, s1 - 0.7 * z, (ref >= 0 ? 0.42 : 0.55) * z, ic);
         }
         if (e.captured[ch]) {
             textR("C", x1 - 0.12, s1 - 0.68 * z, 0.32 * z, 0xFFF0E030);
+        }
+        // "R": a manual value over a palette reference in the cue; "I": held down by an inhibitive sub
+        DeskEngine.Cue rc = e.playCue();
+        if (!e.blind && e.prog[ch] >= 0 && e.progRef[ch][0] < 0 && rc != null && rc.refs[ch * (DeskEngine.NP + 1)] >= 0) {
+            textR("R", x1 - 0.12, s1 - 0.68 * z, 0.32 * z, C_MANUAL);
+        }
+        if (!e.blind && e.inhibited(ch)) {
+            textR("I", x1 - 0.12, s1 - 0.68 * z, 0.32 * z, C_SUB);
         }
         if (e.parked[ch] >= 0) {
             text("P", x0 + 0.15, s0 + 0.45 * z, 0.32 * z, 0xFFFFFFFF);
@@ -663,6 +681,18 @@ final class DisplayRenderer {
                 if (!e.fixture(ch).has(q)) {
                     continue;
                 }
+                if (e.blind) {
+                    // Blind: the target's value (a palette / sub: only what it holds)
+                    int bv = e.blindValue(ch, q);
+                    if (bv < 0) {
+                        continue;
+                    }
+                    differ |= first != Integer.MIN_VALUE && first != bv;
+                    first = first == Integer.MIN_VALUE ? bv : first;
+                    ref = -1;
+                    color = e.blindHas(ch, q) ? C_UP : color == C_DEFAULT ? C_TRACK : color;
+                    continue;
+                }
                 int val = Math.round(e.paramLive(ch, q));
                 differ |= first != Integer.MIN_VALUE && first != val;
                 first = first == Integer.MIN_VALUE ? val : first;
@@ -678,7 +708,7 @@ final class DisplayRenderer {
             if (first == Integer.MIN_VALUE) {
                 continue;
             }
-            v = ref >= 0 ? refText(ref) : differ ? "+" : Integer.toString(first);
+            v = ref >= 0 && !e.dataLatched ? refText(ref) : differ ? "+" : Integer.toString(first);
             textC(v, x0, x1, s1 - (1.32 + k * 0.5) * ts, 0.36 * ts, color);
         }
     }
@@ -719,7 +749,31 @@ final class DisplayRenderer {
         return C_DEFAULT;
     }
 
+    private static int lighter(int argb) {
+        int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
+        return 0xFF000000 | (r + (255 - r) / 2) << 16 | (g + (255 - g) / 2) << 8 | (b + (255 - b) / 2);
+    }
+
     private static int intColor(DeskEngine e, int ch, int out) {
+        if (e.blind) {
+            // Blind colours: a cue's moves blue (up) / green (down), tracked magenta, blocked white; a palette's or sub's data blue
+            if (!e.blindKind.equals("CUE")) {
+                return e.blindHas(ch, DeskEngine.INT) ? C_UP : C_DEFAULT;
+            }
+            DeskEngine.Cue bc = e.cues.get(e.blindKey);
+            if (bc == null) {
+                return C_DEFAULT;
+            }
+            if (bc.blockedCh[ch]) {
+                return C_BLOCK;
+            }
+            if (!bc.expl[ch]) {
+                return C_TRACK;
+            }
+            Integer pk = e.cues.lowerKey(e.blindKey);
+            int prev = pk == null ? 0 : e.trackedLevel(e.cues, pk, ch);
+            return out > prev ? C_UP : out < prev ? C_DOWN : C_TRACK;
+        }
         if (e.nulled[ch]) {
             return C_DEFAULT; // {Make Null}: grey, ignored by Record
         }
@@ -771,8 +825,11 @@ final class DisplayRenderer {
             text(" | ", hx, top, 0.6, DIM);
             text("Manual Channels", hx + PanelDraw.width(" | ", 0.6), top, 0.6, C_MANUAL);
         }
+        if (e.dataLatched) {
+            text("Data Latched", 30, top, 0.55, ORANGE);
+        }
         if (e.blind) {
-            textC("BLIND: Cue " + e.list + "/" + (e.blindKey >= 0 ? DeskEngine.cueName(e.blindKey) : "-"), 0, 46, top, 0.6, 0xFF6EA8FF);
+            textC("Blind: " + e.blindTitle(), 0, 46, top, 0.6, 0xFF6EA8FF);
         }
         boolean anyParked = false;
         for (int ch = 0; ch < DeskEngine.CHANNELS && !anyParked; ch++) {
@@ -1594,6 +1651,42 @@ final class DisplayRenderer {
         }
     }
 
+    /** Blind spreadsheet (Eos): one row per target (the cues of the list), the channels across, intensity in the Eos colours;
+     * the Blind target's row in gold. */
+    private static void blindSpreadsheet(DeskEngine e, int m) {
+        rect(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05, 0x10283C);
+        text("Blind Spreadsheet: " + e.blindTitle(), 0.6, CONTENT_S1 - 0.1, 0.65, 0xFF4AA8FF);
+        int[] shown = e.flexiChans();
+        int first = Math.min(e.displays.scroll[m] * 5, Math.max(0, shown.length - 1));
+        double cw = 2.6, x0 = 4.2;
+        int cols = (int) ((45.4 - x0) / cw);
+        text("Cue", 0.8, LIST_HEAD, 0.55, GREY);
+        for (int i = 0; i < cols && first + i < shown.length; i++) {
+            textC(Integer.toString(shown[first + i] + 1), x0 + i * cw, x0 + (i + 1) * cw, LIST_HEAD, 0.5, GREY);
+        }
+        rect(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8, 0x3A3B3E);
+        List<Integer> keys = new ArrayList<>(e.cues.keySet());
+        for (int r = 0; r < DeskLayout.listRows(m) && r < keys.size(); r++) {
+            int k = keys.get(r);
+            DeskEngine.Cue c = e.cues.get(k);
+            Integer pk = e.cues.lowerKey(k);
+            double s = LIST_TOP - r * LIST_ROW_H;
+            if (e.blindKind.equals("CUE") && k == e.blindKey) {
+                fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
+            }
+            text(e.cueLabel(k), 0.8, s - 0.3, 0.6, TXT);
+            for (int i = 0; i < cols && first + i < shown.length; i++) {
+                int ch = shown[first + i];
+                int v = e.trackedLevel(e.cues, k, ch), prev = pk == null ? 0 : e.trackedLevel(e.cues, pk, ch);
+                if (v == 0 && !c.expl[ch]) {
+                    continue;
+                }
+                int col = c.blockedCh[ch] ? C_BLOCK : !c.expl[ch] ? C_TRACK : v > prev ? C_UP : v < prev ? C_DOWN : C_TRACK;
+                textC(v >= 100 ? "FL" : Integer.toString(v), x0 + i * cw, x0 + (i + 1) * cw, s - 0.3, 0.55, col);
+            }
+        }
+    }
+
     private static List<String[]> sheetRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
         for (int ch : e.flexiChans()) {
@@ -1611,7 +1704,10 @@ final class DisplayRenderer {
 
     /** The level a channel shows: the blind cue's value in Blind, else the output. */
     static int level(DeskEngine e, int ch) {
-        return e.blind && e.blindKey >= 0 && e.cues.containsKey(e.blindKey) ? e.trackedLevel(e.cues, e.blindKey, ch) : Math.round(e.output(ch));
+        if (e.blind) {
+            return Math.max(0, e.blindValue(ch, DeskEngine.INT)); // Blind shows the target, not the stage
+        }
+        return Math.round(e.output(ch));
     }
 
     private static List<String[]> parkRows(DeskEngine e) {
@@ -1794,8 +1890,43 @@ final class DisplayRenderer {
         }
     }
 
+    /** About Channel (Eos [About] with a channel): patch and type, current value and where it comes from, every parameter. */
+    private static void aboutChannel(DeskEngine e, int ch) {
+        text("About Channel " + (ch + 1), 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        var ft = e.fixture(ch);
+        String[] l = {
+            "Type: " + ft.name() + "    Address: " + (e.patch[ch] > 0 ? e.universe + 1 + "/" + e.patch[ch] : "unpatched")
+                + "    Footprint: " + ft.slots().length,
+            "Intensity: " + Math.round(e.output(ch)) + "%    Source: " + e.sourceOf(ch),
+            (e.parked[ch] >= 0 ? "Parked  " : "") + (e.captured[ch] ? "Captured  " : "") + (e.nulled[ch] ? "Null  " : "")
+                + (e.highlight && java.util.Arrays.stream(e.selection).anyMatch(x -> x == ch) ? "Highlight" : "")};
+        for (int i = 0; i < l.length; i++) {
+            text(l[i], 1, 22.6 - i * 1.3, 0.65, i == 0 ? TXT : GREY);
+        }
+        text("Parameter", 1, 18.4, 0.55, GREY);
+        text("Value", 12, 18.4, 0.55, GREY);
+        text("Manual", 18, 18.4, 0.55, GREY);
+        text("Reference", 24, 18.4, 0.55, GREY);
+        int r = 0;
+        for (int q = 0; q < DeskEngine.NP; q++) {
+            if (!ft.has(q)) {
+                continue;
+            }
+            double s = 17.4 - r * 1.05;
+            text(q == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[q], 1, s, 0.55, TXT);
+            text(Integer.toString(Math.round(e.paramLive(ch, q))), 12, s, 0.55, TXT);
+            text(e.progP[ch][q] >= 0 ? Integer.toString(e.progP[ch][q]) : "", 18, s, 0.55, C_MANUAL);
+            text(e.progRef[ch][1 + q] >= 0 ? refText(e.progRef[ch][1 + q]) : "", 24, s, 0.55, C_UP);
+            r++;
+        }
+    }
+
     private static void about(DeskBlockEntity be) {
         DeskEngine e = be.engine;
+        if (e.aboutCh >= 0) {
+            aboutChannel(e, e.aboutCh);
+            return;
+        }
         text("About", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
         String[] lines = {
             "StageDesk SD-1 lighting console",

@@ -16,6 +16,10 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
+- Blind as Eos: opens the selected cue; cues, palettes, presets and subs can be Blind targets; every edit (levels, At
+  Enter, palettes, ML Controls, encoders) changes only the target; Next / Last step targets; Blind colours; Blind
+  spreadsheet with cues as rows. Data key ("Data Latched"), About Channel, tile indicators R and I, fading values in a
+  lighter shade.
 - More of Eos cues: discrete timing per channel and category (red `t` until recorded), channel-level Assert and Mark,
   category delays, {Scene} (green bar in the PSD), {Execute} Macro n, negative store, min:sec times (shown 1:15).
 - Cue lists on faders as Eos playbacks: `Cue n /` then a fader's Load (select) button loads list n; the bump button is
