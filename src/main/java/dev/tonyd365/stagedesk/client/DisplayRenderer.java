@@ -888,7 +888,7 @@ final class DisplayRenderer {
             int dur = c.delay + Math.max(Math.max(c.up, c.down), Math.max(c.ftime, Math.max(c.ctime, c.btime)));
             String flags = (c.mark ? "M" : "") + (c.blocked ? "B" : "") + (c.asserted ? "A" : "") + (c.allFade ? "*" : "");
             String link = c.linkKey < 0 ? "" : e.cues.containsKey(c.linkKey) || c.linkList != e.list
-                    ? (c.linkList == 1 || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
+                    ? (c.linkList == e.list || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
             Integer rt = e.rtc.get(k);
             String[] cells = {(fired ? ">" : "") + DeskEngine.cueName(k), time(c.up), time(c.down),
                 time(c.ftime >= 0 ? c.ftime : c.up), time(c.ctime >= 0 ? c.ctime : c.up), time(c.btime >= 0 ? c.btime : c.up),

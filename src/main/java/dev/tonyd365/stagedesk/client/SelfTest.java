@@ -224,7 +224,9 @@ public final class SelfTest {
             {"fsb-faders", "2", "SNEAK 0 ENTER"},
             {"fsb-channels", "2", "ESC"},
             {"menu-live", "1", "ESC"},
-            {"menu-tab", "1", "ESC"}};
+            {"menu-tab", "1", "ESC"},
+            {"psd-eos", "2", "ESC"},
+            {"psd-eos-live", "1", "ESC"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -255,6 +257,26 @@ public final class SelfTest {
                     }
                     if (c[0].startsWith("tv")) {
                         d.engine.displays.scroll[0] = c[0].equals("tv-table-scroll") ? 5 : 0;
+                    }
+                    if (c[0].startsWith("psd-eos")) {
+                        // cue list 7 from the self-test, with Eos attributes, the current cue fading, another selected
+                        var en = d.engine;
+                        en.menuMon = -1;
+                        en.useList(7);
+                        if (c[0].equals("psd-eos")) {
+                            keys(d, "CUE 2 LABEL ENTER");
+                            for (String k : "Warm wash".split("")) {
+                                en.labelKey(k.equals(" ") ? " " : k);
+                            }
+                            en.labelKey("ENTER");
+                            keys(d, "CUE 1 FOLLOW 2 ENTER");
+                            keys(d, "CUE 4 ALLFADE MARK ENTER");
+                            keys(d, "CUE 3 BLOCK ENTER");
+                            keys(d, "GOTOCUE 2 TIME 8 ENTER");
+                            en.tick();
+                            keys(d, "CUE 4 ENTER");
+                        }
+                        faceMonitor(server);
                     }
                     if (c[0].startsWith("menu")) {
                         // the tab tools menu of the Live tab, with its Live configuration submenu
