@@ -96,6 +96,8 @@
 
 **多选:** 先按 `Shift`,再点通道:每点一个就把它加进选择,点已选中的则把它移出。按下其他键之前 Shift 一直有效,可以连续点。所有能点通道的显示页都适用(Live 表格及其表格格式、Layout Sheet、Pixel Map)。
 
+**Table 视图(同 Eos Live/Blind Table):** Live 里按 `Format` 在 Summary 和 Table 之间切换(Blind 里依次是 Summary、Table、Spreadsheet)。Table 视图里只有亮度的通道仍是方块;其他灯按灯具类型各成一个表格,按通道顺序穿插:灯具类型名、表头 `Ch | Intens | Focus: Pan Tilt | Color: Red Green Blue | Beam: Zoom Gobo …`,一个通道一行,数值颜色和调色板引用同 Eos,选中的行是金色。点一行或方块选中,滚轮滚动。
+
 **Group List(Tab 17):** 打开后命令行变成蓝色的 `BLIND: Group n`,同 Eos。`Group 4` Enter 选中(或新建)组 4,再输入 `7 1 Thru 8 2` Enter 就把这些通道放进去(按输入顺序)。`+ 39` Enter 加到末尾,`- 39` Enter 移除,`11 {Insert Before} 7` Enter 把 11 移到 7 前面(`{Insert After}` 移到后面),`7 Delete` Enter 删除 7,`{Reorder}`、`{Reverse}`、`{Random}` Enter 重新排序,`Label` 命名。`Format` 切换按存储顺序/按编号显示。点一行即选中该组。
 
 **Summary 布局(同 Eos Live Summary):** 每行 20 个图块,五个一组;鼠标滚轮可以滚动全部 512 个通道(或 Flexi 显示的那些),标题行显示计数(`1-120 of 512`)。图块顶部灰条是通道编号(已配接为亮色,未配接为暗色;选中的通道带**金色外框**),中间黑条是亮度(`FL` 表示满,来自调色板时显示 `IP 1`);不止亮度的灯具还有 Focus、Color、Beam 三行:同类参数一致时显示数值,不一致时显示 `+`,来自调色板时显示 `FP 2`、`CP 3`、`BP 1`。只有亮度的通道那一行图块较矮。数值颜色同 Eos:红=手动,蓝=比上一个 Cue 升高,绿=降低,洋红=沿用(Tracking),黄=来自推子,灰=默认。`P` 表示 park,黄色 `C` 表示 capture,通道编号不连续时中间有一条竖线。顶行显示 `Tracking`,有手动数据时再显示红色 `Manual Channels`;右上角显示视图和 Flexi 状态(如 `Live Summary Manual`)。图块下方的 target status bar 照 Eos 显示当前 Cue:Cue | Int Up、Int Down、Focus、Color、Beam | Dur | M B A P Mv R | Fw/Hg、Link、Loop、Curve、Rate | Label | FX。

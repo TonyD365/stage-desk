@@ -16,6 +16,26 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
+- Table view, as on Eos: `Format` in Live switches Summary and Table (Blind adds Spreadsheet, which is Blind-only now).
+  Intensity-only channels stay tiles; other fixtures are tables by fixture type (type name, Ch | Intens | Focus |
+  Color | Beam columns, one row per channel), tappable and scrollable.
+- Eos command line: a number posts `Chan`, `At` is written out; `1 Thru 10 Full Enter`, `Full Full`, `Out` and
+  `Level` (80 %) work without At and end themselves; `At 5` is 50 % (`05` is 5 %); `At + 3`, `At - 4`, `At / 50`,
+  `At / / 239` (DMX) and `At Enter` (remove); selections keep the typed order (`10 Thru 1`), `+ n` / `- n` edit the
+  selection, `Group 2 Thru 4`, `Thru Thru`; Odd / Even go by channel number, `Random` shuffles; Next / Last walk the
+  selected list (or the Flexi view) and Select Last gives the list back or loops the last five selections.
+- Clear never touches the stage any more (it takes back a key; `Clear Sneak Enter` releases); Undo asks first and
+  Enter undoes (100 steps); a new command clears Redo.
+- Sneak fades: 5 s by default, `Sneak 3`, `At 5 Sneak 2` (to a level), `Sneak Sneak` (parameters only).
+- Rem Dim is Eos's: `1 Rem Dim Enter` (or with a level / `/ 50`), it only lowers, skips parked and sub-held channels,
+  and `Rem Dim` again puts the stage back; Live shows "Rem Dim" and "Parked Channels" advisories.
+- `Park Enter` unparks everything, `1 At Park` parks at the current level; `{Make Manual}` / `{Make Absolute}`
+  softkeys; Copy To copies every parameter, not only intensity.
+- Fix: Go after Stop/Back resumes the held fade instead of firing the next cue.
+- Highlight is an Eos mode (`Highlight Enter`): selection full with colour and image at home, the rest of a Next/Last
+  list at lowlight. Capture Capture Enter = Capture Enable; a mixed selection releases first. `{Address} n At level`
+  in Live. `Query At n`, range-limited Query, an error when nothing matches. Shift+Enter re-posts the last command,
+  Shift+At the last channels.
 - Group List (Tab 17) works as Eos's blind group editor: `Group n` Enter picks or creates a group, then channels Enter
   put them in (in the order typed), `+` / `-` add and remove, `n {Insert Before} m` / `{Insert After}` move a channel,
   `n Delete` takes it out, `{Reorder}` / `{Reverse}` / `{Random}` reorder, `Label` names it, Format switches ordered and
