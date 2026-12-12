@@ -265,9 +265,10 @@ final class DisplayRenderer {
             fl(0, x0 + 0.06, x0 + w - 0.06, top - h + 0.06, top - 0.03, edge, 0x2A1408);
             // level bar on the left
             rl(1, x0 + 0.14, x0 + 0.3, top - h + 0.12, top - h + 0.12 + (h - 0.24) * lvl / 100.0, 0xF07830);
-            textR(head, x0 + w - 0.15, top - 0.15, 0.42, TXT);
-            text(fit(label, 0.4, w - 0.6), x0 + 0.42, top - 0.62, 0.4, TXT);
-            text(lvl + "%", x0 + 0.42, top - 1.06, 0.42, TXT);
+            // three lines inside the cell: number (top right), label, percent
+            textR(head, x0 + w - 0.15, top - 0.14, 0.38, TXT);
+            text(fit(label, 0.34, w - 0.6), x0 + 0.42, top - 0.5, 0.34, TXT);
+            text(lvl + "%", x0 + 0.42, top - 0.86, 0.34, TXT);
         }
     }
 
@@ -492,6 +493,9 @@ final class DisplayRenderer {
         if (e.parked[ch] >= 0) {
             text("P", x0 + 0.15, s0 + 0.45, 0.32, 0xFFFFFFFF);
         }
+        if (e.nulled[ch]) {
+            textR("N", x1 - 0.12, s0 + 0.45, 0.32, C_DEFAULT);
+        }
         if (!DeskLayout.tall(e, ch)) {
             return;
         }
@@ -553,6 +557,9 @@ final class DisplayRenderer {
     }
 
     private static int intColor(DeskEngine e, int ch, int out) {
+        if (e.nulled[ch]) {
+            return C_DEFAULT; // {Make Null}: grey, ignored by Record
+        }
         if (e.prog[ch] >= 0) {
             return C_MANUAL;
         }
@@ -943,7 +950,10 @@ final class DisplayRenderer {
         for (int r = 0; r < DeskLayout.listRows(m) && r + off < rows.size(); r++) {
             String[] row = rows.get(r + off);
             double s = LIST_TOP - r * LIST_ROW_H;
-            if (r % 2 == 1) {
+            if (title.equals("Command History") && e.undoPending && r + off < e.undoCount) {
+                // the commands [Enter] will undo, in gold
+                fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
+            } else if (r % 2 == 1) {
                 rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
             }
             for (int i = 0; i < row.length && i < col.length; i++) {

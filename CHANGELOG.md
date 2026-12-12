@@ -16,6 +16,11 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
+- Selecting as on Eos: a tap on a Live tile, table row or channel direct select adds the channel, a second tap takes it
+  out, a double tap keeps only that one.
+- Undo opens the command history on monitor 2 with the commands to undo in gold (Undo Undo takes one more), Enter undoes.
+  {Make Null}, {Offset} softkeys with Mirror In / Mirror Out, fan styles Mirror / Reverse / Random, Copy To one-to-many
+  and into a cue, Recall From a palette / preset / sub, Sneak to a palette.
 - Fader status bar along the bottom of monitor 2, as on Eos: the forty faders of the Fader Mode switch (channels or
   submasters) with number, label, level bar and percent; subs yellow, inhibitive red. The PSD no longer has its own
   F1-F10 strip (Eos has none).

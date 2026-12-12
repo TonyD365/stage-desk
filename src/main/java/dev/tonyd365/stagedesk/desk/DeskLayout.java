@@ -135,7 +135,7 @@ public final class DeskLayout {
         "UNIV+", "UNIV-", "REL", "HILITE", "LOWLT", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
         "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
         "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
-        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "ADDRESS", "LEVEL", "MAKEMAN", "MAKEABS", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
+        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
 
     /** The printed name of a key ("\n" splits a two-line name). */
     public static String keyLabel(String k) {
@@ -233,13 +233,17 @@ public final class DeskLayout {
             case "REORDER" -> "Reorder";
             case "RANDOM" -> "Random";
             case "MAKEMAN" -> "Make\nManual";
+            case "MAKENULL" -> "Make\nNull";
+            case "MIRRORIN" -> "Mirror\nIn";
+            case "MIRROROUT" -> "Mirror\nOut";
+            case "MIRROR" -> "Mirror";
+            case "REDO" -> "Redo";
             case "ADDRESS" -> "Address";
             case "MAKEABS" -> "Make\nAbsolute";
             case "ODD" -> "Odd";
             case "EVEN" -> "Even";
             case "REVERSE" -> "Reverse";
             case "OFFSET" -> "Offset";
-            case "REDO" -> "Redo";
             case "HANG" -> "Hang";
             case "GM-" -> "GM -";
             case "GM+" -> "GM +";
@@ -391,7 +395,13 @@ public final class DeskLayout {
         {"PATCH", "HILITE", "LOWLT", "REL", "UNIV-", "UNIV+"},
         {"FORMAT", "BLIND", "LIVE", "STOPFX", "BO", "CAPTURE"},
         {"ODD", "EVEN", "REVERSE", "OFFSET", "REMDIM", "TRACE"},
-        {"MAKEMAN", "MAKEABS", "RANDOM", "QUERY", "RECALL", "ADDRESS"}};
+        {"MAKEMAN", "MAKEABS", "MAKENULL", "QUERY", "RECALL", "ADDRESS"}};
+    /** {Offset} softkeys, while Offset is on the command line. */
+    public static final String[] OFFSET_SOFT = {"ODD", "EVEN", "REVERSE", "RANDOM", "MIRRORIN", "MIRROROUT"};
+    /** {Fan} styles, while a fan (At a Thru b) is on the command line. */
+    public static final String[] FAN_SOFT = {"MIRROR", "REVERSE", "RANDOM", "FAN", "HILITE", "SNEAK"};
+    /** Command History softkeys. */
+    public static final String[] HISTORY_SOFT = {"REDO", "UNDO", "PATCH", "HILITE", "BLIND", "LIVE"};
     public static final String[] SOFTKEYS = SOFT_PAGES[0];
 
     /** Group List softkeys, as on Eos. */
@@ -400,6 +410,17 @@ public final class DeskLayout {
     public static String[] softkeys(DeskEngine e) {
         if (e.groupMode) {
             return GROUP_SOFT;
+        }
+        List<String> tk = e.tokens;
+        if (!tk.isEmpty() && tk.contains("OFFSET") && !tk.contains("AT")) {
+            return OFFSET_SOFT;
+        }
+        int at = tk.indexOf("AT");
+        if (at >= 0 && tk.subList(at, tk.size()).contains("THRU")) {
+            return FAN_SOFT;
+        }
+        if (e.undoPending) {
+            return HISTORY_SOFT;
         }
         return SOFT_PAGES[Math.max(0, Math.min(SOFT_PAGES.length - 1, e.softPage))];
     }

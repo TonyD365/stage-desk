@@ -430,8 +430,21 @@ public final class DeskEngine {
     private int selHistoryPos = -1;
     /** [Next] / [Last] walk this list (the selection they started from); [Select Last] gives it back. */
     private int[] walkList = new int[0];
-    /** [Undo] on an empty line asks first; [Enter] undoes. */
+    /** [Undo] on an empty line opens the command history with the last command in gold; [Undo] again adds the one before;
+     * [Enter] undoes them. */
     public boolean undoPending;
+    public int undoCount;
+    private boolean undoOpenedHistory;
+
+    /** The history opened for Undo closes again when the undo is done or dropped, as the CIA view does on Eos. */
+    private void closeUndoHistory() {
+        if (undoOpenedHistory && displays.current(1) == Displays.HISTORY) {
+            displays.close(1, displays.active[1]);
+        }
+        undoOpenedHistory = false;
+    }
+    /** {Make Null}: the channel keeps its look on stage but Record ignores it (grey with an N), until Go To Cue. */
+    public final boolean[] nulled = new boolean[CHANNELS];
     /** Rem Dim is on: the stage before it, to put back when [Rem Dim] is pressed again. */
     public boolean remDim;
     private int[] remDimSaved;
@@ -677,6 +690,45 @@ public final class DeskEngine {
     }
 
     /** A tap on a Direct Selects button. */
+    private int dsLastCh = -1;
+    private long dsLastAt;
+
+    /** The next tap is never taken as the second half of a double tap. */
+    public void forgetTap() {
+        dsLastCh = -1;
+    }
+
+    /** A channel tap (direct select, Live tile or table row), as on Eos: additive ({Ch 6} adds 6, like [+] 6 [Enter]); a selected channel is taken out;
+     * a double press selects only that channel. */
+    public void directChannel(int ch) {
+        long now = System.currentTimeMillis();
+        boolean dbl = ch == dsLastCh && now - dsLastAt < 500;
+        dsLastCh = ch;
+        dsLastAt = now;
+        rememberSelection(selection);
+        if (dbl) {
+            selection = new int[] {ch};
+            dsLastCh = -1;
+        } else {
+            List<Integer> l = new ArrayList<>();
+            for (int c : selection) {
+                l.add(c);
+            }
+            if (l.contains(ch)) {
+                l.remove(Integer.valueOf(ch));
+            } else {
+                l.add(ch);
+            }
+            // the first press after a single double-pressed channel undoes the add the double press made
+            selection = l.stream().mapToInt(Integer::intValue).toArray();
+        }
+        tokens.clear();
+        if (selection.length > 0) {
+            tokens.addAll(selectionTokens(selection));
+        }
+        message = (dbl ? "Only chan " : contains(selection, ch) ? "Added chan " : "Removed chan ") + (ch + 1) + " (" + selection.length + " ch)";
+    }
+
     public void directSelect(int bank, int i) {
         List<String[]> items = dsItems(bank);
         if (i >= items.size()) {
@@ -685,6 +737,10 @@ public final class DeskEngine {
         String[] k = items.get(i)[1].split(" ");
         if (k[0].equals("SUBSEL")) {
             selectSub(Integer.parseInt(k[1]));
+            return;
+        }
+        if (k[0].equals("CHAN")) {
+            directChannel(Integer.parseInt(k[1]) - 1);
             return;
         }
         tokens.clear();
@@ -1227,6 +1283,16 @@ public final class DeskEngine {
         }
     }
 
+    private final int[][] sneakToP = newSneakTo();
+
+    private static int[][] newSneakTo() {
+        int[][] a = new int[CHANNELS][NP];
+        for (int[] r : a) {
+            Arrays.fill(r, -1);
+        }
+        return a;
+    }
+
     private boolean tickSneak() {
         boolean any = false;
         for (int ch = 0; ch < CHANNELS; ch++) {
@@ -1240,18 +1306,24 @@ public final class DeskEngine {
             if (left == 0) {
                 prog[ch] = sneakTo[ch];
                 if (sneakParams[ch]) {
-                    Arrays.fill(progP[ch], -1);
+                    for (int q = 0; q < NP; q++) {
+                        progP[ch][q] = sneakToP[ch][q];
+                    }
+                    Arrays.fill(sneakToP[ch], -1);
                 }
                 continue;
             }
             prog[ch] = Math.round(sneakFrom[ch] + (target - sneakFrom[ch]) * f);
             if (sneakParams[ch]) {
                 for (int q = 0; q < NP; q++) {
-                    if (progP[ch][q] >= 0) {
-                        int bg = progP[ch][q];
-                        progP[ch][q] = -1;
-                        float back = paramOut(ch, q);
-                        progP[ch][q] = bg;
+                    if (progP[ch][q] >= 0 || sneakToP[ch][q] >= 0) {
+                        float back = sneakToP[ch][q];
+                        if (back < 0) {
+                            int bg = progP[ch][q];
+                            progP[ch][q] = -1;
+                            back = paramOut(ch, q);
+                            progP[ch][q] = bg;
+                        }
                         progP[ch][q] = Math.round(sneakFromP[ch][q] + (back - sneakFromP[ch][q]) * f);
                     }
                 }
@@ -1432,6 +1504,7 @@ public final class DeskEngine {
     }
 
     private void fadeTo(int cue, int up, int down, int delay) {
+        Arrays.fill(nulled, false); // Go To Cue (any cue change) lifts Make Null
         Cue c = cues.get(cue);
         current = cue;
         playList = list;
@@ -1629,6 +1702,10 @@ public final class DeskEngine {
             case "CAPTUREEN" -> "Capture Enable";
             case "ADDRESS" -> "Address";
             case "MAKEMAN" -> "Make Manual";
+            case "MAKENULL" -> "Make Null";
+            case "MIRRORIN" -> "Mirror In";
+            case "MIRROROUT" -> "Mirror Out";
+            case "MIRROR" -> "Mirror";
             case "MAKEABS" -> "Make Absolute";
             case "LEVEL" -> "Level";
             case "INSAFTER" -> "Insert After";
@@ -1680,9 +1757,11 @@ public final class DeskEngine {
         if (learning >= 0 && !k.equals("LEARN")) {
             macros.computeIfAbsent(learning, x -> new ArrayList<>()).add(k);
         }
-        if (undoPending && !k.equals("ENTER") && !k.equals("UNDO")) {
+        if (undoPending && !k.equals("ENTER") && !k.equals("UNDO") && !k.startsWith("SK")) {
             undoPending = false;
+            undoCount = 0;
             message = "";
+            closeUndoHistory();
         }
         // a number on an empty line posts "Chan" (the keypad selects channels by default)
         if (k.length() == 1 && Character.isDigit(k.charAt(0)) && tokens.isEmpty() && !patchMode) {
@@ -1812,7 +1891,13 @@ public final class DeskEngine {
             case "ENTER" -> {
                 if (undoPending) {
                     undoPending = false;
-                    key("UNDO_NOW");
+                    int n = undoCount;
+                    for (int i = 0; i < n; i++) {
+                        key("UNDO_NOW");
+                    }
+                    message = "Undone " + n + " command" + (n == 1 ? "" : "s");
+                    undoCount = 0;
+                    closeUndoHistory();
                 } else {
                     execute();
                 }
@@ -1982,9 +2067,14 @@ public final class DeskEngine {
                 } else if (undo.isEmpty()) {
                     message = "Nothing to undo";
                 } else {
+                    // the command history opens on monitor 2; each further [Undo] takes one more command (shown in gold)
+                    undoCount = undoPending ? Math.min(undo.size(), undoCount + 1) : 1;
                     undoPending = true;
-                    String last = history.isEmpty() ? "last change" : history.get(history.size() - 1);
-                    message = "Undo: " + last + "  [Enter] to undo";
+                    if (displays.current(1) != Displays.HISTORY) {
+                        displays.open(1, Displays.HISTORY);
+                        undoOpenedHistory = true;
+                    }
+                    message = "Undo " + undoCount + " command" + (undoCount == 1 ? "" : "s") + "  [Enter] to undo";
                 }
             }
             case "UNDO_NOW" -> {
@@ -2188,7 +2278,10 @@ public final class DeskEngine {
             return;
         }
         if (selectionOnly) {
-            tokens.clear();
+            // Eos: taps on the Live tiles / table rows add to the selection, a tap on a selected channel takes it out,
+            // a double tap keeps only that channel (same as the channel direct selects)
+            directChannel(ch);
+            return;
         }
         tapChannel(ch);
     }
@@ -2298,6 +2391,14 @@ public final class DeskEngine {
                 // edited in the Group List
             } else if (remdim >= 0) {
                 remDimCommand(t, remdim);
+            } else if (!t.isEmpty() && t.get(t.size() - 1).equals("MAKENULL")) {
+                int[] sel = t.size() > 1 ? parseSelection(new ArrayList<>(t.subList(0, t.size() - 1))) : selection;
+                boolean on = Arrays.stream(sel).anyMatch(c -> !nulled[c]);
+                for (int ch : sel) {
+                    nulled[ch] = on;
+                }
+                selection = sel;
+                message = (on ? "Make Null: " : "Null removed: ") + sel.length + " ch";
             } else if (t.size() >= 2 && (t.get(t.size() - 1).equals("MAKEMAN") || t.get(t.size() - 1).equals("MAKEABS"))) {
                 makeVerb(t);
             } else if (t.size() == 1 && t.get(0).equals("PARK")) {
@@ -2340,6 +2441,32 @@ public final class DeskEngine {
             } else if (recall >= 0) {
                 int[] sel = recall > 0 ? parseSelection(t.subList(0, recall)) : selection;
                 List<String> src = t.subList(recall + 1, t.size());
+                if (!src.isEmpty() && palKind(src.get(0)) >= 0) {
+                    // Recall From a palette or preset: its values, as plain (absolute) values
+                    int[] keepSel = selection;
+                    selection = sel;
+                    recallPalette(palKind(src.get(0)), (int) number(src, 1));
+                    for (int ch : sel) {
+                        Arrays.fill(progRef[ch], -1);
+                    }
+                    message = "Recalled " + sel.length + " ch from " + label(src.get(0)) + " " + (int) number(src, 1);
+                    selection = sel.length > 0 ? sel : keepSel;
+                    return;
+                }
+                if (!src.isEmpty() && src.get(0).equals("SUB")) {
+                    int sb = subIndex(src, 1);
+                    for (int ch : sel) {
+                        prog[ch] = subContent[sb][ch];
+                        for (int q = 0; q < NP; q++) {
+                            if (subParams[sb][ch * NP + q] >= 0) {
+                                progP[ch][q] = subParams[sb][ch * NP + q];
+                            }
+                        }
+                    }
+                    selection = sel;
+                    message = "Recalled " + sel.length + " ch from Sub " + (sb + 1);
+                    return;
+                }
                 int i = !src.isEmpty() && src.get(0).equals("CUE") ? 1 : 0;
                 int ri = cueRef(src, i);
                 Cue rc = cues.get(refKey);
@@ -2551,6 +2678,42 @@ public final class DeskEngine {
         }
         int tenths = tail.isEmpty() ? SNEAK_DEFAULT * 10 : (int) Math.round(number(tail, 0) * 10);
         int at = head.indexOf("AT");
+        int pal = -1;
+        for (int k = 0; k < head.size(); k++) {
+            pal = palKind(head.get(k)) >= 0 && pal < 0 ? k : pal;
+        }
+        if (pal >= 0) {
+            // [sel] {palette} n [Sneak] (t): parameters fade to the palette
+            int[] sel = pal == 0 ? selection : parseSelection(new ArrayList<>(head.subList(0, pal)));
+            int[] keepI = prog.clone();
+            int[][] keepP = new int[CHANNELS][];
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                keepP[ch] = progP[ch].clone();
+            }
+            int[] keepSel = selection;
+            selection = sel;
+            recallPalette(palKind(head.get(pal)), (int) number(head, pal + 1));
+            for (int ch : sel) {
+                for (int q = 0; q < NP; q++) {
+                    sneakToP[ch][q] = progP[ch][q] != keepP[ch][q] ? progP[ch][q] : keepP[ch][q];
+                }
+            }
+            int[] newI = prog.clone();
+            System.arraycopy(keepI, 0, prog, 0, CHANNELS);
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                progP[ch] = keepP[ch];
+            }
+            selection = keepSel;
+            for (int ch : sel) {
+                sneak(new int[] {ch}, newI[ch] != keepI[ch] ? newI[ch] : prog[ch], true, tenths);
+                if (prog[ch] < 0 && newI[ch] < 0) {
+                    sneakTo[ch] = -1;
+                }
+            }
+            selection = sel;
+            message = "Sneak: " + sel.length + " ch to " + head.get(pal) + " " + (int) number(head, pal + 1) + " in " + tenths / 10F + " s";
+            return;
+        }
         int[] chans;
         if (head.isEmpty()) {
             List<Integer> l = new ArrayList<>();
@@ -2641,12 +2804,33 @@ public final class DeskEngine {
         }
         int fan = Math.max(value.indexOf("THRU"), value.indexOf("FAN"));
         if (fan > 0) {
-            // fan: the levels spread from the first value to the second across the selection, in order
-            int a = level(value.subList(0, fan)), b = level(value.subList(fan + 1, value.size()));
-            for (int i = 0; i < chans.length; i++) {
-                prog[chans[i]] = chans.length == 1 ? a : Math.round(a + (b - a) * i / (float) (chans.length - 1));
+            // fan: the levels spread from the first value to the second across the selection, in order;
+            // {Fan} styles after it: {Mirror} (middle at the first value, both ends at the second), {Reverse}, {Random}
+            List<String> v2 = new ArrayList<>(value.subList(fan + 1, value.size()));
+            String style = "";
+            while (!v2.isEmpty() && (v2.get(v2.size() - 1).equals("MIRROR") || v2.get(v2.size() - 1).equals("REVERSE")
+                    || v2.get(v2.size() - 1).equals("RANDOM") || v2.get(v2.size() - 1).equals("FAN"))) {
+                String x = v2.remove(v2.size() - 1);
+                style = x.equals("FAN") ? style : x;
             }
-            message = "Fan " + a + " to " + b + " over " + chans.length + " ch";
+            int a = level(value.subList(0, fan)), b = level(v2);
+            int n = chans.length;
+            List<Integer> order = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                order.add(i);
+            }
+            if (style.equals("RANDOM")) {
+                java.util.Collections.shuffle(order);
+            }
+            for (int i = 0; i < n; i++) {
+                int k = order.get(i);
+                float f = n == 1 ? 0 : style.equals("MIRROR") ? Math.abs(k - (n - 1) / 2F) / ((n - 1) / 2F) : k / (float) (n - 1);
+                if (style.equals("REVERSE")) {
+                    f = 1 - f;
+                }
+                prog[chans[i]] = Math.round(a + (b - a) * f);
+            }
+            message = "Fan " + a + " to " + b + (style.isEmpty() ? "" : " " + label(style)) + " over " + n + " ch";
             return;
         }
         if (value.isEmpty()) {
@@ -2738,6 +2922,42 @@ public final class DeskEngine {
             return;
         }
         int[] from = src.isEmpty() ? selection : parseSelection(src);
+        if (!dst.isEmpty() && dst.get(0).equals("CUE")) {
+            // [chans] [Copy To] [Cue] n: the channels' current data goes into that cue
+            int key = cueKey(dst, 1);
+            Cue c = cues.get(key);
+            if (c == null) {
+                c = new Cue();
+                cues.put(key, c);
+            }
+            for (int ch : from) {
+                c.levels[ch] = (byte) Math.round(base(ch));
+                c.expl[ch] = true;
+                for (int q = 0; q < NP; q++) {
+                    if (fixture(ch).has(q)) {
+                        c.params[ch * NP + q] = (byte) Math.round(paramOut(ch, q));
+                        c.explP[ch * NP + q] = true;
+                    }
+                }
+            }
+            message = what + from.length + " ch to Cue " + list + "/" + cueName(key);
+            return;
+        }
+        if (from.length == 1 && (dst.contains("THRU") || dst.contains("PLUS"))) {
+            // one channel to many: [3] [Copy To] [4] [Thru] [9]
+            int[] to = parseSelection(new ArrayList<>(dst));
+            for (int d : to) {
+                prog[d] = Math.round(base(from[0]));
+                for (int q = 0; q < NP; q++) {
+                    if (progP[from[0]][q] >= 0 || paramOut(from[0], q) != HOME[q]) {
+                        progP[d][q] = Math.round(paramOut(from[0], q));
+                    }
+                }
+            }
+            selection = to;
+            message = what + "chan " + (from[0] + 1) + " to " + to.length + " ch";
+            return;
+        }
         int start = (int) number(dst, dst.size() > 1 && dst.get(0).equals("CHAN") ? 1 : 0) - 1;
         if (from.length == 0 || start < 0 || start + from.length > CHANNELS) {
             throw new IllegalArgumentException("bad channels");
@@ -2778,9 +2998,13 @@ public final class DeskEngine {
             switch (t.get(i)) {
                 case "ODD", "EVEN", "REVERSE", "RANDOM" -> mods.add(t.get(i));
                 case "OFFSET" -> {
-                    mods.add("OFFSET" + (int) number(t, i + 1));
-                    i++;
+                    // {Offset} n: every nth channel; {Offset} alone opens the offset softkeys
+                    if (i + 1 < t.size() && isNumber(t.get(i + 1))) {
+                        mods.add("OFFSET" + (int) number(t, i + 1));
+                        i++;
+                    }
                 }
+                case "MIRRORIN", "MIRROROUT" -> mods.add(t.get(i));
                 default -> plain.add(t.get(i));
             }
         }
@@ -2791,14 +3015,41 @@ public final class DeskEngine {
                 boolean keep = switch (m) {
                     case "ODD" -> sel[i] % 2 == 0;
                     case "EVEN" -> sel[i] % 2 == 1;
-                    case "REVERSE", "RANDOM" -> true;
+                    case "REVERSE", "RANDOM", "MIRRORIN", "MIRROROUT" -> true;
                     default -> i % Math.max(1, Integer.parseInt(m.substring(6))) == 0;
                 };
                 if (keep) {
                     out.add(sel[i]);
                 }
             }
-            if (m.equals("REVERSE")) {
+            if (m.equals("MIRRORIN") || m.equals("MIRROROUT")) {
+                // mirror: the outside pair first (In) or the middle pair first (Out)
+                List<Integer> mo = new ArrayList<>();
+                int a = 0, b = sel.length - 1;
+                while (a <= b) {
+                    mo.add(sel[a]);
+                    if (a != b) {
+                        mo.add(sel[b]);
+                    }
+                    a++;
+                    b--;
+                }
+                if (m.equals("MIRROROUT")) {
+                    List<Integer> r = new ArrayList<>();
+                    for (int k = mo.size() - 2 + mo.size() % 2; k >= 0; k -= 2) {
+                        r.add(mo.get(k));
+                        if (k + 1 < mo.size() && mo.get(k + 1) != mo.get(k)) {
+                            r.add(mo.get(k + 1));
+                        }
+                    }
+                    if (mo.size() % 2 == 1) {
+                        r.remove(Integer.valueOf(mo.get(mo.size() - 1)));
+                        r.add(0, mo.get(mo.size() - 1));
+                    }
+                    mo = r;
+                }
+                out = mo;
+            } else if (m.equals("REVERSE")) {
                 java.util.Collections.reverse(out);
             } else if (m.equals("RANDOM")) {
                 java.util.Collections.shuffle(out);
@@ -3114,6 +3365,9 @@ public final class DeskEngine {
             }
         }
         for (int ch = 0; ch < CHANNELS; ch++) {
+            if (nulled[ch]) {
+                continue; // {Make Null}: Record ignores the channel
+            }
             int lvl = Math.round(base(ch));
             boolean take = manualOnly ? prog[ch] >= 0 : lvl != (prev == null ? 0 : trackedLevel(cues, prev, ch)) || c.expl[ch];
             if (take && (lvl != beforeL[ch] || !manualOnly || prog[ch] >= 0)) {
@@ -3337,6 +3591,12 @@ public final class DeskEngine {
         tag.putBoolean("patchMode", patchMode);
         tag.putInt("groupEdit", groupEdit);
         tag.putBoolean("tableView", tableView);
+        byte[] nb = new byte[CHANNELS];
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            nb[ch] = (byte) (nulled[ch] ? 1 : 0);
+        }
+        tag.putByteArray("nulled", nb);
+        tag.putInt("undoCount", undoPending ? undoCount : 0);
         tag.putIntArray("playSrc", new int[] {playList, playKey});
         tag.putBoolean("groupMode", groupMode);
         tag.putBoolean("groupNumeric", groupNumeric);
@@ -3497,6 +3757,12 @@ public final class DeskEngine {
         groupEdit = tag.contains("groupEdit") ? tag.getInt("groupEdit") : -1;
         groupNumeric = tag.getBoolean("groupNumeric");
         tableView = tag.getBoolean("tableView");
+        byte[] nb = tag.getByteArray("nulled");
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            nulled[ch] = ch < nb.length && nb[ch] != 0;
+        }
+        undoCount = tag.getInt("undoCount");
+        undoPending = undoCount > 0;
         int[] ps = tag.getIntArray("playSrc");
         playList = ps.length == 2 ? ps[0] : current >= 0 ? list : -1;
         playKey = ps.length == 2 ? ps[1] : current;

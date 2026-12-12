@@ -46,6 +46,14 @@ Keys build a command on the command line (shown on the monitors), with Eos synta
 | `{Address} 500 At Full Enter` (softkey page 4) | an output address in Live, until the next command |
 | `Query At 4 Enter`, `1 Thru 40 Query At 4 Enter` | select channels at 40 % (in a range); no match is an error |
 | `Shift`+`Enter`, `Shift`+`At` | the last command line again / the last channels with At |
+| `Undo`, `Undo Undo`, then `Enter` | the command history opens on monitor 2 with the commands to undo in gold; Enter undoes them |
+| `1 {Make Null} Enter` | the channel keeps its look but Record ignores it (grey, `N`); again to remove; lifted by the next cue |
+| `1 Thru 10 {Offset} {Mirror In}` / `{Mirror Out}` | outside pair first / middle pair first (Offset softkeys: Odd, Even, Reverse, Random, Mirror In, Mirror Out) |
+| `1 Thru 5 At 10 Thru 30 {Mirror} Enter` | fan styles: Mirror (30 20 10 20 30), Reverse, Random |
+| `3 Copy To 4 Thru 9 Enter`, `2 Copy To Cue 5 Enter` | one channel to many / channels into a cue |
+| `1 Recall From CP 3 Enter`, `Recall From Sub 2` | a palette's or sub's values, as plain values |
+| `1 CP 3 Sneak 2 Enter` | fade the parameters to the palette in 2 s |
+| Tap a channel (Live tile, table row, direct select) | adds it to the selection; tap again takes it out; double tap keeps only that one |
 
 ## Cues
 

@@ -44,6 +44,14 @@
 | `{Address} 500 At Full Enter`(软键第 4 页) | Live 里直接控制输出地址,到下一条命令为止 |
 | `Query At 4 Enter`、`1 Thru 40 Query At 4 Enter` | 选中电平为 40 % 的通道(在范围内);没有匹配时报错 |
 | `Shift`+`Enter`、`Shift`+`At` | 再次放上上一条命令 / 上次的通道加 At |
+| `Undo`、`Undo Undo`,再 `Enter` | 右屏打开命令历史,要撤销的命令金色标出;Enter 撤销 |
+| `1 {Make Null} Enter` | 舞台不变但 Record 忽略它(灰色、`N`);再按一次取消;下一个 Cue 自动解除 |
+| `1 Thru 10 {Offset} {Mirror In}` / `{Mirror Out}` | 外侧一对在前 / 中间一对在前(Offset 软键:Odd、Even、Reverse、Random、Mirror In、Mirror Out) |
+| `1 Thru 5 At 10 Thru 30 {Mirror} Enter` | Fan 样式:Mirror(30 20 10 20 30)、Reverse、Random |
+| `3 Copy To 4 Thru 9 Enter`、`2 Copy To Cue 5 Enter` | 一个通道复制到多个 / 通道复制进 Cue |
+| `1 Recall From CP 3 Enter`、`Recall From Sub 2` | 取来调色板或 Sub 的值(变成普通数值) |
+| `1 CP 3 Sneak 2 Enter` | 参数 2 秒渐变到调色板 |
+| 点通道(Live 方块、表格行、直选按钮) | 加入选择;再点一下取消;双击只选它一个 |
 
 ## Cue
 
