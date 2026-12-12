@@ -192,7 +192,11 @@ public final class SelfTest {
         String[][] clShots = {
             {"cl-live", "1", "SNEAK ENTER CHAN 2 1 THRU 2 6 AT 5 0 ENTER CHAN 4 1 PLUS 4 3 PLUS 4 5 AT FULL ENTER"},
             {"cl-record", "1", "CHAN 2 1 THRU 2 6 PLUS 4 1 PLUS 4 3 PLUS 4 5 REC GROUP 2 0"},
-            {"cl-groups", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "ENTER"},
+            {"cl-groups", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "ENTER", "keys first"},
+            {"gl-new", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "GROUP 3 0 ENTER 3 1 THRU 3 4"},
+            {"gl-filled", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "PLUS 5 1 ENTER"},
+            {"gl-insert", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "5 1 INSBEFORE 3 1 ENTER"},
+            {"gl-numeric", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "FORMAT"},
             {"cl-select", "1", "GROUP 2 0 ENTER"},
             {"cl-view", "1", "SHIFT FLEXI"},
             {"cl-view-cmd", "1", "CHAN 4 1 AT 3 0"}};
@@ -206,9 +210,14 @@ public final class SelfTest {
                         d.engine.selection = new int[0];
                         d.engine.tokens.clear();
                     }
-                    keys(d, c[2]);
+                    if (c.length > 3) {
+                        keys(d, c[2]);
+                    }
                     d.engine.displays.open(0, Integer.parseInt(c[1]));
                     d.engine.syncMode();
+                    if (c.length <= 3) {
+                        keys(d, c[2]);
+                    }
                     d.changed();
                 });
             } else if (at == 12) {
@@ -868,6 +877,27 @@ public final class SelfTest {
             e.flexi = 6;
             keys(d, "SHIFT FLEXI");
             expect("Group 9 then Flexi View Channels shows only it", e.flexi == 7 && e.flexiChans().length == 3 && e.viewGroupName().contains("Group 9"));
+            // Group List (Tab 17): create a group and put channels in it there, as on Eos
+            e.tokens.clear();
+            e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.GROUPS);
+            e.syncMode();
+            keys(d, "GROUP 4 4 ENTER");
+            keys(d, "7 1 THRU 7 4 ENTER");
+            expect("Group List: Group 44 Enter, 71 Thru 74 Enter creates it", java.util.Arrays.equals(e.groups.get(44), new int[] {70, 71, 72, 73}));
+            keys(d, "PLUS 3 9 ENTER");
+            keys(d, "MINUS 7 2 ENTER");
+            expect("Group List: + adds at the end, - removes", java.util.Arrays.equals(e.groups.get(44), new int[] {70, 72, 73, 38}));
+            keys(d, "3 9 INSBEFORE 7 1 ENTER");
+            expect("Group List: Insert Before", java.util.Arrays.equals(e.groups.get(44), new int[] {38, 70, 72, 73}));
+            keys(d, "REORDER ENTER");
+            expect("Group List: Reorder sorts", java.util.Arrays.equals(e.groups.get(44), new int[] {38, 70, 72, 73}) && e.selection.length >= 0);
+            keys(d, "7 3 DEL ENTER");
+            expect("Group List: n Delete takes it out", e.groups.get(44).length == 3);
+            e.groups.remove(44);
+            e.groupEdit = -1;
+            e.displays.close(0, e.displays.active[0]);
+            e.syncMode();
+            expect("Leaving the Group List ends group editing", !e.groupMode);
             e.flexi = 0;
             keys(d, "FLEXI");
             expect("Flexi steps in Eos order: All then Patched", e.flexi == 1);

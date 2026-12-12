@@ -320,6 +320,12 @@ public final class DeskEngine {
     public int wheelPos;
     public int universe;
     public boolean patchMode;
+    /** Group List (Tab 17) showing: the command line edits groups, as Eos's "BLIND: Group n". */
+    public boolean groupMode;
+    /** The group the Group List is editing, -1 none. */
+    public int groupEdit = -1;
+    /** Group List format: false ordered (as stored), true numeric. */
+    public boolean groupNumeric;
     /** Current cue (tenths), or -1. */
     public int current = -1;
     public final List<String> tokens = new ArrayList<>();
@@ -1406,6 +1412,10 @@ public final class DeskEngine {
             case "EVEN" -> "Even";
             case "REVERSE" -> "Reverse";
             case "OFFSET" -> "Offset";
+            case "INSBEFORE" -> "Insert Before";
+            case "INSAFTER" -> "Insert After";
+            case "REORDER" -> "Reorder";
+            case "RANDOM" -> "Random";
             case "PARK" -> "Park";
             case "MACRO" -> "Macro";
             case "LEARN" -> "Learn";
@@ -1508,6 +1518,11 @@ public final class DeskEngine {
                 message = blindKey < 0 ? "Blind: no cue" : "Blind: Cue " + list + "/" + cueName(blindKey);
             }
             case "FORMAT" -> {
+                if (groupMode) {
+                    groupNumeric = !groupNumeric;
+                    message = groupNumeric ? "Group List: numeric" : "Group List: ordered";
+                    return;
+                }
                 format = !format;
                 message = format ? "Spreadsheet" : "Table";
             }
@@ -1540,7 +1555,7 @@ public final class DeskEngine {
                 }
             }
             case "DISPLAYS" -> displays.open(0, Displays.BROWSER);
-            case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.SOFT_PAGES[softPage][k.charAt(2) - '1']);
+            case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.softkeys(this)[k.charAt(2) - '1']);
             case "LIVE" -> {
                 blind = false;
                 for (int m = 0; m < Displays.MONITORS; m++) {
@@ -1681,6 +1696,96 @@ public final class DeskEngine {
             tokens.clear();
             message = p ? "Patch: Chan n @ address Enter" : "";
         }
+        boolean g = !p && displays.showing(Displays.GROUPS);
+        if (g != groupMode) {
+            groupMode = g;
+            tokens.clear();
+            if (!g) {
+                groupEdit = -1;
+            }
+            message = g ? "Group List: Group n Enter, then channels Enter" : "";
+        }
+    }
+
+    /** Group List editing as on Eos: [Group] n [Enter] picks (or creates) a group; then channels [Enter] set it, [+] / [-] add
+     * and remove, n {Insert Before} / {Insert After} m move a channel, n [Delete] takes it out, {Reorder} / {Reverse} /
+     * {Random} reorder it, [Label] names it. False when the command is not a group-list edit. */
+    private boolean groupListCommand(List<String> t) {
+        if (t.size() == 2 && t.get(0).equals("GROUP") && isNumber(t.get(1))) {
+            groupEdit = (int) number(t, 1);
+            if (groupEdit < 1) {
+                throw new IllegalArgumentException("no group " + groupEdit);
+            }
+            int[] g = groups.get(groupEdit);
+            message = "Group " + groupEdit + (g == null ? ": new, type channels" : ": " + g.length + " ch");
+            return true;
+        }
+        if (groupEdit < 0) {
+            return false;
+        }
+        int[] g = groups.getOrDefault(groupEdit, new int[0]);
+        List<Integer> list = new ArrayList<>();
+        for (int c : g) {
+            list.add(c);
+        }
+        String last = t.get(t.size() - 1);
+        int ins = Math.max(t.indexOf("INSBEFORE"), t.indexOf("INSAFTER"));
+        if (t.size() == 1 && t.get(0).equals("LABEL")) {
+            startLabel(List.of("GROUP", Integer.toString(groupEdit)));
+            return true;
+        } else if (t.size() == 1 && (last.equals("REORDER") || last.equals("REVERSE") || last.equals("RANDOM"))) {
+            switch (last) {
+                case "REORDER" -> java.util.Collections.sort(list);
+                case "REVERSE" -> java.util.Collections.reverse(list);
+                default -> java.util.Collections.shuffle(list);
+            }
+        } else if (ins > 0) {
+            int[] move = parseSelection(t.subList(0, ins));
+            int at = (int) number(t, ins + 1) - 1;
+            if (!list.contains(at)) {
+                throw new IllegalArgumentException("chan " + (at + 1) + " not in group " + groupEdit);
+            }
+            for (int c : move) {
+                list.remove(Integer.valueOf(c));
+            }
+            int i = list.indexOf(at) + (t.get(ins).equals("INSAFTER") ? 1 : 0);
+            for (int k = 0; k < move.length; k++) {
+                list.add(i + k, move[k]);
+            }
+        } else if (last.equals("DEL") && t.size() > 1) {
+            for (int c : parseSelection(t.subList(0, t.size() - 1))) {
+                list.remove(Integer.valueOf(c));
+            }
+        } else if (t.get(0).equals("PLUS") || t.get(0).equals("MINUS")) {
+            boolean add = t.get(0).equals("PLUS");
+            List<String> rest = t.subList(1, t.size());
+            if (!rest.isEmpty() && rest.get(0).equals("CHAN")) {
+                rest = rest.subList(1, rest.size());
+            }
+            int[] sel = !rest.isEmpty() && rest.get(0).equals("GROUP") ? groups.getOrDefault((int) number(rest, 1), new int[0]) : parseSelection(rest);
+            for (int c : sel) {
+                list.remove(Integer.valueOf(c));
+                if (add) {
+                    list.add(c);
+                }
+            }
+        } else if (t.stream().allMatch(x -> isNumber(x) || x.equals("CHAN") || x.equals("THRU") || x.equals("PLUS") || x.equals("MINUS")
+                || x.equals("ODD") || x.equals("EVEN") || x.equals("REVERSE") || x.equals("OFFSET"))) {
+            int[] sel = parseSelection(t);
+            int[] a = typedOrder.clone(), b = sel.clone();
+            Arrays.sort(a);
+            Arrays.sort(b);
+            int[] ordered = Arrays.equals(a, b) && !t.contains("REVERSE") ? typedOrder.clone() : sel;
+            list.clear();
+            for (int c : ordered) {
+                list.add(c);
+            }
+        } else {
+            return false;
+        }
+        groups.put(groupEdit, list.stream().mapToInt(Integer::intValue).toArray());
+        message = "Group " + groupEdit + ": " + list.size() + " ch";
+        return true;
     }
 
     /** The channel fader i drives in the current fader position, or -1 (submasters). */
@@ -1791,7 +1896,7 @@ public final class DeskEngine {
         if (t.isEmpty()) {
             return;
         }
-        history.add((patchMode ? "PATCH: " : "LIVE: ") + cmd);
+        history.add((patchMode ? "PATCH: " : groupMode ? "BLIND: " : "LIVE: ") + cmd);
         while (history.size() > 40) {
             history.remove(0);
         }
@@ -1801,7 +1906,9 @@ public final class DeskEngine {
             int rec = t.indexOf("REC"), sneak = t.indexOf("SNEAK"), effect = t.indexOf("EFFECT");
             int copy = Math.max(t.indexOf("COPY"), t.indexOf("MOVE"));
             int park = t.indexOf("PARK"), recall = t.indexOf("RECALL");
-            if (!t.isEmpty() && t.get(t.size() - 1).equals("LABEL")) {
+            if (groupMode && groupListCommand(t)) {
+                // edited in the Group List
+            } else if (!t.isEmpty() && t.get(t.size() - 1).equals("LABEL")) {
                 startLabel(t.subList(0, t.size() - 1));
             } else if (!t.isEmpty() && t.get(0).equals("QUERY")) {
                 query(t.subList(1, t.size()));
@@ -2651,6 +2758,9 @@ public final class DeskEngine {
         tag.putByteArray("subInhibit", bits(subInhibit));
         tag.putInt("universe", universe);
         tag.putBoolean("patchMode", patchMode);
+        tag.putInt("groupEdit", groupEdit);
+        tag.putBoolean("groupMode", groupMode);
+        tag.putBoolean("groupNumeric", groupNumeric);
         tag.putInt("current", current);
         tag.putInt("list", list);
         tag.putBoolean("cueOnlyMode", !trackMode);
@@ -2805,6 +2915,9 @@ public final class DeskEngine {
         unbits(tag.getByteArray("subInhibit"), subInhibit);
         universe = tag.getInt("universe");
         patchMode = tag.getBoolean("patchMode");
+        groupEdit = tag.contains("groupEdit") ? tag.getInt("groupEdit") : -1;
+        groupNumeric = tag.getBoolean("groupNumeric");
+        groupMode = tag.getBoolean("groupMode");
         current = tag.contains("current") ? tag.getInt("current") : -1;
         trackMode = !tag.getBoolean("cueOnlyMode");
         tokens.clear();

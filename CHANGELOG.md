@@ -16,6 +16,10 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
+- Group List (Tab 17) works as Eos's blind group editor: `Group n` Enter picks or creates a group, then channels Enter
+  put them in (in the order typed), `+` / `-` add and remove, `n {Insert Before} m` / `{Insert After}` move a channel,
+  `n Delete` takes it out, `{Reorder}` / `{Reverse}` / `{Random}` reorder, `Label` names it, Format switches ordered and
+  numeric view. The command line reads `BLIND: Group n`.
 - Flexi now steps the states in Eos order (All, Patched, Manual, Show, Active, In Use, Selected, View) and always keeps
   the selected channels in view; Shift Flexi is {View Chans}: the selected channels (e.g. Group 9 Enter) become View
   Channels, and the header names the group.

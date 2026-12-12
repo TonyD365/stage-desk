@@ -128,7 +128,7 @@ final class DisplayRenderer {
             }
             case Displays.CUES -> list(e, m, "Cue List Index: List " + e.list + " (" + e.lists.size() + " lists)",
                     new String[] {"Cue", "Up", "Down", "Delay", "Fw/Hg", "M", "Moves", "Label"}, new double[] {1, 6, 10.5, 15, 19.5, 25, 27.5, 32}, cueRows(e));
-            case Displays.GROUPS -> list(e, m, "Groups (tap to select; then Shift Flexi to View Channels)", new String[] {"Group", "Chans", "Channels"}, new double[] {1, 8, 14}, groupRows(e));
+            case Displays.GROUPS -> groupList(e, m);
             case Displays.SUBS -> list(e, m, "Submasters (Sub n Label: name it)", new String[] {"Sub", "Level", "Mode", "Chans", "Bump", "Label"},
                     new double[] {1, 7, 14, 22, 29, 33}, subRows(e));
             case Displays.HISTORY -> list(e, m, "Command History", new String[] {"#", "Command"}, new double[] {1, 5}, historyRows(e));
@@ -208,9 +208,9 @@ final class DisplayRenderer {
         double px = TAB_X0 + tabs.size() * TAB_W;
         textC("+", px, px + PLUS_W, TAB_S1 + o - 0.2, 1.0, TXT);
         // command line (blue in Blind and Patch)
-        boolean blueCmd = e.blind || e.patchMode;
+        boolean blueCmd = e.blind || e.patchMode || e.groupMode;
         frame(0, 46, CMD_S0 + o, CMD_S1 + o, blueCmd ? 0x2A6AB0 : 0xF0A030, 0x000000);
-        String mode = e.patchMode ? "Patch Channel: " : e.blind ? "BLIND: " : "LIVE: ";
+        String mode = e.patchMode ? "Patch Channel: " : e.groupMode ? (e.groupEdit > 0 ? "BLIND: Group " + e.groupEdit + "  " : "BLIND: ") : e.blind ? "BLIND: " : "LIVE: ";
         text(mode, 0.4, CMD_S1 + o - 0.3, 0.75, blueCmd ? 0xFF4AA8FF : ORANGE);
         text(e.commandLine() + "_", 0.4 + PanelDraw.width(mode, 0.75), CMD_S1 + o - 0.3, 0.75, blueCmd ? TXT : ORANGE);
         if (!e.message.isEmpty()) {
@@ -837,17 +837,61 @@ final class DisplayRenderer {
         return r;
     }
 
-    private static List<String[]> groupRows(DeskEngine e) {
-        List<String[]> r = new ArrayList<>();
-        e.groups.forEach((k, v) -> {
-            StringBuilder sb = new StringBuilder();
-            for (int c : v) {
-                sb.append(sb.isEmpty() ? "" : " ").append(c + 1);
+    /** Group List [Tab 17] after Eos: blind-blue header, one row per group (number, label, channels in stored or numeric order),
+     * the group being edited in gold, Group List softkeys below. */
+    private static void groupList(DeskEngine e, int m) {
+        rect(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05, 0x10283C);
+        text("Group List", 0.6, CONTENT_S1 - 0.1, 0.7, 0xFF4AA8FF);
+        textR(e.groupNumeric ? "Numeric" : "Ordered", 45.4, CONTENT_S1 - 0.1, 0.6, TXT);
+        String[] head = {"Group", "Label", "Count", "Channels"};
+        double[] col = {0.8, 4.2, 13.2, 16.2};
+        for (int i = 0; i < head.length; i++) {
+            text(head[i], col[i], LIST_HEAD, 0.6, GREY);
+        }
+        rect(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8, 0x3A3B3E);
+        List<Integer> keys = new ArrayList<>(e.groups.keySet());
+        if (e.groupEdit > 0 && !e.groups.containsKey(e.groupEdit)) {
+            keys.add(e.groupEdit);
+            java.util.Collections.sort(keys);
+        }
+        int off = e.displays.scroll[m];
+        for (int r = 0; r < LIST_ROWS && r + off < keys.size(); r++) {
+            int k = keys.get(r + off);
+            int[] v = e.groups.getOrDefault(k, new int[0]).clone();
+            if (e.groupNumeric) {
+                java.util.Arrays.sort(v);
             }
-            String lb = e.labels.getOrDefault("GROUP " + k, "");
-            r.add(new String[] {Integer.toString(k) + (lb.isEmpty() ? "" : " " + lb), Integer.toString(v.length), sb.toString()});
-        });
-        return r;
+            double s = LIST_TOP - r * LIST_ROW_H;
+            boolean ed = k == e.groupEdit;
+            if (ed) {
+                fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
+            } else if (r % 2 == 1) {
+                rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
+            }
+            text(Integer.toString(k), col[0], s - 0.3, 0.7, ed ? ORANGE : TXT);
+            text(fit(e.labels.getOrDefault("GROUP " + k, ""), 0.65, col[2] - col[1] - 0.3), col[1], s - 0.32, 0.65, TXT);
+            text(Integer.toString(v.length), col[2], s - 0.32, 0.65, DIM);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < v.length; i++) {
+                // runs of consecutive channels read as "1 Thru 5", as Eos prints them
+                int j = i;
+                while (j + 1 < v.length && v[j + 1] == v[j] + 1) {
+                    j++;
+                }
+                sb.append(sb.isEmpty() ? "" : ", ").append(v[i] + 1);
+                if (j - i >= 2) {
+                    sb.append(" Thru ").append(v[j] + 1);
+                    i = j;
+                }
+            }
+            text(fit(sb.toString(), 0.65, 45.4 - col[3]), col[3], s - 0.32, 0.65, v.length == 0 ? DIM : TXT);
+        }
+        if (keys.isEmpty()) {
+            text("No groups. Group n Enter, then channels Enter (e.g. 7 1 Thru 8 2 Enter).", 0.8, LIST_TOP - 0.3, 0.6, DIM);
+        }
+        if (keys.size() > LIST_ROWS) {
+            textR((off + 1) + "-" + Math.min(keys.size(), off + LIST_ROWS) + " of " + keys.size(), 40, CONTENT_S1 - 0.1, 0.55, DIM);
+        }
     }
 
     private static List<String[]> subRows(DeskEngine e) {
