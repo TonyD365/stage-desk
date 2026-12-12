@@ -419,6 +419,12 @@ public final class DeskEngine {
         message = "Flexi: " + FLEXI[flexi] + " (" + flexiChans().length + ")";
     }
     private int[] lastSelection = new int[0];
+    /** Live {Address} levels (address 1-512 to percent). */
+    public final java.util.Map<Integer, Integer> addrLive = new java.util.TreeMap<>();
+    /** [Capture] [Capture]: every later manual change is captured. */
+    public boolean captureLatch;
+    /** The last executed command line, for [Shift] & [Enter]. */
+    private List<String> lastLine = new ArrayList<>();
     /** The last five selections ([Select Last] loops them, as on Eos). */
     private final java.util.ArrayDeque<int[]> selHistory = new java.util.ArrayDeque<>();
     private int selHistoryPos = -1;
@@ -777,6 +783,9 @@ public final class DeskEngine {
                     return 100;
                 }
             }
+            if (walkList.length > 1 && contains(walkList, ch)) {
+                return LOWLIGHT; // Eos: the rest of the list at the lowlight level while Next/Last step through it
+            }
             if (lowlight) {
                 return v * LOWLIGHT / 100F;
             }
@@ -799,6 +808,12 @@ public final class DeskEngine {
     }
 
     public float paramOut(int ch, int q) {
+        if (highlight && q != PAN && q != TILT && q != FOCUS && q != STROBE && contains(selection, ch)) {
+            // Eos default highlight: intensity full, colour and image at home, focus / shutter / form unchanged
+            if (q == RED || q == GREEN || q == BLUE || q == GOBO || q == GOBOROT || q == PRISM) {
+                return HOME[q];
+            }
+        }
         if (progP[ch][q] >= 0) {
             return progP[ch][q];
         }
@@ -878,6 +893,12 @@ public final class DeskEngine {
                 out[a - 1] = (byte) Math.max(v, Byte.toUnsignedInt(out[a - 1]));
             }
         }
+        // {Address} n At level in Live: the address itself, until the command line moves on
+        addrLive.forEach((a, v) -> {
+            if (a >= 1 && a <= 512) {
+                out[a - 1] = (byte) Math.round(v * 255 / 100F);
+            }
+        });
         return out;
     }
 
@@ -1559,6 +1580,10 @@ public final class DeskEngine {
             case "OFFSET" -> "Offset";
             case "INSBEFORE" -> "Insert Before";
             case "REMDIM" -> "Rem Dim";
+            case "HILITE" -> "Highlight";
+            case "CAPTURE" -> "Capture";
+            case "CAPTUREEN" -> "Capture Enable";
+            case "ADDRESS" -> "Address";
             case "MAKEMAN" -> "Make Manual";
             case "MAKEABS" -> "Make Absolute";
             case "LEVEL" -> "Level";
@@ -1602,6 +1627,8 @@ public final class DeskEngine {
                 case "CLR" -> "ESC";
                 case "UNDO" -> "REDO";
                 case "LAST" -> "SELLAST";
+                case "ENTER" -> "REPOST";
+                case "AT" -> "LASTCHANS";
                 case "FLEXI" -> "FLEXIALL";
                 default -> k;
             };
@@ -1685,11 +1712,26 @@ public final class DeskEngine {
                 }
             }
             case "CAPTURE" -> {
-                boolean on = selection.length > 0 && !captured[selection[0]];
-                for (int ch : selection) {
+                if (!tokens.isEmpty() && tokens.get(tokens.size() - 1).equals("CAPTURE")) {
+                    // [Capture] [Capture] [Enter]: Capture Enable, every later manual change is captured
+                    tokens.set(tokens.size() - 1, "CAPTUREEN");
+                    return;
+                }
+                if (tokens.isEmpty() && selection.length == 0 || !tokens.isEmpty() && !selectionLine()) {
+                    tokens.add("CAPTURE");
+                    return;
+                }
+                int[] sel = tokens.isEmpty() ? selection : parseSelection(new ArrayList<>(tokens));
+                tokens.clear();
+                // a mixed selection: the first press releases all, the next one captures all
+                boolean all = Arrays.stream(sel).allMatch(c -> captured[c]);
+                boolean anyCap = Arrays.stream(sel).anyMatch(c -> captured[c]);
+                boolean on = !all && !anyCap;
+                for (int ch : sel) {
                     captured[ch] = on;
                 }
-                message = (on ? "Captured " : "Released capture of ") + selection.length + " ch";
+                selection = sel;
+                message = (on ? "Captured " : "Released capture of ") + sel.length + " ch";
             }
             case "LEARN" -> {
                 if (learning >= 0) {
@@ -1852,8 +1894,28 @@ public final class DeskEngine {
             case "UNIV-" -> universe = Math.max(0, universe - 1);
             case "UNIV+" -> universe = Math.min(63, universe + 1);
             case "HILITE" -> {
-                highlight = !highlight;
-                message = highlight ? "Highlight on" : "Highlight off";
+                // {Highlight} [Enter] enters (and leaves) Highlight mode; with a selection already typed it ends itself
+                if (!tokens.isEmpty() && selectionLine()) {
+                    execute();
+                    highlight = true;
+                    message = "Highlight";
+                } else if (!tokens.isEmpty() && tokens.get(tokens.size() - 1).equals("HILITE")) {
+                    tokens.remove(tokens.size() - 1);
+                } else {
+                    tokens.add("HILITE");
+                }
+            }
+            case "REPOST" -> {
+                // [Shift] & [Enter]: the last command line again, unterminated
+                tokens.clear();
+                tokens.addAll(lastLine);
+            }
+            case "LASTCHANS" -> {
+                // [Shift] & [At]: the last channels, ready for a level
+                int[] last = selection.length > 0 ? selection : lastSelection;
+                tokens.clear();
+                tokens.addAll(selectionTokens(last));
+                tokens.add("AT");
             }
             case "LOWLT" -> {
                 lowlight = !lowlight;
@@ -2141,6 +2203,10 @@ public final class DeskEngine {
             return;
         }
         history.add((patchMode ? "PATCH: " : groupMode ? "BLIND: " : "LIVE: ") + cmd);
+        lastLine = new ArrayList<>(t);
+        if (!t.contains("ADDRESS")) {
+            addrLive.clear();
+        }
         while (history.size() > 40) {
             history.remove(0);
         }
@@ -2151,7 +2217,31 @@ public final class DeskEngine {
             int copy = Math.max(t.indexOf("COPY"), t.indexOf("MOVE"));
             int park = t.indexOf("PARK"), recall = t.indexOf("RECALL");
             int remdim = t.indexOf("REMDIM");
-            if (groupMode && groupListCommand(t)) {
+            if (t.size() == 1 && t.get(0).equals("HILITE")) {
+                highlight = !highlight;
+                walkList = highlight ? walkList : new int[0];
+                message = highlight ? "Highlight" : "Highlight off";
+            } else if (t.size() == 1 && t.get(0).equals("CAPTUREEN")) {
+                captureLatch = !captureLatch;
+                message = captureLatch ? "Capture Enable" : "Capture Disable";
+            } else if (!t.isEmpty() && t.get(0).equals("ADDRESS")) {
+                // {Address} n [At] level [Enter]; {Address} n [Enter] alone selects the address
+                int at = t.indexOf("AT");
+                int a = (int) number(t, 1);
+                if (a < 1 || a > 512) {
+                    throw new IllegalArgumentException("address 1-512");
+                }
+                if (at < 0) {
+                    message = "Address " + a;
+                } else if (at == t.size() - 1) {
+                    addrLive.remove(a);
+                    message = "Address " + a + " released";
+                } else {
+                    int lv = level(t.subList(at + 1, t.size()));
+                    addrLive.put(a, lv);
+                    message = "Address " + a + " At " + lv;
+                }
+            } else if (groupMode && groupListCommand(t)) {
                 // edited in the Group List
             } else if (remdim >= 0) {
                 remDimCommand(t, remdim);
@@ -2188,8 +2278,12 @@ public final class DeskEngine {
                 message = selection.length + " ch selected";
             } else if (!t.isEmpty() && t.get(t.size() - 1).equals("LABEL")) {
                 startLabel(t.subList(0, t.size() - 1));
-            } else if (!t.isEmpty() && t.get(0).equals("QUERY")) {
-                query(t.subList(1, t.size()));
+            } else if (t.contains("QUERY")) {
+                int qi = t.indexOf("QUERY");
+                int[] within = qi > 0 ? parseSelection(new ArrayList<>(t.subList(0, qi))) : null;
+                queryWithin = within;
+                query(t.subList(qi + 1, t.size()));
+                queryWithin = null;
             } else if (recall >= 0) {
                 int[] sel = recall > 0 ? parseSelection(t.subList(0, recall)) : selection;
                 List<String> src = t.subList(recall + 1, t.size());
@@ -2451,6 +2545,11 @@ public final class DeskEngine {
             return;
         }
         cancelSneak(chans);
+        if (captureLatch) {
+            for (int ch : chans) {
+                captured[ch] = true;
+            }
+        }
         List<String> value = t.subList(at + 1, t.size());
         if (blind && !patchMode) {
             Cue bc = blindKey < 0 ? null : cues.get(blindKey);
@@ -3642,9 +3741,16 @@ public final class DeskEngine {
     // ---- query and labels ----
 
     /** Query: selects the channels at Full, Out, in a cue, group, palette or effect. */
+    private int[] queryWithin;
+
     private void query(List<String> t) {
         if (t.isEmpty()) {
             throw new IllegalArgumentException("query what?");
+        }
+        if (t.get(0).equals("AT")) {
+            // [Query] [At] n: channels at that level
+            int lv = level(t.subList(1, t.size()));
+            t = List.of("ATLEVEL", Integer.toString(lv));
         }
         List<Integer> l = new ArrayList<>();
         String what = t.get(0);
@@ -3659,6 +3765,7 @@ public final class DeskEngine {
         for (int ch = 0; ch < CHANNELS; ch++) {
             final int c = ch;
             boolean in = switch (what) {
+                case "ATLEVEL" -> Math.round(output(ch)) == n;
                 case "FULL" -> Math.round(output(ch)) >= 100;
                 case "OUT" -> patch[ch] > 0 && Math.round(output(ch)) == 0;
                 case "CUE" -> qc != null && qc.expl[ch];
@@ -3666,11 +3773,15 @@ public final class DeskEngine {
                 case "EFFECT" -> fx.running.stream().anyMatch(r -> r.effect() == c ? false : r.effect() == c) || fx.running.stream().anyMatch(r -> (n < 0 || r.effect() == n) && contains(r.chans(), c));
                 default -> pk >= 0 && palettes.get(what).containsKey(n) && java.util.Arrays.stream(PAL_PARAMS[pk]).anyMatch(q -> palettes.get(what).get(n)[palSlot(c, q)] >= 0);
             };
-            if (in) {
+            if (in && (queryWithin == null || contains(queryWithin, ch))) {
                 l.add(ch);
             }
         }
+        if (l.isEmpty()) {
+            throw new IllegalArgumentException("Query: no channels match");
+        }
         lastSelection = selection;
+        rememberSelection(selection);
         selection = l.stream().mapToInt(Integer::intValue).toArray();
         message = "Query: " + selection.length + " ch";
     }

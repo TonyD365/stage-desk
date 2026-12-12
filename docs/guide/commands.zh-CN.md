@@ -39,6 +39,11 @@
 | `Release` | 释放 programmer |
 | `Home` | 参数归位 |
 | `Capture` | 让这些手动值在 Sneak 和 Record 后保留 |
+| `1 Capture`、`Capture Capture Enter` | capture / 取消;Capture Enable(之后的手动改动都 capture) |
+| `Highlight Enter` | Highlight 模式:选中通道全亮,颜色和图案归位;用 `Next`/`Last` 时列表其余通道 15 %;再 `Highlight Enter` 退出 |
+| `{Address} 500 At Full Enter`(软键第 4 页) | Live 里直接控制输出地址,到下一条命令为止 |
+| `Query At 4 Enter`、`1 Thru 40 Query At 4 Enter` | 选中电平为 40 % 的通道(在范围内);没有匹配时报错 |
+| `Shift`+`Enter`、`Shift`+`At` | 再次放上上一条命令 / 上次的通道加 At |
 
 ## Cue
 

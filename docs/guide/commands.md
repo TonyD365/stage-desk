@@ -41,6 +41,11 @@ Keys build a command on the command line (shown on the monitors), with Eos synta
 | `Release` | release the programmer |
 | `Home` | parameters to home |
 | `Capture` | keep these manual values through Sneak and Record |
+| `1 Capture`, `Capture Capture Enter` | capture / release the channels; Capture Enable (every later change is captured) |
+| `Highlight Enter` | Highlight mode: selected channels full, colour and image at home; with `Next`/`Last` the rest of the list at 15 %; `Highlight Enter` again leaves it |
+| `{Address} 500 At Full Enter` (softkey page 4) | an output address in Live, until the next command |
+| `Query At 4 Enter`, `1 Thru 40 Query At 4 Enter` | select channels at 40 % (in a range); no match is an error |
+| `Shift`+`Enter`, `Shift`+`At` | the last command line again / the last channels with At |
 
 ## Cues
 

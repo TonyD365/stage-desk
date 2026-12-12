@@ -29,6 +29,10 @@
 - `Park Enter` unparks everything, `1 At Park` parks at the current level; `{Make Manual}` / `{Make Absolute}`
   softkeys; Copy To copies every parameter, not only intensity.
 - Fix: Go after Stop/Back resumes the held fade instead of firing the next cue.
+- Highlight is an Eos mode (`Highlight Enter`): selection full with colour and image at home, the rest of a Next/Last
+  list at lowlight. Capture Capture Enter = Capture Enable; a mixed selection releases first. `{Address} n At level`
+  in Live. `Query At n`, range-limited Query, an error when nothing matches. Shift+Enter re-posts the last command,
+  Shift+At the last channels.
 - Group List (Tab 17) works as Eos's blind group editor: `Group n` Enter picks or creates a group, then channels Enter
   put them in (in the order typed), `+` / `-` add and remove, `n {Insert Before} m` / `{Insert After}` move a channel,
   `n Delete` takes it out, `{Reorder}` / `{Reverse}` / `{Random}` reorder, `Label` names it, Format switches ordered and
