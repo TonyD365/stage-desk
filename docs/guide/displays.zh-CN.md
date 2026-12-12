@@ -96,7 +96,9 @@
 
 **多选:** 先按 `Shift`,再点通道:每点一个就把它加进选择,点已选中的则把它移出。按下其他键之前 Shift 一直有效,可以连续点。所有能点通道的显示页都适用(Live 表格及其表格格式、Layout Sheet、Pixel Map)。
 
-**图块布局:** 一屏 120 个图块,15 列 8 行;鼠标滚轮可以滚动浏览全部 512 个通道(或 Flexi 显示的那些),标题行会显示类似 `1-120 of 512 (scroll)` 的计数。图块的标题条里是通道编号(通道被选中时编号为橙色)。彩色灯具的图块底边带一小条颜色样本;摇头灯在左上角带 `F`(focus:pan 和 tilt)和 `B`(beam:focus 和 gobo)字母;图块右上角的 `P` 表示已 *park*,左下角的 `C` 表示已 *capture*。被选中的通道带**橙色外框**。
+**Group List(Tab 17):** 打开后命令行变成蓝色的 `BLIND: Group n`,同 Eos。`Group 4` Enter 选中(或新建)组 4,再输入 `7 1 Thru 8 2` Enter 就把这些通道放进去(按输入顺序)。`+ 39` Enter 加到末尾,`- 39` Enter 移除,`11 {Insert Before} 7` Enter 把 11 移到 7 前面(`{Insert After}` 移到后面),`7 Delete` Enter 删除 7,`{Reorder}`、`{Reverse}`、`{Random}` Enter 重新排序,`Label` 命名。`Format` 切换按存储顺序/按编号显示。点一行即选中该组。
+
+**Summary 布局(同 Eos Live Summary):** 每行 20 个图块,五个一组;鼠标滚轮可以滚动全部 512 个通道(或 Flexi 显示的那些),标题行显示计数(`1-120 of 512`)。图块顶部灰条是通道编号(已配接为亮色,未配接为暗色;选中的通道带**金色外框**),中间黑条是亮度(`FL` 表示满,来自调色板时显示 `IP 1`);不止亮度的灯具还有 Focus、Color、Beam 三行:同类参数一致时显示数值,不一致时显示 `+`,来自调色板时显示 `FP 2`、`CP 3`、`BP 1`。只有亮度的通道那一行图块较矮。数值颜色同 Eos:红=手动,蓝=比上一个 Cue 升高,绿=降低,洋红=沿用(Tracking),黄=来自推子,灰=默认。`P` 表示 park,黄色 `C` 表示 capture,通道编号不连续时中间有一条竖线。顶行显示 `Tracking`,有手动数据时再显示红色 `Manual Channels`;右上角显示视图和 Flexi 状态(如 `Live Summary Manual`)。图块下方的 target status bar 照 Eos 显示当前 Cue:Cue | Int Up、Int Down、Focus、Color、Beam | Dur | M B A P Mv R | Fw/Hg、Link、Loop、Curve、Rate | Label | FX。
 
 图块里的电平是输出值,100 时显示 `Full`,通道不亮时不显示。**数字的颜色说明它的来源:**
 
@@ -179,32 +181,38 @@
 
 ![ML Controls, tab 5](../images/wiki/doc-tab5.jpg)
 
-**打开方式:** `ML Controls` 键暂时不起作用;请从浏览器或 `Tab 5 Enter` 打开。它是"弹出式"标签(洋红色,没有编号前缀)。
+**打开方式:** 从浏览器或 `Tab 5 Enter` 打开。它是"弹出式"标签(洋红色,没有编号前缀)。布局照 Eos 的 ML Controls 页。
 
-**布局:** 标题显示第一个被选中的通道及其灯具类型(`ML Controls  Chan 1 + 2  Moving Light`,其中 `+ 2` 表示另外还有两个通道,或 `(no channels selected)`)。其下是:
+**布局:** 标题显示第一个被选中的通道及其灯具类型。左边一列是**分类键** `Intens`、`Focus`、`Color`、`Form`、`Image`、`Shutter`(选中的灯没有该分类时变灰),再下面是 `Home`(⌂)和 `AllNPs`。右边每个分类是一块,分两行排开:
 
-- 四个动作按钮:`Home`、`Center`、`Open White`、`Flip`。
-- 左侧四个**编码器页**按钮:`Intensity`、`Focus`、`Color`、`Beam`(当前页带橙色外框)。
-- 右侧最多四个**编码器**,每个带参数名、第一个被选中通道的值、七个刻度,上方是 `+`,下方是 `-`。
+- **表头列**:分类名、该分类的 Home(⌂)和附加键:Focus 有 `Invert Pan`、`Invert Tilt`、`Center`;Color 有 `Open White` 和 `Gel`(打开 Color Picker);
+- **工具**:Focus 是 Pan/Tilt 网格(每台选中的灯一个十字,第一台为橙色;下面是 ⌂ 和 `Flip`),Color 是取色器(横向色相、纵向饱和度),Image 是 Gobo 选择(open 和 gobo 1-7);
+- 每个参数一根**推子条**:名称、数值(手动值为红色)、⌂、`Max`、推子、`Min`。
 
-| 编码器页 | 编码器 |
+| 分类 | 参数 |
 | --- | --- |
 | Intensity | Intensity |
 | Focus | Pan, Tilt |
 | Color | Red, Green, Blue |
-| Beam | Focus, Gobo |
+| Form | Zoom, Iris, Edge, Frost |
+| Image | Gobo, Gobo Rot, Prism |
+| Shutter | Strobe |
 
-只显示第一个被选中灯具具有的参数。
+和 Eos 一样,*Focus* 指 pan 和 tilt;光束大小叫 *Zoom*。有亮度的灯都有 **Strobe**,有 Zoom 的灯都有 **Iris**:灯本身没有这个 DMX 通道时(Theatrical 的灯),控台自己做:Strobe 让亮度闪(每秒 1-10 次),Iris 把 Zoom 收窄。灯库里的 **Spot 14ch** 和 **Wash 9ch** 把所有参数都从 DMX 发出去。
 
 **点击:**
 
 | 位置 | 作用 |
 | --- | --- |
-| 动作按钮(`mlact`) | 作用于选中通道的 programmer 值:**Home** 所有参数归位(pan 和 tilt 50,RGB 100,focus 50,gobo 0),**Center** pan 和 tilt 设为 50,**Open White** RGB 100 且 gobo 0,**Flip** pan 转半圈、tilt 镜像。消息例如 `Home: 3 ch`。 |
-| 页按钮(`encpage`) | 切换编码器页。 |
-| 编码器(`enc`) | 上半部分提高该参数,下半部分降低;离中间越远步长越大(1-7)。在编码器上滚动滚轮:每格 2。Intensity 编码器像电平轮一样移动电平。 |
+| 分类键 | 从该分类开始显示(放不下时),并把它设为编码器页。 |
+| 左列的 ⌂ | 选中通道的所有参数归位,亮度归零。 |
+| `AllNPs` | 不管选了什么,显示所有分类和参数。 |
+| 表头里的 ⌂ | 该分类归位(Intensity 归零)。 |
+| 推子条 | ⌂ 归位值,`Max` 100,`Min` 0,推子上点哪就是哪个值。 |
+| Pan/Tilt 网格 | 横向 pan,纵向 tilt。 |
+| 取色器 | 横向色相,纵向饱和度(满亮度)。 |
+| Gobo | 选中它。 |
 
-瞄准编码器会读出,例如 `Red: 100%`。
 
 ## Effect Status(Tab 6)
 
@@ -310,7 +318,9 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 ![Submasters, tab 15](../images/wiki/doc-tab15.jpg)
 
-**列:** `Sub`、`Level`、`Mode`、`Chans`(它包含的通道数)、`Bump`(bump 时为 `On`);共 80 行。
+**列:** `Sub`、`Level`、`Mode`、`Chans`(它包含的通道数)、`Bump`(bump 时为 `On`)、`Label`;共 80 行。
+
+**Label:** 和 Eos 一样,`Sub 3 Label` `Enter`,在键盘显示页上输入名字,再 `Enter`。名字显示在这里、Fader List、Direct Selects,以及 Faders 显示页的推子上方。
 
 **点击:** **Mode** 列(约 x 14-22)切换 Additive / Inhibitive(`Sub n: Inhibitive`);一行的其他位置选中该子推子(与推子的 Select 相同:选中其通道,命令行里出现 `Sub n`)。瞄准列表会看到 `List (scroll to move)`。
 
@@ -489,7 +499,7 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 ![Encoder Maps, tab 40](../images/wiki/doc-tab40.jpg)
 
-一张参考表,列为 `Page` 和 `Encoders`:Intensity:Intensity;Focus:Pan、Tilt;Color:Red、Green、Blue;Beam:Focus、Gobo。它与 ML Controls 使用的映射相同。没有可点击的东西。
+一张参考表,列为 `Page` 和 `Encoders`:Intensity:Intensity;Focus:Pan、Tilt;Color:Red、Green、Blue;Shutter:Strobe;Image:Gobo、Gobo Rot、Prism;Form:Zoom、Iris、Edge、Frost。它与 ML Controls 使用的映射相同。没有可点击的东西。
 
 ## Video Stream(Tab 41)
 

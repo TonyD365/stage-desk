@@ -36,9 +36,17 @@ public final class DeskEngine {
     public static final int BACK_TIME = 10;
 
     /** Non-intensity parameters, 0-100 %; their home values. */
-    public static final String[] PARAMS = {"Pan", "Tilt", "Red", "Green", "Blue", "Focus", "Gobo"};
-    public static final int NP = PARAMS.length, PAN = 0, TILT = 1, RED = 2, GREEN = 3, BLUE = 4, FOCUS = 5, GOBO = 6;
-    public static final int[] HOME = {50, 50, 100, 100, 100, 50, 0};
+    /**
+     * Named as on Eos: Focus is pan/tilt, so the beam size is Zoom ({@link #FOCUS} keeps its old index and
+     * is the slot Theatrical calls Focus). Shutter: Strobe; Image: Gobo, Gobo Rotate, Prism; Form: Zoom, Iris, Edge, Frost.
+     */
+    public static final String[] PARAMS = {"Pan", "Tilt", "Red", "Green", "Blue", "Zoom", "Gobo", "Iris", "Edge", "Frost", "Strobe", "Gobo Rot", "Prism"};
+    public static final int NP = PARAMS.length, PAN = 0, TILT = 1, RED = 2, GREEN = 3, BLUE = 4, FOCUS = 5, GOBO = 6,
+            IRIS = 7, EDGE = 8, FROST = 9, STROBE = 10, GOBOROT = 11, PRISM = 12;
+    /** Shows saved before 1.6.0 held 7 parameters per channel. */
+    static final int OLD_NP = 7;
+    /** Iris 100 = open, Strobe 0 = shutter open, Gobo Rot 50 = stopped. */
+    public static final int[] HOME = {50, 50, 100, 100, 100, 50, 0, 100, 50, 0, 0, 50, 0};
     /** A DMX slot that carries intensity rather than a parameter. */
     public static final int INT = -1;
 
@@ -64,11 +72,13 @@ public final class DeskEngine {
         new FixtureType("RGB 3ch", null, new int[] {RED, GREEN, BLUE}),
         new FixtureType("Dimmer + RGB 4ch", null, new int[] {INT, RED, GREEN, BLUE}),
         new FixtureType("RGB + Dimmer 4ch", null, new int[] {RED, GREEN, BLUE, INT}),
-        new FixtureType("Moving Head 5ch", null, new int[] {INT, PAN, TILT, FOCUS, GOBO}));
+        new FixtureType("Moving Head 5ch", null, new int[] {INT, PAN, TILT, FOCUS, GOBO}),
+        new FixtureType("Spot 14ch", null, new int[] {INT, PAN, TILT, RED, GREEN, BLUE, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}),
+        new FixtureType("Wash 9ch", null, new int[] {INT, PAN, TILT, RED, GREEN, BLUE, STROBE, FOCUS, FROST}));
 
     /** Encoder pages and the parameters on each (INT = intensity). */
-    public static final String[] ENC_PAGES = {"Intensity", "Focus", "Color", "Beam"};
-    public static final int[][] ENC_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {FOCUS, GOBO}};
+    public static final String[] ENC_PAGES = {"Intensity", "Focus", "Color", "Shutter", "Image", "Form"};
+    public static final int[][] ENC_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {STROBE}, {GOBO, GOBOROT, PRISM}, {FOCUS, IRIS, EDGE, FROST}};
 
     public static final class Cue {
         public final byte[] levels = new byte[CHANNELS];
@@ -159,7 +169,8 @@ public final class DeskEngine {
     /** Palette kinds (and presets) and the parameters each stores; INT = intensity. */
     public static final String[] PAL_KINDS = {"IP", "FP", "CP", "BP", "PRESET"};
     public static final String[] PAL_NAMES = {"Intensity Palette", "Focus Palette", "Color Palette", "Beam Palette", "Preset"};
-    static final int[][] PAL_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {FOCUS, GOBO}, {INT, PAN, TILT, RED, GREEN, BLUE, FOCUS, GOBO}};
+    static final int[][] PAL_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {FOCUS, GOBO, IRIS, EDGE, FROST, STROBE, GOBOROT, PRISM},
+        {INT, PAN, TILT, RED, GREEN, BLUE, FOCUS, GOBO, IRIS, EDGE, FROST, STROBE, GOBOROT, PRISM}};
     /** Palettes by kind and number: values [channel * (NP + 1) + 1 + param] (slot 0 = intensity), -1 = not stored. */
     public final java.util.Map<String, TreeMap<Integer, int[]>> palettes = new java.util.LinkedHashMap<>();
 
@@ -309,14 +320,23 @@ public final class DeskEngine {
     public int wheelPos;
     public int universe;
     public boolean patchMode;
+    /** Group List (Tab 17) showing: the command line edits groups, as Eos's "BLIND: Group n". */
+    public boolean groupMode;
+    /** The group the Group List is editing, -1 none. */
+    public int groupEdit = -1;
+    /** Group List format: false ordered (as stored), true numeric. */
+    public boolean groupNumeric;
     /** Current cue (tenths), or -1. */
     public int current = -1;
     public final List<String> tokens = new ArrayList<>();
     public String message = "";
     public int[] selection = new int[0];
     /** Flexichannel: which channels the Live / Blind table shows. */
-    public static final String[] FLEXI = {"All Channels", "Patched Channels", "Selected Channels", "Active Channels", "Manual Channels",
-        "Show Channels", "In Use Channels", "View Channels"};
+    /** Eos order: [Flexi] steps through them; View Channels exists once {View Chans} defined it. */
+    public static final String[] FLEXI = {"All Channels", "Patched Channels", "Manual Channels", "Show Channels", "Active Channels",
+        "In Use Channels", "Selected Channels", "View Channels"};
+    /** Short state names for the label at the top right of Live ("Live Summary Manual"). */
+    public static final String[] FLEXI_SHORT = {"", "Patched", "Manual", "Show", "Active", "In Use", "Selected", "View"};
     public int flexi;
     /** The View Channels set, in the order it was selected. */
     public int[] viewChans = new int[0];
@@ -326,39 +346,75 @@ public final class DeskEngine {
         if (flexi == 7) {
             return viewChans.clone();
         }
-        if (flexi == 2) {
-            return selection.clone();
+        if (flexi == 6) {
+            int[] s = selection.clone();
+            Arrays.sort(s);
+            return s;
         }
         List<Integer> r = new ArrayList<>();
         for (int ch = 0; ch < CHANNELS; ch++) {
             final int c = ch;
+            boolean sel = Arrays.stream(selection).anyMatch(x -> x == c);
             boolean in = switch (flexi) {
                 case 1 -> patch[ch] > 0;
-                case 3 -> Math.round(output(ch)) > 0;
-                case 4 -> prog[ch] >= 0 || Arrays.stream(progP[ch]).anyMatch(v -> v >= 0);
-                case 5 -> lists.values().stream().anyMatch(l -> l.values().stream().anyMatch(q -> q.expl[c]));
-                case 6 -> Math.round(output(ch)) > 0 || prog[ch] >= 0 || lists.values().stream().anyMatch(l -> l.values().stream().anyMatch(q -> q.expl[c]));
+                // Manual: manual (red) data, plus the selected channels
+                case 2 -> prog[ch] >= 0 || Arrays.stream(progP[ch]).anyMatch(v -> v >= 0);
+                // Show: data stored in a cue, group or submaster, or active now
+                case 3 -> Math.round(output(ch)) > 0 || lists.values().stream().anyMatch(l -> l.values().stream().anyMatch(q -> q.expl[c]))
+                        || groups.values().stream().anyMatch(g -> Arrays.stream(g).anyMatch(x -> x == c));
+                // Active: intensity above zero or a move instruction (a manual parameter)
+                case 4 -> Math.round(output(ch)) > 0 || Arrays.stream(progP[ch]).anyMatch(v -> v >= 0);
+                // In Use: Active, plus channels marking for a later cue
+                case 5 -> Math.round(output(ch)) > 0 || Arrays.stream(progP[ch]).anyMatch(v -> v >= 0) || markingLater(ch);
                 default -> true;
             };
-            if (in) {
+            // in every flexi state the selected channels stay in view
+            if (in || sel) {
                 r.add(ch);
             }
         }
         return r.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    /** [Flexi] steps Patched, Selected, All; [Shift] [Flexi] steps through every state. Entering View Channels with channels
-     * selected makes them the view, in the order selected. */
-    void flexiKey(boolean all) {
-        if (all) {
-            flexi = (flexi + 1) % FLEXI.length;
-            if (flexi == 7 && selection.length > 0) {
-                int[] a = typedOrder.clone(), b = selection.clone();
-                Arrays.sort(a);
-                viewChans = Arrays.equals(a, b) ? typedOrder.clone() : selection.clone();
+    /** " (Group n Label)" when View Channels shows exactly a group's channels, in its order; else "". */
+    public String viewGroupName() {
+        for (var g : groups.entrySet()) {
+            if (Arrays.equals(g.getValue(), viewChans)) {
+                return " (Group " + g.getKey() + lbl("GROUP " + g.getKey()) + ")";
             }
+        }
+        return "";
+    }
+
+    /** A dark channel that a later cue's mark will move: In Use counts it. */
+    private boolean markingLater(int ch) {
+        if (current < 0 || Math.round(output(ch)) > 0) {
+            return false;
+        }
+        for (Cue q : cues.tailMap(current, false).values()) {
+            if (q.mark && q.expl[ch]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** [Flexi] steps through the states in Eos order (View Channels only once defined). [Flexi] & {View Chans} ([Shift] [Flexi]
+     * here) makes the selected channels the View Channels state, in the order they were selected, and shows it. */
+    void flexiKey(boolean viewChansKey) {
+        if (viewChansKey) {
+            if (selection.length == 0) {
+                message = "Error: select channels for View Chans";
+                return;
+            }
+            int[] a = typedOrder.clone(), b = selection.clone();
+            Arrays.sort(a);
+            viewChans = Arrays.equals(a, b) ? typedOrder.clone() : selection.clone();
+            flexi = 7;
         } else {
-            flexi = flexi == 1 ? 2 : flexi == 2 ? 0 : 1;
+            do {
+                flexi = (flexi + 1) % FLEXI.length;
+            } while (flexi == 7 && viewChans.length == 0);
         }
         message = "Flexi: " + FLEXI[flexi] + " (" + flexiChans().length + ")";
     }
@@ -535,7 +591,7 @@ public final class DeskEngine {
             case 8 -> fx.effects.keySet().forEach(n -> l.add(new String[] {"Effect " + n, "EFFECT " + n + " ENTER"}));
             default -> {
                 for (int s = 0; s < SUBS; s++) {
-                    l.add(new String[] {"Sub " + (s + 1), "SUBSEL " + s});
+                    l.add(new String[] {"Sub " + (s + 1) + lbl("SUB " + (s + 1)), "SUBSEL " + s});
                 }
             }
         }
@@ -740,12 +796,18 @@ public final class DeskEngine {
                     continue;
                 }
                 float lvl = blackout ? 0 : curveOut(curve[ch], output(ch)) * grandMaster / 100F;
+                if (!fixture(ch).has(STROBE) && !strobeOpen(ch)) {
+                    lvl = 0; // no shutter channel on the fixture: the strobe chops its intensity
+                }
                 int v;
                 if (slots[k] == INT) {
                     v = Math.round(lvl * 255 / 100F);
                 } else if (!fixture(ch).has(INT) && category(slots[k]) == 1) {
                     // no dimmer channel: the colour is scaled by the channel's intensity (virtual intensity)
                     v = Math.round(paramLive(ch, slots[k]) * lvl / 100F * 255 / 100F);
+                } else if (slots[k] == FOCUS && !fixture(ch).has(IRIS)) {
+                    // no iris channel: closing the iris narrows the beam
+                    v = Math.round(paramLive(ch, FOCUS) * (0.15F + 0.85F * paramLive(ch, IRIS) / 100F) * 255 / 100F);
                 } else {
                     v = Math.round(paramLive(ch, slots[k]) * 255 / 100F);
                 }
@@ -753,6 +815,16 @@ public final class DeskEngine {
             }
         }
         return out;
+    }
+
+    /** Strobe 1-100 = 1-10 flashes a second (DMX goes out 20 times a second); 0 = open. */
+    public boolean strobeOpen(int ch) {
+        float st = paramLive(ch, STROBE);
+        if (st < 1) {
+            return true;
+        }
+        double hz = 1 + (st - 1) * 9 / 99.0;
+        return (System.currentTimeMillis() / 1000.0 * hz) % 1 < 0.5;
     }
 
     /** Clears manual parameter values (all channels, or those in {@code chans}). */
@@ -799,8 +871,104 @@ public final class DeskEngine {
         if (selection.length == 0) {
             return ps;
         }
-        FixtureType ft = fixture(selection[0]);
-        return java.util.Arrays.stream(ps).filter(q -> q == INT || ft.has(q)).toArray();
+        int ch = selection[0];
+        return java.util.Arrays.stream(ps).filter(q -> q == INT || hasParam(ch, q)).toArray();
+    }
+
+    /**
+     * Whether a channel has a parameter: its own DMX slot, or a virtual one the desk makes itself
+     * (Strobe chops the intensity of any fixture; Iris narrows the Zoom of a fixture without an iris).
+     */
+    public boolean hasParam(int ch, int q) {
+        FixtureType ft = fixture(ch);
+        return q == INT ? ft.has(INT) || ft.has(RED) : ft.has(q) || q == STROBE && (ft.has(INT) || ft.has(RED)) || q == IRIS && ft.has(FOCUS);
+    }
+
+
+    /** The label given with Sub n Label, or "". */
+    public String subLabel(int s) {
+        return labels.getOrDefault("SUB " + (s + 1), "");
+    }
+
+    /** Sets one parameter of the selected channels (ML Controls). */
+    public void setParam(int q, int v) {
+        for (int ch : selection) {
+            if (q == INT) {
+                prog[ch] = Math.max(0, Math.min(100, v));
+            } else if (hasParam(ch, q)) {
+                progP[ch][q] = Math.max(0, Math.min(100, v));
+            }
+        }
+        if (selection.length > 0) {
+            message = (q == INT ? "Intensity" : PARAMS[q]) + ": " + Math.max(0, Math.min(100, v)) + "%";
+        }
+    }
+
+    /** ML Controls: AllNPs (every parameter, not only the selection's) and the category the view starts at. */
+    public boolean mlAllNps;
+    public int mlStart;
+
+    /** A header button on ML Controls (Eos's: Invert Pan / Tilt, Center, Flip, Open White, Gel). */
+    public void mlButton(String b) {
+        switch (b) {
+            case "Invert Pan", "Invert Tilt" -> {
+                int q = b.equals("Invert Pan") ? PAN : TILT;
+                for (int ch : selection) {
+                    if (hasParam(ch, q)) {
+                        progP[ch][q] = 100 - Math.round(paramOut(ch, q));
+                    }
+                }
+                message = b + ": " + selection.length + " ch";
+            }
+            case "Center" -> fixtureAction("CENTER");
+            case "Flip" -> fixtureAction("FLIP");
+            case "Open White" -> fixtureAction("WHITE");
+            case "Home Focus" -> homePage(1);
+            case "Gel" -> displays.open(0, Displays.COLOR);
+            default -> {
+            }
+        }
+    }
+
+    /** A tap in ML Controls' tool area (u across, v up, 0-1) for the page shown. */
+    public void mlTool(int page, double u, double v) {
+        int pu = (int) Math.round(u * 100), pv = (int) Math.round(v * 100);
+        switch (page) {
+            case 0 -> setParam(INT, pv);
+            case 1 -> {
+                setParam(PAN, pu);
+                setParam(TILT, pv);
+                message = "Pan " + pu + " Tilt " + pv;
+            }
+            case 2 -> {
+                java.awt.Color c = java.awt.Color.getHSBColor((float) u, (float) v, 1F);
+                setColor(c.getRed() / 2.55, c.getGreen() / 2.55, c.getBlue() / 2.55);
+            }
+            case 3 -> setParam(STROBE, u < 0.08 ? 0 : pu);
+            case 4 -> {
+                int cols = DeskLayout.GOBO_SLOTS / 2;
+                int slot = Math.min(cols - 1, (int) (u * cols)) + (v >= 0.5 ? 0 : cols);
+                setParam(GOBO, Math.round(slot * 100F / (DeskLayout.GOBO_SLOTS - 1)));
+                message = slot == 0 ? "Gobo: open" : "Gobo " + slot;
+            }
+            default -> {
+                setParam(FOCUS, pu);
+                setParam(IRIS, pv);
+                message = "Zoom " + pu + " Iris " + pv;
+            }
+        }
+    }
+
+    /** {Home} on one parameter category (the encoder page), as Eos's category Home. */
+    public void homePage(int page) {
+        for (int ch : selection) {
+            for (int q : ENC_PARAMS[page]) {
+                if (q != INT) {
+                    progP[ch][q] = HOME[q];
+                }
+            }
+        }
+        message = "Home " + ENC_PAGES[page] + ": " + selection.length + " ch";
     }
 
     public void encoder(int i, int delta) {
@@ -1244,6 +1412,10 @@ public final class DeskEngine {
             case "EVEN" -> "Even";
             case "REVERSE" -> "Reverse";
             case "OFFSET" -> "Offset";
+            case "INSBEFORE" -> "Insert Before";
+            case "INSAFTER" -> "Insert After";
+            case "REORDER" -> "Reorder";
+            case "RANDOM" -> "Random";
             case "PARK" -> "Park";
             case "MACRO" -> "Macro";
             case "LEARN" -> "Learn";
@@ -1346,6 +1518,11 @@ public final class DeskEngine {
                 message = blindKey < 0 ? "Blind: no cue" : "Blind: Cue " + list + "/" + cueName(blindKey);
             }
             case "FORMAT" -> {
+                if (groupMode) {
+                    groupNumeric = !groupNumeric;
+                    message = groupNumeric ? "Group List: numeric" : "Group List: ordered";
+                    return;
+                }
                 format = !format;
                 message = format ? "Spreadsheet" : "Table";
             }
@@ -1378,7 +1555,7 @@ public final class DeskEngine {
                 }
             }
             case "DISPLAYS" -> displays.open(0, Displays.BROWSER);
-            case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.SOFT_PAGES[softPage][k.charAt(2) - '1']);
+            case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.softkeys(this)[k.charAt(2) - '1']);
             case "LIVE" -> {
                 blind = false;
                 for (int m = 0; m < Displays.MONITORS; m++) {
@@ -1519,6 +1696,96 @@ public final class DeskEngine {
             tokens.clear();
             message = p ? "Patch: Chan n @ address Enter" : "";
         }
+        boolean g = !p && displays.showing(Displays.GROUPS);
+        if (g != groupMode) {
+            groupMode = g;
+            tokens.clear();
+            if (!g) {
+                groupEdit = -1;
+            }
+            message = g ? "Group List: Group n Enter, then channels Enter" : "";
+        }
+    }
+
+    /** Group List editing as on Eos: [Group] n [Enter] picks (or creates) a group; then channels [Enter] set it, [+] / [-] add
+     * and remove, n {Insert Before} / {Insert After} m move a channel, n [Delete] takes it out, {Reorder} / {Reverse} /
+     * {Random} reorder it, [Label] names it. False when the command is not a group-list edit. */
+    private boolean groupListCommand(List<String> t) {
+        if (t.size() == 2 && t.get(0).equals("GROUP") && isNumber(t.get(1))) {
+            groupEdit = (int) number(t, 1);
+            if (groupEdit < 1) {
+                throw new IllegalArgumentException("no group " + groupEdit);
+            }
+            int[] g = groups.get(groupEdit);
+            message = "Group " + groupEdit + (g == null ? ": new, type channels" : ": " + g.length + " ch");
+            return true;
+        }
+        if (groupEdit < 0) {
+            return false;
+        }
+        int[] g = groups.getOrDefault(groupEdit, new int[0]);
+        List<Integer> list = new ArrayList<>();
+        for (int c : g) {
+            list.add(c);
+        }
+        String last = t.get(t.size() - 1);
+        int ins = Math.max(t.indexOf("INSBEFORE"), t.indexOf("INSAFTER"));
+        if (t.size() == 1 && t.get(0).equals("LABEL")) {
+            startLabel(List.of("GROUP", Integer.toString(groupEdit)));
+            return true;
+        } else if (t.size() == 1 && (last.equals("REORDER") || last.equals("REVERSE") || last.equals("RANDOM"))) {
+            switch (last) {
+                case "REORDER" -> java.util.Collections.sort(list);
+                case "REVERSE" -> java.util.Collections.reverse(list);
+                default -> java.util.Collections.shuffle(list);
+            }
+        } else if (ins > 0) {
+            int[] move = parseSelection(t.subList(0, ins));
+            int at = (int) number(t, ins + 1) - 1;
+            if (!list.contains(at)) {
+                throw new IllegalArgumentException("chan " + (at + 1) + " not in group " + groupEdit);
+            }
+            for (int c : move) {
+                list.remove(Integer.valueOf(c));
+            }
+            int i = list.indexOf(at) + (t.get(ins).equals("INSAFTER") ? 1 : 0);
+            for (int k = 0; k < move.length; k++) {
+                list.add(i + k, move[k]);
+            }
+        } else if (last.equals("DEL") && t.size() > 1) {
+            for (int c : parseSelection(t.subList(0, t.size() - 1))) {
+                list.remove(Integer.valueOf(c));
+            }
+        } else if (t.get(0).equals("PLUS") || t.get(0).equals("MINUS")) {
+            boolean add = t.get(0).equals("PLUS");
+            List<String> rest = t.subList(1, t.size());
+            if (!rest.isEmpty() && rest.get(0).equals("CHAN")) {
+                rest = rest.subList(1, rest.size());
+            }
+            int[] sel = !rest.isEmpty() && rest.get(0).equals("GROUP") ? groups.getOrDefault((int) number(rest, 1), new int[0]) : parseSelection(rest);
+            for (int c : sel) {
+                list.remove(Integer.valueOf(c));
+                if (add) {
+                    list.add(c);
+                }
+            }
+        } else if (t.stream().allMatch(x -> isNumber(x) || x.equals("CHAN") || x.equals("THRU") || x.equals("PLUS") || x.equals("MINUS")
+                || x.equals("ODD") || x.equals("EVEN") || x.equals("REVERSE") || x.equals("OFFSET"))) {
+            int[] sel = parseSelection(t);
+            int[] a = typedOrder.clone(), b = sel.clone();
+            Arrays.sort(a);
+            Arrays.sort(b);
+            int[] ordered = Arrays.equals(a, b) && !t.contains("REVERSE") ? typedOrder.clone() : sel;
+            list.clear();
+            for (int c : ordered) {
+                list.add(c);
+            }
+        } else {
+            return false;
+        }
+        groups.put(groupEdit, list.stream().mapToInt(Integer::intValue).toArray());
+        message = "Group " + groupEdit + ": " + list.size() + " ch";
+        return true;
     }
 
     /** The channel fader i drives in the current fader position, or -1 (submasters). */
@@ -1629,7 +1896,7 @@ public final class DeskEngine {
         if (t.isEmpty()) {
             return;
         }
-        history.add((patchMode ? "PATCH: " : "LIVE: ") + cmd);
+        history.add((patchMode ? "PATCH: " : groupMode ? "BLIND: " : "LIVE: ") + cmd);
         while (history.size() > 40) {
             history.remove(0);
         }
@@ -1639,7 +1906,9 @@ public final class DeskEngine {
             int rec = t.indexOf("REC"), sneak = t.indexOf("SNEAK"), effect = t.indexOf("EFFECT");
             int copy = Math.max(t.indexOf("COPY"), t.indexOf("MOVE"));
             int park = t.indexOf("PARK"), recall = t.indexOf("RECALL");
-            if (!t.isEmpty() && t.get(t.size() - 1).equals("LABEL")) {
+            if (groupMode && groupListCommand(t)) {
+                // edited in the Group List
+            } else if (!t.isEmpty() && t.get(t.size() - 1).equals("LABEL")) {
                 startLabel(t.subList(0, t.size() - 1));
             } else if (!t.isEmpty() && t.get(0).equals("QUERY")) {
                 query(t.subList(1, t.size()));
@@ -2459,9 +2728,12 @@ public final class DeskEngine {
             p[i] = (byte) prog[i];
         }
         tag.putByteArray("prog", p);
+        tag.putInt("np", NP);
         tag.putIntArray("patch", patch);
         tag.putIntArray("type", type);
         tag.putInt("encPage", encPage);
+        tag.putInt("mlStart", mlStart);
+        tag.putBoolean("mlAllNps", mlAllNps);
         byte[] pp = new byte[CHANNELS * NP];
         byte[] pl2 = new byte[CHANNELS * NP];
         for (int i = 0; i < CHANNELS * NP; i++) {
@@ -2486,6 +2758,9 @@ public final class DeskEngine {
         tag.putByteArray("subInhibit", bits(subInhibit));
         tag.putInt("universe", universe);
         tag.putBoolean("patchMode", patchMode);
+        tag.putInt("groupEdit", groupEdit);
+        tag.putBoolean("groupMode", groupMode);
+        tag.putBoolean("groupNumeric", groupNumeric);
         tag.putInt("current", current);
         tag.putInt("list", list);
         tag.putBoolean("cueOnlyMode", !trackMode);
@@ -2496,7 +2771,7 @@ public final class DeskEngine {
         tag.putBoolean("blind", blind);
         tag.putInt("blindKey", blindKey);
         tag.putBoolean("format", format);
-        tag.putInt("flexi", flexi);
+        tag.putInt("flexiEos", flexi);
         tag.putIntArray("viewChans", viewChans);
         tag.putIntArray("picker", new int[] {cpLib, cpSort, cpGamut, cpBright, cpCone ? 1 : 0});
         tag.putIntArray("parked", parked);
@@ -2603,6 +2878,10 @@ public final class DeskEngine {
     }
 
     public void load(CompoundTag tag) {
+        if (tag.contains("prog") && tag.getInt("np") != NP) {
+            tag = tag.copy();
+            migrate(tag, tag.contains("np") ? tag.getInt("np") : OLD_NP);
+        }
         byte[] p = tag.getByteArray("prog");
         for (int i = 0; i < CHANNELS && i < p.length; i++) {
             prog[i] = p[i];
@@ -2610,6 +2889,8 @@ public final class DeskEngine {
         copy(tag.getIntArray("patch"), patch);
         copy(tag.getIntArray("type"), type);
         encPage = tag.getInt("encPage");
+        mlStart = tag.getInt("mlStart");
+        mlAllNps = tag.getBoolean("mlAllNps");
         byte[] pp = tag.getByteArray("progP"), pl2 = tag.getByteArray("playP");
         if (pp.length == pl2.length && pp.length % NP == 0 && pp.length <= CHANNELS * NP) {
             // shows saved before 1.4.0 hold 120 channels
@@ -2634,6 +2915,9 @@ public final class DeskEngine {
         unbits(tag.getByteArray("subInhibit"), subInhibit);
         universe = tag.getInt("universe");
         patchMode = tag.getBoolean("patchMode");
+        groupEdit = tag.contains("groupEdit") ? tag.getInt("groupEdit") : -1;
+        groupNumeric = tag.getBoolean("groupNumeric");
+        groupMode = tag.getBoolean("groupMode");
         current = tag.contains("current") ? tag.getInt("current") : -1;
         trackMode = !tag.getBoolean("cueOnlyMode");
         tokens.clear();
@@ -2647,7 +2931,9 @@ public final class DeskEngine {
         blind = tag.getBoolean("blind");
         blindKey = tag.contains("blindKey") ? tag.getInt("blindKey") : -1;
         format = tag.getBoolean("format");
-        flexi = Math.floorMod(tag.getInt("flexi"), FLEXI.length);
+        // shows saved before the Eos order kept "flexi" in the old order: All, Patched, Selected, Active, Manual, Show, In Use, View
+        flexi = tag.contains("flexiEos") ? Math.floorMod(tag.getInt("flexiEos"), FLEXI.length)
+                : new int[] {0, 1, 6, 4, 2, 3, 5, 7}[Math.floorMod(tag.getInt("flexi"), FLEXI.length)];
         viewChans = Arrays.stream(tag.getIntArray("viewChans")).filter(c -> c >= 0 && c < CHANNELS).toArray();
         int[] pk = tag.getIntArray("picker");
         if (pk.length == 5) {
@@ -2826,6 +3112,108 @@ public final class DeskEngine {
         }
     }
 
+    // ---- shows saved with fewer parameters per channel ----
+
+    private static int restride(int i, int os, int ns) {
+        return i / os * ns + i % os;
+    }
+
+    /** Byte array of [channel * os + q] (whole or as "S" pairs) to [channel * ns + q]; new parameters take {@code def}. */
+    private static void restrideBytes(CompoundTag c, String key, int os, int ns, int[] def) {
+        if (c.contains(key + "S")) {
+            int[] pr = c.getIntArray(key + "S");
+            for (int i = 0; i + 1 < pr.length; i += 2) {
+                pr[i] = restride(pr[i], os, ns);
+            }
+            c.putIntArray(key + "S", pr);
+        } else if (c.contains(key)) {
+            byte[] o = c.getByteArray(key);
+            byte[] n = new byte[o.length / os * ns];
+            for (int i = 0; i < n.length; i++) {
+                n[i] = (byte) (def == null ? -1 : def[i % ns]);
+            }
+            for (int i = 0; i < o.length / os * os; i++) {
+                n[restride(i, os, ns)] = o[i];
+            }
+            c.putByteArray(key, n);
+        }
+    }
+
+    /** Int array of [channel * (os + 1) + slot] (whole or "S" pairs), new slots -1. */
+    private static void restrideInts(CompoundTag c, String key, int os, int ns) {
+        if (c.contains(key + "S")) {
+            int[] pr = c.getIntArray(key + "S");
+            for (int i = 0; i + 1 < pr.length; i += 2) {
+                pr[i] = restride(pr[i], os + 1, ns + 1);
+            }
+            c.putIntArray(key + "S", pr);
+        } else if (c.contains(key)) {
+            int[] o = c.getIntArray(key);
+            int[] n = new int[o.length / (os + 1) * (ns + 1)];
+            Arrays.fill(n, -1);
+            for (int i = 0; i < o.length / (os + 1) * (os + 1); i++) {
+                n[restride(i, os + 1, ns + 1)] = o[i];
+            }
+            c.putIntArray(key, n);
+        }
+    }
+
+    private static void restrideBits(CompoundTag c, String key, int os, int ns) {
+        if (c.contains(key)) {
+            byte[] o = c.getByteArray(key);
+            boolean[] b = new boolean[o.length * 8];
+            unbits(o, b);
+            boolean[] n = new boolean[CHANNELS * ns];
+            for (int i = 0; i < Math.min(b.length, CHANNELS * os); i++) {
+                n[restride(i, os, ns)] = b[i];
+            }
+            c.putByteArray(key, bits(n));
+        }
+    }
+
+    /** Rewrites a show saved with {@code os} parameters per channel to the current layout. */
+    public static void migrate(CompoundTag tag, int os) {
+        int ns = NP;
+        int[] none = new int[ns];
+        Arrays.fill(none, -1);
+        restrideBytes(tag, "progP", os, ns, none);
+        restrideBytes(tag, "playP", os, ns, HOME);
+        java.util.function.Consumer<CompoundTag> cue = c -> {
+            restrideBytes(c, "params", os, ns, HOME);
+            restrideBits(c, "explP", os, ns);
+            restrideInts(c, "refs", os, ns);
+        };
+        CompoundTag ls = tag.getCompound("lists");
+        for (String ln : ls.getAllKeys()) {
+            for (Tag e : ls.getList(ln, Tag.TAG_COMPOUND)) {
+                cue.accept((CompoundTag) e);
+            }
+        }
+        for (Tag e : tag.getList("cues", Tag.TAG_COMPOUND)) {
+            cue.accept((CompoundTag) e);
+        }
+        CompoundTag sp = tag.getCompound("subParams");
+        for (String k : sp.getAllKeys()) {
+            if (!k.endsWith("S")) {
+                restrideBytes(sp, k, os, ns, none);
+            } else if (!sp.contains(k.substring(0, k.length() - 1))) {
+                restrideBytes(sp, k.substring(0, k.length() - 1), os, ns, none);
+            }
+        }
+        CompoundTag pals = tag.getCompound("palettes");
+        for (String kind : pals.getAllKeys()) {
+            CompoundTag c = pals.getCompound(kind);
+            for (String n : new java.util.ArrayList<>(c.getAllKeys())) {
+                if (!n.endsWith("S")) {
+                    restrideInts(c, n, os, ns);
+                } else if (!c.contains(n.substring(0, n.length() - 1))) {
+                    restrideInts(c, n.substring(0, n.length() - 1), os, ns);
+                }
+            }
+        }
+        tag.putInt("np", ns);
+    }
+
     // ---- query and labels ----
 
     /** Query: selects the channels at Full, Out, in a cue, group, palette or effect. */
@@ -2872,11 +3260,14 @@ public final class DeskEngine {
             }
             labelTarget = "CUE " + list + " " + refKey;
             labelBuf = c.label;
-        } else if (t.size() == 2 && (t.get(0).equals("GROUP") || palKind(t.get(0)) >= 0)) {
+        } else if (t.size() == 2 && (t.get(0).equals("GROUP") || t.get(0).equals("SUB") || palKind(t.get(0)) >= 0)) {
+            if (t.get(0).equals("SUB") && ((int) number(t, 1) < 1 || (int) number(t, 1) > SUBS)) {
+                throw new IllegalArgumentException("no sub " + (int) number(t, 1));
+            }
             labelTarget = t.get(0) + " " + (int) number(t, 1);
             labelBuf = labels.getOrDefault(labelTarget, "");
         } else {
-            throw new IllegalArgumentException("label a cue, group or palette");
+            throw new IllegalArgumentException("label a cue, sub, group or palette");
         }
         message = "Label: type on the keyboard display, Enter to keep";
     }

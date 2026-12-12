@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+- **ML Controls rebuilt after Eos's Tab 5**: category keys down the left (Intens, Focus, Color, Form, Image, Shutter,
+  Home, AllNPs; greyed when the selection has none of that category); every category as a block of a header column
+  (Home, Invert Pan / Invert Tilt / Center, Open White / Gel), its tool (Pan/Tilt grid with Home and Flip, color picker,
+  gobo select) and one fader strip per parameter (value, Home, Max, fader, Min). Tap a category key to scroll to it.
+- **New parameters**, named as on Eos: the beam size is now **Zoom** (Focus on Eos is pan/tilt), plus **Iris**, **Edge**,
+  **Frost**, **Strobe**, **Gobo Rot** and **Prism**. Encoder pages are Eos's six: Intensity, Focus, Color, Shutter,
+  Image, Form. New library fixtures **Spot 14ch** and **Wash 9ch** carry them on DMX. On Theatrical lights (which have
+  no such channels) Strobe chops the intensity and Iris narrows the beam; Beam palettes and presets store them too.
+- **Sub n Label**: name a submaster as on Eos (`Sub 3 Label` Enter, type, Enter); the name shows in Submasters,
+  Fader List, Direct Selects and on the Faders display.
+- Live redrawn after Eos Live Summary: tiles in groups of five with number strip, intensity band (`FL`, palette references)
+  and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
+  gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
+  Loop Curve Rate | Label | FX).
+- Group List (Tab 17) works as Eos's blind group editor: `Group n` Enter picks or creates a group, then channels Enter
+  put them in (in the order typed), `+` / `-` add and remove, `n {Insert Before} m` / `{Insert After}` move a channel,
+  `n Delete` takes it out, `{Reorder}` / `{Reverse}` / `{Random}` reorder, `Label` names it, Format switches ordered and
+  numeric view. The command line reads `BLIND: Group n`.
+- Flexi now steps the states in Eos order (All, Patched, Manual, Show, Active, In Use, Selected, View) and always keeps
+  the selected channels in view; Shift Flexi is {View Chans}: the selected channels (e.g. Group 9 Enter) become View
+  Channels, and the header names the group.
+- Shows saved by earlier versions load unchanged (cues, palettes, submasters and manual values move to the new layout).
+- Dev runs: the self-test window never shows on the screen (created invisible), the game is silent, and Minecraft's
+  first-run accessibility screen, which stopped the self-test, is turned off.
+
 ## 1.5.0 (2026-12-04)
 
 - **Forge 1.20.1**: StageDesk now also runs on Forge (47 or newer), with Theatrical and Architectury API for Forge.

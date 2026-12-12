@@ -150,6 +150,81 @@ public final class SelfTest {
             return;
         }
         int i = n - DECK_SHOTS.length;
+        String[] mlShots = {"spot", "spot-form", "none", "dimmer", "allnps", "led"};
+        if (i >= defs.size() && i < defs.size() + mlShots.length) {
+            String shot = mlShots[i - defs.size()];
+            if (at == 0) {
+                server.execute(() -> {
+                    faceMonitor(server);
+                    var e = desk(server.overworld()).engine;
+                    var lib = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList();
+                    for (int c = 100; c < 104; c++) {
+                        e.type[c] = lib.indexOf("Spot 14ch");
+                    }
+                    e.type[110] = 0;
+                    e.type[111] = lib.indexOf("LED Fresnel");
+                    e.selection = new int[] {100, 101, 102, 103};
+                    e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.INT, 80);
+                    e.mlTool(1, 0.35, 0.6);
+                    e.mlTool(2, 0.6, 0.7);
+                    e.mlTool(4, 0.6, 0.9);
+                    e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.FOCUS, 40);
+                    e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.IRIS, 70);
+                    e.mlStart = shot.equals("spot-form") ? 5 : 0;
+                    e.mlAllNps = shot.equals("allnps");
+                    e.selection = switch (shot) {
+                        case "none", "allnps" -> new int[0];
+                        case "dimmer" -> new int[] {110};
+                        case "led" -> new int[] {111};
+                        default -> e.selection;
+                    };
+                    e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
+                    e.syncMode();
+                    desk(server.overworld()).changed();
+                });
+            } else if (at == 12) {
+                Screenshot.grab(mc.gameDirectory, "doc-ml-" + shot + ".png", mc.getMainRenderTarget(), m -> { });
+            }
+            return;
+        }
+        int j = i - defs.size() - mlShots.length;
+        // Channel list: record a group, then Group n + Shift Flexi shows only those channels in Live
+        String[][] clShots = {
+            {"cl-live", "1", "SNEAK ENTER CHAN 2 1 THRU 2 6 AT 5 0 ENTER CHAN 4 1 PLUS 4 3 PLUS 4 5 AT FULL ENTER"},
+            {"cl-record", "1", "CHAN 2 1 THRU 2 6 PLUS 4 1 PLUS 4 3 PLUS 4 5 REC GROUP 2 0"},
+            {"cl-groups", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "ENTER", "keys first"},
+            {"gl-new", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "GROUP 3 0 ENTER 3 1 THRU 3 4"},
+            {"gl-filled", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "PLUS 5 1 ENTER"},
+            {"gl-insert", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "5 1 INSBEFORE 3 1 ENTER"},
+            {"gl-numeric", String.valueOf(dev.tonyd365.stagedesk.desk.Displays.GROUPS), "FORMAT"},
+            {"cl-select", "1", "GROUP 2 0 ENTER"},
+            {"cl-view", "1", "SHIFT FLEXI"},
+            {"cl-view-cmd", "1", "CHAN 4 1 AT 3 0"}};
+        if (j >= 0 && j < clShots.length) {
+            String[] c = clShots[j];
+            if (at == 0) {
+                server.execute(() -> {
+                    faceMonitor(server);
+                    var d = desk(server.overworld());
+                    if (j == 0) {
+                        d.engine.selection = new int[0];
+                        d.engine.tokens.clear();
+                    }
+                    if (c.length > 3) {
+                        keys(d, c[2]);
+                    }
+                    d.engine.displays.open(0, Integer.parseInt(c[1]));
+                    d.engine.syncMode();
+                    if (c.length <= 3) {
+                        keys(d, c[2]);
+                    }
+                    d.changed();
+                });
+            } else if (at == 12) {
+                Screenshot.grab(mc.gameDirectory, "doc-" + c[0] + ".png", mc.getMainRenderTarget(), m -> { });
+            }
+            return;
+        }
         if (i >= defs.size()) {
             log("docshots done");
             mc.stop();
@@ -158,7 +233,7 @@ public final class SelfTest {
         int tab = defs.get(i).tab();
         if (at == 0) {
             server.execute(() -> {
-                server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F);
+                faceMonitor(server);
                 var d = desk(server.overworld());
                 d.engine.displays.open(0, tab);
                 d.engine.syncMode();
@@ -167,6 +242,17 @@ public final class SelfTest {
         } else if (at == 12) {
             Screenshot.grab(mc.gameDirectory, "doc-tab" + tab + ".png", mc.getMainRenderTarget(), m -> { });
         }
+    }
+
+    /** Spectator camera square on monitor 1, close enough that the page fills the frame. */
+    private static void faceMonitor(net.minecraft.server.MinecraftServer server) {
+        ServerPlayer pl = server.getPlayerList().getPlayers().get(0);
+        pl.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        double s = (DeskLayout.GLASS_S0 + DeskLayout.GLASS_S1) / 2, dist = 20.5;
+        double u = (DeskLayout.S1_U0 + DeskLayout.S1_U1) / 2;
+        double d = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * s - DeskLayout.SCR_DH * dist;
+        double h = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * s + DeskLayout.SCR_DD * dist;
+        pl.teleportTo(server.overworld(), 1 - u / 16, y + h / 16 - pl.getEyeHeight(), d / 16, 0F, (float) DeskLayout.TILT_DEG);
     }
 
     private static DeskBlockEntity desk(ServerLevel level) {
@@ -358,8 +444,9 @@ public final class SelfTest {
         expect("Blackout", e.dmx()[1] == 0);
         DeskBlock.apply(d, new DeskLayout.Hit("key", 0, "BO", 0));
         DeskBlock.apply(d, new DeskLayout.Hit("gm", 0, null, 100));
-        // a click on the tilted display: eye in front of the desk, aimed at u 10, 9.5 up the glass
-        double tu = 10, td = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * 23, th = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * 23;
+        // a click on the tilted display: eye in front of the desk, aimed at the middle of the third tile
+        double tu = DeskLayout.S1_U0 + DeskLayout.colX(2) + DeskLayout.tileW() / 2, ts = DeskLayout.GRID_TOP - 0.5;
+        double td = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * ts, th = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * ts;
         DeskLayout.Hit hit = DeskLayout.ray(20, -12, 26, tu - 20, td + 12, th - 26, e, 0);
         expect("Monitor hit -> channel 3", hit != null && hit.kind().equals("grid") && hit.index() == 2);
         // and a look at the Go button on the deck
@@ -744,8 +831,91 @@ public final class SelfTest {
         DeskLayout.Hit skh1 = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 0.5, 1.4, e);
         expect("Monitor 2 bottom row: S1 softkey", skh1 != null && skh1.kind().equals("soft"));
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
-        DeskLayout.Hit eh = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.ENC_X0 + 1, DeskLayout.ENC_S1 - 0.5, e);
-        expect("ML Controls has the encoders", eh != null && eh.kind().equals("enc") && eh.value() > 0);
+        var shutterKey = DeskLayout.mlCells(e).stream().filter(c -> c.kind().equals("rail") && c.page() == 3).findFirst().orElseThrow();
+        DeskLayout.Hit eh = DeskLayout.screen(DeskLayout.S2_U0 + (shutterKey.x0() + shutterKey.x1()) / 2, (shutterKey.s0() + shutterKey.s1()) / 2, e);
+        expect("ML Controls has Eos's category keys down the left (Shutter last)", eh != null && eh.kind().equals("mlrail") && eh.index() == 3);
+        {
+            // ML Controls tools, virtual Strobe / Iris, Sub Label, Group view and old-show migration
+            int spot = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList().indexOf("Spot 14ch");
+            expect("Library has a Spot 14ch with every Eos category", spot >= 0);
+            int keepType = e.type[99];
+            e.type[99] = spot;
+            e.selection = new int[] {99};
+            e.mlTool(1, 0.25, 0.75);
+            expect("ML Focus tool sets Pan / Tilt", Math.round(e.paramOut(99, dev.tonyd365.stagedesk.desk.DeskEngine.PAN)) == 25
+                    && Math.round(e.paramOut(99, dev.tonyd365.stagedesk.desk.DeskEngine.TILT)) == 75);
+            e.mlTool(4, 0.9, 0.9);
+            expect("ML Image tool picks gobo slot 3", Math.round(e.paramOut(99, dev.tonyd365.stagedesk.desk.DeskEngine.GOBO)) == Math.round(300F / 7));
+            e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.STROBE, 0);
+            expect("Strobe 0 keeps the shutter open", e.strobeOpen(99));
+            e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.IRIS, 20);
+            e.homePage(5);
+            expect("Home on Form opens the iris", Math.round(e.paramOut(99, dev.tonyd365.stagedesk.desk.DeskEngine.IRIS)) == 100);
+            var zoomStrip = DeskLayout.mlCells(e).stream().filter(c -> c.kind().equals("strip") && c.q() == dev.tonyd365.stagedesk.desk.DeskEngine.FOCUS).findFirst();
+            expect("A Spot shows a Zoom fader strip", zoomStrip.isPresent());
+            if (zoomStrip.isPresent()) {
+                var c = zoomStrip.get();
+                double[] z = DeskLayout.stripZones(c);
+                DeskLayout.Hit mx = DeskLayout.screen(DeskLayout.S2_U0 + (c.x0() + c.x1()) / 2, (z[1] + z[2]) / 2, e);
+                expect("Strip Max button", mx != null && mx.kind().equals("mlset") && mx.value() == 100);
+            }
+            e.type[99] = 0;
+            expect("A dimmer has a virtual Strobe but no Iris", e.hasParam(99, dev.tonyd365.stagedesk.desk.DeskEngine.STROBE) && !e.hasParam(99, dev.tonyd365.stagedesk.desk.DeskEngine.IRIS));
+            e.type[99] = keepType;
+            e.encPage = 0;
+            e.tokens.clear();
+            keys(d, "SUB 3 LABEL ENTER");
+            for (String c : "Front".split("")) {
+                e.labelKey(c);
+            }
+            e.labelKey("ENTER");
+            expect("Sub 3 Label Front", e.subLabel(2).equals("Front"));
+            keys(d, "CHAN 7 THRU 9 REC GROUP 9 ENTER");
+            e.tokens.clear();
+            keys(d, "GROUP 9 ENTER");
+            int fl = e.flexi;
+            e.flexi = 6;
+            keys(d, "SHIFT FLEXI");
+            expect("Group 9 then Flexi View Channels shows only it", e.flexi == 7 && e.flexiChans().length == 3 && e.viewGroupName().contains("Group 9"));
+            // Group List (Tab 17): create a group and put channels in it there, as on Eos
+            e.tokens.clear();
+            e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.GROUPS);
+            e.syncMode();
+            keys(d, "GROUP 4 4 ENTER");
+            keys(d, "7 1 THRU 7 4 ENTER");
+            expect("Group List: Group 44 Enter, 71 Thru 74 Enter creates it", java.util.Arrays.equals(e.groups.get(44), new int[] {70, 71, 72, 73}));
+            keys(d, "PLUS 3 9 ENTER");
+            keys(d, "MINUS 7 2 ENTER");
+            expect("Group List: + adds at the end, - removes", java.util.Arrays.equals(e.groups.get(44), new int[] {70, 72, 73, 38}));
+            keys(d, "3 9 INSBEFORE 7 1 ENTER");
+            expect("Group List: Insert Before", java.util.Arrays.equals(e.groups.get(44), new int[] {38, 70, 72, 73}));
+            keys(d, "REORDER ENTER");
+            expect("Group List: Reorder sorts", java.util.Arrays.equals(e.groups.get(44), new int[] {38, 70, 72, 73}) && e.selection.length >= 0);
+            keys(d, "7 3 DEL ENTER");
+            expect("Group List: n Delete takes it out", e.groups.get(44).length == 3);
+            e.groups.remove(44);
+            e.groupEdit = -1;
+            e.displays.close(0, e.displays.active[0]);
+            e.syncMode();
+            expect("Leaving the Group List ends group editing", !e.groupMode);
+            e.flexi = 0;
+            keys(d, "FLEXI");
+            expect("Flexi steps in Eos order: All then Patched", e.flexi == 1);
+            keys(d, "FLEXI");
+            expect("then Manual Channels", e.flexi == 2 && dev.tonyd365.stagedesk.desk.DeskEngine.FLEXI[2].equals("Manual Channels"));
+            expect("Manual flexi keeps the selected channels in view", java.util.Arrays.stream(e.flexiChans()).anyMatch(x -> x == e.selection[0]));
+            e.flexi = fl;
+            var old = new net.minecraft.nbt.CompoundTag();
+            byte[] p7 = new byte[dev.tonyd365.stagedesk.desk.DeskEngine.CHANNELS * 7];
+            java.util.Arrays.fill(p7, (byte) -1);
+            p7[7 + 6] = 40;
+            old.putByteArray("progP", p7);
+            dev.tonyd365.stagedesk.desk.DeskEngine.migrate(old, 7);
+            byte[] pn = old.getByteArray("progP");
+            int np = dev.tonyd365.stagedesk.desk.DeskEngine.NP;
+            expect("Old shows keep their Gobo after the new parameters", pn.length == dev.tonyd365.stagedesk.desk.DeskEngine.CHANNELS * np && pn[np + 6] == 40 && pn[np + 7] == -1);
+            e.selection = new int[0];
+        }
         e.displays.close(1, e.displays.active[1]);
         // milestone 11: display interaction and the remaining displays
         e.tokens.clear();

@@ -126,6 +126,8 @@ loom {
             vmArg("-Dstagedesk.nobake=" + (findProperty("nobake") ?: "false"))
             vmArg("-Dstagedesk.selftest=" + (findProperty("selftest") ?: "false"))
             vmArg("-Dstagedesk.docshots=" + (findProperty("docshots") ?: "false"))
+            // the self-test window never shows on the screen (-Phidden=false to see it)
+            vmArg("-Dstagedesk.hidden=" + (findProperty("hidden") ?: findProperty("selftest") ?: "false"))
             programArgs("--username", "SelfTest")
         }
         named("server") {
@@ -138,5 +140,24 @@ loom {
 if (findProperty("sodium") == "true") {
     configurations.configureEach {
         resolutionStrategy.eachDependency { if (requested.group == "org.lwjgl") useVersion("3.3.1") }
+    }
+}
+
+// Dev runs: no first-run accessibility screen (it stops the self-test) and no sound, in the run folder's options.
+tasks.matching { it.name == "runClient" }.configureEach {
+    doFirst {
+        val dir = rootProject.file("run/" + (if (fabric) mc else "$mc-$loader"))
+        dir.mkdirs()
+        val f = dir.resolve("options.txt")
+        val set = mapOf("onboardAccessibility" to "false", "soundCategory_master" to "0.0")
+        val lines = if (f.exists()) f.readLines().filterNot { l -> set.keys.any { l.startsWith("$it:") } } else emptyList()
+        f.writeText((lines + set.map { "${it.key}:${it.value}" }).joinToString("\n") + "\n")
+        if (!fabric) {
+            // Forge opens its own loading window before the game's (which the self-test creates invisible): off
+            val fml = dir.resolve("config/fml.toml")
+            fml.parentFile.mkdirs()
+            val keep = if (fml.exists()) fml.readLines().filterNot { it.trim().startsWith("earlyWindowControl") } else emptyList()
+            fml.writeText((keep + "earlyWindowControl = false").joinToString("\n") + "\n")
+        }
     }
 }

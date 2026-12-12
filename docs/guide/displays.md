@@ -112,11 +112,9 @@ section below says.
 
 **Multi-select:** press `Shift`, then tap channels: each tap adds that channel to the selection, and tapping a selected one takes it out. Shift stays on for further taps until you press another key. This works on every display where you tap channels (Live table and its spreadsheet, Layout Sheet, Pixel Map).
 
-**Table layout:** 120 tiles in 15 columns by 8 rows at a time; the mouse wheel scrolls through all 512 channels (or the ones Flexi shows), and the title line counts them, like `1-120 of 512 (scroll)`. A tile has the channel number in a header strip
-(the number is orange when the channel is selected). Tiles of colour fixtures carry a small colour
-swatch along the bottom edge; moving lights carry `F` (focus: pan and tilt) and `B` (beam: focus and
-gobo) letters at the top left; `P` at the top right of a tile means *parked*, `C` at the bottom left
-means *captured*. The selected channels have an **orange outline**.
+**Group List (Tab 17):** opening it puts the command line in `BLIND: Group n` (blue), as on Eos. `Group 4` Enter picks group 4 (or starts it), then `7 1 Thru 8 2` Enter puts those channels in, in the order typed. `+ 39` Enter adds a channel at the end, `- 39` Enter removes it, `11 {Insert Before} 7` Enter moves 11 in front of 7 (`{Insert After}` behind), `7 Delete` Enter takes 7 out, `{Reorder}`, `{Reverse}` and `{Random}` Enter reorder the group, `Label` names it. `Format` switches the list between the stored order and numeric order. Tap a row to pick that group.
+
+**Summary layout (as Eos Live Summary):** 20 tiles a row in groups of five; the mouse wheel scrolls through all 512 channels (or the ones Flexi shows), and the title line counts them (`1-120 of 512`). Each tile has the channel number in a grey strip (bright when patched, dim when not; a selected channel gets a **gold outline**), the intensity in a black band (`FL` is full, a palette reference shows as `IP 1`), and, for fixtures with more than intensity, three rows for Focus, Color and Beam: the value when the category agrees, `+` when its parameters differ, or the palette reference (`FP 2`, `CP 3`, `BP 1`). Rows of intensity-only channels are short. Value colours follow Eos: red manual, blue up from the previous cue, green down, magenta tracked, yellow from a submaster, grey default. `P` marks a parked channel, a yellow `C` a captured one, and a vertical line marks a gap in the channel numbers. The top line shows `Tracking` and, while any channel has manual data, a red `Manual Channels`; the top right names the view and Flexi state (`Live Summary Manual`). Under the tiles, the target status bar shows the current cue as Eos does: Cue | Int Up, Int Down, Focus, Color, Beam | Dur | M B A P Mv R | Fw/Hg, Link, Loop, Curve, Rate | Label | FX.
 
 The level in the tile is the output, `Full` at 100, and nothing when the channel is dark. The
 **colour of the number says where it comes from**:
@@ -220,33 +218,46 @@ Buttons are listed in numeric order. The list scrolls with the mouse wheel (the 
 
 ![ML Controls, tab 5](../images/wiki/doc-tab5.jpg)
 
-**Open:** the `ML Controls` key does nothing yet; open it from the browser or `Tab 5 Enter`. It
-appears as a "pop-up" tab (magenta, no number prefix).
+**Open:** from the browser or `Tab 5 Enter`. It appears as a "pop-up" tab (magenta, no number prefix).
+Laid out like Eos's ML Controls tab.
 
-**Layout:** the title shows the first selected channel and its fixture type (`ML Controls  Chan 1 + 2  Moving Light`, where `+ 2` means two more channels, or `(no channels selected)`). Below it:
+**Layout:** the title shows the first selected channel and its fixture type. Down the left are the **category
+keys** `Intens`, `Focus`, `Color`, `Form`, `Image`, `Shutter` (grey when the selection has none of that category), then
+`Home` (⌂) and `AllNPs`. To their right every category the selection has is a block, the blocks flowing over two rows:
 
-- Four action buttons: `Home`, `Center`, `Open White`, `Flip`.
-- Four **encoder page** buttons at the left: `Intensity`, `Focus`, `Color`, `Beam` (the current one is outlined orange).
-- Up to four **encoders** at the right, each with its parameter name, its value for the first selected channel, seven tick marks and `+` above, `-` below.
+- a **header column**: the category name, its Home (⌂), and its extra keys: Focus has `Invert Pan`, `Invert Tilt`,
+  `Center`; Color has `Open White` and `Gel` (opens the Color Picker);
+- a **tool**: Focus has the Pan/Tilt grid (a cross for each selected fixture, the first in orange; ⌂ and `Flip` under
+  it), Color the color picker (hue across, saturation up), Image the gobo select (open and gobos 1-7);
+- one **fader strip** per parameter: name, value (red when it is a manual value), ⌂, `Max`, the fader, `Min`.
 
-| Encoder page | Encoders |
+| Category | Parameters |
 | --- | --- |
 | Intensity | Intensity |
 | Focus | Pan, Tilt |
 | Color | Red, Green, Blue |
-| Beam | Focus, Gobo |
+| Form | Zoom, Iris, Edge, Frost |
+| Image | Gobo, Gobo Rot, Prism |
+| Shutter | Strobe |
 
-Only the parameters the first selected fixture has are shown.
+As on Eos, *Focus* is pan and tilt; the beam size is *Zoom*. Every fixture with intensity has a **Strobe**, and
+every fixture with a zoom an **Iris**: when the fixture has no such DMX channel (Theatrical's lights), the desk makes
+it itself: Strobe flashes the intensity (1-10 a second), Iris narrows the zoom. The library's **Spot 14ch** and
+**Wash 9ch** send every parameter on DMX.
 
 **Tap:**
 
 | Where | Does |
 | --- | --- |
-| An action button (`mlact`) | Applies to the selected channels' programmer values: **Home** all parameters (pan and tilt 50, RGB 100, focus 50, gobo 0), **Center** pan and tilt 50, **Open White** RGB 100 and gobo 0, **Flip** pan half a turn and tilt mirrored. The message is e.g. `Home: 3 ch`. |
-| A page button (`encpage`) | Switches the encoder page. |
-| An encoder (`enc`) | The upper half raises the parameter, the lower half lowers it; the farther from the middle, the bigger the step (1-7). Scroll over an encoder: 2 per notch. The Intensity encoder moves the level like the level wheel. |
+| A category key | Starts the view at that category (when the blocks don't all fit) and makes it the encoder page. |
+| ⌂ on the rail | Homes every parameter of the selected channels and takes their intensity out. |
+| `AllNPs` | Shows every category and parameter, whatever is selected. |
+| ⌂ in a header | Homes that category (Intensity: out). |
+| A fader strip | ⌂ its home value, `Max` 100, `Min` 0, the fader the value where you tap. |
+| The Pan/Tilt grid | Pan across, tilt up. |
+| The color picker | Hue across, saturation up (full brightness). |
+| A gobo | Selects it. |
 
-Aiming at an encoder reads, for example, `Red: 100%`.
 
 ## Effect Status (Tab 6)
 
@@ -373,7 +384,10 @@ on the same monitor.
 
 ![Submasters, tab 15](../images/wiki/doc-tab15.jpg)
 
-**Columns:** `Sub`, `Level`, `Mode`, `Chans` (channels it holds), `Bump` (`On` while bumped); 80 rows.
+**Columns:** `Sub`, `Level`, `Mode`, `Chans` (channels it holds), `Bump` (`On` while bumped), `Label`; 80 rows.
+
+**Label:** as on Eos, `Sub 3 Label` `Enter`, type the name on the keyboard display, `Enter`. The name shows here, in
+the Fader List, on Direct Selects and above the fader on the Faders display.
 
 **Tap:** the **Chans** column (about x 22-29) assigns the current selection to that fader, each channel at its current level (full where it is at zero), replacing what the fader held (`Fader n: k ch assigned`). The **Mode** column (about x 14-22) toggles Additive / Inhibitive (`Sub n: Inhibitive`); any other part
 of a row selects that submaster (like a fader's Select: its channels are selected and `Sub n` is on the line).
@@ -591,7 +605,7 @@ filled blue when the channel is lit. **Tap:** selects that channel.
 ![Encoder Maps, tab 40](../images/wiki/doc-tab40.jpg)
 
 A reference table with `Page` and `Encoders`: Intensity: Intensity; Focus: Pan, Tilt; Color: Red,
-Green, Blue; Beam: Focus, Gobo. It is the same map ML Controls uses. Nothing to tap.
+Green, Blue; Shutter: Strobe; Image: Gobo, Gobo Rot, Prism; Form: Zoom, Iris, Edge, Frost. It is the same map ML Controls uses. Nothing to tap.
 
 ## Video Stream (Tab 41)
 
