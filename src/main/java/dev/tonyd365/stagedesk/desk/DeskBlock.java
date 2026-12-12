@@ -608,7 +608,12 @@ public class DeskBlock extends BaseEntityBlock {
             case "mlbtn" -> e.mlButton(h.key());
             case "mlset" -> e.setParam(h.index(), (int) h.value());
             case "mltool" -> e.mlTool(h.index(), (int) h.value() / 1000 / 1000.0, (int) h.value() % 1000 / 1000.0);
-            case "enc" -> e.encoder(h.index(), (int) h.value());
+            case "enc" -> {
+                if (h.value() != 0) {
+                    e.encoder(h.index(), (int) h.value());
+                }
+            }
+            case "ciaparam" -> e.key("PARAM" + h.index());
             case "autopatch" -> be.autoPatch();
             case "ledit" -> {
                 e.layoutEdit = !e.layoutEdit;

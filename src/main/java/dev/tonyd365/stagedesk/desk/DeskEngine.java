@@ -3048,6 +3048,10 @@ public final class DeskEngine {
     }
 
     public static String label(String t) {
+        if (t.startsWith("PARAM")) {
+            int q = Integer.parseInt(t.substring(5));
+            return q == INT ? "Intensity" : PARAMS[q];
+        }
         return switch (t) {
             case "CHAN" -> "Chan";
             case "AT" -> "At";
@@ -3666,6 +3670,18 @@ public final class DeskEngine {
                 message = "Programmer released";
             }
             default -> {
+                if (k.startsWith("PARAM")) {
+                    // a parameter tile of the CIA: posts the parameter (after the selection, as Eos)
+                    if (tokens.isEmpty() && selection.length == 0) {
+                        message = "Select channels first";
+                        return;
+                    }
+                    if (!tokens.isEmpty() && tokens.get(tokens.size() - 1).startsWith("PARAM")) {
+                        tokens.remove(tokens.size() - 1);
+                    }
+                    tokens.add(k);
+                    return;
+                }
                 if (!DeskLayout.WORKING.contains(k)) {
                     message = DeskLayout.keyLabel(k) + ": not in this version yet";
                     return;
@@ -4490,7 +4506,44 @@ public final class DeskEngine {
     private void levels(List<String> t) {
         int at = t.indexOf("AT");
         List<String> sel = at < 0 ? t : t.subList(0, at);
+        // a parameter before [At] (Eos: 1 {Pan} At 50): the value goes to that parameter
+        int paramQ = -2;
+        if (!sel.isEmpty() && sel.get(sel.size() - 1).startsWith("PARAM")) {
+            paramQ = Integer.parseInt(sel.get(sel.size() - 1).substring(5));
+            sel = sel.subList(0, sel.size() - 1);
+        }
         int[] chans = sel.isEmpty() ? selection : parseSelection(sel);
+        if (paramQ > -2 && at >= 0) {
+            if (chans.length == 0) {
+                throw new IllegalArgumentException("no channels");
+            }
+            selection = chans;
+            List<String> pv = t.subList(at + 1, t.size());
+            if (pv.isEmpty()) {
+                for (int ch : chans) {
+                    if (paramQ == INT) {
+                        prog[ch] = -1;
+                    } else {
+                        progP[ch][paramQ] = -1;
+                    }
+                }
+                message = (paramQ == INT ? "Intensity" : PARAMS[paramQ]) + " released: " + chans.length + " ch";
+                return;
+            }
+            int v = level(pv);
+            int n = 0;
+            for (int ch : chans) {
+                if (paramQ == INT) {
+                    prog[ch] = v;
+                    n++;
+                } else if (hasParam(ch, paramQ)) {
+                    progP[ch][paramQ] = v;
+                    n++;
+                }
+            }
+            message = (paramQ == INT ? "Intensity" : PARAMS[paramQ]) + " " + v + ": " + n + " ch";
+            return;
+        }
         if (chans.length == 0) {
             throw new IllegalArgumentException("no channels");
         }

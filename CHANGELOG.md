@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Eos UI system, part 4: the CIA and encoders
+- Monitor 2 has a CIA band between its softkeys and command line: the encoder category keys (Intensity, Focus, Color, Shutter, Image, Form; the current one gold), the selected fixture's parameters in that category with their values, and four encoders (parameter, value, [-] / [+]; the mouse wheel turns them).
+- A parameter tile posts the parameter, as Eos: `1 {Red} At 25 Enter` sets only Red; `{Red} At Enter` releases it.
+- Virtual Faders fit the space they are given (monitor 2 above the CIA), and their slots and knobs now show (they were hidden behind the frame).
+
 ### Eos UI system, part 3: Setup, tab instances
 - Browser > Setup: System (Default Cue Time, Back Time, Go To Cue Time, Tracking), User (Sneak Time, Show Reference Labels), Device (Live in Table view, High Contrast, Group by 5). A tap changes the value; new cues take the Default Cue Time.
 - `Tab 1 . 2 Enter` opens a second instance of a display (Live/Blind, PSD, Magic Sheet, Effect Channels, Park), shown as "1.2" on the tab bar; after a tab that opened at once (`Tab 20`), `. 2 Enter` still makes the instance.

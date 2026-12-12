@@ -136,3 +136,4 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `Help` 再按一个键 | 显示这个键的作用 |
 | `Tab 1 . 2 Enter` | 同一显示开第二个（Live、PSD、Magic Sheet、Effect Channels、Park） |
 | Browser: File > Setup | 默认 Cue 时间、Back 时间、Go To Cue 时间、Sneak 时间、显示选项 |
+| CIA（第 2 块屏幕）：类别键、参数格、编码器 [-] [+] 或滚轮；`1 {Red} At 25 Enter` | 编码器分页和参数，跟 Eos 的 CIA 一样 |

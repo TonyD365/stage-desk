@@ -382,9 +382,12 @@ public final class DeskLayout {
 
     /** Monitor 2 keeps the Eos fader status bar (two rows of twenty faders) along its bottom, under the softkeys. */
     public static final double FB_H = 3.0;
+    /** The CIA band of monitor 2 (Eos Central Information Area): parameter display and encoders, between the softkeys and
+     * the command line. */
+    public static final double CIA_H = 3.3, CIA_S0 = 2.1 + 3.0 + 0.05, CIA_S1 = CIA_S0 + CIA_H, CIA_CAT_H = 1.15, CIA_ENC_X0 = 25.5;
 
     public static double off(int m) {
-        return m == 1 ? SK_H + FB_H : 0;
+        return m == 1 ? SK_H + FB_H + CIA_H : 0;
     }
 
     /** Rows of a list display that fit above the tab bar of monitor {@code m}. */
@@ -458,6 +461,20 @@ public final class DeskLayout {
     public static final double LIST_HEAD = 23.6, LIST_TOP = 22.6, LIST_ROW_H = 1.3;
     // Faders display: two banks of twenty strips
     public static final double FD_TOP0 = 15.2, FD_TOP1 = 5.2, FD_H = 7.6;
+
+    /** Height of a fader bank on monitor m (monitor 2 has less room above its CIA). */
+    public static double fdH(int m) {
+        return m == 0 ? FD_H : Math.min(FD_H, (CONTENT_S1 - 1.0 - (CONTENT_S0 + off(m))) / 2 - 0.3);
+    }
+
+    /** Bottom of fader bank {@code bank} on monitor m. */
+    public static double fdTop(int bank, int m) {
+        if (m == 0) {
+            return bank == 0 ? FD_TOP0 : FD_TOP1;
+        }
+        double h = fdH(m);
+        return bank == 0 ? CONTENT_S1 - 1.0 - h : CONTENT_S1 - 1.0 - 2 * h - 0.3;
+    }
     // Displays browser
     public static final double BR_TOP = 23.2, BR_ROW_H = 1.3, BR_COL_W = 14.8;
     // Virtual keyboard
@@ -975,6 +992,24 @@ public final class DeskLayout {
             int i = (int) (x / (46.0 / (sk.length + 1)));
             return i >= sk.length ? new Hit("key", 0, "MORESK", 0) : new Hit("soft", i, sk[i], 0);
         }
+        if (m == 1 && s >= CIA_S0 && s < CIA_S1) {
+            // CIA: category keys and parameter tiles on the left, the four encoders on the right
+            if (x < CIA_ENC_X0) {
+                if (s >= CIA_S1 - CIA_CAT_H) {
+                    int c = (int) (x / (CIA_ENC_X0 / DeskEngine.ENC_PAGES.length));
+                    return new Hit("encpage", Math.min(DeskEngine.ENC_PAGES.length - 1, c), null, 0);
+                }
+                int[] ps = e.encParams();
+                int i = (int) (x / (CIA_ENC_X0 / 4));
+                return i < ps.length ? new Hit("ciaparam", ps[i], null, 0) : new Hit("none", 0, null, 0);
+            }
+            double w = (46 - CIA_ENC_X0) / 4;
+            int i = Math.min(3, (int) ((x - CIA_ENC_X0) / w));
+            double xi = x - CIA_ENC_X0 - i * w;
+            // the lower half of each encoder: [-] on the left, [+] on the right; the wheel turns it anywhere
+            int d = s < CIA_S0 + CIA_H / 2 ? (xi < w / 2 ? -5 : 5) : 0;
+            return new Hit("enc", i, null, d);
+        }
         double so = s - off(m);
         if (so >= TAB_S0 && so <= TAB_S1) {
             if (x < TAB_X0) {
@@ -1140,9 +1175,9 @@ public final class DeskLayout {
             case Displays.FADERS -> {
                 int i = (int) (x / (46.0 / PER_ROW));
                 for (int bank = 0; bank < 2; bank++) {
-                    double s0 = bank == 0 ? FD_TOP0 : FD_TOP1;
-                    if (s >= s0 && s <= s0 + FD_H && i < PER_ROW) {
-                        return new Hit("fader", bank * PER_ROW + i, null, Math.max(0, Math.min(100, (s - s0 - 0.6) / (FD_H - 2.0) * 100)));
+                    double s0 = fdTop(bank, m), fh = fdH(m);
+                    if (s >= s0 && s <= s0 + fh && i < PER_ROW) {
+                        return new Hit("fader", bank * PER_ROW + i, null, Math.max(0, Math.min(100, (s - s0 - 1.2) / (fh - 2.95) * 100)));
                     }
                 }
             }

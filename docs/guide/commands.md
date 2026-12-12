@@ -147,3 +147,4 @@ recorded go into the cue (PSD FX column) and start with it. `Learn 5 Enter` reco
 | `Help` then a key | what the key does |
 | `Tab 1 . 2 Enter` | a second instance of a display (Live, PSD, Magic Sheet, Effect Channels, Park) |
 | Browser: File > Setup | default cue time, back time, Go To Cue time, sneak time, display options |
+| CIA (monitor 2): category key, parameter tile, encoder [-] [+] or wheel; `1 {Red} At 25 Enter` | encoder pages and parameters, as Eos's CIA |

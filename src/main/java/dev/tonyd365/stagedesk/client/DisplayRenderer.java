@@ -38,6 +38,11 @@ final class DisplayRenderer {
         p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.01, rgb, FB);
     }
 
+    /** A rectangle drawn in front of a frame's fill (e.g. a fader knob inside its frame). */
+    private static void rectOver(double x0, double x1, double s0, double s1, int rgb) {
+        p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.016, rgb, FB);
+    }
+
     private static void frame(double x0, double x1, double s0, double s1, int edge, int fill) {
         p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.008, edge, FB);
         p.face(u0 + x0 + 0.1, u0 + x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.012, fill, FB);
@@ -224,7 +229,7 @@ final class DisplayRenderer {
                 frame(3, 43, 6, 22, 0x3A3B3E, 0x050506);
                 textC("No video source connected", 0, 46, 14.5, 0.9, DIM);
             }
-            case Displays.FADERS -> faders(e);
+            case Displays.FADERS -> faders(e, m);
             case Displays.OUTPUT -> output(be);
             case Displays.VKEY -> vkeys();
             case Displays.ABOUT -> about(be);
@@ -283,9 +288,58 @@ final class DisplayRenderer {
                 textR(i < sk.length ? "S" + (i + 1) : "", (i + 1) * w - 0.3, sb + 0.45, 0.3, DIM);
             }
             faderStatusBar(e);
+            cia(e);
         }
         if (e.menuMon == m) {
             tabMenu(e);
+        }
+    }
+
+    /** The CIA band of monitor 2: encoder category keys (the current one gold) and the selected fixture's parameters on the
+     * left, the four encoders with their parameter, value and [-] [+] on the right. */
+    private static void cia(DeskEngine e) {
+        double s0 = DeskLayout.CIA_S0, s1 = DeskLayout.CIA_S1, cat = DeskLayout.CIA_CAT_H, x1 = DeskLayout.CIA_ENC_X0;
+        rect(0, 46, s0, s1, 0x0A0B0E);
+        int n = DeskEngine.ENC_PAGES.length;
+        double cw = x1 / n;
+        for (int i = 0; i < n; i++) {
+            boolean on = i == e.encPage;
+            frame(i * cw + 0.1, (i + 1) * cw - 0.1, s1 - cat + 0.05, s1 - 0.05, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x141518);
+            textC(DeskEngine.ENC_PAGES[i], i * cw, (i + 1) * cw, s1 - 0.4, 0.45, on ? ORANGE : TXT);
+        }
+        int[] ps = e.encParams();
+        int ch = e.selection.length > 0 ? e.selection[0] : -1;
+        double pw = x1 / 4;
+        for (int i = 0; i < 4; i++) {
+            double x = i * pw;
+            boolean has = i < ps.length;
+            frame(x + 0.1, x + pw - 0.1, s0 + 0.1, s1 - cat - 0.08, 0x2A2B2E, has ? 0x16171A : 0x0A0B0E);
+            if (has) {
+                int q = ps[i];
+                String name = q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q];
+                textC(name, x, x + pw, s1 - cat - 0.4, 0.45, GREY);
+                String v = ch < 0 ? "--" : Math.round(q == DeskEngine.INT ? e.output(ch) : e.paramLive(ch, q)) + "";
+                textC(v, x, x + pw, s0 + 0.75, 0.6, ch < 0 ? DIM : TXT);
+            }
+        }
+        // the encoders
+        double ew = (46 - x1) / 4;
+        for (int i = 0; i < 4; i++) {
+            double x = x1 + i * ew;
+            frame(x + 0.1, x + ew - 0.1, s0 + 0.1, s1 - 0.05, 0x4A4B50, 0x101114);
+            if (i < ps.length) {
+                int q = ps[i];
+                textC(q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q], x, x + ew, s1 - 0.4, 0.45, ORANGE);
+                String v = ch < 0 ? "" : Math.round(q == DeskEngine.INT ? e.output(ch) : e.paramLive(ch, q)) + "%";
+                textC(v, x, x + ew, s1 - 1.05, 0.5, TXT);
+                double mid = s0 + DeskLayout.CIA_H / 2;
+                frame(x + 0.3, x + ew / 2 - 0.15, s0 + 0.25, mid - 0.1, 0x5A5B60, 0x1C1D21);
+                frame(x + ew / 2 + 0.15, x + ew - 0.3, s0 + 0.25, mid - 0.1, 0x5A5B60, 0x1C1D21);
+                textC("-", x + 0.3, x + ew / 2 - 0.15, mid - 0.45, 0.6, TXT);
+                textC("+", x + ew / 2 + 0.15, x + ew - 0.3, mid - 0.45, 0.6, TXT);
+            } else {
+                textC("Encoder " + (i + 1), x, x + ew, s1 - 0.4, 0.4, DIM);
+            }
         }
     }
 
@@ -2044,24 +2098,25 @@ final class DisplayRenderer {
         return r;
     }
 
-    private static void faders(DeskEngine e) {
+    private static void faders(DeskEngine e, int m) {
+        double fdh = DeskLayout.fdH(m);
         text("Faders", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
         double w = 46.0 / PER_ROW;
         int page = Math.max(0, e.faderMode - 3);
         textR("Page " + (page + 1) + " (faders " + (page * 40 + 1) + "-" + (page * 40 + 40) + ")", 45.5, CONTENT_S1 - 0.05, 0.6, GREY);
         for (int f = 0; f < DeskEngine.FADERS; f++) {
             int i = page * DeskEngine.FADERS + f;
-            double x = (f % PER_ROW) * w, s0 = f < PER_ROW ? FD_TOP0 : FD_TOP1;
-            frame(x + 0.15, x + w - 0.15, s0, s0 + FD_H, 0x3A3B3E, 0x0E0E10);
+            double x = (f % PER_ROW) * w, s0 = DeskLayout.fdTop(f < PER_ROW ? 0 : 1, m);
+            frame(x + 0.15, x + w - 0.15, s0, s0 + fdh, 0x3A3B3E, 0x0E0E10);
             int lvl = e.subBump[i] ? 100 : e.subLevel[i];
-            double t0 = s0 + 0.6, t1 = s0 + FD_H - 1.4;
-            rect(x + w / 2 - 0.08, x + w / 2 + 0.08, t0, t1, 0x2A2B2E);
+            double t0 = s0 + 1.2, t1 = s0 + fdh - 1.75;
+            rectOver(x + w / 2 - 0.08, x + w / 2 + 0.08, t0, t1, 0x4A4B50);
             double c = t0 + (t1 - t0) * lvl / 100.0;
-            rect(x + 0.45, x + w - 0.45, c - 0.25, c + 0.25, 0xF0A030);
-            textC("S" + (i + 1), x, x + w, s0 + FD_H - 0.2, 0.5, GREY);
+            p.face(u0 + x + 0.45, u0 + x + w - 0.45, c - 0.25, c + 0.25, Z - 0.018, 0xF0A030, FB);
+            textC("S" + (i + 1), x, x + w, s0 + fdh - 0.2, 0.5, GREY);
             String sl = e.subLabel(i);
             if (!sl.isEmpty()) {
-                textC(sl.length() > 5 ? sl.substring(0, 5) : sl, x, x + w, s0 + FD_H - 0.75, 0.4, 0xFFF0D060);
+                textC(sl.length() > 5 ? sl.substring(0, 5) : sl, x, x + w, s0 + fdh - 0.75, 0.4, 0xFFF0D060);
             }
             textC(Integer.toString(lvl), x, x + w, s0 + 0.55, 0.5, TXT);
         }

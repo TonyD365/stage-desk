@@ -245,7 +245,9 @@ public final class SelfTest {
             {"clear-confirm", "2", "CLR"},
             {"help-key", "2", "CLR"},
             {"setup", "2", "CLR"},
-            {"tab-inst", "1", "CLR"}};
+            {"tab-inst", "1", "CLR"},
+            {"m2-psd", "2", "CLR"},
+            {"m2-faders", "2", "CLR"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -402,6 +404,11 @@ public final class SelfTest {
                         d.engine.displays.focus = 0;
                         keys(d, "TAB 1 . 2 ENTER");
                         faceMonitor(server);
+                    }
+                    if (c[0].startsWith("m2-")) {
+                        d.engine.displays.open(1, c[0].equals("m2-psd") ? dev.tonyd365.stagedesk.desk.Displays.PSD : dev.tonyd365.stagedesk.desk.Displays.FADERS);
+                        keys(d, "CHAN 1 THRU 4 ENTER");
+                        faceMonitor2(server);
                     }
                     if (c[0].equals("help-key")) {
                         d.fileDialog = "";
@@ -723,7 +730,7 @@ public final class SelfTest {
         keys(d, "CHAN 4 7 AT 4 7 ENTER");
         DeskBlock.apply(d, new DeskLayout.Hit("dclose", 32 + e.displays.active[1], null, 0));
         expect("Close Patch tab -> live", !e.patchMode && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.PSD);
-        double fs = DeskLayout.FD_TOP1 + 0.6 + (DeskLayout.FD_H - 2.0) / 2;
+        double fs = DeskLayout.fdTop(1, 1) + 1.2 + (DeskLayout.fdH(1) - 2.95) / 2;
         DeskLayout.Hit fh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 20 * 4.5, fs, e);
         expect("Faders display hidden until opened", fh != null && !fh.kind().equals("fader"));
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FADERS);
@@ -1642,6 +1649,19 @@ public final class SelfTest {
                 e.displays.active[mm] = 0;
             }
             e.syncMode();
+            // phase 5 part 4: CIA parameter tokens and encoders
+            keys(d, "CHAN 1 ENTER");
+            e.key("PARAM" + dev.tonyd365.stagedesk.desk.DeskEngine.RED);
+            keys(d, "AT 2 5 ENTER");
+            expect("CIA parameter: 1 {Red} At 25", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 25);
+            DeskLayout.Hit catH = DeskLayout.screen(DeskLayout.S2_U0 + 2 * (DeskLayout.CIA_ENC_X0 / 6) + 1, DeskLayout.CIA_S1 - 0.5, e);
+            expect("CIA category key: Color", catH != null && catH.kind().equals("encpage") && catH.index() == 2);
+            DeskBlock.apply(d, catH);
+            DeskLayout.Hit plus = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 0.6, e);
+            expect("CIA encoder 1 [+]", plus != null && plus.kind().equals("enc") && plus.index() == 0 && plus.value() > 0);
+            DeskBlock.apply(d, plus);
+            expect("Encoder + raises Red", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 30);
+            keys(d, "SNEAK 0 ENTER");
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);
