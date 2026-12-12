@@ -96,6 +96,8 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 
 ## 编组、子推子、调色板
 
+存储对象规则同 Eos:`Record Group n`、`Record CP n`、`Record Preset n`、`Record Sub n` 不带通道时,录所有非默认的通道(Preset:这些通道的所有参数);`1 Thru 5 Record ...` 是选择性录制(录进已有的调色板或 Sub 时合并);`Record Only ...` 只录手动值并追加;覆盖已有的组或调色板要再按一次 `Enter`。`Update CP n` 更新已在里面的通道,`1 Update Group n` / `1 Update CP n` 把通道 1 加进去。`1 Delete Group n` / `1 Delete CP n` 把通道 1 移出。`Record CP Next` 用下一个空号。录完调色板后通道引用它(`CP n`)。`Group Cue 3`、`Group Sub 2`、`Group CP 5` 选中该对象里的通道。目标键连按两次(`Group Group`、`Sub Sub`、`Macro Macro`、`CP CP`……)打开它的列表。`Sub 2 Copy To Sub 9`、`Move To`。删除要再按一次 `Enter` 确认。录 Cue 时正在运行的效果会录进 Cue(PSD 的 FX 列),播放时一起启动。`Learn 5 Enter` 录制宏 5(再按 `Learn` 结束)。
+
 | 命令 | 作用 |
 | --- | --- |
 | `1 Thru 5 Record Group 1 Enter` | 录制编组 |

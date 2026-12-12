@@ -16,6 +16,11 @@
   and Focus / Color / Beam rows, Eos value colours, red `Manual Channels` advisory, `Live Summary <flexi state>` label,
   gap markers, and the Eos target status bar (Cue | Int Up Int Down Focus Color Beam | Dur | M B A P Mv R | Fw/Hg Link
   Loop Curve Rate | Label | FX).
+- Record targets as Eos: groups, palettes, presets and subs record every non-default channel when none are named,
+  named channels merge, Record Only adds manual values, Update changes or adds, overwriting and deleting ask for a
+  second Enter, `[chans] Delete Group / CP n`, `Record CP Next`, palette references after recording, Group as a channel
+  collector (`Group Cue / Sub / CP n`), double-press target keys open their lists, Sub Copy / Move To, effects recorded
+  into cues, `Learn n`. Tabs 3 and 14 are named Magic Sheet / Magic Sheet List, Tab 15 Submaster List.
 - Show files as Eos: a world-wide Show File Archive (every desk in the world sees the same shows), named shows with a
   dated version per save (newest bold, older ones under the arrow), Browser > File with Save, Save As..., Open, Merge,
   New and Delete, the save warning for unsaved changes, the partial open / merge screen, `Shift` + `Update` quick save,
