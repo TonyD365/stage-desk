@@ -417,8 +417,8 @@ final class DisplayRenderer {
                         boolean man = e.progP[ch][q] >= 0;
                         int ref = man ? e.progRef[ch][1 + q] : -1;
                         int color = man ? C_MANUAL : C_DEFAULT;
-                        if (!man && e.current >= 0 && e.cues.containsKey(e.current)) {
-                            color = e.cues.get(e.current).explP[ch * DeskEngine.NP + q] ? C_UP : C_TRACK;
+                        if (!man && e.playCue() != null) {
+                            color = e.playCue().explP[ch * DeskEngine.NP + q] ? C_UP : C_TRACK;
                         }
                         String v = ref >= 0 ? refText(ref) : Integer.toString(Math.round(e.paramLive(ch, q)));
                         textC(v, x0, x1, t.s1() - 0.3, 0.42, color);
@@ -441,7 +441,7 @@ final class DisplayRenderer {
         int num = sel ? 0xFFF0F0F0 : e.parked[ch] >= 0 ? 0xFFFFFFFF : e.captured[ch] ? 0xFFD89A10 : patched ? 0xFFC8C8D0 : 0xFF5A5A64;
         textC(Integer.toString(ch + 1), x0, x1, s1 - 0.13, 0.5, num);
         int out = level(e, ch);
-        boolean data = out > 0 || e.prog[ch] >= 0 || e.current >= 0 && e.cues.containsKey(e.current) && e.cues.get(e.current).expl[ch];
+        boolean data = out > 0 || e.prog[ch] >= 0 || e.playCue() != null && e.playCue().expl[ch];
         if (data) {
             int ref = e.prog[ch] >= 0 ? e.progRef[ch][0] : -1;
             String v = ref >= 0 ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out);
@@ -475,8 +475,8 @@ final class DisplayRenderer {
                 ref = ref == -2 ? r : ref == r ? ref : -1;
                 if (e.progP[ch][q] >= 0) {
                     color = C_MANUAL;
-                } else if (color != C_MANUAL && e.current >= 0 && e.cues.containsKey(e.current)) {
-                    color = e.cues.get(e.current).explP[ch * DeskEngine.NP + q] ? C_UP : color == C_DEFAULT ? C_TRACK : color;
+                } else if (color != C_MANUAL && e.playCue() != null) {
+                    color = e.playCue().explP[ch * DeskEngine.NP + q] ? C_UP : color == C_DEFAULT ? C_TRACK : color;
                 }
             }
             if (first == Integer.MIN_VALUE) {
@@ -500,15 +500,15 @@ final class DisplayRenderer {
         if (e.sub(ch) > e.base(ch)) {
             return C_SUB;
         }
-        DeskEngine.Cue c = e.current >= 0 ? e.cues.get(e.current) : null;
+        DeskEngine.Cue c = e.playCue();
         if (c == null) {
             return C_DEFAULT;
         }
         if (!c.expl[ch]) {
             return C_TRACK;
         }
-        Integer pk = e.cues.lowerKey(e.current);
-        int prev = pk == null ? 0 : e.trackedLevel(e.cues, pk, ch);
+        Integer pk = e.playPrev();
+        int prev = pk == null ? 0 : e.trackedLevel(e.playCues(), pk, ch);
         return out > prev ? C_UP : out < prev ? C_DOWN : C_TRACK;
     }
 

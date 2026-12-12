@@ -1397,9 +1397,30 @@ public final class DeskEngine {
         return q == PAN || q == TILT ? 0 : q == RED || q == GREEN || q == BLUE ? 1 : 2;
     }
 
+    /** The cue list and cue whose fade set the playback levels (stays when the master changes list), for the Eos colours. */
+    public int playList = -1, playKey = -1;
+
+    /** The cue the playback levels come from, or null. */
+    public Cue playCue() {
+        TreeMap<Integer, Cue> l = lists.get(playList);
+        return l == null ? null : l.get(playKey);
+    }
+
+    /** The cue before {@link #playCue()} in its list, or null. */
+    public Integer playPrev() {
+        TreeMap<Integer, Cue> l = lists.get(playList);
+        return l == null ? null : l.lowerKey(playKey);
+    }
+
+    public TreeMap<Integer, Cue> playCues() {
+        return lists.getOrDefault(playList, cues);
+    }
+
     private void fadeTo(int cue, int up, int down, int delay) {
         Cue c = cues.get(cue);
         current = cue;
+        playList = list;
+        playKey = cue;
         fadePaused = false;
         manual = false;
         if (c.asserted) {
@@ -3301,6 +3322,7 @@ public final class DeskEngine {
         tag.putBoolean("patchMode", patchMode);
         tag.putInt("groupEdit", groupEdit);
         tag.putBoolean("tableView", tableView);
+        tag.putIntArray("playSrc", new int[] {playList, playKey});
         tag.putBoolean("groupMode", groupMode);
         tag.putBoolean("groupNumeric", groupNumeric);
         tag.putInt("current", current);
@@ -3460,6 +3482,9 @@ public final class DeskEngine {
         groupEdit = tag.contains("groupEdit") ? tag.getInt("groupEdit") : -1;
         groupNumeric = tag.getBoolean("groupNumeric");
         tableView = tag.getBoolean("tableView");
+        int[] ps = tag.getIntArray("playSrc");
+        playList = ps.length == 2 ? ps[0] : current >= 0 ? list : -1;
+        playKey = ps.length == 2 ? ps[1] : current;
         groupMode = tag.getBoolean("groupMode");
         current = tag.contains("current") ? tag.getInt("current") : -1;
         trackMode = !tag.getBoolean("cueOnlyMode");
