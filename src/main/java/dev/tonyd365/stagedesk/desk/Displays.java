@@ -51,7 +51,27 @@ public final class Displays {
         new Def(FADERS, "Faders", 2, true), new Def(31, "Lamp Controls", 2, true), new Def(5, "ML Controls", 2, true),
         new Def(10, "Pixel Map Preview", 2, true), new Def(VKEY, "Virtual Keyboard", 2, true), new Def(41, "Video Stream", 2, true), new Def(FILE, "File", 2, true));
 
+    /** A second (third ...) instance of a display is stored as tab + 1000 * (instance - 1): Tab 1.2 = 1001. */
+    public static int base(int raw) {
+        return raw % 1000;
+    }
+
+    public static int instance(int raw) {
+        return raw / 1000 + 1;
+    }
+
+    /** Displays that may have more instances (Eos: Live/Blind, PSD, Magic Sheet, Effect Channels, Park). */
+    public static boolean multi(int tab) {
+        return tab == CHANNELS || tab == PSD || tab == SHEET || tab == FXCHANS || tab == PARK;
+    }
+
+    /** The tab number as Eos writes it: "1", "1.2". */
+    public static String number(int raw) {
+        return base(raw) + (instance(raw) > 1 ? "." + instance(raw) : "");
+    }
+
     public static Def def(int tab) {
+        tab = base(tab);
         for (Def d : ALL) {
             if (d.tab() == tab) {
                 return d;
@@ -62,7 +82,7 @@ public final class Displays {
 
     /** Short tab-bar name. */
     public static String tabName(int tab) {
-        return switch (tab) {
+        return switch (base(tab)) {
             case CHANNELS -> "Live Table";
             case BROWSER -> "Displays";
             default -> def(tab).name();
@@ -82,6 +102,11 @@ public final class Displays {
     }
 
     public int current(int m) {
+        return base(rawCurrent(m));
+    }
+
+    /** The front tab of monitor m with its instance (Tab 1.2 = 1001). */
+    public int rawCurrent(int m) {
         List<Integer> t = tabs.get(m);
         return t.isEmpty() ? BROWSER : t.get(Math.min(active[m], t.size() - 1));
     }

@@ -243,7 +243,9 @@ public final class SelfTest {
             {"park-eos", "1", "CLR"},
             {"file-clear", "2", "CLR"},
             {"clear-confirm", "2", "CLR"},
-            {"help-key", "2", "CLR"}};
+            {"help-key", "2", "CLR"},
+            {"setup", "2", "CLR"},
+            {"tab-inst", "1", "CLR"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -386,6 +388,20 @@ public final class SelfTest {
                         d.fileDialog = c[0].equals("clear-confirm") ? "confirm" : "";
                         d.dialogFor = "clrpatch";
                         faceMonitor2(server);
+                    }
+                    if (c[0].equals("setup")) {
+                        d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+                        d.fileClear = false;
+                        d.fileSetup = true;
+                        d.fileSel = -1;
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("tab-inst")) {
+                        d.fileSetup = false;
+                        d.engine.tokens.clear();
+                        d.engine.displays.focus = 0;
+                        keys(d, "TAB 1 . 2 ENTER");
+                        faceMonitor(server);
                     }
                     if (c[0].equals("help-key")) {
                         d.fileDialog = "";
@@ -1597,6 +1613,35 @@ public final class SelfTest {
             expect("Patch 1 to 1", e.patch[0] == 1 && e.patch[511] == 512 && e.type[0] == 0);
             System.arraycopy(keepPatch, 0, e.patch, 0, keepPatch.length);
             System.arraycopy(keepTyp5, 0, e.type, 0, keepTyp5.length);
+            // phase 5 part 3: Setup and tab instances
+            e.setupTap("cueTime");
+            expect("Setup: Default Cue Time steps 3 s -> 5 s", e.cueTime == 50 && e.setupValue("cueTime").equals("5.0 s"));
+            keys(d, "CHAN 3 3 3 AT FULL ENTER");
+            keys(d, "REC CUE 8 7 ENTER");
+            expect("A new cue takes the Setup cue time", e.cues.get(870) != null && e.cues.get(870).up == 50);
+            keys(d, "DEL CUE 8 7 ENTER ENTER");
+            keys(d, "CHAN 3 3 3 OUT");
+            e.cueTime = 30;
+            e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+            d.fileSetup = true;
+            expect("Browser > Setup lists the settings", d.fileRows().stream().anyMatch(r -> r.kind().equals("set") && r.text().startsWith("Cue Settings: Back Time")));
+            d.fileSetup = false;
+            e.tokens.clear();
+            keys(d, "TAB 1 . 2 ENTER");
+            expect("Tab 1.2 opens a second Live tab", e.displays.rawCurrent(e.displays.focus) == 1001 && e.displays.current(e.displays.focus) == 1);
+            keys(d, "ESC");
+            expect("Escape closes the Tab 1.2 instance", e.displays.tabs.get(e.displays.focus).stream().noneMatch(x -> x == 1001));
+            keys(d, "TAB 2 0 . 2 ENTER");
+            expect("Tab 20 opens at once, then .2 Enter opens Park 20.2", e.displays.rawCurrent(e.displays.focus) == 1020);
+            e.displays.close(e.displays.focus, e.displays.active[e.displays.focus]);
+            keys(d, "TAB 1 3 . 2 ENTER");
+            expect("Effect List has one instance", e.message.startsWith("Error"));
+            e.tokens.clear();
+            for (int mm = 0; mm < 2; mm++) {
+                e.displays.tabs.get(mm).removeIf(x -> x == 13 || x == 20);
+                e.displays.active[mm] = 0;
+            }
+            e.syncMode();
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

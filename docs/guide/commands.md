@@ -145,3 +145,5 @@ recorded go into the cue (PSD FX column) and start with it. `Learn 5 Enter` reco
 | `1 Thru 10 At 101 Offset 4 Enter` (Patch) | patch with a gap between starts |
 | `Group 1 Label Label` | clear a label |
 | `Help` then a key | what the key does |
+| `Tab 1 . 2 Enter` | a second instance of a display (Live, PSD, Magic Sheet, Effect Channels, Park) |
+| Browser: File > Setup | default cue time, back time, Go To Cue time, sneak time, display options |

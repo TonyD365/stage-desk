@@ -134,3 +134,5 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `1 Thru 10 At 101 Offset 4 Enter`（Patch） | 按间隔 patch |
 | `Group 1 Label Label` | 清掉名字 |
 | `Help` 再按一个键 | 显示这个键的作用 |
+| `Tab 1 . 2 Enter` | 同一显示开第二个（Live、PSD、Magic Sheet、Effect Channels、Park） |
+| Browser: File > Setup | 默认 Cue 时间、Back 时间、Go To Cue 时间、Sneak 时间、显示选项 |

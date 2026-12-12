@@ -862,6 +862,66 @@ public final class DeskEngine {
     public String blindKind = "CUE";
     /** [About] on a channel (-1: the console's About), and [Data] latched. */
     public int aboutCh = -1;
+    /** Setup (Eos Browser > Setup), in tenths of a second: System > Cue Settings default cue time, Back time, Go To Cue time;
+     * User > Manual Control sneak time. */
+    public int cueTime = 30, backTime = BACK_TIME, goToTime = GTQ_TIME, sneakTime = SNEAK_DEFAULT * 10;
+    /** The Setup items: key, section, name. */
+    public static final String[][] SETUP = {
+        {"cueTime", "System", "Cue Settings: Default Cue Time"}, {"backTime", "System", "Cue Settings: Back Time"},
+        {"goToTime", "System", "Cue Settings: Go To Cue Time"}, {"track", "System", "Cue Settings: Tracking (else Cue Only)"},
+        {"sneakTime", "User", "Manual Control: Sneak Time"}, {"refLabels", "User", "Displays: Show Reference Labels"},
+        {"table", "Device", "Displays: Live opens in Table view"}, {"contrast", "Device", "Displays: High Contrast"},
+        {"group5", "Device", "Displays: Group channels by 5"}};
+    static final int[] TIME_STEPS = {0, 5, 10, 20, 30, 50, 80, 100, 150, 200};
+
+    /** A Setup item's value as text. */
+    public String setupValue(String key) {
+        return switch (key) {
+            case "cueTime" -> cueTime / 10F + " s";
+            case "backTime" -> backTime / 10F + " s";
+            case "goToTime" -> goToTime / 10F + " s";
+            case "sneakTime" -> sneakTime / 10F + " s";
+            case "track" -> trackMode ? "Yes" : "No";
+            case "refLabels" -> refLabels ? "Yes" : "No";
+            case "table" -> tableView ? "Yes" : "No";
+            case "contrast" -> highContrast ? "Yes" : "No";
+            case "group5" -> groupBy5 ? "Yes" : "No";
+            default -> "";
+        };
+    }
+
+    /** A tap on a Setup item: a yes/no item flips, a time steps to the next value. */
+    public void setupTap(String key) {
+        switch (key) {
+            case "cueTime" -> cueTime = nextStep(cueTime);
+            case "backTime" -> backTime = nextStep(backTime);
+            case "goToTime" -> goToTime = nextStep(goToTime);
+            case "sneakTime" -> sneakTime = nextStep(sneakTime);
+            case "track" -> trackMode = !trackMode;
+            case "refLabels" -> refLabels = !refLabels;
+            case "table" -> tableView = !tableView;
+            case "contrast" -> highContrast = !highContrast;
+            case "group5" -> groupBy5 = !groupBy5;
+            default -> { }
+        }
+        for (String[] s : SETUP) {
+            if (s[0].equals(key)) {
+                message = s[2] + ": " + setupValue(key);
+            }
+        }
+    }
+
+    private static int nextStep(int v) {
+        for (int x : TIME_STEPS) {
+            if (x > v) {
+                return x;
+            }
+        }
+        return TIME_STEPS[0];
+    }
+
+    /** The tab [Tab] n just opened without Enter (-1 none). */
+    private int autoTab = -1;
     /** [Help] was pressed: the next key is described, not run. */
     public boolean helpNext;
     /** Help text by key: what it does, then syntax examples. */
@@ -2660,7 +2720,7 @@ public final class DeskEngine {
             }
         }
         int longest = 0;
-        boolean back = up == BACK_TIME && down == BACK_TIME && delay == 0 && !(c.up == BACK_TIME && c.down == BACK_TIME);
+        boolean back = up == backTime && down == backTime && delay == 0 && !(c.up == backTime && c.down == backTime);
         for (int ch = 0; ch < CHANNELS; ch++) {
             int[] pt = back ? null : c.parts.get((int) c.part[ch]);
             chUp[ch] = (pt != null ? pt[0] : up) * 2;
@@ -2763,7 +2823,7 @@ public final class DeskEngine {
                     fadeToP[i][q] = HOME[q];
                 }
             }
-            startManualFade(GTQ_TIME);
+            startManualFade(goToTime);
             current = -1;
             pendingKey = -1;
             message = "Go To Cue Out";
@@ -2782,7 +2842,7 @@ public final class DeskEngine {
                     fadeToP[i][q] = playP[i][q];
                 }
             }
-            startManualFade(GTQ_TIME);
+            startManualFade(goToTime);
             current = -1;
             pendingKey = -1;
             message = "Go To Cue 0";
@@ -2824,7 +2884,7 @@ public final class DeskEngine {
                 autoGoAt = -1;
             }
         } else {
-            fadeTo(key, GTQ_TIME, GTQ_TIME, 0);
+            fadeTo(key, goToTime, goToTime, 0);
             autoGoAt = -1;
         }
         message = "Go To Cue " + cueLabel(key);
@@ -2860,7 +2920,7 @@ public final class DeskEngine {
             message = "No previous cue";
             return;
         }
-        fadeTo(prev, BACK_TIME, BACK_TIME, 0);
+        fadeTo(prev, backTime, backTime, 0);
         message = "Back to Cue " + list + "/" + cueName(prev);
     }
 
@@ -3101,6 +3161,14 @@ public final class DeskEngine {
             message = "Help: " + DeskLayout.keyLabel(k).replace("\n", " ");
             return;
         }
+        if (k.equals(".") && autoTab >= 0 && tokens.isEmpty()) {
+            // [Tab] n opened at once, then [.]: the number comes back for an instance (Tab 20.2)
+            tokens.add("TAB");
+            tokens.add(autoTab + ".");
+            autoTab = -1;
+            return;
+        }
+        autoTab = -1;
         if (k.equals("HELP")) {
             helpNext = !helpNext;
             message = helpNext ? "Help: press any key" : "";
@@ -3315,10 +3383,10 @@ public final class DeskEngine {
             }
             case "ESC" -> {
                 // [Escape] on an empty line closes the focused tab (never Tab 1 / 2)
-                int ft = displays.current(displays.focus);
+                int ft = displays.rawCurrent(displays.focus);
                 if (tokens.isEmpty() && labelTarget.isEmpty() && menuMon < 0 && !displays.tabs.get(displays.focus).isEmpty() && Displays.closable(ft)) {
                     displays.close(displays.focus, displays.active[displays.focus]);
-                    message = "Closed Tab " + ft;
+                    message = "Closed Tab " + Displays.number(ft);
                     syncMode();
                     return;
                 }
@@ -3619,6 +3687,8 @@ public final class DeskEngine {
                         boolean exists = Displays.ALL.stream().anyMatch(d -> Integer.toString(d.tab()).equals(n));
                         if (exists && !longer) {
                             execute();
+                            autoTab = Integer.parseInt(n);
+                            return;
                         }
                     }
                 } else if (tokens.size() < 24) {
@@ -4153,6 +4223,21 @@ public final class DeskEngine {
                         return;
                     }
                     int n = (int) number(t, 1);
+                    String ts = t.get(1);
+                    if (ts.contains(".")) {
+                        // [Tab] n [.] i: instance i of the display (Tab 1.2 = a second Live tab)
+                        int inst = Integer.parseInt(ts.substring(ts.indexOf('.') + 1).isEmpty() ? "1" : ts.substring(ts.indexOf('.') + 1));
+                        if (inst > 1 && !Displays.multi(n)) {
+                            throw new IllegalArgumentException("Tab " + n + " has one instance");
+                        }
+                        if (inst < 1 || inst > 9) {
+                            throw new IllegalArgumentException("instance 1-9");
+                        }
+                        displays.openAuto(displays.focus, n + 1000 * (inst - 1));
+                        syncMode();
+                        message = "Tab " + n + "." + inst + ": " + Displays.tabName(n);
+                        return;
+                    }
                     displays.openAuto(displays.focus, n);
                     syncMode();
                     message = "Tab " + n + ": " + Displays.def(n).name();
@@ -4335,7 +4420,7 @@ public final class DeskEngine {
         if (!tail.isEmpty() && tail.get(0).equals("TIME")) {
             tail.remove(0);
         }
-        int tenths = tail.isEmpty() ? SNEAK_DEFAULT * 10 : (int) Math.round(number(tail, 0) * 10);
+        int tenths = tail.isEmpty() ? sneakTime : (int) Math.round(number(tail, 0) * 10);
         int at = head.indexOf("AT");
         int pal = -1;
         for (int k = 0; k < head.size(); k++) {
@@ -5377,6 +5462,9 @@ public final class DeskEngine {
         Cue c = new Cue();
         if (old != null) {
             c.copyFrom(old);
+        } else {
+            c.up = cueTime; // Setup > Cue Settings > Default Cue Time
+            c.down = cueTime;
         }
         boolean cueOnly = attributes(c, attrs);
         // manual effects running on stage are recorded into the cue (Eos records effects into cues)
@@ -5684,6 +5772,7 @@ public final class DeskEngine {
         tag.putString("blindKind", blindKind);
         tag.putInt("aboutCh", aboutCh);
         tag.putString("aboutTarget", aboutTarget);
+        tag.putIntArray("setupTimes", new int[] {cueTime, backTime, goToTime, sneakTime});
         tag.putBoolean("patchByAddr", patchByAddress);
         tag.putInt("msPick", msPick);
         tag.putIntArray("subUp", subUp);
@@ -5909,6 +5998,13 @@ public final class DeskEngine {
         blindKind = tag.contains("blindKind") ? tag.getString("blindKind") : "CUE";
         aboutCh = tag.contains("aboutCh") ? tag.getInt("aboutCh") : -1;
         aboutTarget = tag.getString("aboutTarget");
+        int[] st = tag.getIntArray("setupTimes");
+        if (st.length == 4) {
+            cueTime = st[0];
+            backTime = st[1];
+            goToTime = st[2];
+            sneakTime = st[3];
+        }
         patchByAddress = tag.getBoolean("patchByAddr");
         msPick = tag.contains("msPick") ? tag.getInt("msPick") : -1;
         for (String[] k : new String[][] {{"subUp"}, {"subDwell"}, {"subDown"}}) {

@@ -247,7 +247,7 @@ final class DisplayRenderer {
             int tb = tabs.get(i);
             boolean popup = CONTROL_TABS.contains(tb);
             frame(x0, x1, TAB_S0 + o, TAB_S1 + o, act ? 0xF0A030 : front ? 0x8A8C90 : 0x3A3B3E, act ? 0x2A2010 : front ? 0x1E1F22 : 0x101012);
-            String name = (m + 1) + "." + (i + 1) + " " + tb + " " + Displays.tabName(tb);
+            String name = (m + 1) + "." + (i + 1) + " " + Displays.number(tb) + " " + Displays.tabName(tb);
             text(fit(name, 0.6, TAB_W - 1.8), x0 + 0.3, TAB_S1 + o - 0.35, 0.6, act ? ORANGE : popup ? 0xFFC040A0 : front ? TXT : GREY);
             text("x", x1 - 1.0, TAB_S1 + o - 0.35, 0.6, DIM);
         }
@@ -1910,7 +1910,7 @@ final class DisplayRenderer {
             int col = del ? 0xFFFF5050 : fr.kind().equals("ver") || fr.kind().equals("mver") ? GREY
                     : fr.kind().equals("save") || fr.kind().equals("saveas") ? 0xFF50D050
                     : fr.kind().equals("open") || fr.kind().equals("new") || fr.text().equals("Clear") || fr.kind().startsWith("clr") || fr.kind().equals("patch1to1") ? 0xFFFF5A50
-                    : fr.kind().equals("merge") ? 0xFFF0D040 : TXT;
+                    : fr.kind().equals("merge") ? 0xFFF0D040 : fr.kind().equals("sethdr") ? ORANGE : TXT;
             String t = fr.text();
             text(fit(t, 0.6, 45 - tx), tx, s - 0.3, 0.6, col);
             if (fr.bold()) {

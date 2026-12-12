@@ -109,7 +109,7 @@ public class DeskBlockEntity extends BlockEntity {
     /** The archive as the File browser shows it: show name to its version stamps, newest first. */
     public final java.util.TreeMap<String, java.util.List<String>> archive = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     /** Browser state: Open / Merge expanded, the show whose versions are expanded, the selected row. */
-    public boolean fileOpen = true, fileMerge, fileClear;
+    public boolean fileOpen = true, fileMerge, fileClear, fileSetup;
     public String fileExpand = "";
     public int fileSel = -1;
     /** A dialog over the browser: "" none, "new", "unsaved", "parts"; what it is for ("new", "open", "merge"); its show. */
@@ -142,6 +142,18 @@ public class DeskBlockEntity extends BlockEntity {
             tree(r, "mshow", "mver");
         }
         r.add(new FileRow("new", "New", 1, false, false, false, "", 0));
+        // Eos Browser > Setup: System, User and Device settings; a tap changes the value
+        r.add(new FileRow("hdr", "Setup", 0, false, true, fileSetup, "", 0));
+        if (fileSetup) {
+            String sec = "";
+            for (String[] s : DeskEngine.SETUP) {
+                if (!s[1].equals(sec)) {
+                    sec = s[1];
+                    r.add(new FileRow("sethdr", sec, 1, false, false, false, "", 0));
+                }
+                r.add(new FileRow("set", s[2] + ":  " + engine.setupValue(s[0]), 2, false, false, false, s[0], 0));
+            }
+        }
         // Eos Browser > Clear: each asks for a confirm and cannot be undone
         r.add(new FileRow("hdr", "Clear", 0, false, true, fileClear, "", 0));
         if (fileClear) {
@@ -320,7 +332,13 @@ public class DeskBlockEntity extends BlockEntity {
             case "hdr" -> {
                 if (fr.text().equals("Clear")) {
                     fileClear = !fileClear;
+                } else if (fr.text().equals("Setup")) {
+                    fileSetup = !fileSetup;
                 }
+            }
+            case "set" -> {
+                engine.setupTap(fr.show());
+                engine.editCount++;
             }
             case "clrtargets" -> {
                 // choose the targets to clear, as on Eos (the show-data buttons)
@@ -597,7 +615,7 @@ public class DeskBlockEntity extends BlockEntity {
         });
         tag.put("archive", ar);
         tag.putString("showName", showName);
-        tag.putString("fileUi", (fileOpen ? "1" : "0") + (fileMerge ? "1" : "0") + (fileClear ? "1" : "0") + "\t" + fileExpand + "\t" + fileSel + "\t" + fileDialog + "\t"
+        tag.putString("fileUi", (fileOpen ? "1" : "0") + (fileMerge ? "1" : "0") + (fileClear ? "1" : "0") + (fileSetup ? "1" : "0") + "\t" + fileExpand + "\t" + fileSel + "\t" + fileDialog + "\t"
                 + dialogFor + "\t" + dialogShow + "\t" + dialogVersion + "\t" + deleteShow);
         byte[] pb = new byte[parts.length];
         for (int i = 0; i < parts.length; i++) {
@@ -645,6 +663,7 @@ public class DeskBlockEntity extends BlockEntity {
             fileOpen = ui[0].charAt(0) == '1';
             fileMerge = ui[0].charAt(1) == '1';
             fileClear = ui[0].length() > 2 && ui[0].charAt(2) == '1';
+            fileSetup = ui[0].length() > 3 && ui[0].charAt(3) == '1';
             fileExpand = ui[1];
             fileSel = Integer.parseInt(ui[2]);
             fileDialog = ui[3];

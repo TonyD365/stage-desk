@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Eos UI system, part 3: Setup, tab instances
+- Browser > Setup: System (Default Cue Time, Back Time, Go To Cue Time, Tracking), User (Sneak Time, Show Reference Labels), Device (Live in Table view, High Contrast, Group by 5). A tap changes the value; new cues take the Default Cue Time.
+- `Tab 1 . 2 Enter` opens a second instance of a display (Live/Blind, PSD, Magic Sheet, Effect Channels, Park), shown as "1.2" on the tab bar; after a tab that opened at once (`Tab 20`), `. 2 Enter` still makes the instance.
+
 ### Eos UI system, part 2: Park, Patch Offset, Label Label, Clear functions, Help
 - Park: `Address 5 At 50 Park Enter` parks an address (`Address 5 Park` toggles it at its value, `Address Park Enter` unparks all addresses); `1 At / 125 Park Enter` is a scaled park; `Park Enter` asks for a confirm; `Park Park` opens the Park display, which lists parked channels on top and parked addresses below. "Parked Dimmers" shows when only addresses are parked.
 - Patch: `1 Thru 10 At 101 Offset 4 Enter` leaves 4 addresses between starts.
