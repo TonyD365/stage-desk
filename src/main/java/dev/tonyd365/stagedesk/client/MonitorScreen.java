@@ -27,10 +27,34 @@ public class MonitorScreen extends Screen {
                 return true;
             }
             CommandTyping.stop();
+            dragKind = button == 0 ? MonitorView.kind(nx(x), ny(y)) : "";
             MonitorView.send(nx(x), ny(y), 0, button == 1);
             return true;
         }
         return super.mouseClicked(x, y, button);
+    }
+
+    /** The control a left press started on; pads and charts follow the pointer while the button is held. */
+    private String dragKind = "";
+    private long lastDrag;
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (button == 0 && (dragKind.equals("mltool") || dragKind.equals("cpick"))) {
+            long now = System.currentTimeMillis();
+            if (now - lastDrag >= 40 && MonitorView.kind(nx(x), ny(y)).equals(dragKind)) {
+                lastDrag = now;
+                MonitorView.send(nx(x), ny(y), 0, false);
+            }
+            return true;
+        }
+        return super.mouseDragged(x, y, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        dragKind = "";
+        return super.mouseReleased(x, y, button);
     }
 
     @Override

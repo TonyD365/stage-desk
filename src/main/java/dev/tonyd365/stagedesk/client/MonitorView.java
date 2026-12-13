@@ -140,6 +140,15 @@ public final class MonitorView {
     }
 
     /** What the pointer is over (for the readout at the bottom). */
+    /** The kind of control at window point (nx, ny), "" for none. */
+    public static String kind(double nx, double ny) {
+        if (!active()) {
+            return "";
+        }
+        DeskLayout.Hit h = DeskBlock.hitFor(desk, eye, ray(nx, ny));
+        return h == null ? "" : h.kind();
+    }
+
     public static String hover(double nx, double ny) {
         if (!active()) {
             return "";
