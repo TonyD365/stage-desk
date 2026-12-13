@@ -43,14 +43,15 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         double dist = cam.distanceTo(be.getBlockPos().getCenter());
         int tier = dist < 16 ? 0 : dist < 32 ? 1 : 2;
         long minute = be.getLevel() == null ? 0 : be.getLevel().getDayTime() / 17;
-        java.util.List<Object> key = java.util.List.of(be.version, light, tier, minute);
+        java.util.List<Object> key = java.util.List.of(be.version, light, tier, minute, CommandTyping.word(be));
         long t0 = System.nanoTime();
         if (!Baked.direct()) {
             Baked.draw(be, key, pose, buf, (p, out) -> part(be, p, out, light, tier, 1));
             if (tier < 2) {
                 // the displays are drawn again at most ten times a second
                 Shown s = SHOWN.computeIfAbsent(be, b -> new Shown());
-                if (s.key == null || !key.equals(s.key) && System.currentTimeMillis() - s.at >= 100) {
+                boolean typing = s.key != null && !key.get(4).equals(((java.util.List<?>) s.key).get(4));
+                if (s.key == null || !key.equals(s.key) && (typing || System.currentTimeMillis() - s.at >= 100)) {
                     s.key = key;
                     s.at = System.currentTimeMillis();
                 }

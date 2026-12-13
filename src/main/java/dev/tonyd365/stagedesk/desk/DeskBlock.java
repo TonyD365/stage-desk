@@ -324,6 +324,9 @@ public class DeskBlock extends BaseEntityBlock {
                 if (DeskLayout.gridScroll(e, m)) {
                     e.displays.scroll[m] = DeskLayout.gridTop(e, m);
                 }
+                if (e.displays.current(m) == Displays.BROWSER) {
+                    e.displays.scroll[m] = DeskLayout.browserScroll(e, m);
+                }
             }
             case "grid", "lmove" -> {
                 if (h.kind().equals("grid") && h.key() == null) {

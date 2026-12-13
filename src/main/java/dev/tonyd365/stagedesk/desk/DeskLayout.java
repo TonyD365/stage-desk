@@ -569,6 +569,27 @@ public final class DeskLayout {
     }
     // Displays browser
     public static final double BR_TOP = 23.2, BR_ROW_H = 1.3, BR_COL_W = 14.8;
+
+    /** Rows of the Displays / Controls browser that fit above the tab bar of monitor {@code m}. */
+    public static int browserRows(int m) {
+        return Math.max(1, (int) Math.floor((BR_TOP - (TAB_S1 + off(m) + 0.2)) / BR_ROW_H));
+    }
+
+    /** First browser row shown (the wheel scrolls it), kept inside the longest column. */
+    public static int browserScroll(DeskEngine e, int m) {
+        int[] n = new int[3];
+        int most = 0;
+        for (Displays.Def d : Displays.ALL) {
+            most = Math.max(most, ++n[d.column()]);
+        }
+        return Math.max(0, Math.min(e.displays.scroll[m], most - browserRows(m)));
+    }
+
+    /** Vertical fit {k, b} (s' = k * s + b) of the fixed-layout Color Picker into the area above the tab bar of monitor {@code m}. */
+    public static double[] fit(int m) {
+        double lo = TAB_S1 + off(m) + 0.2, k = Math.min(1, (CONTENT_S1 - lo) / (CONTENT_S1 - CONTENT_S0));
+        return new double[] {k, CONTENT_S1 - k * CONTENT_S1};
+    }
     // Virtual keyboard
     public static final String[] VKEYS = {
         "REC", "CUE", "GROUP", "SUB", "TIME", "DEL", "COPY", "MOVE",
@@ -1170,11 +1191,16 @@ public final class DeskLayout {
             }
             return new Hit("none", 0, null, 0);
         }
+        if (tab == Displays.COLOR) {
+            double[] f = fit(m);
+            s = (s - f[1]) / f[0]; // the picker is drawn squeezed into its area: back to its own coordinates
+        }
         switch (tab) {
             case Displays.BROWSER -> {
                 int col = (int) ((x - 1) / BR_COL_W);
                 int row = (int) Math.floor((BR_TOP - s) / BR_ROW_H);
-                if (col >= 0 && col < 3 && row >= 0) {
+                if (col >= 0 && col < 3 && row >= 0 && row < browserRows(m)) {
+                    row += browserScroll(e, m);
                     int k = 0;
                     for (Displays.Def d : Displays.ALL) {
                         if (d.column() == col && k++ == row) {
@@ -1182,6 +1208,7 @@ public final class DeskLayout {
                         }
                     }
                 }
+                return new Hit("dlist", m, null, 0);
             }
             case Displays.CHANNELS -> {
                 if (e.tableView && !e.format) {

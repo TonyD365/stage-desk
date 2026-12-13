@@ -34,16 +34,29 @@ final class DisplayRenderer {
     private static double stripOff;
     private static double u0;
 
+    /** Vertical fit of a fixed-layout tab into a shorter area (monitor 2): s' = sk * s + sb; text size shrinks with it. */
+    private static double sk = 1, sb = 0;
+
+    private static double ms(double s) {
+        return sk * s + sb;
+    }
+
     private static void rect(double x0, double x1, double s0, double s1, int rgb) {
+        s0 = ms(s0);
+        s1 = ms(s1);
         p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.01, rgb, FB);
     }
 
     /** A rectangle drawn in front of a frame's fill (e.g. a fader knob inside its frame). */
     private static void rectOver(double x0, double x1, double s0, double s1, int rgb) {
+        s0 = ms(s0);
+        s1 = ms(s1);
         p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.016, rgb, FB);
     }
 
     private static void frame(double x0, double x1, double s0, double s1, int edge, int fill) {
+        s0 = ms(s0);
+        s1 = ms(s1);
         p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.008, edge, FB);
         p.face(u0 + x0 + 0.1, u0 + x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.012, fill, FB);
     }
@@ -60,15 +73,15 @@ final class DisplayRenderer {
         if (under(clip, t, x, sTop, size) || under(clip2, t, x, sTop, size)) {
             return;
         }
-        p.frontText(t, u0 + x, sTop, TZ, size, argb);
+        p.frontText(t, u0 + x, ms(sTop), TZ, size * sk, argb);
     }
 
     private static void textC(String t, double x0, double x1, double sTop, double size, int argb) {
-        text(t, (x0 + x1) / 2 - PanelDraw.width(t, size) / 2, sTop, size, argb);
+        text(t, (x0 + x1) / 2 - PanelDraw.width(t, size * sk) / 2, sTop, size, argb);
     }
 
     private static void textR(String t, double x1, double sTop, double size, int argb) {
-        text(t, x1 - PanelDraw.width(t, size), sTop, size, argb);
+        text(t, x1 - PanelDraw.width(t, size * sk), sTop, size, argb);
     }
 
     static void draw(PanelDraw draw, DeskBlockEntity be, int m) {
@@ -138,7 +151,7 @@ final class DisplayRenderer {
                 }
             }
         } else switch (tab) {
-            case Displays.BROWSER -> browser();
+            case Displays.BROWSER -> browser(e, m);
             case Displays.CHANNELS -> {
                 stripOff = off(m);
                 if (e.format && e.blind) {
@@ -216,7 +229,14 @@ final class DisplayRenderer {
                 cellColor = null;
             }
             case Displays.FILE -> fileBrowser(be, m);
-            case Displays.COLOR -> colorPicker(e);
+            case Displays.COLOR -> {
+                double[] f = DeskLayout.fit(m);
+                sk = f[0];
+                sb = f[1];
+                colorPicker(e);
+                sk = 1;
+                sb = 0;
+            }
             case Displays.CURVES -> list(e, m, "Curves", new String[] {"#", "Curve", "Shape", "Chans"},
                     new double[] {1, 5, 18, 38}, curveRows(e));
             case Displays.SHEET -> sheet(e, m);
@@ -580,12 +600,16 @@ final class DisplayRenderer {
         }
     }
 
-    private static void browser() {
+    private static void browser(DeskEngine e, int m) {
         text("Displays", 1, 24.6, 0.7, GREY);
         text("Controls", 1 + 2 * BR_COL_W, 24.6, 0.7, GREY);
+        int first = DeskLayout.browserScroll(e, m), vis = DeskLayout.browserRows(m);
         int[] row = new int[3];
         for (Displays.Def d : Displays.ALL) {
-            int c = d.column(), r = row[c]++;
+            int c = d.column(), r = row[c]++ - first;
+            if (r < 0 || r >= vis) {
+                continue; // scrolled off (wheel scrolls the lists), never drawn into the command line area
+            }
             double x0 = 1 + c * BR_COL_W, s1 = BR_TOP - r * BR_ROW_H;
             Object[] ic = ICONS.getOrDefault(d.tab(), new Object[] {c == 2 ? 0x3E1A5E : 0x0E2A3A, ""});
             rect(x0, x0 + 1.2, s1 - BR_ROW_H + 0.12, s1, (Integer) ic[0]);
@@ -1627,7 +1651,7 @@ final class DisplayRenderer {
                 for (int t = 0; t <= 30; t++) {
                     double gx = a[0] + (b[0] - a[0]) * t / 30, gy = a[1] + (b[1] - a[1]) * t / 30;
                     double ux = x0 + gx / ColorPicker.XMAX * (x1 - x0), us = s0 + gy / ColorPicker.YMAX * (s1 - s0);
-                    p.box(u0 + ux - 0.07, u0 + ux + 0.07, Z - 0.02, Z - 0.012, us - 0.07, us + 0.07, 0xFFFFFF, FB);
+                    p.box(u0 + ux - 0.07, u0 + ux + 0.07, Z - 0.02, Z - 0.012, ms(us) - 0.07, ms(us) + 0.07, 0xFFFFFF, FB);
                 }
             }
         }
@@ -1635,8 +1659,8 @@ final class DisplayRenderer {
         float[] c = e.pickerRgb();
         double[] xy = ColorPicker.xy(c[0] / 100.0, c[1] / 100.0, c[2] / 100.0);
         double hx = x0 + xy[0] / ColorPicker.XMAX * (x1 - x0), hs = s0 + xy[1] / ColorPicker.YMAX * (s1 - s0);
-        p.box(u0 + hx - 0.04, u0 + hx + 0.04, Z - 0.02, Z - 0.012, s0, s1, 0x9A9A9A, FB);
-        p.box(u0 + x0, u0 + x1, Z - 0.02, Z - 0.012, hs - 0.04, hs + 0.04, 0x9A9A9A, FB);
+        p.box(u0 + hx - 0.04, u0 + hx + 0.04, Z - 0.02, Z - 0.012, ms(s0), ms(s1), 0x9A9A9A, FB);
+        p.box(u0 + x0, u0 + x1, Z - 0.02, Z - 0.012, ms(hs) - 0.04, ms(hs) + 0.04, 0x9A9A9A, FB);
         // brightness bar with its white swatch, then gamut buttons
         rect(ColorPicker.BR_X0, ColorPicker.BR_X1, ColorPicker.BR_S1 + 0.1, s1, 0xFFFFFF);
         for (int k = 0; k < 16; k++) {

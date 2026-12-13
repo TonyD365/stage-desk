@@ -86,7 +86,13 @@ public final class SelfTest {
             server.execute(() -> step4(server.overworld()));
             mc.options.hideGui = true;
         } else if (stage == 2 && tick == 90) {
-            server.execute(() -> desk(server.overworld()).engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.COLOR));
+            server.execute(() -> {
+                var cd = desk(server.overworld());
+                cd.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.COLOR);
+                cd.changed();
+                // the chart is out of reach (8 blocks) from where the earlier steps left the player: stand closer
+                server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F);
+            });
         } else if (stage == 2 && tick == 100) {
             // a real client right-click: aim the client player at the green part of the chart and use
             var cp = dev.tonyd365.stagedesk.desk.ColorPicker.class;
@@ -96,6 +102,8 @@ public final class SelfTest {
             double gsv = dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0
                     + py / dev.tonyd365.stagedesk.desk.ColorPicker.YMAX * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_S1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0);
             double dd = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * gsv, hh = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * gsv;
+            // stand where the server put the player (its teleport may not have reached the client yet), then aim
+            mc.player.setPos(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0).position());
             mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(1 - gu / 16, y + hh / 16, dd / 16));
             log("client click sent: {}", DeskHud.use());
         } else if (stage == 2 && tick == 110) {
