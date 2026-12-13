@@ -1030,6 +1030,22 @@ public final class DeskEngine {
         message = (on ? "Blocked " : "Unblocked ") + channelRange(chans) + " in Cue " + cueLabel(key);
     }
 
+    /** Live / Blind table categories collapsed with [Data] & a category key: bit 1 Focus, 2 Color, 4 Beam. */
+    public int collapsedCats;
+
+    /** [Data] & a category key: that category's columns collapse in the table (again expands them). Encoder pages
+     * Intensity, Focus, Color, Shutter, Image, Form; Shutter / Image / Form are Beam. */
+    public void foldCategory(int page) {
+        if (page == 0) {
+            collapsedCats = 0;
+            message = "All categories expanded";
+            return;
+        }
+        int c = page == 1 ? 0 : page == 2 ? 1 : 2;
+        collapsedCats ^= 1 << c;
+        message = new String[] {"Focus", "Color", "Beam"}[c] + ((collapsedCats & (1 << c)) != 0 ? " collapsed" : " expanded");
+    }
+
     /** Patch attribute {Preheat} (0-100, 0 none): the level a channel waits at while a preheat cue that brings it up is
      * pending. */
     public final int[] preheat = new int[CHANNELS];
@@ -6124,6 +6140,7 @@ public final class DeskEngine {
         tag.putString("aboutTarget", aboutTarget);
         tag.putIntArray("setupTimes", new int[] {cueTime, backTime, goToTime, sneakTime});
         tag.putIntArray("preheat", preheat);
+        tag.putInt("collapsedCats", collapsedCats);
         tag.putIntArray("macroEdit", new int[] {macroEdit, macroCursor});
         CompoundTag sfx = new CompoundTag();
         for (int s = 0; s < SUBS; s++) {
@@ -6400,6 +6417,7 @@ public final class DeskEngine {
         int[] me = tag.getIntArray("macroEdit");
         macroEdit = me.length == 2 ? me[0] : -1;
         macroCursor = me.length == 2 ? me[1] : 0;
+        collapsedCats = tag.getInt("collapsedCats");
         Arrays.fill(preheat, 0);
         copy(tag.getIntArray("preheat"), preheat);
         int[] st = tag.getIntArray("setupTimes");

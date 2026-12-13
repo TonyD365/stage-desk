@@ -646,12 +646,25 @@ final class DisplayRenderer {
         for (DeskLayout.TItem t : DeskLayout.tableItems(e, m)) {
             switch (t.kind()) {
                 case "tile" -> tile(e, t.ch(), t.x0(), t.x1(), t.s0(), t.s1(), sel.contains(t.ch()));
-                case "title" -> text(DeskEngine.LIBRARY.get(Math.max(0, Math.min(DeskEngine.LIBRARY.size() - 1, t.type()))).name(),
-                        t.x0() + 0.1, t.s1() - 0.2, 0.5, TXT);
+                case "title" -> {
+                    text(DeskEngine.LIBRARY.get(Math.max(0, Math.min(DeskEngine.LIBRARY.size() - 1, t.type()))).name(),
+                            t.x0() + 0.1, t.s1() - 0.2, 0.5, TXT);
+                    if (e.collapsedCats != 0) {
+                        // collapsed categories ([Data] & category key): named on the title, their columns hidden
+                        String[] cn = {"Focus", "Color", "Beam"};
+                        StringBuilder sb = new StringBuilder();
+                        for (int c = 0; c < 3; c++) {
+                            if ((e.collapsedCats & (1 << c)) != 0) {
+                                sb.append(sb.isEmpty() ? "" : ", ").append(cn[c]);
+                            }
+                        }
+                        textR("collapsed: " + sb + " >", t.x1() - 0.1, t.s1() - 0.25, 0.4, GREY);
+                    }
+                }
                 case "head" -> {
                     var ft = DeskEngine.LIBRARY.get(Math.max(0, Math.min(DeskEngine.LIBRARY.size() - 1, t.type())));
-                    double[] cols = DeskLayout.tableCols(ft);
-                    int[] ps = DeskLayout.tableParams(ft);
+                    double[] cols = DeskLayout.tableCols(ft, e.collapsedCats);
+                    int[] ps = DeskLayout.tableParams(ft, e.collapsedCats);
                     fl(0, t.x0(), t.x1(), t.s0() - 0.02, t.s1(), 0x5A5A64, 0x111114);
                     // category names over their columns, then the parameter names
                     String[] cat = {"Focus", "Color", "Beam"};
@@ -674,8 +687,8 @@ final class DisplayRenderer {
                 case "row" -> {
                     int ch = t.ch();
                     var ft = e.fixture(ch);
-                    double[] cols = DeskLayout.tableCols(ft);
-                    int[] ps = DeskLayout.tableParams(ft);
+                    double[] cols = DeskLayout.tableCols(ft, e.collapsedCats);
+                    int[] ps = DeskLayout.tableParams(ft, e.collapsedCats);
                     boolean sl = sel.contains(ch);
                     int edge = sl ? 0xD8A020 : 0x3A3B42;
                     // Ch cell: the number, bright when patched; selected rows get the gold outline

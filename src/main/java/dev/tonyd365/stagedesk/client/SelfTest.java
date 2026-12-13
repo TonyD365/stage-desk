@@ -1777,6 +1777,15 @@ public final class SelfTest {
                 e.cues.get(pk).levels[390] = 0;
             }
             e.preheat[390] = 0;
+            // [Data] & category key: collapse a table category
+            e.dataLatched = true;
+            DeskLayout.Hit fold = DeskLayout.screen(DeskLayout.S2_U0 + 2 * (DeskLayout.CIA_ENC_X0 / 6) + 1, DeskLayout.CIA_S1 - 0.5, e);
+            expect("With Data latched a category key folds", fold != null && fold.kind().equals("catfold"));
+            DeskBlock.apply(d, fold);
+            expect("Color collapsed: no colour columns", e.collapsedCats == 2
+                    && java.util.Arrays.stream(DeskLayout.tableParams(e.fixture(0), e.collapsedCats)).noneMatch(q -> q == dev.tonyd365.stagedesk.desk.DeskEngine.RED));
+            e.foldCategory(0);
+            e.dataLatched = false;
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

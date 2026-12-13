@@ -609,12 +609,21 @@ public final class DeskLayout {
 
     /** The parameters a fixture type shows as table columns. */
     public static int[] tableParams(DeskEngine.FixtureType ft) {
-        return java.util.Arrays.stream(TB_ORDER).filter(ft::has).toArray();
+        return tableParams(ft, 0);
+    }
+
+    /** As above, without the categories collapsed in {@code collapsed} (bit per category: Focus 1, Color 2, Beam 4). */
+    public static int[] tableParams(DeskEngine.FixtureType ft, int collapsed) {
+        return java.util.Arrays.stream(TB_ORDER).filter(ft::has).filter(q -> (collapsed & (1 << DeskEngine.categoryOf(q))) == 0).toArray();
     }
 
     /** x of each column of a fixture-type table: [Ch, Intens, params...] starts, then the right edge. */
     public static double[] tableCols(DeskEngine.FixtureType ft) {
-        int[] ps = tableParams(ft);
+        return tableCols(ft, 0);
+    }
+
+    public static double[] tableCols(DeskEngine.FixtureType ft, int collapsed) {
+        int[] ps = tableParams(ft, collapsed);
         double[] x = new double[ps.length + 3];
         x[0] = GRID_X0;
         x[1] = x[0] + TB_CH_W;
@@ -652,7 +661,7 @@ public final class DeskLayout {
             } else {
                 // a run of one fixture type: its name, the column heads, one row per channel
                 int type = e.type[shown[i]];
-                double[] cols = tableCols(e.fixture(shown[i]));
+                double[] cols = tableCols(e.fixture(shown[i]), e.collapsedCats);
                 double x1 = cols[cols.length - 1];
                 r.add(new TItem("title", -1, type, GRID_X0, x1, s - TB_TITLE, s));
                 s -= TB_TITLE;
@@ -1005,7 +1014,7 @@ public final class DeskLayout {
             if (x < CIA_ENC_X0) {
                 if (s >= CIA_S1 - CIA_CAT_H) {
                     int c = (int) (x / (CIA_ENC_X0 / DeskEngine.ENC_PAGES.length));
-                    return new Hit("encpage", Math.min(DeskEngine.ENC_PAGES.length - 1, c), null, 0);
+                    return new Hit(e.dataLatched ? "catfold" : "encpage", Math.min(DeskEngine.ENC_PAGES.length - 1, c), null, 0);
                 }
                 int[] ps = e.encParams();
                 int i = (int) (x / (CIA_ENC_X0 / 4));
