@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Patch parts
+- `1 Part 2 At 101 Enter` (Patch) gives channel 1 a second part with its own address; `1 Part 2 At Enter` removes it. Every part outputs the channel's values. Patch by Channel lists the parts after the address ("+ P2 1/101"); Patch by Address shows "1 P2" on the part's addresses, and a tap on Type there changes the part's fixture type.
+
 ### Decimal group and palette numbers
 - Groups, palettes and presets take one decimal, as on Eos: `Record Group 1.5`, `CP 2.3`, `Group 1 Thru 2` (includes 1.5). Lists sort by number. Saved shows load unchanged: whole numbers keep their keys and their palette references.
 

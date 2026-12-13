@@ -2299,34 +2299,56 @@ public final class DeskEngine {
         return o.length;
     }
 
+    /** Patch parts (Eos [Part]): channel -> part number (2, 3 ...) -> {fixture type, address}; part 1 is the channel's own
+     * type and address. Every part outputs the channel's values in its own type. */
+    public final TreeMap<Integer, TreeMap<Integer, int[]>> chParts = new TreeMap<>();
+
+    /** The {channel, part} whose part footprint covers address a (null none). */
+    public int[] partAt(int a) {
+        for (var en : chParts.entrySet()) {
+            for (var p : en.getValue().entrySet()) {
+                int[] v = p.getValue();
+                if (v[1] > 0 && a >= v[1] && a < v[1] + LIBRARY.get(v[0]).slots().length) {
+                    return new int[] {en.getKey(), p.getKey()};
+                }
+            }
+        }
+        return null;
+    }
+
+    private void writeSlots(byte[] out, int ch, FixtureType ft, int addr) {
+        int[] slots = ft.slots();
+        for (int k = 0; k < slots.length; k++) {
+            int a = addr + k;
+            if (addr < 1 || a > 512) {
+                continue;
+            }
+            float lvl = blackout ? 0 : curveOut(curve[ch], output(ch)) * grandMaster / 100F;
+            if (!ft.has(STROBE) && !strobeOpen(ch)) {
+                lvl = 0; // no shutter channel on the fixture: the strobe chops its intensity
+            }
+            int v;
+            if (slots[k] == INT) {
+                v = Math.round(lvl * 255 / 100F);
+            } else if (!ft.has(INT) && category(slots[k]) == 1) {
+                // no dimmer channel: the colour is scaled by the channel's intensity (virtual intensity)
+                v = Math.round(paramLive(ch, slots[k]) * lvl / 100F * 255 / 100F);
+            } else if (slots[k] == FOCUS && !ft.has(IRIS)) {
+                // no iris channel: closing the iris narrows the beam
+                v = Math.round(paramLive(ch, FOCUS) * (0.15F + 0.85F * paramLive(ch, IRIS) / 100F) * 255 / 100F);
+            } else {
+                v = Math.round(paramLive(ch, slots[k]) * 255 / 100F);
+            }
+            out[a - 1] = (byte) Math.max(v, Byte.toUnsignedInt(out[a - 1]));
+        }
+    }
+
     public byte[] dmx() {
         byte[] out = new byte[512];
         for (int ch = 0; ch < CHANNELS; ch++) {
-            int[] slots = fixture(ch).slots();
-            for (int k = 0; k < slots.length; k++) {
-                int a = patch[ch] + k;
-                if (patch[ch] < 1 || a > 512) {
-                    continue;
-                }
-                float lvl = blackout ? 0 : curveOut(curve[ch], output(ch)) * grandMaster / 100F;
-                if (!fixture(ch).has(STROBE) && !strobeOpen(ch)) {
-                    lvl = 0; // no shutter channel on the fixture: the strobe chops its intensity
-                }
-                int v;
-                if (slots[k] == INT) {
-                    v = Math.round(lvl * 255 / 100F);
-                } else if (!fixture(ch).has(INT) && category(slots[k]) == 1) {
-                    // no dimmer channel: the colour is scaled by the channel's intensity (virtual intensity)
-                    v = Math.round(paramLive(ch, slots[k]) * lvl / 100F * 255 / 100F);
-                } else if (slots[k] == FOCUS && !fixture(ch).has(IRIS)) {
-                    // no iris channel: closing the iris narrows the beam
-                    v = Math.round(paramLive(ch, FOCUS) * (0.15F + 0.85F * paramLive(ch, IRIS) / 100F) * 255 / 100F);
-                } else {
-                    v = Math.round(paramLive(ch, slots[k]) * 255 / 100F);
-                }
-                out[a - 1] = (byte) Math.max(v, Byte.toUnsignedInt(out[a - 1]));
-            }
+            writeSlots(out, ch, fixture(ch), patch[ch]);
         }
+        chParts.forEach((ch, ps) -> ps.values().forEach(v -> writeSlots(out, ch, LIBRARY.get(v[0]), v[1])));
         // {Address} n At level in Live: the address itself, until the command line moves on
         addrLive.forEach((a, v) -> {
             if (a >= 1 && a <= 512) {
@@ -4839,6 +4861,38 @@ public final class DeskEngine {
     }
 
     private void levels(List<String> t) {
+        int pi = t.indexOf("PART");
+        if (patchMode && pi > 0) {
+            // Patch: [n] [Part] p [At] address [Enter] gives the channel a part with its own address (type as the channel's,
+            // the Type column changes it); [n] [Part] p [At] [Enter] removes the part
+            int[] sel = parseSelection(new ArrayList<>(t.subList(0, pi)));
+            int at = t.indexOf("AT");
+            int p = (int) number(t, pi + 1);
+            if (sel.length != 1 || p < 2 || p > 20) {
+                throw new IllegalArgumentException("one channel, part 2-20");
+            }
+            int ch = sel[0];
+            selection = sel;
+            if (at < 0 || at == t.size() - 1) {
+                var m = chParts.get(ch);
+                if (m != null) {
+                    m.remove(p);
+                    if (m.isEmpty()) {
+                        chParts.remove(ch);
+                    }
+                }
+                message = "Chan " + (ch + 1) + " part " + p + " removed";
+                return;
+            }
+            int a = (int) number(t, at + 1);
+            if (a < 1 || a > 512) {
+                throw new IllegalArgumentException("address 1-512");
+            }
+            int[] cur = chParts.computeIfAbsent(ch, x -> new TreeMap<>()).get(p);
+            chParts.get(ch).put(p, new int[] {cur != null ? cur[0] : type[ch], a});
+            message = "Chan " + (ch + 1) + " part " + p + " at " + (universe + 1) + "/" + a;
+            return;
+        }
         if (!t.contains("AT")) {
             // Eos: a palette or preset right after the channels applies it ([1] [Thru] [5] [Color Palette] [2] [Enter])
             for (int i = 1; i < t.size(); i++) {
@@ -6189,6 +6243,9 @@ public final class DeskEngine {
         tag.putString("aboutTarget", aboutTarget);
         tag.putIntArray("setupTimes", new int[] {cueTime, backTime, goToTime, sneakTime});
         tag.putIntArray("preheat", preheat);
+        CompoundTag cp = new CompoundTag();
+        chParts.forEach((ch, ps) -> ps.forEach((pn, v) -> cp.putIntArray(ch + "." + pn, v)));
+        tag.put("chParts", cp);
         tag.putInt("collapsedCats", collapsedCats);
         tag.putIntArray("macroEdit", new int[] {macroEdit, macroCursor});
         CompoundTag sfx = new CompoundTag();
@@ -6467,6 +6524,12 @@ public final class DeskEngine {
         macroEdit = me.length == 2 ? me[0] : -1;
         macroCursor = me.length == 2 ? me[1] : 0;
         collapsedCats = tag.getInt("collapsedCats");
+        chParts.clear();
+        CompoundTag cp = tag.getCompound("chParts");
+        for (String k : cp.getAllKeys()) {
+            String[] kp = k.split("\\.");
+            chParts.computeIfAbsent(Integer.parseInt(kp[0]), x -> new TreeMap<>()).put(Integer.parseInt(kp[1]), cp.getIntArray(k));
+        }
         Arrays.fill(preheat, 0);
         copy(tag.getIntArray("preheat"), preheat);
         int[] st = tag.getIntArray("setupTimes");
@@ -6914,6 +6977,10 @@ public final class DeskEngine {
 
     /** The channel whose footprint covers DMX address a (-1 none). */
     public int channelAt(int a) {
+        int[] pa = partAt(a);
+        if (pa != null) {
+            return pa[0];
+        }
         for (int c = 0; c < CHANNELS; c++) {
             if (patch[c] > 0 && a >= patch[c] && a < patch[c] + fixture(c).slots().length) {
                 return c;

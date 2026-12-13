@@ -1385,6 +1385,13 @@ final class DisplayRenderer {
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
             int len = e.fixture(ch).slots().length;
             String addr = e.patch[ch] == 0 ? "-" : (e.universe + 1) + "/" + e.patch[ch] + (len > 1 ? "-" + (e.patch[ch] + len - 1) : "");
+            var parts = e.chParts.get(ch);
+            if (parts != null) {
+                // parts: "+ P2 1/101"
+                for (var pe : parts.entrySet()) {
+                    addr += "  + P" + pe.getKey() + " " + (pe.getValue()[1] > 0 ? (e.universe + 1) + "/" + pe.getValue()[1] : "-");
+                }
+            }
             r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), e.chanLabel(ch), len + " ch" + (e.preheat[ch] > 0 ? "  Preheat " + e.preheat[ch] + "%" : "")
                 + (e.overlaps(ch) ? "  OVERLAP" : "")});
         }
@@ -1399,12 +1406,16 @@ final class DisplayRenderer {
             int ch = e.channelAt(a);
             // a multi-address fixture: each address shows the parameter it carries (Eos: "1 Red")
             String chs = "";
+            int[] pa = e.partAt(a);
+            var ft = pa != null ? DeskEngine.LIBRARY.get(e.chParts.get(pa[0]).get(pa[1])[0]) : ch >= 0 ? e.fixture(ch) : null;
             if (ch >= 0) {
-                int[] sl = e.fixture(ch).slots();
-                int q = sl[a - e.patch[ch]];
-                chs = (ch + 1) + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : q == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[q]) : "");
+                int[] sl = ft.slots();
+                int start = pa != null ? e.chParts.get(pa[0]).get(pa[1])[1] : e.patch[ch];
+                int q = sl[a - start];
+                chs = (ch + 1) + (pa != null ? " P" + pa[1] : "")
+                        + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : q == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[q]) : "");
             }
-            r.add(new String[] {(e.universe + 1) + "/" + a, chs, ch < 0 ? "" : e.fixture(ch).name(), ch < 0 ? "" : e.chanLabel(ch),
+            r.add(new String[] {(e.universe + 1) + "/" + a, chs, ch < 0 ? "" : ft.name(), ch < 0 ? "" : e.chanLabel(ch),
                 Integer.toString(dmx[a - 1] & 0xFF)});
         }
         return r;

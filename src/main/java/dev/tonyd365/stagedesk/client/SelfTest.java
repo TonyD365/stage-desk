@@ -360,6 +360,7 @@ public final class SelfTest {
                     }
                     if (c[0].startsWith("patch-")) {
                         var en = d.engine;
+                        en.chParts.computeIfAbsent(0, x -> new java.util.TreeMap<>()).put(2, new int[] {0, 5});
                         d.fileDialog = "";
                         en.labels.put("CHAN 1", "FOH L");
                         en.labels.put("CHAN 2", "FOH R");
@@ -1807,6 +1808,22 @@ public final class SelfTest {
             keys(d, "DEL IP 2 . 3 ENTER ENTER");
             expect("Deleted the decimal targets", !e.groups.containsKey(dev.tonyd365.stagedesk.desk.DeskEngine.tkey(1.5))
                     && !e.palettes.get("IP").containsKey(dev.tonyd365.stagedesk.desk.DeskEngine.tkey(2.3)));
+            // patch parts: a second part with its own address outputs the channel's level
+            e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.PATCH);
+            e.syncMode();
+            keys(d, "CHAN 5 PART 2 AT 4 5 0 ENTER");
+            expect("Patch: Chan 5 Part 2 at 450", e.chParts.containsKey(4) && e.chParts.get(4).get(2)[1] == 450 && e.channelAt(450) == 4);
+            e.displays.close(0, e.displays.tabs.get(0).indexOf(dev.tonyd365.stagedesk.desk.Displays.PATCH));
+            e.syncMode();
+            keys(d, "CHAN 5 AT FULL ENTER");
+            expect("The part outputs the channel's level", Byte.toUnsignedInt(e.dmx()[449]) == 255);
+            keys(d, "SNEAK 0 ENTER");
+            e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.PATCH);
+            e.syncMode();
+            keys(d, "CHAN 5 PART 2 AT ENTER");
+            expect("Part removed", !e.chParts.containsKey(4));
+            e.displays.close(0, e.displays.tabs.get(0).indexOf(dev.tonyd365.stagedesk.desk.Displays.PATCH));
+            e.syncMode();
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

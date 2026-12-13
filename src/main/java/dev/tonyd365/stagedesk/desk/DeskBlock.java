@@ -534,6 +534,15 @@ public class DeskBlock extends BaseEntityBlock {
                 int m = h.index() / 1000, row = h.index() % 1000;
                 if (e.displays.current(m) == Displays.PATCH && h.value() >= DeskLayout.TYPE_X0 && h.value() < DeskLayout.TYPE_X1
                         && e.patchRowChannel(row) >= 0) {
+                    int[] pa = e.patchByAddress ? e.partAt(row + 1) : null;
+                    if (pa != null) {
+                        // a part's address: that part's type
+                        int[] v = e.chParts.get(pa[0]).get(pa[1]);
+                        v[0] = (v[0] + 1) % DeskEngine.LIBRARY.size();
+                        e.message = "Chan " + (pa[0] + 1) + " part " + pa[1] + ": " + DeskEngine.LIBRARY.get(v[0]).name();
+                        be.changed();
+                        return;
+                    }
                     row = e.patchRowChannel(row);
                     e.type[row] = (e.type[row] + 1) % DeskEngine.LIBRARY.size();
                     int cleared = e.clearOverlaps(row);
