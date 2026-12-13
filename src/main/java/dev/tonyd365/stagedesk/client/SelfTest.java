@@ -94,6 +94,8 @@ public final class SelfTest {
                 // the chart is out of reach (8 blocks) from where the earlier steps left the player: stand closer
                 server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F);
             });
+        } else if (stage == 2 && tick == 100 && chartAt0 == null) {
+            tick--; // the server is still busy with the earlier steps (slower with docshots): wait for the chart position
         } else if (stage == 2 && tick == 100) {
             // a real client right-click: aim the client player at the green part of the chart and use
             var cp = dev.tonyd365.stagedesk.desk.ColorPicker.class;

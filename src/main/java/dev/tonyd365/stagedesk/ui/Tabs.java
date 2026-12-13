@@ -29,11 +29,19 @@ public final class Tabs {
             case Displays.BROWSER -> browser(e, m);
             case Displays.MLCTRL -> mlControls(e, m);
             case Displays.COLOR -> colorPicker(e, m);
-            default -> null;
+            case Displays.VKEY -> vkeys(e, m);
+            case Displays.VIDEO -> video(e, m);
+            default -> isTable(e, tab) ? table(e, m, tab, null) : null;
         };
         if (r == null) {
             return null;
         }
+        double[] a = area(m);
+        return r.layout(a[0], a[1], a[2], a[3]);
+    }
+
+    /** Lays a tab's tree out in the area of monitor {@code m}. */
+    public static Box layoutIn(Box r, int m) {
         double[] a = area(m);
         return r.layout(a[0], a[1], a[2], a[3]);
     }
@@ -248,6 +256,203 @@ public final class Tabs {
             fields.add(fb);
         }
         root.add(fields);
+        return root;
+    }
+
+    // ---- list tabs: title, column heads, rows that scroll (Patch, Cue List, Groups, palettes, subs, effects, macros ...) ----
+
+    /** What a list tab shows (client side only: the server hit-tests the same tree without it). */
+    public static final class Table {
+        public final String title;
+        public final String[] head;
+        public final double[] col;
+        public final java.util.List<String[]> rows;
+        public int total;
+        /** Where the "first-last of total" note is right aligned. */
+        public double countX = 33, countS = CONTENT_S1 - 0.05;
+        /** A tab that draws its own rows: called with the row's box and the index of its data. */
+        public java.util.function.BiConsumer<Box, Integer> rowDraw;
+
+        public Table(String title, String[] head, double[] col, java.util.List<String[]> rows) {
+            this.title = title;
+            this.head = head;
+            this.col = col;
+            this.rows = rows;
+            this.total = rows == null ? 0 : rows.size();
+        }
+    }
+
+    /** Tabs whose rows are a list the user taps (a row gives {@code drow}). */
+    public static boolean isTable(DeskEngine e, int tab) {
+        return switch (tab) {
+            case Displays.CHANNELS -> e.format;
+            case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.CURVES, Displays.SUBS, Displays.HISTORY, Displays.EFFECTS,
+                    Displays.FXSTATUS, Displays.FXCHANS, Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS, Displays.DIRECT,
+                    Displays.INUSE, Displays.FILE, Displays.PIXMAPS, Displays.SHOWCTRL, Displays.DIAG, Displays.MANUAL,
+                    Displays.ENCMAPS, Displays.FADERCFG, Displays.FADERLIST, Displays.PATHS, Displays.SHEETLIST, Displays.LAMP,
+                    Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * A list tab: the title and column heads on top, then as many rows as fit above the tab bar (the same count on both
+     * monitors, {@link DeskLayout#listRows}); the rows show the data from the scroll offset on. {@code d} is null when only
+     * the hit-test needs the tree.
+     */
+    public static Box table(DeskEngine e, int m, int tab, Table d) {
+        boolean tap = tab != Displays.FXCHANS;
+        Box root = rootBox(tap ? new Hit("dlist", m, null, 0) : new Hit("none", 0, null, 0));
+        if (tap) {
+            root.flags(Box.WHEEL);
+        }
+        root.data = d;
+        if (d != null) {
+            root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, d.title));
+            for (int i = 0; i < d.head.length; i++) {
+                root.add(text(d.col[i], 45.7, LIST_HEAD, 0.6, 0, GREY, d.head[i]));
+            }
+            root.add(Box.at(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8).style(0x3A3B3E, -1));
+        }
+        int vis = DeskLayout.listRows(m), off = e.displays.scroll[m];
+        Box list = Box.list(LIST_ROW_H, 0, vis, 0);
+        list.x0 = 0;
+        list.x1 = 46;
+        list.s1 = LIST_TOP;
+        list.s0 = LIST_TOP - vis * LIST_ROW_H;
+        for (int r = 0; r < vis; r++) {
+            Box b = Box.at(0, 0, 0, 0).cell(r, 0).paint("tblRow", r + off);
+            if (tap) {
+                int idx = m * 1000 + r + off;
+                b.hit = (x, s) -> new Hit("drow", idx, null, x);
+            }
+            list.add(b);
+        }
+        root.add(list);
+        if (d != null) {
+            root.add(Box.at(0, 46, 0, 0).paint("tblCount", null));
+        }
+        if (tab == Displays.PATCH) {
+            root.add(Box.at(AP_X0, AP_X1, AP_S0, AP_S1).paint("autopatch", null).noClip().hit(new Hit("autopatch", m, null, 0)));
+        }
+        return root;
+    }
+
+    // ---- frame chrome: tab bar, command line, softkeys, CIA and encoders ----
+
+    /** Gives the chrome tree its rectangles (the whole monitor). */
+    public static Box layoutChrome(Box r) {
+        return r.layout(0, 46, GLASS_S0, GLASS_S1);
+    }
+
+    /** The bands of {@code frame} geometry; monitor 2's bands sit above its softkey row (see {@link DeskLayout#off}). */
+    public static Box chrome(DeskEngine e, int m) {
+        double o = off(m);
+        Box root = Box.at(0, 46, GLASS_S0, GLASS_S1).noClip();
+        // tab bar: the tab tools gear, the tabs, the plus
+        Box bar = Box.at(0, 46, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabBar", null).hit(new Hit("none", 0, null, 0));
+        bar.add(Box.at(0, TAB_X0, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabGear", null).hit(new Hit("dgear", m, null, 0)));
+        int n = e.displays.tabs.get(m).size();
+        double tw = DeskLayout.tabW(n);
+        for (int i = 0; i < n; i++) {
+            double t0 = TAB_X0 + i * tw, t1 = t0 + tw - 0.2;
+            int idx = m * 32 + i;
+            bar.add(Box.at(t0, t1, TAB_S0 + o, TAB_S1 + o).noClip().paint("tab", i)
+                    .hit((x, s) -> new Hit(x >= t1 - 1.2 ? "dclose" : "dtab", idx, null, 0)));
+        }
+        double p0 = TAB_X0 + n * tw;
+        bar.add(Box.at(p0, p0 + PLUS_W, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabPlus", null).hit(new Hit("dplus", m, null, 0)));
+        root.add(bar);
+        root.add(Box.at(0, 46, CMD_S0 + o, CMD_S1 + o).noClip().paint("cmdLine", null).hit(new Hit("cmdline", m, null, 0)));
+        if (m != 1) {
+            return root;
+        }
+        // monitor 2: the fader status bar and the six softkeys under the command line, the CIA band above them
+        root.add(Box.at(0, 46, -1000, SOFT_S0 + FB_H).noClip().paint("faderStatus", null).hit(new Hit("dlist", m, null, 0)));
+        String[] sk = DeskLayout.softkeys(e);
+        Box keys = Box.row().noClip();
+        keys.x0 = 0;
+        keys.x1 = 46;
+        keys.s0 = SOFT_S0 + FB_H;
+        keys.s1 = SOFT_S1 + FB_H;
+        for (int i = 0; i < sk.length; i++) {
+            keys.add(Box.at(0, 0, 0, 0).grow(1).noClip().paint("softKey", i).hit(new Hit("soft", i, sk[i], 0)));
+        }
+        root.add(keys);
+        Box cia = Box.at(0, 46, CIA_S0, CIA_S1).noClip().paint("ciaBg", null);
+        int np = DeskEngine.ENC_PAGES.length;
+        Box cats = Box.row().noClip();
+        cats.x0 = 0;
+        cats.x1 = CIA_ENC_X0;
+        cats.s0 = CIA_S1 - CIA_CAT_H;
+        cats.s1 = CIA_S1;
+        for (int i = 0; i < np; i++) {
+            cats.add(Box.at(0, 0, 0, 0).grow(1).noClip().paint("ciaCat", i).hit(new Hit(e.dataShown() ? "catfold" : "encpage", i, null, 0)));
+        }
+        cia.add(cats);
+        int[] ps = e.encParams();
+        Box tiles = Box.row().noClip();
+        tiles.x0 = 0;
+        tiles.x1 = CIA_ENC_X0;
+        tiles.s0 = CIA_S0;
+        tiles.s1 = CIA_S1 - CIA_CAT_H;
+        for (int i = 0; i < 4; i++) {
+            tiles.add(Box.at(0, 0, 0, 0).grow(1).noClip().paint("ciaTile", i).hit(i < ps.length ? new Hit("ciaparam", ps[i], null, 0) : new Hit("none", 0, null, 0)));
+        }
+        cia.add(tiles);
+        double ew = (46 - CIA_ENC_X0) / 4;
+        for (int i = 0; i < 4; i++) {
+            double x = CIA_ENC_X0 + i * ew, mid = CIA_S0 + CIA_H / 2;
+            Box enc = Box.at(x, x + ew, CIA_S0, CIA_S1).noClip().paint("ciaEnc", i).hit(new Hit("enc", i, null, 0));
+            enc.add(Box.at(x, x + ew / 2, CIA_S0, mid).noClip().hit(new Hit("enc", i, null, -5)));
+            enc.add(Box.at(x + ew / 2, x + ew, CIA_S0, mid).noClip().hit(new Hit("enc", i, null, 5)));
+            cia.add(enc);
+        }
+        root.add(cia);
+        return root;
+    }
+
+    // ---- Virtual Keyboard and Video ----
+
+    /**
+     * The virtual keyboard as real layout: five rows of eight key cells (a key that is repeated across cells is one wide key).
+     * The rows are 3 high on monitor 1 and share the height that is left on monitor 2; text keeps its size.
+     */
+    public static Box vkeys(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("none", 0, null, 0));
+        root.add(text(0.5, 45, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Virtual Keyboard"));
+        int rowsN = (VKEYS.length + VK_COLS - 1) / VK_COLS;
+        double rowH = Math.min(VK_ROW_H, (VK_TOP - (area(m)[2] + 0.1)) / rowsN);
+        Box keys = Box.col().noClip();
+        keys.x0 = 0;
+        keys.x1 = 46;
+        keys.s1 = VK_TOP;
+        keys.s0 = VK_TOP - rowsN * rowH;
+        for (int r = 0; r < rowsN; r++) {
+            Box row = Box.row().fixed(rowH).noClip();
+            for (int i = r * VK_COLS; i < Math.min(VKEYS.length, (r + 1) * VK_COLS); i++) {
+                String k = VKEYS[i];
+                if (i % VK_COLS > 0 && VKEYS[i - 1].equals(k)) {
+                    // a wide key: the cell to its left grows instead
+                    row.kids.get(row.kids.size() - 1).grow++;
+                    continue;
+                }
+                Box c = Box.at(0, 0, 0, 0).noClip().paint("vkey", k).hit(new Hit("key", 0, k.equals("+%") ? "PLUSP" : k.equals("-%") ? "MINUSP" : k, 0));
+                c.grow = 1;
+                row.add(c);
+            }
+            keys.add(row);
+        }
+        root.add(keys);
+        return root;
+    }
+
+    /** Video: the picture area takes the height under the title (list rows under it keep tapping as on every list). */
+    public static Box video(DeskEngine e, int m) {
+        Box root = table(e, m, Displays.VIDEO, null);
+        root.add(text(0.5, 45, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Video Stream"));
+        double bottom = area(m)[2] + 0.2;
+        root.add(Box.at(3, 43, Math.min(6, bottom), 22).paint("videoFrame", null).noClip());
         return root;
     }
 }

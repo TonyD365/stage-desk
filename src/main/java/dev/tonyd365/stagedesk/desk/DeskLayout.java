@@ -659,8 +659,7 @@ public final class DeskLayout {
     /** Tabs drawn in a fixed layout that is squeezed by {@link #fit} on monitor 2 (the other tabs adapt their row counts). */
     public static boolean fitted(int tab) {
         return tab == Displays.PSD || tab == Displays.VIEW3D || tab == Displays.PIXPREVIEW
-                || tab == Displays.SHEET || tab == Displays.CUSTOMDS || tab == Displays.OUTPUT || tab == Displays.VKEY || tab == Displays.ABOUT
-                || tab == Displays.VIDEO;
+                || tab == Displays.SHEET || tab == Displays.CUSTOMDS || tab == Displays.OUTPUT || tab == Displays.ABOUT;
     }
 
     // Virtual keyboard
@@ -1149,57 +1148,13 @@ public final class DeskLayout {
             // a click anywhere else closes the menu
             return new Hit("menuclose", m, null, 0);
         }
-        if (m == 1 && s < SOFT_S0 + FB_H) {
-            // the fader status bar: a tap selects nothing
-            return new Hit("dlist", m, null, 0);
-        }
-        if (m == 1 && s < SOFT_S1 + FB_H) {
-            // softkey row under the command line: six softkeys across the full width (More SK is a deck key)
-            String[] sk = softkeys(e);
-            int i = Math.min(sk.length - 1, Math.max(0, (int) (x / (46.0 / sk.length))));
-            return new Hit("soft", i, sk[i], 0);
-        }
-        if (m == 1 && s >= CIA_S0 && s < CIA_S1) {
-            // CIA: category keys and parameter tiles on the left, the four encoders on the right
-            if (x < CIA_ENC_X0) {
-                if (s >= CIA_S1 - CIA_CAT_H) {
-                    int c = (int) (x / (CIA_ENC_X0 / DeskEngine.ENC_PAGES.length));
-                    return new Hit(e.dataShown() ? "catfold" : "encpage", Math.min(DeskEngine.ENC_PAGES.length - 1, c), null, 0);
-                }
-                int[] ps = e.encParams();
-                int i = (int) (x / (CIA_ENC_X0 / 4));
-                return i < ps.length ? new Hit("ciaparam", ps[i], null, 0) : new Hit("none", 0, null, 0);
-            }
-            double w = (46 - CIA_ENC_X0) / 4;
-            int i = Math.min(3, (int) ((x - CIA_ENC_X0) / w));
-            double xi = x - CIA_ENC_X0 - i * w;
-            // the lower half of each encoder: [-] on the left, [+] on the right; the wheel turns it anywhere
-            int d = s < CIA_S0 + CIA_H / 2 ? (xi < w / 2 ? -5 : 5) : 0;
-            return new Hit("enc", i, null, d);
+        // the frame (tab bar, command line, and on monitor 2 the fader status, softkeys and CIA): the box tree the renderer draws
+        dev.tonyd365.stagedesk.ui.Box frameTree = dev.tonyd365.stagedesk.ui.Tabs.layoutChrome(dev.tonyd365.stagedesk.ui.Tabs.chrome(e, m));
+        Hit chromeHit = frameTree.hit(x, s);
+        if (chromeHit != null) {
+            return chromeHit;
         }
         double so = s - off(m);
-        if (so >= CMD_S0 && so <= CMD_S1) {
-            return new Hit("cmdline", m, null, 0); // a click here starts keyboard typing (client side)
-        }
-        if (so >= TAB_S0 && so <= TAB_S1) {
-            if (x < TAB_X0) {
-                // the tab tools gear in the lower left corner of the frame
-                return new Hit("dgear", m, null, 0);
-            }
-            int n = ds.tabs.get(m).size();
-            double tw = tabW(n);
-            for (int i = 0; i < n; i++) {
-                double t0 = TAB_X0 + i * tw;
-                if (x >= t0 && x < t0 + tw - 0.2) {
-                    return new Hit(x >= t0 + tw - 1.4 ? "dclose" : "dtab", m * 32 + i, null, 0);
-                }
-            }
-            double p0 = TAB_X0 + n * tw;
-            if (x >= p0 && x < p0 + PLUS_W) {
-                return new Hit("dplus", m, null, 0);
-            }
-            return new Hit("none", 0, null, 0);
-        }
         if (so < CONTENT_S0 || s > CONTENT_S1) {
             return new Hit("none", 0, null, 0);
         }
@@ -1225,17 +1180,13 @@ public final class DeskLayout {
         }
         switch (tab) {
             case Displays.CHANNELS -> {
-                if (e.tableView && !e.format) {
+                if (e.tableView) {
                     for (TItem t : tableItems(e, m)) {
                         if (t.ch() >= 0 && x >= t.x0() && x < t.x1() && s >= t.s0() && s < t.s1()) {
                             return new Hit("grid", t.ch(), Integer.toString(m), 0);
                         }
                     }
                     return new Hit("dlist", m, null, 0);
-                }
-                if (e.format) {
-                    int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
-                    return row >= 0 && row < listRows(m) ? new Hit("drow", m * 1000 + row + ds.scroll[m], null, x) : new Hit("dlist", m, null, 0);
                 }
                 int col = colAt(e, m, x);
                 double[] tops = rowTops(e, m);
@@ -1294,14 +1245,7 @@ public final class DeskLayout {
                     }
                 }
             }
-            case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.CURVES, Displays.SUBS, Displays.HISTORY, Displays.EFFECTS, Displays.FXSTATUS,
-                    Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS, Displays.DIRECT, Displays.INUSE, Displays.FILE,
-                    Displays.PIXMAPS, Displays.SHOWCTRL, Displays.DIAG, Displays.MANUAL, Displays.ENCMAPS, Displays.FADERCFG, Displays.FADERLIST,
-                    Displays.PATHS, Displays.CUSTOMDS, Displays.SHEETLIST, Displays.LAMP, Displays.VIDEO,
-                    Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> {
-                if (tab == Displays.PATCH && x >= AP_X0 && x <= AP_X1 && s >= AP_S0 && s <= AP_S1) {
-                    return new Hit("autopatch", m, null, 0);
-                }
+            case Displays.CUSTOMDS -> {
                 int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
                 if (row >= 0 && row < listRows(m)) {
                     return new Hit("drow", m * 1000 + row + ds.scroll[m], null, x);
@@ -1315,15 +1259,6 @@ public final class DeskLayout {
                     if (s >= s0 && s <= s0 + fh && i < PER_ROW) {
                         return new Hit("fader", bank * PER_ROW + i, null, Math.max(0, Math.min(100, (s - s0 - 1.2) / (fh - 2.95) * 100)));
                     }
-                }
-            }
-            case Displays.VKEY -> {
-                int col = (int) (x / (46.0 / VK_COLS));
-                int row = (int) Math.floor((VK_TOP - s) / VK_ROW_H);
-                int i = row * VK_COLS + col;
-                if (row >= 0 && col < VK_COLS && i < VKEYS.length) {
-                    String k = VKEYS[i];
-                    return new Hit("key", 0, k.equals("+%") ? "PLUSP" : k.equals("-%") ? "MINUSP" : k, 0);
                 }
             }
             default -> {

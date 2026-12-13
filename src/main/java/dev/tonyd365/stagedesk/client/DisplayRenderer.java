@@ -5,6 +5,8 @@ import dev.tonyd365.stagedesk.desk.DeskBlockEntity;
 import dev.tonyd365.stagedesk.desk.DeskEngine;
 import dev.tonyd365.stagedesk.desk.DeskLayout;
 import dev.tonyd365.stagedesk.desk.Displays;
+import dev.tonyd365.stagedesk.ui.Box;
+import dev.tonyd365.stagedesk.ui.Tabs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +34,9 @@ final class DisplayRenderer {
 
     private static PanelDraw p;
     private static double stripOff;
+    private static DeskBlockEntity curBe;
+    private static int curM;
+    private static Tabs.Table curTable;
     private static double u0;
 
     /** Vertical fit of a fixed-layout tab into a shorter area (monitor 2): s' = sk * s + sb; text size shrinks with it. */
@@ -149,7 +154,7 @@ final class DisplayRenderer {
             sb = f[1];
         }
         // everything a tab draws stays inside the area between the top bar and the tab bar
-        double[] area = dev.tonyd365.stagedesk.ui.Tabs.area(m);
+        double[] area = Tabs.area(m);
         cr = new double[] {area[0], area[1], area[2], area[3]};
         // the display (or the label keyboard while a label is typed on monitor 1)
         if (!e.labelTarget.isEmpty() && m == 0) {
@@ -184,7 +189,7 @@ final class DisplayRenderer {
                 }
             }
         } else switch (tab) {
-            case Displays.BROWSER, Displays.MLCTRL, Displays.COLOR -> tree(e, m, tab);
+            case Displays.BROWSER, Displays.MLCTRL, Displays.COLOR, Displays.VKEY, Displays.VIDEO -> tree(e, m, tab);
             case Displays.CHANNELS -> {
                 stripOff = off(m);
                 if (e.format && e.blind) {
@@ -206,8 +211,6 @@ final class DisplayRenderer {
                     list(e, m, "Patch", new String[] {"Chan", "Address", "Type", "Label", "Footprint", "Attributes"},
                             new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 31, 38.5}, patchRows(e));
                 }
-                frame(AP_X0, AP_X1, AP_S0, AP_S1, 0xF0A030, 0x2A2010);
-                textC("Auto Patch", AP_X0, AP_X1, AP_S1 - 0.25, 0.6, ORANGE);
             }
             case Displays.CUES -> list(e, m, "Cue List Index",
                     new String[] {"List", "Cues", "Playback", "Current", "Pending", "Pri", "Bkg", "Asrt", "Mode", "Back From First", "Go From Last", "Stomp", "Master"},
@@ -285,14 +288,8 @@ final class DisplayRenderer {
                     new String[] {"Action", "Does"}, new double[] {1, 12}, List.<String[]>of(new String[] {"Home", "every parameter to home"},
                             new String[] {"Center", "pan and tilt to 50"}, new String[] {"Open White", "full white, open gobo"},
                             new String[] {"Flip", "pan half a turn, tilt mirrored"}));
-            case Displays.VIDEO -> {
-                text("Video Stream", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-                frame(3, 43, 6, 22, 0x3A3B3E, 0x050506);
-                textC("No video source connected", 0, 46, 14.5, 0.9, DIM);
-            }
             case Displays.FADERS -> faders(e, m);
             case Displays.OUTPUT -> output(be);
-            case Displays.VKEY -> vkeys();
             case Displays.ABOUT -> about(be);
             default -> {
                 textC(Displays.def(tab).name() + " [Tab " + tab + "]", 0, 46, 16, 1.1, GREY);
@@ -302,63 +299,10 @@ final class DisplayRenderer {
         sk = 1;
         sb = 0;
         cr = null;
-        // tab bar (monitor 2: above its softkey row)
-        double o = off(m);
-        rect(0, 46, TAB_S0 + o - 0.15, TAB_S1 + o + 0.15, BAR);
-        // the tab tools gear in the lower left corner of the frame
-        gear(0.7, (TAB_S0 + TAB_S1) / 2 + o, e.menuMon == m ? 0xF0A030 : 0x9A9CA3);
-        List<Integer> tabs = ds.tabs.get(m);
-        double tw = DeskLayout.tabW(tabs.size());
-        for (int i = 0; i < tabs.size(); i++) {
-            double x0 = TAB_X0 + i * tw, x1 = x0 + tw - 0.2;
-            boolean front = i == Math.min(ds.active[m], tabs.size() - 1);
-            // Eos: one focused tab (gold) across the monitors; the other front tab is lit but grey-edged
-            boolean act = front && m == ds.focus;
-            int tb = tabs.get(i);
-            boolean popup = CONTROL_TABS.contains(tb);
-            frame(x0, x1, TAB_S0 + o, TAB_S1 + o, act ? 0xF0A030 : front ? 0x8A8C90 : 0x3A3B3E, act ? 0x2A2010 : front ? 0x1E1F22 : 0x101012);
-            String name = Displays.number(tb) + " " + Displays.tabLabel(e, tb);
-            text(fit(name, 0.6, tw - 1.8), x0 + 0.3, TAB_S1 + o - 0.35, 0.6, act ? ORANGE : popup ? 0xFFC040A0 : front ? TXT : GREY);
-            text("x", x1 - 1.0, TAB_S1 + o - 0.35, 0.6, DIM);
-        }
-        double px = TAB_X0 + tabs.size() * tw;
-        textC("+", px, px + PLUS_W, TAB_S1 + o - 0.2, 1.0, TXT);
-        // command line (blue in Blind and Patch)
-        boolean blueCmd = e.blind || e.patchMode || e.groupMode;
-        // keyboard typing on: the box edge is drawn bright
-        frame(0, 46, CMD_S0 + o, CMD_S1 + o, CommandTyping.active(be) ? 0xFFF0A0 : blueCmd ? 0x2A6AB0 : 0xF0A030, 0x000000);
-        String mode = e.patchMode ? "Patch Channel: " : e.groupMode ? (e.groupEdit > 0 ? "BLIND: Group " + e.groupEdit + "  " : "BLIND: ") : e.blind ? "BLIND: " : "LIVE: ";
-        text(mode, 0.4, CMD_S1 + o - 0.3, 0.75, blueCmd ? 0xFF4AA8FF : ORANGE);
-        String typed = CommandTyping.word(be);
-        text(e.commandLine() + (typed.isEmpty() ? "" : (e.commandLine().isEmpty() ? "" : " ") + typed) + "_", 0.4 + PanelDraw.width(mode, 0.75),
-                CMD_S1 + o - 0.3, 0.75, blueCmd ? TXT : ORANGE);
-
-        if (!e.message.isEmpty()) {
-            String msg = fit(e.message, 0.55, 20);
-            textR(msg, 45.6, CMD_S1 + o - 0.4, 0.55, e.message.startsWith("Error") ? 0xFFFF5050 : DIM);
-        }
-        // softkeys under the command line of monitor 2
-        if (m == 1) {
-            String[] sk = DeskLayout.softkeys(e);
-            double w = 46.0 / sk.length;
-            for (int i = 0; i < sk.length; i++) {
-                String k = sk[i];
-                boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight
-                        || k.equals("BLIND") && e.blind || k.equals("FORMAT") && e.format;
-                double sb = SOFT_S0 + DeskLayout.FB_H;
-                frame(i * w + 0.15, (i + 1) * w - 0.15, sb, sb + SOFT_S1 - SOFT_S0 - 0.1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x141518);
-                // Eos two-row softkey window: the active page white below, the other page grey above
-                String[][] pgs = DeskLayout.pages(e);
-                boolean paged = sk == pgs[Math.max(0, Math.min(pgs.length - 1, e.softPage))];
-                if (paged) {
-                    String[] nx = pgs[(e.softPage + 1) % pgs.length];
-                    textC(i < nx.length ? DeskLayout.keyLabel(nx[i]).replace("\n", " ") : "", i * w, (i + 1) * w, sb + 1.12, 0.36, DIM);
-                }
-                textC(DeskLayout.keyLabel(k).replace("\n", " "), i * w, (i + 1) * w, sb + (paged ? 0.66 : 0.75), 0.5, on ? ORANGE : TXT);
-            }
-            faderStatusBar(e);
-            cia(e);
-        }
+        // tab bar, command line and (monitor 2) softkeys, fader status and CIA: one box tree, also hit-tested by DeskLayout.screen
+        curBe = be;
+        curM = m;
+        drawBox(e, Tabs.layoutChrome(Tabs.chrome(e, m)));
         if (e.menuMon == m) {
             tabMenu(e);
         }
@@ -1240,21 +1184,21 @@ final class DisplayRenderer {
     // ---- box trees (dev.tonyd365.stagedesk.ui): the same tree is hit-tested by DeskLayout.screen ----
 
     private interface BoxPaint {
-        void paint(DeskEngine e, dev.tonyd365.stagedesk.ui.Box b);
+        void paint(DeskEngine e, Box b);
     }
 
     private static final Map<String, BoxPaint> PAINTERS = new java.util.HashMap<>();
 
     /** Draws the migrated tab {@code tab} of monitor {@code m} from its box tree. */
     private static void tree(DeskEngine e, int m, int tab) {
-        dev.tonyd365.stagedesk.ui.Box root = dev.tonyd365.stagedesk.ui.Tabs.root(e, m, tab);
+        Box root = Tabs.root(e, m, tab);
         if (root != null) {
             drawBox(e, root);
         }
     }
 
     /** Draws a box and what is in it: clipped to its rectangle (unless it opted out), style, painter, children, scroll bar. */
-    private static void drawBox(DeskEngine e, dev.tonyd365.stagedesk.ui.Box b) {
+    private static void drawBox(DeskEngine e, Box b) {
         if (!b.visible) {
             return;
         }
@@ -1278,18 +1222,18 @@ final class DisplayRenderer {
         if (b.paint != null && PAINTERS.containsKey(b.paint)) {
             PAINTERS.get(b.paint).paint(e, b);
         }
-        if (b.kind == dev.tonyd365.stagedesk.ui.Box.Kind.SCALE) {
+        if (b.kind == Box.Kind.SCALE) {
             // children are in design coordinates: s' = k * s + b, inside the fit of the parent
             sb = sk * b.b + sb;
             sk = sk * b.k;
         }
-        for (dev.tonyd365.stagedesk.ui.Box k : b.kids) {
+        for (Box k : b.kids) {
             drawBox(e, k);
         }
         sk = saveK;
         sb = saveB;
         cr = saveCr;
-        if (b.bar && b.kind == dev.tonyd365.stagedesk.ui.Box.Kind.LIST && b.total > b.visibleRows()) {
+        if (b.bar && b.kind == Box.Kind.LIST && b.total > b.visibleRows()) {
             // scroll bar at the right: the visible part of the list
             int vis = b.visibleRows();
             double top = b.s1, bot = top - vis * b.rowH, xr = b.x1 + 0.1;
@@ -1300,7 +1244,7 @@ final class DisplayRenderer {
     }
 
     /** A box's text: shrunk to fit when asked, else cut with ".." when it does not fit. */
-    private static void boxText(dev.tonyd365.stagedesk.ui.Box b) {
+    private static void boxText(Box b) {
         String t = b.text;
         double size = b.size, w = b.x1 - b.x0;
         if (b.shrink && PanelDraw.width(t, size) > w) {
@@ -1319,6 +1263,153 @@ final class DisplayRenderer {
 
     static {
         PAINTERS.put("text", (e, b) -> {
+        });
+        // frame chrome
+        PAINTERS.put("tabBar", (e, b) -> rect(0, 46, b.s0 - 0.15, b.s1 + 0.15, BAR));
+        PAINTERS.put("tabGear", (e, b) -> gear(0.7, (b.s0 + b.s1) / 2, e.menuMon == curM ? 0xF0A030 : 0x9A9CA3));
+        PAINTERS.put("tab", (e, b) -> {
+            Displays ds = e.displays;
+            List<Integer> tabs = ds.tabs.get(curM);
+            int i = (Integer) b.data;
+            double o = b.s0 - TAB_S0, tw = DeskLayout.tabW(tabs.size()), x0 = b.x0, x1 = b.x1;
+            boolean front = i == Math.min(ds.active[curM], tabs.size() - 1);
+            // Eos: one focused tab (gold) across the monitors; the other front tab is lit but grey-edged
+            boolean act = front && curM == ds.focus;
+            int tb = tabs.get(i);
+            boolean popup = CONTROL_TABS.contains(tb);
+            frame(x0, x1, TAB_S0 + o, TAB_S1 + o, act ? 0xF0A030 : front ? 0x8A8C90 : 0x3A3B3E, act ? 0x2A2010 : front ? 0x1E1F22 : 0x101012);
+            String name = Displays.number(tb) + " " + Displays.tabLabel(e, tb);
+            text(fit(name, 0.6, tw - 1.8), x0 + 0.3, TAB_S1 + o - 0.35, 0.6, act ? ORANGE : popup ? 0xFFC040A0 : front ? TXT : GREY);
+            text("x", x1 - 1.0, TAB_S1 + o - 0.35, 0.6, DIM);
+        });
+        PAINTERS.put("tabPlus", (e, b) -> textC("+", b.x0, b.x1, b.s1 - 0.2, 1.0, TXT));
+        PAINTERS.put("cmdLine", (e, b) -> {
+            double o = b.s0 - CMD_S0;
+            // command line (blue in Blind and Patch)
+            boolean blueCmd = e.blind || e.patchMode || e.groupMode;
+            // keyboard typing on: the box edge is drawn bright
+            frame(0, 46, CMD_S0 + o, CMD_S1 + o, CommandTyping.active(curBe) ? 0xFFF0A0 : blueCmd ? 0x2A6AB0 : 0xF0A030, 0x000000);
+            String mode = e.patchMode ? "Patch Channel: " : e.groupMode ? (e.groupEdit > 0 ? "BLIND: Group " + e.groupEdit + "  " : "BLIND: ") : e.blind ? "BLIND: " : "LIVE: ";
+            text(mode, 0.4, CMD_S1 + o - 0.3, 0.75, blueCmd ? 0xFF4AA8FF : ORANGE);
+            String typed = CommandTyping.word(curBe);
+            text(e.commandLine() + (typed.isEmpty() ? "" : (e.commandLine().isEmpty() ? "" : " ") + typed) + "_", 0.4 + PanelDraw.width(mode, 0.75),
+                    CMD_S1 + o - 0.3, 0.75, blueCmd ? TXT : ORANGE);
+            if (!e.message.isEmpty()) {
+                String msg = fit(e.message, 0.55, 20);
+                textR(msg, 45.6, CMD_S1 + o - 0.4, 0.55, e.message.startsWith("Error") ? 0xFFFF5050 : DIM);
+            }
+        });
+        PAINTERS.put("faderStatus", (e, b) -> faderStatusBar(e));
+        PAINTERS.put("softKey", (e, b) -> {
+            String[] sk = DeskLayout.softkeys(e);
+            int i = (Integer) b.data;
+            double w = b.x1 - b.x0;
+            String k = sk[i];
+            boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight
+                    || k.equals("BLIND") && e.blind || k.equals("FORMAT") && e.format;
+            double sb = SOFT_S0 + DeskLayout.FB_H;
+            frame(b.x0 + 0.15, b.x1 - 0.15, sb, sb + SOFT_S1 - SOFT_S0 - 0.1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x141518);
+            // Eos two-row softkey window: the active page white below, the other page grey above
+            String[][] pgs = DeskLayout.pages(e);
+            boolean paged = sk == pgs[Math.max(0, Math.min(pgs.length - 1, e.softPage))];
+            if (paged) {
+                String[] nx = pgs[(e.softPage + 1) % pgs.length];
+                textC(i < nx.length ? DeskLayout.keyLabel(nx[i]).replace("\n", " ") : "", b.x0, b.x1, sb + 1.12, 0.36, DIM);
+            }
+            textC(DeskLayout.keyLabel(k).replace("\n", " "), b.x0, b.x1, sb + (paged ? 0.66 : 0.75), 0.5, on ? ORANGE : TXT);
+        });
+        PAINTERS.put("ciaBg", (e, b) -> rect(0, 46, b.s0, b.s1, 0x0A0B0E));
+        PAINTERS.put("ciaCat", (e, b) -> {
+            int i = (Integer) b.data;
+            boolean on = i == e.encPage;
+            frame(b.x0 + 0.1, b.x1 - 0.1, b.s0 + 0.05, b.s1 - 0.05, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x141518);
+            textC(DeskEngine.ENC_PAGES[i], b.x0, b.x1, b.s1 - 0.4, 0.45, on ? ORANGE : TXT);
+        });
+        PAINTERS.put("ciaTile", (e, b) -> {
+            int i = (Integer) b.data;
+            int[] ps = e.encParams();
+            int ch = e.selection.length > 0 ? e.selection[0] : -1;
+            boolean has = i < ps.length;
+            double s0 = CIA_S0, s1 = CIA_S1, cat = CIA_CAT_H;
+            frame(b.x0 + 0.1, b.x1 - 0.1, s0 + 0.1, s1 - cat - 0.08, 0x2A2B2E, has ? 0x16171A : 0x0A0B0E);
+            if (has) {
+                int q = ps[i];
+                String name = q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q];
+                textC(name, b.x0, b.x1, s1 - cat - 0.4, 0.45, GREY);
+                String v = ch < 0 ? "--" : Math.round(q == DeskEngine.INT ? e.output(ch) : e.paramLive(ch, q)) + "";
+                textC(v, b.x0, b.x1, s0 + 0.75, 0.6, ch < 0 ? DIM : TXT);
+            }
+        });
+        PAINTERS.put("ciaEnc", (e, b) -> {
+            int i = (Integer) b.data;
+            int[] ps = e.encParams();
+            int ch = e.selection.length > 0 ? e.selection[0] : -1;
+            double s0 = CIA_S0, s1 = CIA_S1, x = b.x0, ew = b.x1 - b.x0;
+            frame(x + 0.1, x + ew - 0.1, s0 + 0.1, s1 - 0.05, 0x4A4B50, 0x101114);
+            if (i < ps.length) {
+                int q = ps[i];
+                textC(q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q], x, x + ew, s1 - 0.4, 0.45, ORANGE);
+                String v = ch < 0 ? "" : Math.round(q == DeskEngine.INT ? e.output(ch) : e.paramLive(ch, q)) + "%";
+                textC(v, x, x + ew, s1 - 1.05, 0.5, TXT);
+                double mid = s0 + DeskLayout.CIA_H / 2;
+                frame(x + 0.3, x + ew / 2 - 0.15, s0 + 0.25, mid - 0.1, 0x5A5B60, 0x1C1D21);
+                frame(x + ew / 2 + 0.15, x + ew - 0.3, s0 + 0.25, mid - 0.1, 0x5A5B60, 0x1C1D21);
+                textC("-", x + 0.3, x + ew / 2 - 0.15, mid - 0.45, 0.6, TXT);
+                textC("+", x + ew / 2 + 0.15, x + ew - 0.3, mid - 0.45, 0.6, TXT);
+            } else {
+                textC("Encoder " + (i + 1), x, x + ew, s1 - 0.4, 0.4, DIM);
+            }
+        });
+        // list tabs
+        PAINTERS.put("tblRow", (e, b) -> {
+            Tabs.Table d = curTable;
+            int idx = (Integer) b.data, r = b.row;
+            if (d == null || idx >= d.total) {
+                return;
+            }
+            double s = b.s1;
+            if (d.rowDraw != null) {
+                d.rowDraw.accept(b, idx);
+                return;
+            }
+            String[] row = d.rows.get(idx);
+            if (d.title.equals("Command History") && e.undoPending && idx < e.undoCount) {
+                // the commands [Enter] will undo, in gold
+                fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
+            } else if (r % 2 == 1) {
+                rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
+            }
+            double[] col = d.col;
+            for (int i = 0; i < row.length && i < col.length; i++) {
+                int nx = i + 1;
+                while (nx < col.length && nx < row.length && row[nx].isEmpty()) {
+                    nx++; // a cell may run over the empty ones after it
+                }
+                double wMax = (nx < col.length ? col[nx] : 45.5) - col[i] - 0.3;
+                text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, DisplayRenderer.cellColor == null ? TXT : DisplayRenderer.cellColor.apply(idx, i));
+            }
+        });
+        PAINTERS.put("vkey", (e, b) -> {
+            String k = (String) b.data;
+            double x0 = b.x0 + 0.2, x1 = b.x1 - 0.2, s1 = b.s1, h = b.s1 - b.s0;
+            frame(x0, x1, s1 - h + 0.3, s1, 0x4A4B4E, 0x1C1D20);
+            String l = k.equals("GO") ? "Go" : k.equals("BACK") ? "Stop/Back" : DeskLayout.keyLabel(k);
+            textC(l, x0, x1, s1 - h / 2 + 0.2, 0.75, TXT);
+        });
+        PAINTERS.put("videoFrame", (e, b) -> {
+            frame(b.x0, b.x1, b.s0, b.s1, 0x3A3B3E, 0x050506);
+            textC("No video source connected", 0, 46, (b.s0 + b.s1) / 2 + 0.45, 0.9, DIM);
+        });
+        PAINTERS.put("tblCount", (e, b) -> {
+            Tabs.Table d = curTable;
+            int vis = DeskLayout.listRows(curM), off = e.displays.scroll[curM];
+            if (d != null && d.total > vis) {
+                textR((off + 1) + "-" + Math.min(d.total, off + vis) + " of " + d.total, d.countX, d.countS, 0.55, DIM);
+            }
+        });
+        PAINTERS.put("autopatch", (e, b) -> {
+            frame(AP_X0, AP_X1, AP_S0, AP_S1, 0xF0A030, 0x2A2010);
+            textC("Auto Patch", AP_X0, AP_X1, AP_S1 - 0.25, 0.6, ORANGE);
         });
         PAINTERS.put("brItem", (e, b) -> {
             Displays.Def d = (Displays.Def) b.data;
@@ -1623,33 +1714,16 @@ final class DisplayRenderer {
     private static java.util.function.BiFunction<Integer, Integer, Integer> cellColor;
 
     private static void list(DeskEngine e, int m, String title, String[] head, double[] col, List<String[]> rows) {
-        text(title, 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-        for (int i = 0; i < head.length; i++) {
-            text(head[i], col[i], LIST_HEAD, 0.6, GREY);
-        }
-        rect(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8, 0x3A3B3E);
-        int off = e.displays.scroll[m];
-        for (int r = 0; r < DeskLayout.listRows(m) && r + off < rows.size(); r++) {
-            String[] row = rows.get(r + off);
-            double s = LIST_TOP - r * LIST_ROW_H;
-            if (title.equals("Command History") && e.undoPending && r + off < e.undoCount) {
-                // the commands [Enter] will undo, in gold
-                fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
-            } else if (r % 2 == 1) {
-                rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
-            }
-            for (int i = 0; i < row.length && i < col.length; i++) {
-                int nx = i + 1;
-                while (nx < col.length && nx < row.length && row[nx].isEmpty()) {
-                    nx++; // a cell may run over the empty ones after it
-                }
-                double wMax = (nx < col.length ? col[nx] : 45.5) - col[i] - 0.3;
-                text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, cellColor == null ? TXT : cellColor.apply(r + off, i));
-            }
-        }
-        if (rows.size() > DeskLayout.listRows(m)) {
-            textR((off + 1) + "-" + Math.min(rows.size(), off + DeskLayout.listRows(m)) + " of " + rows.size(), 33, CONTENT_S1 - 0.05, 0.55, DIM);
-        }
+        drawTable(e, m, new Tabs.Table(title, head, col, rows));
+    }
+
+    /** Draws a list tab from its box tree (title, heads, rows, count; the rows are what the server hit-tests). */
+    private static void drawTable(DeskEngine e, int m, Tabs.Table d) {
+        curM = m;
+        curTable = d;
+        Box root = Tabs.layoutIn(Tabs.table(e, m, e.displays.current(m), d), m);
+        drawBox(e, root);
+        curTable = null;
     }
 
     private static List<String[]> patchRows(DeskEngine e) {
@@ -1715,27 +1789,26 @@ final class DisplayRenderer {
         textR(e.groupNumeric ? "Numeric" : "Ordered", 45.4, CONTENT_S1 - 0.1, 0.6, TXT);
         String[] head = {"Group", "Label", "Count", "Channels"};
         double[] col = {0.8, 4.2, 13.2, 16.2};
-        for (int i = 0; i < head.length; i++) {
-            text(head[i], col[i], LIST_HEAD, 0.6, GREY);
-        }
-        rect(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8, 0x3A3B3E);
         List<Integer> keys = new ArrayList<>(e.groups.keySet());
         if (e.groupEdit > 0 && !e.groups.containsKey(e.groupEdit)) {
             keys.add(e.groupEdit);
             java.util.Collections.sort(keys);
         }
-        int off = e.displays.scroll[m];
-        for (int r = 0; r < DeskLayout.listRows(m) && r + off < keys.size(); r++) {
-            int k = keys.get(r + off);
+        Tabs.Table d = new Tabs.Table("", head, col, null);
+        d.total = keys.size();
+        d.countX = 40;
+        d.countS = CONTENT_S1 - 0.1;
+        d.rowDraw = (b, idx) -> {
+            int k = keys.get(idx);
             int[] v = e.groups.getOrDefault(k, new int[0]).clone();
             if (e.groupNumeric) {
                 java.util.Arrays.sort(v);
             }
-            double s = LIST_TOP - r * LIST_ROW_H;
+            double s = b.s1;
             boolean ed = k == e.groupEdit;
             if (ed) {
                 fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
-            } else if (r % 2 == 1) {
+            } else if (b.row % 2 == 1) {
                 rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
             }
             text(DeskEngine.tname(k), col[0], s - 0.3, 0.7, ed ? ORANGE : TXT);
@@ -1755,12 +1828,10 @@ final class DisplayRenderer {
                 }
             }
             text(fit(sb.toString(), 0.65, 45.4 - col[3]), col[3], s - 0.32, 0.65, v.length == 0 ? DIM : TXT);
-        }
+        };
+        drawTable(e, m, d);
         if (keys.isEmpty()) {
             text("No groups. Group n Enter, then channels Enter (e.g. 7 1 Thru 8 2 Enter).", 0.8, LIST_TOP - 0.3, 0.6, DIM);
-        }
-        if (keys.size() > DeskLayout.listRows(m)) {
-            textR((off + 1) + "-" + Math.min(keys.size(), off + DeskLayout.listRows(m)) + " of " + keys.size(), 40, CONTENT_S1 - 0.1, 0.55, DIM);
         }
     }
 
@@ -2439,26 +2510,6 @@ final class DisplayRenderer {
                 rect(x + 0.04, x + w - 0.04, s - h + 0.08, s, fill);
             }
             text(Integer.toString(a + 1), x + 0.1, s - 0.12, 0.26, ch >= 0 ? GREY : 0xFF4A4D52);
-        }
-    }
-
-    private static void vkeys() {
-        text("Virtual Keyboard", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-        double w = 46.0 / VK_COLS;
-        for (int i = 0; i < VKEYS.length; i++) {
-            String k = VKEYS[i];
-            if (i % VK_COLS > 0 && VKEYS[i - 1].equals(k)) {
-                continue;
-            }
-            int span = 1;
-            while (i + span < VKEYS.length && (i + span) % VK_COLS > 0 && VKEYS[i + span].equals(k)) {
-                span++;
-            }
-            int r = i / VK_COLS, c = i % VK_COLS;
-            double x0 = c * w + 0.2, x1 = (c + span) * w - 0.2, s1 = VK_TOP - r * VK_ROW_H;
-            frame(x0, x1, s1 - VK_ROW_H + 0.3, s1, 0x4A4B4E, 0x1C1D20);
-            String l = k.equals("GO") ? "Go" : k.equals("BACK") ? "Stop/Back" : DeskLayout.keyLabel(k);
-            textC(l, x0, x1, s1 - VK_ROW_H / 2 + 0.2, 0.75, TXT);
         }
     }
 
