@@ -609,7 +609,7 @@ public final class Tabs {
         list.x0 = 0;
         list.x1 = 46;
         list.s1 = LIST_TOP;
-        list.s0 = TAB_S1 + off(m) + 0.2;
+        list.s0 = LIST_TOP - DeskLayout.listRows(m) * LIST_ROW_H;
         list.barInside = true;
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
             int r = ch / 10, c = ch % 10;

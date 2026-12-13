@@ -269,6 +269,11 @@ public final class SelfTest {
             {"m2-browser", "2", "CLR"},
             {"m2-color", "2", "CLR"},
             {"m2-ml", "2", "CLR"},
+            {"m2-sheet", "2", "CLR"},
+            {"m2-output", "2", "CLR"},
+            {"m2-custom", "2", "CLR"},
+            {"m2-about", "2", "CLR"},
+            {"m2-channels", "2", "CLR"},
             {"typing", "2", "CLR"},
             {"type-error", "2", "CLR"},
             {"macro-edit", "2", "CLR"},
@@ -437,6 +442,11 @@ public final class SelfTest {
                             case "m2-browser" -> dev.tonyd365.stagedesk.desk.Displays.BROWSER;
                             case "m2-color" -> dev.tonyd365.stagedesk.desk.Displays.COLOR;
                             case "m2-ml" -> 5;
+                            case "m2-sheet" -> dev.tonyd365.stagedesk.desk.Displays.SHEET;
+                            case "m2-output" -> dev.tonyd365.stagedesk.desk.Displays.OUTPUT;
+                            case "m2-custom" -> dev.tonyd365.stagedesk.desk.Displays.CUSTOMDS;
+                            case "m2-about" -> dev.tonyd365.stagedesk.desk.Displays.ABOUT;
+                            case "m2-channels" -> dev.tonyd365.stagedesk.desk.Displays.CHANNELS;
                             default -> dev.tonyd365.stagedesk.desk.Displays.FADERS;
                         });
                         if (c[0].equals("m2-browser")) {
