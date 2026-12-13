@@ -21,28 +21,31 @@
   <a href="https://github.com/TonyD365/theatrical-stagedesk/issues/new/choose">反馈问题</a>
 </p>
 
-**StageDesk** 把一台完整尺寸的剧场灯光控制台搬进 Minecraft。走到台前，像真正的灯光师一样操作：
-在命令行输入（`Chan 1 Thru 10 @ Full Enter`）、推推子、录 Cue、按 **GO**。它通过 DMX 控制
-[Theatrical](https://modrinth.com/mod/theatrical) 的灯具。
+**StageDesk** 是 [Theatrical](https://modrinth.com/mod/theatrical) 的附属模组：在 Minecraft 里放一台完整尺寸的灯光控制台，
+**完全复刻 ETC Eos**：同样的命令写法、显示画面、按键和行为。专业的 Eos 灯光师不用任何培训就能直接上手。
+输入 `Chan 1 Thru 10 @ Full Enter`、录 Cue、按 **GO**，它通过 DMX 控制 Theatrical 的灯具。
 
 按键、推子、亮度滚轮和触屏全部在世界里直接点击，中间没有菜单，和姊妹模组
 [VenueSound](https://github.com/TonyD365/venue-sound) 的调音台一样。
 
-> ✅ **1.0.0 已发布。** 所有显示页和控件都能用，详见[更新日志](CHANGELOG.md)。
+> StageDesk 是爱好者制作的模组，与 ETC 没有关联，也未获其认可。
 
-## 给 Eos 灯光师
+## 用法和 Eos 一样
 
-这台控台的用法和 ETC Eos 一样：同样的命令行写法、按键、软键、显示画面和标签页编号。专业的 Eos 使用者
-不需要任何培训，坐下来就能直接用它编程、跑戏。（StageDesk 是爱好者制作的模组，与 ETC 没有关联，也未获其认可。）
+命令参考就是 Eos 官方[手册](https://www.etcconnect.com/WebDocs/Controls/EosFamilyOnlineHelp/en/Default.htm)：手册里关于写法、显示画面和按键的内容，在这里都适用。仅有这几处不同：
+
+- 可以直接用键盘在命令行里打字，不确定时会问“Do you mean ...?”。
+- 命令行里 At 键显示为 `@`。
+- Shift + 右键进入屏幕视图，带一个自由指针（可拖动、可滚轮）。
 
 ## 两台控台
 
 | | |
 | --- | --- |
-| **SD-1**(6 格宽) | 小型控台:两排共 40 个推子,两块立式显示器。 |
-| **SD-X**(8 格宽) | 旗舰控台:一块宽显示面板、40 个 target 键、十个带发光滚轮的电动推子、带六个编码器的编码器屏。见 [SD-X 说明](docs/guide/sdx.zh-CN.md)。 |
+| **SD-1**（6 格宽） | 小型控台：两排共 40 个推子，两块立式显示器。 |
+| **SD-X**（8 格宽） | 旗舰控台：一块宽显示面板、40 个 target 键、十个带发光滚轮的电动推子、带六个编码器的编码器屏。见 [SD-X 说明](docs/guide/sdx.zh-CN.md)。 |
 
-两台控台运行同一套软件,在一台上保存的演出可以在另一台上读取。
+两台运行同一套软件，在一台上保存的演出可以在另一台上读取。
 
 ![StageDesk SD-X](docs/images/sdx.png)
 
@@ -50,54 +53,29 @@
 
 ![StageDesk SD-1](docs/images/sd1.png)
 
-**控台。** 6×2 方块的灯光控台，后方支架上立着两台显示器，造型参照全尺寸双屏控台（不使用任何品牌名）。
-- **操作方式：** 右键点按键、推子或屏幕即可操作；鼠标滚轮可以转动推子、编码器和亮度轮。
-- **悬停读数：** 准星下方显示控件名称和数值。
-- **放大：** 按住鼠标中键放大控台。
-- **触及范围：** 任何游戏模式下 8 格内都能点到，但不能隔墙点击。
+- **Cue 与回放：** 每通道独立渐变的 Cue 列表，Assert、Mark 和 AutoMark，链接与循环，后台回放，Cue 号精确到千分位，推子回放与主回放用同一套 Cue 引擎。
+- **调色板、预设与组：** 亮度 / Focus / 颜色 / Beam 调色板，可嵌套调色板的预设，带 Offset 的组，颜色路径。
+- **效果、Sub、宏、快照：** 步进、绝对、相对效果和内置效果，带优先级和 HTP/LTP 的 Sub，带 Loop 和 Wait 的宏，快照。
+- **手动控制：** Sneak、Park、Capture，逐参数的 Null 和 Make Manual，Query、Recall From、Rem Dim、Highlight、Offset。
+- **多 Universe 配接：** 最多 64 个 Universe，绝对地址（`u/地址`），由服务器端输出到对应的 Theatrical DMX 网络，没人在线也照常工作。
+- **灯具库：** 真实灯具及其模式、Pan/Tilt/Zoom 范围，以及 Theatrical 自带的灯。Patch 支持 Part、属性、Unpatch 和 Swap。
+- **显示页：** Live、PSD、Patch、Cues、Groups、调色板、Effects、Color Picker、ML Controls、Augment3d、Show Control 等，按 Eos 标签号排列，分布在**两块显示器**上。
+- **演出文件：** 保存在世界里；Setup、Record/Delete Confirm 等系统设置与 Eos 一致。
+- **加载器：** Fabric 和 Forge，Minecraft 1.20.1。
 
-- **推子：** 两排共 40 个推子，每个都带 Select 键和 Bump 键。五档推子选择轮在通道 1–40、41–80、81–120 与推子第 1、2 页之间切换。
-- **主放：** 主推子对是分离交叉推子（把推子拉下再推上就是手动渐变），另有 Go 和 Stop/Back。
-- **键盘：** 逐键照参考面板布置。
-- **其他：** 亮度轮，掌托上的 DMX 网络下拉框。
-
-**输出。** 在 Theatrical DMX 网络的一个 Universe 上输出 512 个通道，只列出你有权发送的网络。由服务器端发送，没人在线也照常工作。
-- **配接：** Theatrical 灯具可手动配接，也可以用 **Auto Patch** 自动配接。
-- **多个 DMX 通道合成一盏灯：** Theatrical 自带的 LED Fresnel、LED Panel、Moving Light、Moving Wash，以及 RGB 3ch、Dimmer + RGB、Moving Head 等通用类型。
-- **虚拟亮度：** 没有调光通道的灯，用颜色深浅来做亮度。
-
-**编程**（在键盘、屏幕上的虚拟键盘输入，或直接点屏幕）：
-
-| 命令 | 作用 |
-| --- | --- |
-| `1 Thru 10 @ Full Enter`、`@ 0 Thru 100` | 设置亮度；在选中通道上铺开 |
-| `Group 1 @ 70`、`Chan 1 Record Group 1` | 组 |
-| `Record Cue 5 Time 3 / 5`、`Update [Trace] [Q Only]` | 录制（跟踪或仅本 Cue） |
-| `Cue 5 Delay 2`、`Follow 4`、`Hang 4`、`Part 1 Time 8` | Cue 时间 |
-| `Cue 5 Color Palette Time 6` | 颜色时间 |
-| `Cue 5 Mark`、`Block`、`Assert`、`Path 1`、`Label` | Cue 选项 |
-| `Cue 2 / 5 Enter`、`Cue Out` | 多个 Cue 列表；跳到指定 Cue |
-| `Record CP 1`、`@ CP 1`、`Record Preset 2` | 亮度 / Focus / 颜色 / Beam 调色板和预设 |
-| `Record Sub 3`，或按 Record 再按推子的 Select 键 | 把当前状态存到推子上 |
-| `Effect 3`、`Effect 3 Out` | 步进、绝对、相对效果 |
-| `Query Full`、`Recall From Cue 5`、`Copy To`、`Move To`、`Delete` | 编辑 |
-| Sneak、Park、Capture、Rem Dim、Highlight、Lowlight、Undo、Shift | 手动控制 |
-| `Learn Macro 5` … Learn、`Macro 5` | 宏 |
-| Blind、Format、Live、`Tab 27` | 显示 |
-
-**显示页。** 每块屏都有标签栏，Displays 浏览器按标签号列出所有显示页：
-- Live 表格：选中的通道带橙框，点选或拖选通道。
-- PSD、Patch、Cues、Groups、Submasters、Faders、Fader Config。
-- 调色板与预设、Effects 与 Effect Status。
-- Color Picker（CIE 色度图、滤色片库）。
-- Curves、Layout Sheet、3D View、Pixel Maps、Direct Selects、Park、Macros、Snapshots。
-- Show Control（按游戏时间触发 Cue）、带编码器的 ML Controls。
-- Output Viewer、Command History、Diagnostics、Manual、虚拟键盘。
-- File：演出文件保存在世界里。
+右键点按键、推子或屏幕；滚轮可转动推子、编码器和亮度轮；按住鼠标中键放大。任何游戏模式下 8 格内都能点到，但不能隔墙点击。
 
 ![显示器](docs/images/sd1-monitor.png)
 
 完整列表见[更新日志](CHANGELOG.md)。
+
+## 即将推出
+
+计划中，**目前还不能用**：
+
+- **浏览器控台镜像**（本机 localhost）：在游戏里点击一台控台即可绑定，之后浏览器里能看到两块显示器和按键面，额外的屏幕可以弹出独立窗口。绑定之后，可以从任何地方操作，比如在观众席上。
+- **摇头灯跟随玩家**，基于 Focus Point 和 Trackable。
+- **新的显示布局系统。**
 
 ## 安装
 
@@ -111,7 +89,7 @@ StageDesk 支持 **Fabric** 和 **Forge**（Minecraft 1.20.1）。
 | [Theatrical](https://modrinth.com/mod/theatrical) | 1.20.1（Fabric）版 | 1.20.1（Forge）版 |
 | [Architectury API](https://modrinth.com/mod/architectury-api) | 1.20.1（Fabric）版 | 1.20.1（Forge）版 |
 
-从[最新发布](https://github.com/TonyD365/theatrical-stagedesk/releases/latest)下载对应加载器的 StageDesk jar（Fabric 用 `stagedesk-<版本>+mc1.20.1.jar`，Forge 用 `stagedesk-forge-<版本>+mc1.20.1.jar`），和上面这些模组一起放进 `mods` 文件夹。
+从[最新发布](https://github.com/TonyD365/theatrical-stagedesk/releases/latest)下载对应加载器的 StageDesk jar（Fabric 用 `theatrical-stagedesk-<版本>+mc1.20.1.jar`，Forge 用 `theatrical-stagedesk-forge-<版本>+mc1.20.1.jar`），和上面这些模组一起放进 `mods` 文件夹。
 
 ## 帮助与反馈
 
