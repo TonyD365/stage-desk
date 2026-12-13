@@ -63,11 +63,21 @@
 
 ## Cue
 
-Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是 List 2 的 Cue 5。
+Cue 号范围 0.001 到 9999.999(`Cue 2.5`、`Cue 5.05`、`Cue 5.001`,显示时去掉末尾的 0)。旧版本按十分位保存的演出打开时自动转换。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是 List 2 的 Cue 5;`Cue 2 / Enter` 选中 List 2(在 Blind 里只改变 Blind 的目标,主播放保持自己的 List 和 Cue)。`Go To Cue 2 / 5` 在已载入 List 2 的播放(主播放或推子)上运行 Cue 5;List 2 不在任何推子上时,作为没有推子的后台播放运行,按优先级和 LTP 占有通道,和推子播放一样。
 
 | 命令 | 作用 |
 | --- | --- |
 | `Record Cue 5 Enter` | 把舞台存为 Cue 5(Tracking);覆盖已有 Cue 时会提示,再按 `Enter` 才替换 |
+| `Record Enter`、`Record Next Enter` | 按当前 Cue 号的步长录下一个 Cue:5 之后是 6,5.5 之后是 5.6,5.05 之后是 5.06 |
+| 在 Cue 5 上 `Record . 5 Enter` | 录成 Cue 5.5 |
+| `Record Cue 5 + 10 + 15 Enter`、`Record Only Cue 3 Thru 7` | 同样的数据录进多个 Cue(只确认一次);`Thru` 只取已有的 Cue |
+| `Update Cue 3 Thru 7 Enter`、`Update Cue 5 + 10 Enter` | 更新多个 Cue;不是当前 Cue 时手动值会保留 |
+| `Delete Cue 2 Thru 8 Enter Enter` | 一次确认删除多个 Cue |
+| `Cue 4 Thru 6 Time 2 Enter`、`Cue 4 + 6 Follow 3 Enter` | 给多个 Cue 设属性 |
+| `1 Thru 5 {Focus} {Color} Record Cue 4 Enter` | 按类别({Intensity}、{Focus}、{Color}、{Beam})或按参数(CIA 的参数键)选择性录制,只录这些参数 |
+| `- {Color} Record Cue 4 Enter`、`- Sub 7 Record Cue 4 Enter` | 负录制:除了某类别 / 除了 Sub 7 的通道 |
+| `1 Thru 5 Rem Dim Record Cue 4 Enter` | 选中的通道照录,其余通道都录成 0 |
+| `Record Cue` 再按某个推子的 `Load` | 把舞台录成下一个空闲 Cue List 的 Cue 1,并载入这个推子 |
 | `1 Thru 5 Record Cue 4 Enter` | 选择性录制:只把 1-5 号通道录进 Cue 4 |
 | `- 3 Thru 6 Record Cue 4 Enter` | 负录制:除了 3-6 都录 |
 | `1 Time 7 Enter`、`1 {Color} Time 4`(Color Palette 键) | 通道 1 的独立时间(录之前红色 `t`,录后蓝色;PSD 时间带 "+") |
@@ -78,14 +88,29 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `Record Cue 5 Q Only Enter` | Cue Only:下一个 Cue 保持原值 |
 | `Record Only Cue 5 Enter` | 只录手动值 |
 | `Update Enter`、`Update Trace`、`Update Q Only` | 把手动值更新进当前 Cue |
+| `Update {Make Absolute}`(默认)、`{Ref Only}`、`{All}`、`{Last Ref}` | 来自调色板和预设的值怎么处理:存成 Cue 里的普通数值;只改调色板和预设而不改 Cue;两者都改;最后一个引用。Setup > Record Defaults > Update Mode 设默认 |
+| `Update Trace`、`Update Trace Trace` | 修改回到它沿用来源的 Cue,所有参数都算,遇到 Block 停止;`Trace Trace` 一直回到沿用范围的起点 |
+| `1 At Enter` 之后 `Update Enter` | 把这个通道的移动从当前 Cue 里去掉 |
+| `Record Only Cue 3 Thru 7 {Cue Only/Track}`(Setup 为 Cue Only 时) | Track 强制把值推过后面的 Block 和移动 |
 | 空命令行按 `Q Only` | 在 Tracking 和 Cue Only 之间切换 |
 | `Cue 5 Enter` | 选中 Cue 5(PSD 里金框,下方 Cue 信息栏显示它),不播放 |
 | `Cue 5` 再按 `Load` | Cue 5 进入待执行,按 `Go` 播放它 |
+| `Cue 3 Time 6 Load` | Cue 3 待执行,下一次 Go 用 6 秒 |
+| `Cue 2 / Load`、`Cue 5 / 6 Load` | List 2 载入主播放,第一个 Cue 待执行 / List 5 的 Cue 6 |
 | `Go To Cue 5 Enter` | 用 Go To Cue 时间(5 秒)跳到 Cue 5 |
 | `Go To Cue 5 Time Enter`、`Go To Cue 5 Time 2 Enter` | 用 Cue 自己的时间(含 Follow / Hang)/ 用 2 秒 |
-| `Go To Cue Out Enter`、`Go To Cue 0 Enter` | 全部回默认 / 本 List 的亮度归 0,第一个 Cue 待执行 |
+| `Go To Cue Out Enter`、`Go To Cue 0 Enter` | 所有 List(主播放和所有推子、后台播放)回 Cue Out:参数回默认、亮度归 0、第一个 Cue 待执行 / 只把亮度归 0 |
+| `Go To Cue 2 / 0 Enter`、`Go To Cue 2 / Out Enter` | 只对 List 2 这样做,不管它在哪个播放上 |
+| `Go To Cue 6 At 5 Enter` | 走到 Cue 6 的 50 %;`{Moves Only}` 只播这个 Cue 移动的通道;`{Use Marks}` 先设好被 Mark 的通道 |
+| `Shift` + `Go`、`Shift` + `Stop/Back` | 立即(零时间)执行下一个 Cue / 回到上一个 Cue |
 | `Go To Cue Enter`、`Go To Cue Next`、`Go To Cue Last` | 刷新当前 Cue / 下一个 / 上一个 |
-| `Cue 5 Time 6 Enter`、`Delay 2`、`Delay / 2`、`Follow 4`、`Hang 4`、`Hang - 1` | 改时间(秒);`Delay /` 是下降的延迟;负 Hang 让下一个 Cue 提前重叠 |
+| `Cue 5 Time 6 Enter`、`Delay 2`、`Delay / 2`、`Follow 4`、`Hang 4`、`Hang - 1` | 改时间(秒,最长 99:59);`Delay /` 是下降的延迟;负 Hang 让下一个 Cue 提前重叠 |
+| `Cue 5 Time + 3 Enter`、`Cue 5 Time - 2`、`Cue 5 {Beam} Time - 2` | 相对时间;`Cue 5 Time Enter` 回到 Setup 的默认时间 |
+| `Cue 5 Time {Manual} Enter` | 手动时间:Cue 的渐变由主推子运行(PSD 显示 "Man") |
+| `Cue 5 {Time Disable} Enter`;`{Time Disable}` 再按 `Load` | 这个 Cue(待执行的 Cue)是切换,没有渐变(PSD 显示 "TD") |
+| `Cue 5 {Note}`、`Shift` + `Label` | 打开标签键盘输入 Cue 的备注(PSD 的 Notes 列;Shift & Label 是选中 Cue 的备注) |
+| `Cue 7 {Scene End} Enter` | 前面开始的 Scene 在 Cue 7 结束(PSD 的绿色横条在这里收尾) |
+| `Cue 5 {Execute} Cue 2 / 3 Enter`、`{Execute} Snapshot 4` | Cue 5 运行时触发 List 2 的 Cue 3 / 调出显示快照 4(PSD 的 Ext Links 显示 "Q2/3"、"Snap 4") |
 | `Cue 5 {Link/Loop} 1 Enter`、`{Link/Loop} 1 {Link/Loop} 3`、`{Link/Loop} Enter` | 链接到 Cue 1(放入待执行)、循环 3 次(0 为无限)、取消 |
 | `Cue 5 {Rate} 50 Enter`、`{Curve} 2`、`{AF/MF}` | 所有时间按 50 %、亮度渐变曲线、AllFade(Cue 不管的亮着的通道淡出) |
 | `Cue 5 {Color} Delay 4`、`Cue 5 {Scene} Enter`、`Cue 5 {Execute} Macro 9 Enter` | 颜色延迟;这个 Cue 开始一个 Scene(PSD 里绿色横条);这个 Cue 触发 Macro 9 |
@@ -93,13 +118,21 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `Cue 5 Mark Enter` | Mark:灯在黑暗中提前移动,在上一个渐变结束后按 Mark Time 渐变(Setup 的 Mark Time,0 = 该 Cue 自己的时间);开启 Setup 的 AutoMark 后每个 Cue 都这样。PSD 标记 `M`、`m`(AutoMark)、`D`(暗中移动) |
 | `Cue 7 Stop FX 2 Enter`、`Cue 7 Stop FX Enter` | 该 Cue 停止效果 2(再按一次取消)/ 停止所有 Cue 效果;Cue 启动的效果会沿用到后面的 Cue,直到某个 Cue 停止它。PSD 的 FX 列显示 "STOP 2" / "STOP" |
 | `Cue 5 Block Enter`、`Assert` | Block 标记 `B`(沿用值被固定,显示白色;再按一次取消)、Assert(被 Assert 的通道把沿用值当作移动重放,并重新取得 LTP 所有权) |
-| `Cue 7 /` 再按某个推子的 select(Load)键 | 把 Cue List 7 放到这个推子上:bump 键是 Go,select 是 Stop/Back,推子按比例控制这个 List 的亮度;`Shift` + select 释放。多个 List 之间后动的优先(LTP) |
+| `Cue 7 /` 再按某个推子的 select(Load)键 | 把 Cue List 7 放到这个推子上:bump 键是 Go,select 是 Stop/Back,推子按比例控制这个 List 的亮度;`Shift` + select 释放。多个 List 之间先看优先级,再看后动的优先(LTP) |
 | `Cue 5 Path 1 Enter` | 颜色沿色相环渐变 |
 | `1 Thru 4 Record Cue 5 Part 1 Time 8 Enter` | Part Cue,有自己的时间 |
 | `Cue 5 Label` ... Enter | 命名 |
 | `Delete Cue 5 Enter` | 删除 |
 | `Cue 5 Copy To Cue 6 Enter`、`Cue 5 Move To 6 Enter` | 复制或移动 Cue |
 | `Recall From Cue 5 Enter` | 把 Cue 5 里选中通道的值取到 programmer |
+
+**Cue List 属性**(Cue List Index:点列修改;About 里查看,`Cue 2 / About`):Priority 1-10(默认 4;优先级高的 List 不管先后都占有通道,同级按 LTP 或 HTP)、Background(上面的 List 释放后,后台 List 的值回来)、Back From First(Do Nothing、Cue Out、Wrap、Restore Background;默认 Cue Out)、Go From Last(同样四项;默认 Do Nothing)、Stomp(Disabled、Off、Release:通道全被别的 List 拿走后自动关闭或释放)、Master(Proportional、Intensity Master、Manual Master)、Assert、LTP / HTP。PSD 顶部显示当前 List 的 Master 类型。Cue List Index 有 {Autoblock Clean} 软键,清除多余的 AutoBlock。
+
+**AutoBlock**:重录一个已经移动了某个通道的 Cue 时,如果值等于沿用值,这个移动保留为 Block(Live 里白色加下划线)。
+
+**手动主推子 / 主推子对**:Go 之前两个主推子都在 0,Go 只加载不渐变,由推子运行(PSD 里红色 "Man";A 带动上升的通道,B 带动下降的通道)。渐变进行中把两个推子都推到 0,从当前位置接管。Cue 设了 {Manual} 时间也是如此。
+
+**推子类型和按键**(Fader Configuration,Tab 36:点 Type / Button A / Button B):Master(跟随 List 的 Master 类型)、Intensity Master、Manual Master(Go 时推子在 0,由推子运行渐变)、Effect Rate、Effect Size(这个 List 的效果)、Rate Master(List 时间的 0-200 %,50 % 为正常)、Levels Only(不播参数)。按键:Go、Stop Back、Assert、Freeze、Off、Release、Solo、Back、Disabled(默认 A 为 Go,B 为 Stop/Back)。Freeze 暂停这个 List 所有的渐变和效果;Off 把它的值淡出(List 仍在,第一个 Cue 待执行);Release 还让参数回默认;Solo 让这个 List 占有它拥有的通道。
 
 `Go` 播放待执行的 Cue(下一个,或 Load / Link 进来的),或继续被 `Stop/Back` 暂停的渐变。渐变按通道进行:顺序 Go 只对该 Cue 的移动启动渐变,跳转(Go To Cue、Back)则对所有与当前目标不同的值启动渐变,其余渐变按各自原来的时间走完。推子上的 Cue 列表与主播放使用同样的功能。`Stop/Back` 暂停渐变,或回退一个 Cue。`Load` 键在主推子上方。输入 `Cue n` 后软键变成 Eos 的 {Attributes}:Link/Loop、Rate、Curve、AF/MF、Block、Assert。PSD:当前 Cue 金色(渐变中红色),选中的 Cue 金框,由 Follow / Hang 触发的 Cue 前有 ">",Dur 是总时长,Delay 小字显示在升时间旁,Flags 为 M B A *,另有 Link、Loop、Curve、Rate 列;Cue 不动的类别时间显示灰色。List 1 的 Cue 号不带 "1/"。
 

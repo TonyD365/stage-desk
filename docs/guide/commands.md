@@ -65,12 +65,25 @@ Keys build a command on the command line (shown on the monitors), with Eos synta
 
 ## Cues
 
-Cue numbers can have a decimal (`Cue 2.5`). `List / Cue` picks a cue list: `Cue 2 / 5` is cue 5
-of list 2, and the list you name becomes the one on the master playback.
+Cue numbers go from 0.001 to 9999.999 (`Cue 2.5`, `Cue 5.05`, `Cue 5.001`; printed without trailing zeros). Shows saved with
+cues in tenths convert when they are opened. `List / Cue` picks a cue list: `Cue 2 / 5` is cue 5 of list 2. `Cue 2 / Enter`
+selects list 2 (in Blind only the Blind target changes, the master keeps its list and cue). `Go To Cue 2 / 5` runs cue 5 on the
+playback that has list 2 loaded (the master or a fader); if list 2 is on no fader it runs as a background playback with no
+fader, which owns its channels by priority and LTP like a fader playback.
 
 | Command | Does |
 | --- | --- |
 | `Record Cue 5 Enter` | store the stage as cue 5 (tracking); over an existing cue it asks, `Enter` again replaces it |
+| `Record Enter`, `Record Next Enter` | the next cue, by the step of the current cue number: after 5 it is 6, after 5.5 it is 5.6, after 5.05 it is 5.06 |
+| `Record . 5 Enter` while on cue 5 | records cue 5.5 |
+| `Record Cue 5 + 10 + 15 Enter`, `Record Only Cue 3 Thru 7` | several cues with the same data (one confirm); `Thru` takes the cues that exist |
+| `Update Cue 3 Thru 7 Enter`, `Update Cue 5 + 10 Enter` | update several cues; a cue that is not the active one keeps the manual values |
+| `Delete Cue 2 Thru 8 Enter Enter` | delete several cues with one confirm |
+| `Cue 4 Thru 6 Time 2 Enter`, `Cue 4 + 6 Follow 3 Enter` | cue attributes on several cues |
+| `1 Thru 5 {Focus} {Color} Record Cue 4 Enter` | selective store by category ({Intensity}, {Focus}, {Color}, {Beam}) or by parameter (the CIA's parameter keys); only those parameters go into the cue |
+| `- {Color} Record Cue 4 Enter`, `- Sub 7 Record Cue 4 Enter` | negative store: everything except a category / except the channels of sub 7 |
+| `1 Thru 5 Rem Dim Record Cue 4 Enter` | the selected channels as they are, every other channel stored at 0 |
+| `Record Cue` then a fader's `Load` | records cue 1 of the next free cue list and loads it on that fader |
 | `1 Thru 5 Record Cue 4 Enter` | selective store: only channels 1-5 go into cue 4 |
 | `- 3 Thru 6 Record Cue 4 Enter` | negative store: everything except 3-6 |
 | `1 Time 7 Enter`, `1 {Color} Time 4` (Color Palette key) | discrete timing for channel 1 (red `t` until recorded, then blue; "+" in the PSD time) |
@@ -81,14 +94,29 @@ of list 2, and the list you name becomes the one on the master playback.
 | `Record Cue 5 Q Only Enter` | cue only: the next cue keeps its old values |
 | `Record Only Cue 5 Enter` | store only manual values |
 | `Update Enter`, `Update Trace`, `Update Q Only` | put manual values into the current cue |
+| `Update {Make Absolute}` (default), `{Ref Only}`, `{All}`, `{Last Ref}` | what an update does with values that came from palettes and presets: store them as plain values in the cue; change the palettes and presets instead of the cue; both; the last reference. Setup > Record Defaults > Update Mode sets the default |
+| `Update Trace`, `Update Trace Trace` | the change goes back into the cue it tracked from, every parameter, and stops at a block; `Trace Trace` goes back through every cue of the tracking range |
+| `1 At Enter`, then `Update Enter` | takes the channel's moves out of the active cue |
+| `Record Only Cue 3 Thru 7 {Cue Only/Track}` (with Setup Cue Only) | Track forces the values through later blocks and moves |
 | `Q Only` on an empty line | switch record mode between tracking and cue only |
 | `Cue 5 Enter` | select cue 5 (gold outline in the PSD; the selected cue detail line shows it); it does not play |
 | `Cue 5` then `Load` | cue 5 goes to pending: `Go` runs it |
+| `Cue 3 Time 6 Load` | cue 3 is pending and its next Go takes 6 s |
+| `Cue 2 / Load`, `Cue 5 / 6 Load` | list 2 goes on the master with its first cue pending / cue 6 of list 5 |
 | `Go To Cue 5 Enter` | go to cue 5 in the Go To Cue time (5 s) |
 | `Go To Cue 5 Time Enter`, `Go To Cue 5 Time 2 Enter` | in the cue's own times (with its follow / hang) / in 2 s |
-| `Go To Cue Out Enter`, `Go To Cue 0 Enter` | everything to its default / the list's intensity out, first cue pending |
+| `Go To Cue Out Enter`, `Go To Cue 0 Enter` | every list (the master and every fader or background playback) to Cue Out: parameters default, intensity out, first cue pending / only the intensity out |
+| `Go To Cue 2 / 0 Enter`, `Go To Cue 2 / Out Enter` | the same for list 2 only, wherever it is loaded |
+| `Go To Cue 6 At 5 Enter` | go 50 % of the way to cue 6; `{Moves Only}` plays only the channels the cue moves; `{Use Marks}` sets marked channels first |
+| `Shift` + `Go`, `Shift` + `Stop/Back` | the next cue / the cue before in no time (a cut) |
 | `Go To Cue Enter`, `Go To Cue Next`, `Go To Cue Last` | refresh the current cue / step |
-| `Cue 5 Time 6 Enter`, `Delay 2`, `Delay / 2`, `Follow 4`, `Hang 4`, `Hang - 1` | change times (seconds); `Delay /` the down fade's delay; a negative hang overlaps the next cue |
+| `Cue 5 Time 6 Enter`, `Delay 2`, `Delay / 2`, `Follow 4`, `Hang 4`, `Hang - 1` | change times (seconds, up to 99:59); `Delay /` the down fade's delay; a negative hang overlaps the next cue |
+| `Cue 5 Time + 3 Enter`, `Cue 5 Time - 2`, `Cue 5 {Beam} Time - 2` | relative times; `Cue 5 Time Enter` goes back to the Setup default times |
+| `Cue 5 Time {Manual} Enter` | manual time: the master faders run the cue's fade (PSD "Man") |
+| `Cue 5 {Time Disable} Enter`; `{Time Disable}` then `Load` | the cue (the pending cue) is a cut (PSD "TD") |
+| `Cue 5 {Note}`, `Shift` + `Label` | the label keyboard opens for the cue's note (PSD Notes column; Shift & Label: the selected cue's note) |
+| `Cue 7 {Scene End} Enter` | the scene started earlier ends at cue 7 (the PSD's green bar closes) |
+| `Cue 5 {Execute} Cue 2 / 3 Enter`, `{Execute} Snapshot 4` | when cue 5 runs it fires cue 3 of list 2 / recalls display snapshot 4 (PSD Ext Links "Q2/3", "Snap 4") |
 | `Cue 5 {Link/Loop} 1 Enter`, `{Link/Loop} 1 {Link/Loop} 3`, `{Link/Loop} Enter` | link to cue 1 (it goes to pending), loop 3 times (0 forever), remove |
 | `Cue 5 {Rate} 50 Enter`, `{Curve} 2`, `{AF/MF}` | every time at 50 %, intensity fade curve, AllFade (lit channels the cue does not hold fade out) |
 | `Cue 5 {Color} Delay 4`, `Cue 5 {Scene} Enter`, `Cue 5 {Execute} Macro 9 Enter` | colour delay; the cue starts a scene (green bar in the PSD); the cue fires macro 9 |
@@ -96,13 +124,21 @@ of list 2, and the list you name becomes the one on the master playback.
 | `Cue 5 Mark Enter` | mark: move dark lights early (move in black), in a timed fade after the previous fade (Setup Mark Time, 0 = the cue's own time); with Setup AutoMark every cue does it. PSD flags `M`, `m` (AutoMark), `D` (dark move) |
 | `Cue 7 Stop FX 2 Enter`, `Cue 7 Stop FX Enter` | the cue stops effect 2 (again removes it) / stops every cue effect; effects a cue runs track through the next cues until a cue stops them. PSD FX column "STOP 2" / "STOP" |
 | `Cue 5 Block Enter`, `Assert` | block flag `B` (tracked values held, shown white; again removes it), assert (the asserted channels replay their tracked values as moves and take LTP ownership again) |
-| `Cue 7 /` then a fader's select (Load) button | cue list 7 on that fader: its bump button is Go, select is Stop/Back, the fader is the list's proportional master; `Shift` + select releases it. Between lists the latest move wins (LTP) |
+| `Cue 7 /` then a fader's select (Load) button | cue list 7 on that fader: its bump button is Go, select is Stop/Back, the fader is the list's proportional master; `Shift` + select releases it. Between lists the higher priority, then the latest move wins (LTP) |
 | `Cue 5 Path 1 Enter` | colour fade around the hue circle |
 | `1 Thru 4 Record Cue 5 Part 1 Time 8 Enter` | part cue with its own time |
 | `Cue 5 Label` ... Enter | name it |
 | `Delete Cue 5 Enter` | delete |
 | `Cue 5 Copy To Cue 6 Enter`, `Cue 5 Move To 6 Enter` | copy or move a cue |
 | `Recall From Cue 5 Enter` | bring cue 5's values for the selection into the programmer |
+
+**Cue list properties** (Cue List Index: tap a column; About on a list, `Cue 2 / About`): Priority 1-10 (4; a higher priority owns a channel whatever the order; equal priority is LTP or HTP), Background (when the list above lets go, the background list's values come back), Back From First (Do Nothing, Cue Out, Wrap, Restore Background; default Cue Out), Go From Last (Do Nothing, Cue Out, Wrap, Restore Background; default Do Nothing), Stomp (Disabled, Off, Release: a list whose channels have all been taken by other lists switches itself off or releases), Master (Proportional, Intensity Master, Manual Master), Assert, and LTP / HTP. The PSD header shows the master type of the list. The Cue List Index has an {Autoblock Clean} softkey that removes the autoblocks that hold nothing new.
+
+**AutoBlock**: re-recording a cue that already moves a channel keeps the move as a block when the value equals what tracks in (white with an underscore in Live).
+
+**Manual Master / master pair**: with both master sliders at 0 before `Go`, the fade is held back and the sliders run it (PSD "Man" in red; A brings the levels going up, B those going down). Taking both sliders to 0 during a running fade takes it over from where it is. A cue with {Manual} time does the same.
+
+**Fader types and buttons** (Fader Configuration, Tab 36: tap Type / Button A / Button B): Master (follows the list's master type), Intensity Master, Manual Master (the fader runs the crossfade when it is at 0 at Go), Effect Rate, Effect Size (the list's effects), Rate Master (0-200 % of the list's times, 50 % = normal), Levels Only (no parameters). Buttons: Go, Stop Back, Assert, Freeze, Off, Release, Solo, Back, Disabled (A is Go and B is Stop/Back by default). Freeze holds every fade and effect of the list; Off fades its values out (the list stays loaded, first cue pending); Release also sends its parameters home; Solo lets the list own the channels it holds.
 
 `Go` runs the pending cue (the next one, or one loaded or linked), or resumes a fade held by `Stop/Back`. Fades are per channel: a Go starts fades only for what the cue moves (in sequence) or for every value that differs (out of sequence: Go To Cue, Back); other fades run on in their own time. Cue lists on faders play with the same features as the master. `Stop/Back` holds a fade, or goes back a cue. The `Load` key sits over the master playback. After `Cue n` the softkeys are the Eos {Attributes}: Link/Loop, Rate, Curve, AF/MF, Block, Assert. The PSD shows the current cue in gold (red while its fade runs), the selected cue with a gold outline, ">" before a cue a follow or hang fires, Dur as the total time, the delay small beside the up time, Flags M B A *, Link, Loop, Curve and Rate; category times are grey when the cue does not move that category. Cue numbers in list 1 have no "1/".
 
