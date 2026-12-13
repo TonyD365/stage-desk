@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Eos audit 2, batch 2a: cue playback
+- Fades are per channel: every intensity and every parameter has its own fade. A Go starts fades only for what the cue moves; a fade still running with no new move in the cue finishes in its own (old) time, and a new move on a value that is mid-fade redirects from where it is now. In sequence (the next cue) the cue plays its recorded moves, Assert and Mark; out of sequence (Go To Cue, Back, a cue that is not next) every value that differs from where it is heading fades to the cue's tracked value.
+- Assert (cue flag, cue list property, channel `A`) plays the tracked values of the asserted channels as moves even if they do not change: they take LTP ownership again and fade back to the cue's values.
+- Effects track through cues: an effect a cue runs keeps running in the cues after it until one stops it. `Cue 7 Stop FX 2 Enter` adds a stop of effect 2 to cue 7 (again removes it), `Cue 7 Stop FX Enter` stops every cue effect. Go, Back and Go To Cue make the running cue effects match the target cue (missing ones start, extra ones stop with their exit mode); Go To Cue Out / 0 and Back on the first cue stop them all. Manual effects are never touched. Recording after a cue effect was stopped by hand (`Stop FX`, `Effect 2 Out`) stores the stop in the new cue; an effect an earlier cue already runs is not stored again. The PSD FX column shows "STOP 2" / "STOP".
+- Mark moves run as a timed fade after the previous fade ends, in the Mark Time (0 = the marked cue's own category time). With AutoMark every cue behaves as marked for channels that come up from 0 and change parameters. PSD flags: `m` (AutoMark acts), `D` (the cue moves parameters of a channel that is at 0).
+- Fader cue lists use the same cue code as the master: follow and hang, link and loop with a count, rate, curve, AllFade, category and discrete times, parts, down delay, the Back time for Stop/Back, Preheat, Mark, Assert, Execute macro and effects. Back on the first cue is Cue Out.
+- Saved shows keep the running fades.
+
 ### Eos audit 2, batch 1
 - Command line: `Group 3 Copy To Preset 6` records the group's channels into the preset (the word after Copy To is the destination type; an incompatible one is an error); `Copy To Copy To` = Move To, `Record Record` = Record Only, `Recall From Recall From` = Recall From Cue.
 - Clear on an empty line deselects; Record and Update end the selection (a manual action brings it back). `Data` once shows data until the next key, twice latches. `+%` / `-%` select typed channels first.

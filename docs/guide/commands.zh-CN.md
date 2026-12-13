@@ -90,8 +90,9 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `Cue 5 {Rate} 50 Enter`、`{Curve} 2`、`{AF/MF}` | 所有时间按 50 %、亮度渐变曲线、AllFade(Cue 不管的亮着的通道淡出) |
 | `Cue 5 {Color} Delay 4`、`Cue 5 {Scene} Enter`、`Cue 5 {Execute} Macro 9 Enter` | 颜色延迟;这个 Cue 开始一个 Scene(PSD 里绿色横条);这个 Cue 触发 Macro 9 |
 | `Cue 5 Color Palette Time 6`,focus/beam 同理 | 按参数类别设时间 |
-| `Cue 5 Mark Enter` | Mark:灯在黑暗中提前移动 |
-| `Cue 5 Block Enter`、`Assert` | Block 标记 `B`(沿用值被固定,显示白色;再按一次取消)、Assert |
+| `Cue 5 Mark Enter` | Mark:灯在黑暗中提前移动,在上一个渐变结束后按 Mark Time 渐变(Setup 的 Mark Time,0 = 该 Cue 自己的时间);开启 Setup 的 AutoMark 后每个 Cue 都这样。PSD 标记 `M`、`m`(AutoMark)、`D`(暗中移动) |
+| `Cue 7 Stop FX 2 Enter`、`Cue 7 Stop FX Enter` | 该 Cue 停止效果 2(再按一次取消)/ 停止所有 Cue 效果;Cue 启动的效果会沿用到后面的 Cue,直到某个 Cue 停止它。PSD 的 FX 列显示 "STOP 2" / "STOP" |
+| `Cue 5 Block Enter`、`Assert` | Block 标记 `B`(沿用值被固定,显示白色;再按一次取消)、Assert(被 Assert 的通道把沿用值当作移动重放,并重新取得 LTP 所有权) |
 | `Cue 7 /` 再按某个推子的 select(Load)键 | 把 Cue List 7 放到这个推子上:bump 键是 Go,select 是 Stop/Back,推子按比例控制这个 List 的亮度;`Shift` + select 释放。多个 List 之间后动的优先(LTP) |
 | `Cue 5 Path 1 Enter` | 颜色沿色相环渐变 |
 | `1 Thru 4 Record Cue 5 Part 1 Time 8 Enter` | Part Cue,有自己的时间 |
@@ -100,7 +101,7 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `Cue 5 Copy To Cue 6 Enter`、`Cue 5 Move To 6 Enter` | 复制或移动 Cue |
 | `Recall From Cue 5 Enter` | 把 Cue 5 里选中通道的值取到 programmer |
 
-`Go` 播放待执行的 Cue(下一个,或 Load / Link 进来的),或继续被 `Stop/Back` 暂停的渐变。`Stop/Back` 暂停渐变,或回退一个 Cue。`Load` 键在主推子上方。输入 `Cue n` 后软键变成 Eos 的 {Attributes}:Link/Loop、Rate、Curve、AF/MF、Block、Assert。PSD:当前 Cue 金色(渐变中红色),选中的 Cue 金框,由 Follow / Hang 触发的 Cue 前有 ">",Dur 是总时长,Delay 小字显示在升时间旁,Flags 为 M B A *,另有 Link、Loop、Curve、Rate 列;Cue 不动的类别时间显示灰色。List 1 的 Cue 号不带 "1/"。
+`Go` 播放待执行的 Cue(下一个,或 Load / Link 进来的),或继续被 `Stop/Back` 暂停的渐变。渐变按通道进行:顺序 Go 只对该 Cue 的移动启动渐变,跳转(Go To Cue、Back)则对所有与当前目标不同的值启动渐变,其余渐变按各自原来的时间走完。推子上的 Cue 列表与主播放使用同样的功能。`Stop/Back` 暂停渐变,或回退一个 Cue。`Load` 键在主推子上方。输入 `Cue n` 后软键变成 Eos 的 {Attributes}:Link/Loop、Rate、Curve、AF/MF、Block、Assert。PSD:当前 Cue 金色(渐变中红色),选中的 Cue 金框,由 Follow / Hang 触发的 Cue 前有 ">",Dur 是总时长,Delay 小字显示在升时间旁,Flags 为 M B A *,另有 Link、Loop、Curve、Rate 列;Cue 不动的类别时间显示灰色。List 1 的 Cue 号不带 "1/"。
 
 ## 编组、子推子、调色板
 

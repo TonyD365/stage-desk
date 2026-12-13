@@ -93,8 +93,9 @@ of list 2, and the list you name becomes the one on the master playback.
 | `Cue 5 {Rate} 50 Enter`, `{Curve} 2`, `{AF/MF}` | every time at 50 %, intensity fade curve, AllFade (lit channels the cue does not hold fade out) |
 | `Cue 5 {Color} Delay 4`, `Cue 5 {Scene} Enter`, `Cue 5 {Execute} Macro 9 Enter` | colour delay; the cue starts a scene (green bar in the PSD); the cue fires macro 9 |
 | `Cue 5 Color Palette Time 6`, focus/beam likewise | time by parameter category |
-| `Cue 5 Mark Enter` | mark: move dark lights early (move in black) |
-| `Cue 5 Block Enter`, `Assert` | block flag `B` (tracked values held, shown white; again removes it), assert |
+| `Cue 5 Mark Enter` | mark: move dark lights early (move in black), in a timed fade after the previous fade (Setup Mark Time, 0 = the cue's own time); with Setup AutoMark every cue does it. PSD flags `M`, `m` (AutoMark), `D` (dark move) |
+| `Cue 7 Stop FX 2 Enter`, `Cue 7 Stop FX Enter` | the cue stops effect 2 (again removes it) / stops every cue effect; effects a cue runs track through the next cues until a cue stops them. PSD FX column "STOP 2" / "STOP" |
+| `Cue 5 Block Enter`, `Assert` | block flag `B` (tracked values held, shown white; again removes it), assert (the asserted channels replay their tracked values as moves and take LTP ownership again) |
 | `Cue 7 /` then a fader's select (Load) button | cue list 7 on that fader: its bump button is Go, select is Stop/Back, the fader is the list's proportional master; `Shift` + select releases it. Between lists the latest move wins (LTP) |
 | `Cue 5 Path 1 Enter` | colour fade around the hue circle |
 | `1 Thru 4 Record Cue 5 Part 1 Time 8 Enter` | part cue with its own time |
@@ -103,7 +104,7 @@ of list 2, and the list you name becomes the one on the master playback.
 | `Cue 5 Copy To Cue 6 Enter`, `Cue 5 Move To 6 Enter` | copy or move a cue |
 | `Recall From Cue 5 Enter` | bring cue 5's values for the selection into the programmer |
 
-`Go` runs the pending cue (the next one, or one loaded or linked), or resumes a fade held by `Stop/Back`. `Stop/Back` holds a fade, or goes back a cue. The `Load` key sits over the master playback. After `Cue n` the softkeys are the Eos {Attributes}: Link/Loop, Rate, Curve, AF/MF, Block, Assert. The PSD shows the current cue in gold (red while its fade runs), the selected cue with a gold outline, ">" before a cue a follow or hang fires, Dur as the total time, the delay small beside the up time, Flags M B A *, Link, Loop, Curve and Rate; category times are grey when the cue does not move that category. Cue numbers in list 1 have no "1/".
+`Go` runs the pending cue (the next one, or one loaded or linked), or resumes a fade held by `Stop/Back`. Fades are per channel: a Go starts fades only for what the cue moves (in sequence) or for every value that differs (out of sequence: Go To Cue, Back); other fades run on in their own time. Cue lists on faders play with the same features as the master. `Stop/Back` holds a fade, or goes back a cue. The `Load` key sits over the master playback. After `Cue n` the softkeys are the Eos {Attributes}: Link/Loop, Rate, Curve, AF/MF, Block, Assert. The PSD shows the current cue in gold (red while its fade runs), the selected cue with a gold outline, ">" before a cue a follow or hang fires, Dur as the total time, the delay small beside the up time, Flags M B A *, Link, Loop, Curve and Rate; category times are grey when the cue does not move that category. Cue numbers in list 1 have no "1/".
 
 ## Groups, subs, palettes
 
