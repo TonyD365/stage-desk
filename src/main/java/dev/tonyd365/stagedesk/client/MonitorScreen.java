@@ -60,7 +60,7 @@ public class MonitorScreen extends Screen {
         String hover = MonitorView.hover(nx(mx), ny(my));
         String hint = CommandTyping.active() ? "Typing: words + Space, Enter ends, Esc stops" : "Esc";
         g.drawString(font, hint, width - font.width(hint) - 6, 6, 0x80FFFFFF);
-        if (!hover.isEmpty()) {
+        if (hover != null && !hover.isEmpty()) {
             g.drawString(font, hover, 6, height - 14, 0xFFF0A030);
         }
     }
