@@ -114,7 +114,7 @@ StageDesk runs on **Fabric** and on **Forge** (Minecraft 1.20.1).
 | [Architectury API](https://modrinth.com/mod/architectury-api) | for 1.20.1 (Fabric) | for 1.20.1 (Forge) |
 
 Download the StageDesk jar for your loader from the [latest release](https://github.com/TonyD365/theatrical-stagedesk/releases/latest)
-(`stagedesk-<version>+mc1.20.1.jar` for Fabric, `stagedesk-forge-<version>+mc1.20.1.jar` for Forge)
+(`theatrical-stagedesk-<version>+mc1.20.1.jar` for Fabric, `theatrical-stagedesk-forge-<version>+mc1.20.1.jar` for Forge)
 and put it in your `mods` folder with the mods above.
 
 ## Help and feedback

@@ -15,7 +15,7 @@ version = "${prop("mod_version")}+mc$mc"
 group = prop("maven_group")
 
 base {
-    // stagedesk-<version>+mc<minecraft>.jar on Fabric (as before), stagedesk-forge-... on Forge
+    // theatrical-stagedesk-<version>+mc<minecraft>.jar on Fabric, theatrical-stagedesk-forge-... on Forge
     archivesName = if (fabric) prop("archives_base_name") else "${prop("archives_base_name")}-$loader"
 }
 
