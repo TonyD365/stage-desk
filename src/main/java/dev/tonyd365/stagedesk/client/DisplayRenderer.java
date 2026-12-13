@@ -2361,6 +2361,14 @@ final class DisplayRenderer {
         for (int i = 0; i < l.length; i++) {
             text(l[i], 1, 22.6 - i * 1.3, 0.65, i == 0 ? TXT : GREY);
         }
+        if (!e.aboutMode.isEmpty()) {
+            text("About " + DeskEngine.label(e.aboutMode), 1, 19.6, 0.6, ORANGE);
+            var ml = e.aboutModeLines(ch);
+            for (int i = 0; i < ml.size() && i < 16; i++) {
+                text(ml.get(i), 1, 18.4 - i * 1.0, 0.55, TXT);
+            }
+            return;
+        }
         text("Parameter", 1, 18.4, 0.55, GREY);
         text("Value", 12, 18.4, 0.55, GREY);
         text("Manual", 18, 18.4, 0.55, GREY);

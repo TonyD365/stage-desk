@@ -937,6 +937,67 @@ public final class DeskEngine {
     private int[] remDimSaved;
     /** Rem Dim was set by a finished command: the next key other than Next / Last / Rem Dim ends the mode. */
     private boolean remDimLive;
+    /** [About] plus a key: Live (DMX), Address, Park, Part, Cue, Mark, Label, Time, Path; double-tapping the key latches it. */
+    public String aboutMode = "";
+    private boolean aboutArm, aboutLatched;
+
+    /** The lines About Channel shows for the current About modifier. */
+    public List<String> aboutModeLines(int ch) {
+        List<String> r = new ArrayList<>();
+        var ft = fixture(ch);
+        Cue pc = playCue();
+        switch (aboutMode) {
+            case "LIVE" -> {
+                r.add("DMX output of channel " + (ch + 1) + (patch[ch] > 0 ? "" : " (unpatched)"));
+                byte[] d = dmx();
+                for (int i = 0; i < ft.slots().length && patch[ch] > 0 && patch[ch] + i <= 512; i++) {
+                    r.add((universe + 1) + "/" + (patch[ch] + i) + "  " + Byte.toUnsignedInt(d[patch[ch] + i - 1]));
+                }
+            }
+            case "ADDRESS" -> r.add(patch[ch] > 0 ? "Address " + (universe + 1) + "/" + patch[ch] + " to " + (patch[ch] + ft.slots().length - 1)
+                    + "   Footprint " + ft.slots().length : "Unpatched");
+            case "PARK" -> {
+                r.add(parked[ch] >= 0 ? "Intensity parked at " + parked[ch] + "%" : parkScale[ch] >= 0 ? "Intensity scaled to " + parkScale[ch] + "%" : "Intensity not parked");
+                for (int q = 0; q < NP; q++) {
+                    if ((parkP[ch] & bitOf(q)) != 0) {
+                        r.add(PARAMS[q] + " parked at " + parkPV[ch][q]);
+                    }
+                }
+            }
+            case "PART" -> {
+                var m = chParts.get(ch);
+                r.add(m == null || m.isEmpty() ? "No parts" : m.size() + " extra parts");
+                if (m != null) {
+                    m.forEach((pn, v) -> r.add("Part " + pn + "  address " + v[1]));
+                }
+            }
+            case "CUE" -> {
+                r.add(pc == null ? "No cue playing" : "Cue " + cueName(current) + ": intensity " + trackedLevel(cues, current, ch) + "%  "
+                        + (pc.expl[ch] ? "stored in this cue" : "tracked"));
+                for (int q = 0; q < NP && pc != null; q++) {
+                    if (ft.has(q)) {
+                        r.add(PARAMS[q] + " " + trackedParam(cues, current, ch, q) + (pc.explP[ch * NP + q] ? "  (stored)" : "  (tracked)"));
+                    }
+                }
+            }
+            case "MARK" -> {
+                r.add("Mark in this cue: " + (pc != null && pc.markCh[ch] ? "yes" : "no") + "   Manual mark: " + (progMark[ch] ? "yes" : "no"));
+                r.add("A later cue marks it: " + (markingLater(ch) ? "yes" : "no"));
+            }
+            case "LABEL" -> r.add("Label: " + (chanLabel(ch).isEmpty() ? "(none)" : chanLabel(ch)));
+            case "TIME" -> {
+                String[] n = {"Intensity up", "Focus", "Color", "Beam"};
+                for (int k = 0; k < 4; k++) {
+                    int t = pc == null ? -1 : pc.chTime[ch * 4 + k];
+                    r.add(n[k] + " time: " + (t >= 0 ? t / 10.0 + " s" : "cue time") + (progTime[ch * 4 + k] >= 0 ? "   manual " + progTime[ch * 4 + k] / 10.0 + " s" : ""));
+                }
+            }
+            case "PATH" -> r.add("Path: default (use Path in the cue to change)");
+            default -> { }
+        }
+        return r;
+    }
+
     /** Command-line search (Shift+About): the text typed so far; History shows only the lines holding it. */
     public boolean searchOn;
     public String searchText = "";
@@ -4728,6 +4789,50 @@ public final class DeskEngine {
         if (remDim && remDimLive && !k.equals("NEXT") && !k.equals("LAST") && !k.equals("REMDIM") && !k.equals("SHIFT")) {
             remDim = false; // any other key ends Rem Dim mode, leaving the levels as they are
         }
+        if (aboutArm) {
+            // [About] held with a modifier key: Live, Address, Park, Part, Cue, Mark, Label, Time, Path; Next / Last change channel
+            String am = switch (k) {
+                case "LIVE" -> "LIVE";
+                case "ADDRESS" -> "ADDRESS";
+                case "PARK" -> "PARK";
+                case "PART" -> "PART";
+                case "CUE" -> "CUE";
+                case "MARK" -> "MARK";
+                case "LABEL" -> "LABEL";
+                case "TIME" -> "TIME";
+                case "PATH" -> "PATH";
+                default -> "";
+            };
+            if (!am.isEmpty()) {
+                if (am.equals(aboutMode) && aboutLatched) {
+                    aboutLatched = false; // a third tap lets go
+                    aboutMode = "";
+                } else if (am.equals(aboutMode)) {
+                    aboutLatched = true; // a second tap latches it
+                } else {
+                    aboutMode = am;
+                    aboutLatched = false;
+                }
+                message = aboutMode.isEmpty() ? "" : "About " + label(am) + (aboutLatched ? " (latched)" : "");
+                return;
+            }
+            if ((k.equals("NEXT") || k.equals("LAST")) && aboutCh >= 0) {
+                int[] view = flexiChans();
+                int idx = -1;
+                for (int j = 0; j < view.length; j++) {
+                    idx = view[j] == aboutCh ? j : idx;
+                }
+                if (view.length > 0) {
+                    aboutCh = view[Math.floorMod(idx + (k.equals("NEXT") ? 1 : -1), view.length)];
+                    selection = new int[] {aboutCh};
+                }
+                return;
+            }
+            aboutArm = false;
+            if (!aboutLatched) {
+                aboutMode = "";
+            }
+        }
         if (searchOn) {
             switch (k) {
                 case "ENTER", "ESC" -> {
@@ -5101,6 +5206,10 @@ public final class DeskEngine {
                 int[] sel = !tokens.isEmpty() && selectionLine() ? parseSelection(new ArrayList<>(tokens)) : selection;
                 tokens.clear();
                 aboutCh = sel.length > 0 ? sel[0] : -1;
+                aboutArm = aboutCh >= 0;
+                if (!aboutLatched) {
+                    aboutMode = "";
+                }
                 if (displays.current(1) == Displays.ABOUT && aboutCh < 0) {
                     displays.toggle(Displays.ABOUT);
                 } else {
@@ -5633,7 +5742,7 @@ public final class DeskEngine {
         } else if (t.stream().allMatch(x -> isNumber(x) || x.equals("CHAN") || x.equals("THRU") || x.equals("PLUS") || x.equals("MINUS")
                 || x.equals("ODD") || x.equals("EVEN") || x.equals("REVERSE") || x.equals("OFFSET")
                 || x.equals("SLASH") && t.contains("OFFSET") || x.equals("CHPERGRP") || x.equals("NUMGRPS") || x.equals("INTERLEAVE")
-                || x.equals("JUMP") || x.equals("MIRRORIN") || x.equals("MIRROROUT") || x.equals("RANDOM"))) {
+                || x.equals("JUMP") || x.equals("REORDER") && t.contains("OFFSET") || x.equals("MIRRORIN") || x.equals("MIRROROUT") || x.equals("RANDOM"))) {
             int[] sel = parseSelection(t);
             int[] a = typedOrder.clone(), b = sel.clone();
             Arrays.sort(a);
@@ -6050,7 +6159,44 @@ public final class DeskEngine {
                 List<String> rhead = new ArrayList<>(t.subList(0, recall));
                 List<String> src = new ArrayList<>(t.subList(recall + 1, t.size()));
                 int rmask = paramMask(rhead) | paramMask(src);
+                boolean onlyLev = src.remove("ONLYLEV"), onlyAct = src.remove("ONLYACT"), htp = src.remove("HTP");
+                int sk = src.indexOf("SNEAK");
+                int sneakT = -1;
+                if (sk >= 0) {
+                    sneakT = sk + 1 < src.size() && isNumber(src.get(sk + 1)) ? (int) Math.round(number(src, sk + 1) * 10) : sneakTime;
+                    while (src.size() > sk) {
+                        src.remove(src.size() - 1);
+                    }
+                }
+                boolean makeAbs = src.remove("MAKEABS");
+                if (onlyLev) {
+                    rmask |= 1;
+                }
                 int[] sel = !rhead.isEmpty() ? parseSelection(rhead) : selection;
+                if (!src.isEmpty() && src.get(0).equals("GROUP")) {
+                    // Recall From Group n: the group's channels as they are on stage now (Make Absolute drops palette references)
+                    int[] gc = groups.get(tnum(src, 1));
+                    if (gc == null) {
+                        throw new IllegalArgumentException("no group " + src.get(1));
+                    }
+                    if (sel.length == 0) {
+                        sel = gc.clone();
+                    }
+                    for (int ch : sel) {
+                        prog[ch] = Math.round(base(ch));
+                        for (int q = 0; q < NP; q++) {
+                            if (hasParam(ch, q)) {
+                                progP[ch][q] = Math.round(paramOut(ch, q));
+                            }
+                        }
+                        if (makeAbs) {
+                            Arrays.fill(progRef[ch], -1);
+                        }
+                    }
+                    selection = sel;
+                    message = "Recalled " + sel.length + " ch from Group " + src.get(1);
+                    return;
+                }
                 if (!src.isEmpty() && src.get(0).equals("PARK")) {
                     if (sel.length == 0) {
                         sel = java.util.stream.IntStream.range(0, CHANNELS).filter(c -> parked[c] >= 0 || parkP[c] != 0).toArray();
@@ -6074,19 +6220,30 @@ public final class DeskEngine {
                     Cue c0 = lists.get(refList).get(refKey);
                     sel = c0 == null ? new int[0] : java.util.stream.IntStream.range(0, CHANNELS).filter(c -> c0.expl[c]).toArray();
                 }
-                if (rmask != 0 && !src.isEmpty() && (src.get(0).equals("CUE") || isNumber(src.get(0)))) {
+                if ((rmask != 0 || onlyAct || htp || sneakT >= 0) && !src.isEmpty() && (src.get(0).equals("CUE") || isNumber(src.get(0)))) {
                     int ri1 = cueRef(src, src.get(0).equals("CUE") ? 1 : 0);
                     TreeMap<Integer, Cue> rc1 = lists.get(refList);
                     if (rc1.get(refKey) == null) {
                         throw new IllegalArgumentException("no such cue");
                     }
                     for (int ch : sel) {
-                        if ((rmask & 1) != 0) {
-                            prog[ch] = trackedLevel(rc1, refKey, ch);
+                        int lvl = trackedLevel(rc1, refKey, ch);
+                        if (onlyAct && lvl <= 0) {
+                            continue; // {Only Active}: channels the cue has up
                         }
-                        for (int q = 0; q < NP; q++) {
-                            if ((rmask & bitOf(q)) != 0) {
-                                progP[ch][q] = trackedParam(rc1, refKey, ch, q);
+                        if ((rmask == 0 || (rmask & 1) != 0) && (!htp || lvl > Math.round(output(ch)))) {
+                            if (sneakT >= 0) {
+                                sneak(new int[] {ch}, lvl, false, sneakT);
+                            } else {
+                                prog[ch] = lvl;
+                            }
+                        }
+                        for (int q = 0; q < NP && !onlyLev; q++) {
+                            if (rmask == 0 || (rmask & bitOf(q)) != 0) {
+                                int pv = trackedParam(rc1, refKey, ch, q);
+                                if (!htp || pv > Math.round(paramOut(ch, q))) {
+                                    progP[ch][q] = pv;
+                                }
                             }
                         }
                     }
@@ -7215,6 +7372,11 @@ public final class DeskEngine {
                     }
                 }
                 case "MIRRORIN", "MIRROROUT", "INTERLEAVE" -> mods.add(t.get(i));
+                case "REORDER" -> {
+                    if (mods.stream().anyMatch(x -> x.startsWith("CHPERGRP") || x.startsWith("NUMGRPS"))) {
+                        mods.add("REORDER");
+                    }
+                }
                 case "CHPERGRP", "NUMGRPS", "JUMP" -> {
                     // {Chan Per Group} n, {Num Groups} n, {Jump} n: Offset's sub-group model
                     if (i + 1 < t.size() && isNumber(t.get(i + 1))) {
@@ -7228,6 +7390,19 @@ public final class DeskEngine {
         int[] sel = plain.isEmpty() ? selection : parseChannels(plain);
         List<List<Integer>> grp = null;
         for (String m : mods) {
+            if (grp != null && (m.equals("MIRRORIN") || m.equals("MIRROROUT") || m.equals("REORDER"))) {
+                // with sub-groups, Mirror In / Out pair the groups; {Reorder} turns the group order round
+                if (m.equals("REORDER")) {
+                    grp = new ArrayList<>(grp);
+                    java.util.Collections.reverse(grp);
+                } else {
+                    grp = mirrorOrder(grp, m.equals("MIRROROUT"));
+                }
+                List<Integer> flat = new ArrayList<>();
+                grp.forEach(flat::addAll);
+                sel = flat.stream().mapToInt(Integer::intValue).toArray();
+                continue;
+            }
             if (m.startsWith("CHPERGRP") || m.startsWith("NUMGRPS") || m.startsWith("JUMP") || m.equals("INTERLEAVE")) {
                 if (m.startsWith("CHPERGRP") || m.startsWith("NUMGRPS")) {
                     int n = Math.max(1, Integer.parseInt(m.substring(8)));
@@ -7283,31 +7458,7 @@ public final class DeskEngine {
             }
             if (m.equals("MIRRORIN") || m.equals("MIRROROUT")) {
                 // mirror: the outside pair first (In) or the middle pair first (Out)
-                List<Integer> mo = new ArrayList<>();
-                int a = 0, b = sel.length - 1;
-                while (a <= b) {
-                    mo.add(sel[a]);
-                    if (a != b) {
-                        mo.add(sel[b]);
-                    }
-                    a++;
-                    b--;
-                }
-                if (m.equals("MIRROROUT")) {
-                    List<Integer> r = new ArrayList<>();
-                    for (int k = mo.size() - 2 + mo.size() % 2; k >= 0; k -= 2) {
-                        r.add(mo.get(k));
-                        if (k + 1 < mo.size() && mo.get(k + 1) != mo.get(k)) {
-                            r.add(mo.get(k + 1));
-                        }
-                    }
-                    if (mo.size() % 2 == 1) {
-                        r.remove(Integer.valueOf(mo.get(mo.size() - 1)));
-                        r.add(0, mo.get(mo.size() - 1));
-                    }
-                    mo = r;
-                }
-                out = mo;
+                out = mirrorOrder(Arrays.stream(sel).boxed().toList(), m.equals("MIRROROUT"));
             } else if (m.equals("REVERSE")) {
                 java.util.Collections.reverse(out);
             } else if (m.equals("RANDOM")) {
@@ -7316,6 +7467,35 @@ public final class DeskEngine {
             sel = out.stream().mapToInt(Integer::intValue).toArray();
         }
         return sel;
+    }
+
+    /** Mirror order of a list: the outside pair first (In) or the middle pair first (Out). */
+    private static <T> List<T> mirrorOrder(List<T> sel, boolean outward) {
+        List<T> mo = new ArrayList<>();
+        int a = 0, b = sel.size() - 1;
+        while (a <= b) {
+            mo.add(sel.get(a));
+            if (a != b) {
+                mo.add(sel.get(b));
+            }
+            a++;
+            b--;
+        }
+        if (outward) {
+            List<T> r = new ArrayList<>();
+            for (int k = mo.size() - 2 + mo.size() % 2; k >= 0; k -= 2) {
+                r.add(mo.get(k));
+                if (k + 1 < mo.size() && mo.get(k + 1) != mo.get(k)) {
+                    r.add(mo.get(k + 1));
+                }
+            }
+            if (mo.size() % 2 == 1) {
+                r.remove(mo.get(mo.size() - 1));
+                r.add(0, mo.get(mo.size() - 1));
+            }
+            mo = r;
+        }
+        return mo;
     }
 
     /** The channels of the last parsed selection in the order they were typed (for View Channels). */
@@ -9745,10 +9925,95 @@ public final class DeskEngine {
     /** Query: selects the channels at Full, Out, in a cue, group, palette or effect. */
     private int[] queryWithin;
 
+    /** [Query] conditions: clauses join with AND, {Or} starts a new alternative; {Isn't In} turns a clause round, {Can Be} asks
+     * what a fixture can do, {Less Than} / {Greater Than} compare the intensity. The result can be stepped with [Next] / [Last]. */
     private void query(List<String> t) {
         if (t.isEmpty()) {
             throw new IllegalArgumentException("query what?");
         }
+        boolean[] any = new boolean[CHANNELS];
+        List<List<String>> alts = new ArrayList<>();
+        alts.add(new ArrayList<>());
+        for (String x : t) {
+            if (x.equals("OR")) {
+                alts.add(new ArrayList<>());
+            } else {
+                alts.get(alts.size() - 1).add(x);
+            }
+        }
+        for (List<String> alt : alts) {
+            boolean[] all = new boolean[CHANNELS];
+            Arrays.fill(all, true);
+            List<List<String>> clauses = new ArrayList<>();
+            for (String x : alt) {
+                if (!clauses.isEmpty() && (x.equals("ISIN") || x.equals("ISNTIN") || x.equals("CANBE") || x.equals("LESS") || x.equals("GREATER"))) {
+                    clauses.add(new ArrayList<>(List.of(x)));
+                } else if (clauses.isEmpty() || isCondition(x) && !clauses.get(clauses.size() - 1).get(clauses.get(clauses.size() - 1).size() - 1).equals("AT")
+                        && !(clauses.get(clauses.size() - 1).size() == 1 && (clauses.get(clauses.size() - 1).get(0).equals("ISIN") || clauses.get(clauses.size() - 1).get(0).equals("ISNTIN")))) {
+                    clauses.add(new ArrayList<>(List.of(x)));
+                } else {
+                    clauses.get(clauses.size() - 1).add(x);
+                }
+            }
+            for (List<String> c : clauses) {
+                boolean neg = c.get(0).equals("ISNTIN");
+                if (c.get(0).equals("ISIN") || neg) {
+                    c = new ArrayList<>(c.subList(1, c.size()));
+                }
+                boolean[] set = new boolean[CHANNELS];
+                if (c.isEmpty()) {
+                    throw new IllegalArgumentException("query what?");
+                }
+                if (c.get(0).equals("LESS") || c.get(0).equals("GREATER")) {
+                    int lv = level(c.subList(1, c.size()));
+                    for (int ch = 0; ch < CHANNELS; ch++) {
+                        set[ch] = c.get(0).equals("LESS") ? Math.round(output(ch)) < lv : Math.round(output(ch)) > lv;
+                    }
+                } else if (c.get(0).equals("CANBE")) {
+                    List<String> pc = new ArrayList<>(c.subList(1, c.size()));
+                    int mk = paramMask(pc);
+                    for (int ch = 0; ch < CHANNELS; ch++) {
+                        boolean can = mk == 0 && patch[ch] > 0;
+                        for (int q = -1; q < NP && mk != 0 && !can; q++) {
+                            can = (mk & bitOf(q)) != 0 && hasParam(ch, q);
+                        }
+                        set[ch] = can;
+                    }
+                } else {
+                    for (int ch : queryChans(c, true)) {
+                        set[ch] = true;
+                    }
+                }
+                for (int ch = 0; ch < CHANNELS; ch++) {
+                    all[ch] &= neg ? !set[ch] : set[ch];
+                }
+            }
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                any[ch] |= all[ch];
+            }
+        }
+        List<Integer> l = new ArrayList<>();
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            if (any[ch] && (queryWithin == null || contains(queryWithin, ch))) {
+                l.add(ch);
+            }
+        }
+        if (l.isEmpty()) {
+            throw new IllegalArgumentException("Query: no channels match");
+        }
+        lastSelection = selection;
+        rememberSelection(selection);
+        selection = l.stream().mapToInt(Integer::intValue).toArray();
+        walkList = selection.clone(); // [Next] / [Last] step through the result
+        message = "Query: " + selection.length + " ch";
+    }
+
+    private static boolean isCondition(String x) {
+        return java.util.Set.of("FULL", "OUT", "CUE", "GROUP", "SUB", "PARK", "CAPTURE", "MARK", "ASSERT", "EFFECT", "BLOCK", "PART", "AT").contains(x) || palKind(x) >= 0;
+    }
+
+    /** The channels one simple condition selects (not narrowed by the line's own channel list when {@code raw}). */
+    private int[] queryChans(List<String> t, boolean raw) {
         if (t.get(0).equals("AT")) {
             // [Query] [At] n: channels at that level
             int lv = level(t.subList(1, t.size()));
@@ -9778,20 +10043,16 @@ public final class DeskEngine {
                 case "CAPTURE" -> anyCaptured(ch);
                 case "MARK" -> progMark[ch];
                 case "ASSERT" -> progAssert[ch];
+                case "BLOCK" -> playCue() != null && playCue().autoBlk[c * (NP + 1)];
+                case "PART" -> chParts.containsKey(c);
                 case "EFFECT" -> fx.running.stream().anyMatch(r -> r.effect() == c ? false : r.effect() == c) || fx.running.stream().anyMatch(r -> (n < 0 || r.effect() == n) && contains(r.chans(), c));
                 default -> pk >= 0 && palettes.get(what).containsKey(n) && java.util.Arrays.stream(PAL_PARAMS[pk]).anyMatch(q -> palettes.get(what).get(n)[palSlot(c, q)] >= 0);
             };
-            if (in && (queryWithin == null || contains(queryWithin, ch))) {
+            if (in) {
                 l.add(ch);
             }
         }
-        if (l.isEmpty()) {
-            throw new IllegalArgumentException("Query: no channels match");
-        }
-        lastSelection = selection;
-        rememberSelection(selection);
-        selection = l.stream().mapToInt(Integer::intValue).toArray();
-        message = "Query: " + selection.length + " ch";
+        return l.stream().mapToInt(Integer::intValue).toArray();
     }
 
     /** The first address of a free run of {@code need} addresses (ignoring the channels being patched), -1 none. */

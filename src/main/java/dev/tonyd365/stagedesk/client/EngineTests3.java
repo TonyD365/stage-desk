@@ -147,5 +147,46 @@ final class EngineTests3 {
         expect("Offset Chan Per Group 2 Interleave", Arrays.equals(e.selection, new int[] {0, 2, 4, 1, 3, 5}));
         expect("softkeys: no Univ / B.O. / Stop FX in the fixed set", java.util.Arrays.stream(dev.tonyd365.stagedesk.desk.DeskLayout.SOFT_PAGES)
                 .flatMap(java.util.Arrays::stream).noneMatch(x -> x.equals("UNIV-") || x.equals("BO") || x.equals("STOPFX")));
+
+        // About modifiers
+        e = new DeskEngine();
+        fk(e, "1 ABOUT PARK");
+        expect("About + Park shows the Park view", e.aboutMode.equals("PARK") && e.aboutModeLines(0).size() > 0);
+        fk(e, "PARK");
+        expect("Double tap latches", e.aboutMode.equals("PARK"));
+        fk(e, "CLR");
+        expect("A latched About mode stays", e.aboutMode.equals("PARK"));
+        fk(e, "1 ABOUT LIVE");
+        expect("Another modifier changes the view", e.aboutMode.equals("LIVE"));
+
+        // Offset groups: Reorder, Mirror
+        e = new DeskEngine();
+        fk(e, "1 THRU 6 OFFSET CHPERGRP 2 REORDER ENTER");
+        expect("Offset Reorder turns the groups round", Arrays.equals(e.selection, new int[] {4, 5, 2, 3, 0, 1}));
+        fk(e, "CLR CLR 1 THRU 6 OFFSET CHPERGRP 2 MIRRORIN ENTER");
+        expect("Offset Mirror In pairs the groups", Arrays.equals(e.selection, new int[] {0, 1, 4, 5, 2, 3}));
+
+        // Query conditions
+        e = new DeskEngine();
+        fk(e, "1 AT 8 0 ENTER 2 AT 3 0 ENTER 3 AT 5 0 ENTER CLR CLR 1 THRU 3 QUERY LESS 5 0 ENTER");
+        expect("Query Less Than 50", Arrays.equals(e.selection, new int[] {1}));
+        fk(e, "CLR CLR 1 THRU 3 QUERY GREATER 4 0 ENTER");
+        expect("Query Greater Than 40", Arrays.equals(e.selection, new int[] {0, 2}));
+        fk(e, "CLR CLR 1 THRU 3 QUERY LESS 4 0 OR GREATER 7 0 ENTER");
+        expect("Query ... Or ...", Arrays.equals(e.selection, new int[] {0, 1}));
+        fk(e, "CLR CLR 1 THRU 3 QUERY ISNTIN FULL ENTER");
+        final DeskEngine ef = e;
+        expect("Query Isn't In Full", e.selection.length > 0 && Arrays.stream(e.selection).allMatch(c -> ef.output(c) < 100));
+        fk(e, "CLR CLR 1 THRU 3 QUERY GREATER 2 0 ENTER NEXT");
+        expect("Next steps the query result", e.selection.length == 1);
+
+        // Recall From options
+        e = new DeskEngine();
+        fk(e, "1 AT 8 0 ENTER 2 AT 4 0 ENTER REC CUE 1 ENTER CLR CLR 1 AT 1 0 ENTER 2 AT 9 0 ENTER");
+        fk(e, "CLR CLR 1 THRU 2 RECALL CUE 1 HTP ENTER");
+        expect("Recall From ... HTP only raises", e.prog[0] == 80 && e.prog[1] == 90);
+        fk(e, "CLR CLR 1 AT 1 0 ENTER CLR CLR 1 RECALL CUE 1 ONLYLEV ENTER");
+        expect("Recall From Only Levels", e.prog[0] == 80);
+        expect("Blind softkeys have Make Null", java.util.Arrays.asList(dev.tonyd365.stagedesk.desk.DeskLayout.BLIND_PAGES[0]).contains("MAKENULL"));
     }
 }
