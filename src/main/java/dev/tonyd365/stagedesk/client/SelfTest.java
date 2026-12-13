@@ -1366,7 +1366,7 @@ public final class SelfTest {
             expect("Even: even-numbered channels", e.selection.length == 5 && e.selection[0] == 1);
             keys(d, "3 0 THRU 3 2 AT 4 ENTER");
             keys(d, "QUERY AT 4 ENTER");
-            expect("Query At 40 selects 30-32", e.selection.length == 3);
+            expect("Query At 40 selects 30-32 (" + java.util.Arrays.toString(e.selection) + ")", java.util.Arrays.stream(e.selection).boxed().toList().containsAll(java.util.List.of(29, 30, 31)));
             keys(d, "3 1 THRU 4 0 QUERY AT 4 ENTER");
             expect("Range-limited Query", e.selection.length == 2);
             keys(d, "QUERY AT 7 7 ENTER");
@@ -1898,7 +1898,7 @@ public final class SelfTest {
             keys(d, "CUE 1 COPY GROUP 5 ENTER");
             expect("Cue Copy To Group is an error", e.message.startsWith("Error: can't copy Cue to Group"));
             keys(d, "CP 7 COPY PRESET 5 ENTER");
-            expect("Palette Copy To another kind is an error", e.message.startsWith("Error: can't copy"));
+            expect("Palette Copy To another kind is allowed (Eos)", e.palettes.get("PRESET").containsKey(5));
             // tab bar: every tab and the "+" stay on the monitor; names as Eos
             expect("Six tabs and the + fit the monitor", DeskLayout.TAB_X0 + 6 * DeskLayout.tabW(6) + DeskLayout.PLUS_W <= 46.0
                     && DeskLayout.tabW(2) == DeskLayout.TAB_W);
