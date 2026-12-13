@@ -697,6 +697,9 @@ public final class SelfTest {
         DeskBlockEntity empty = (DeskBlockEntity) level.getBlockEntity(lone);
         empty.setNetworkId(net.id());
         empty.engine.universe = 7;
+        for (int i = 0; i < dev.tonyd365.stagedesk.desk.DeskEngine.CHANNELS; i++) {
+            empty.engine.patch[i] += 7 * 512; // what an older show on universe 8 becomes when it loads
+        }
         empty.engine.key("CHAN");
         empty.engine.key("1");
         empty.engine.key("AT");

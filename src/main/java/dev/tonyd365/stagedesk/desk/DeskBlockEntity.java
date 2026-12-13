@@ -20,6 +20,7 @@ public class DeskBlockEntity extends BlockEntity {
     public final DeskEngine engine = new DeskEngine();
     private UUID networkId;
     private byte[] lastDmx;
+    private final boolean[] sentUni = new boolean[DeskEngine.UNIVERSES];
     private int ticks;
     /** Network dropdown: open, and the networks offered to the player who opened it. */
     public boolean netOpen;
@@ -595,7 +596,14 @@ public class DeskBlockEntity extends BlockEntity {
             return;
         }
         // one frame per universe; Theatrical returns null for a universe nothing is patched on
+        boolean[] active = engine.activeUniverses();
         for (int u = 0; u < DeskEngine.UNIVERSES; u++) {
+            // only the universes this desk patches (and one more frame after the last channel left)
+            boolean was = sentUni[u];
+            sentUni[u] = active[u];
+            if (!active[u] && !was) {
+                continue;
+            }
             java.util.Collection<dev.imabad.theatrical.api.dmx.DMXConsumer> consumers = net.getConsumers(u);
             if (consumers != null) {
                 byte[] frame = java.util.Arrays.copyOfRange(dmx, u * 512, u * 512 + 512);

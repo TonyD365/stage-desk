@@ -71,7 +71,7 @@ final class EngineTests4 {
         e.type[9] = 3;
         e.labels.put("CHAN 10", "Spot");
         fk(e, "CLR CLR 1 0 COPY 2 0 ENTER");
-        expect("P16 Copy To in Patch copies type, label and path, not the address", e.type[19] == 3 && "Spot".equals(e.chanLabel(19)) && e.patch[19] == 20);
+        expect("P16 Copy To in Patch copies type, label and path, not the address " + e.message, e.type[19] == 3 && "Spot".equals(e.chanLabel(19)) && e.patch[19] == 20);
         fk(e, "CLR CLR 1 1 TYPE ENTER");
         expect("P8 Type steps the library", e.type[10] == 1 || e.type[10] == 0);
 
@@ -108,10 +108,10 @@ final class EngineTests4 {
             e.tick();
         }
         expect("M1 after the Wait the macro goes on and ends", e.prog[1] == 50 && !e.macroRunning());
-        e.macros.put(2, List.of("LOOPB", "2", "CHAN", "3", "AT", "5", "ENTER", "LOOPE", "CHAN", "4", "AT", "5", "ENTER"));
+        e.macros.put(2, List.of("LOOPB", "2", "CHAN", "3", "AT", "5", "0", "ENTER", "LOOPE", "CHAN", "4", "AT", "5", "0", "ENTER"));
         e.startMacro(2);
         e.tick();
-        expect("M1 Loop Begin / Loop End runs the loop and leaves it", e.prog[3] == 5 && !e.macroRunning());
+        expect("M1 Loop Begin / Loop End runs the loop and leaves it " + e.prog[3] + " " + e.macroRunning(), e.prog[3] == 50 && !e.macroRunning());
         e.macros.put(3, List.of("WAITK", "9", "9"));
         e.startMacro(3);
         e.tick();

@@ -3590,6 +3590,28 @@ public final class DeskEngine {
         }
     }
 
+    /** The universes with something patched (channels, parts) or addressed by hand. */
+    public boolean[] activeUniverses() {
+        boolean[] a = new boolean[UNIVERSES];
+        for (int p : patch) {
+            if (p > 0) {
+                a[Math.min(UNIVERSES - 1, (p - 1) / 512)] = true;
+            }
+        }
+        chParts.values().forEach(m -> m.values().forEach(v -> {
+            if (v[1] > 0) {
+                a[Math.min(UNIVERSES - 1, (v[1] - 1) / 512)] = true;
+            }
+        }));
+        for (int k : addrLive.keySet()) {
+            a[Math.min(UNIVERSES - 1, Math.max(0, (k - 1) / 512))] = true;
+        }
+        for (int k : parkedAddr.keySet()) {
+            a[Math.min(UNIVERSES - 1, Math.max(0, (k - 1) / 512))] = true;
+        }
+        return a;
+    }
+
     /** The output of the viewed universe (the sACN viewer, About Live). */
     public byte[] dmx() {
         return Arrays.copyOfRange(dmxAll(), universe * 512, universe * 512 + 512);
@@ -6315,7 +6337,7 @@ public final class DeskEngine {
                 }
             } else if (remdim >= 0) {
                 remDimCommand(t, remdim);
-            } else if (patchMode && t.stream().anyMatch(PATCH_ATTRS::contains)) {
+            } else if (patchMode && !t.contains("PART") && t.stream().anyMatch(PATCH_ATTRS::contains)) {
                 patchAttr(t);
             } else if (!t.isEmpty() && t.get(t.size() - 1).equals("CAPTURE") && t.size() > 1) {
                 // {chans} {Focus} [Capture] [Enter]: captures those parameters only
@@ -7665,8 +7687,6 @@ public final class DeskEngine {
                 if (move) {
                     patch[d] = patch[f];
                     resetChannelPatch(f);
-                } else {
-                    patch[d] = 0;
                 }
             }
             message = what + "patch of " + channelRange(from) + " to " + channelRange(to);
