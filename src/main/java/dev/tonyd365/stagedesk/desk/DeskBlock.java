@@ -438,6 +438,12 @@ public class DeskBlock extends BaseEntityBlock {
                     be.changed();
                     return;
                 }
+                // Record Cue, then a fader's Load: cue 1 of the next free list, loaded on that fader
+                if (sl >= 0 && e.tokens.equals(java.util.List.of("REC", "CUE"))) {
+                    e.recordCueLoad(sl);
+                    be.changed();
+                    return;
+                }
                 if (sl >= 0 && e.fpb[sl] != null) {
                     // a cue list fader: Shift & Load releases it; otherwise button B (Stop/Back unless set otherwise)
                     if (e.shift) {

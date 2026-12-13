@@ -765,6 +765,12 @@ final class DisplayRenderer {
                 ic = lighter(ic); // data in transition: a lighter shade
             }
             textC(v, x0, x1, s1 - 0.7 * z, (ref >= 0 ? 0.42 : 0.55) * z, ic);
+            DeskEngine.Cue ac = e.blind && e.blindKind.equals("CUE") ? e.blindCues().get(e.blindKey) : e.blind ? null : e.playCue();
+            if (ac != null && e.prog[ch] < 0 && ac.autoBlk[ch * (DeskEngine.NP + 1)] && ac.expl[ch]) {
+                // an AutoBlock: white with an underscore
+                double w = PanelDraw.width(v, (ref >= 0 ? 0.42 : 0.55) * z), cx = (x0 + x1) / 2;
+                rect(cx - w / 2, cx + w / 2, s1 - 0.7 * z - 0.1, s1 - 0.7 * z - 0.05, 0xFFFFFFFF);
+            }
         }
         if (e.captured[ch]) {
             textR("C", x1 - 0.12, s1 - 0.68 * z, 0.32 * z, 0xFFF0E030);
@@ -890,18 +896,18 @@ final class DisplayRenderer {
             if (!e.blindKind.equals("CUE")) {
                 return e.blindHas(ch, DeskEngine.INT) ? C_UP : C_DEFAULT;
             }
-            DeskEngine.Cue bc = e.cues.get(e.blindKey);
+            DeskEngine.Cue bc = e.blindCues().get(e.blindKey);
             if (bc == null) {
                 return C_DEFAULT;
             }
-            if (bc.blockedCh[ch]) {
+            if (bc.blockedCh[ch] || bc.autoBlk[ch * (DeskEngine.NP + 1)] && bc.expl[ch]) {
                 return C_BLOCK;
             }
             if (!bc.expl[ch]) {
                 return C_TRACK;
             }
-            Integer pk = e.cues.lowerKey(e.blindKey);
-            int prev = pk == null ? 0 : e.trackedLevel(e.cues, pk, ch);
+            Integer pk = e.blindCues().lowerKey(e.blindKey);
+            int prev = pk == null ? 0 : e.trackedLevel(e.blindCues(), pk, ch);
             return out > prev ? C_UP : out < prev ? C_DOWN : C_TRACK;
         }
         if (e.nulled[ch]) {
@@ -917,8 +923,8 @@ final class DisplayRenderer {
         if (c == null) {
             return C_DEFAULT;
         }
-        if (c.blockedCh[ch]) {
-            return C_BLOCK; // held by the cue's Block flag
+        if (c.blockedCh[ch] || c.autoBlk[ch * (DeskEngine.NP + 1)] && c.expl[ch]) {
+            return C_BLOCK; // held by the cue's Block flag, or an AutoBlock (underscored)
         }
         if (!c.expl[ch]) {
             return C_TRACK;
@@ -1078,9 +1084,9 @@ final class DisplayRenderer {
         int vcur = e.viewCurrent(), vl = e.viewList();
         text("Cue List " + vl, 0.5, CONTENT_S1 - 0.05, 0.6, TXT);
         textC(e.trackMode ? "Tracking" : "Cue Only", 0, 46, CONTENT_S1 - 0.05, 0.55, GREY);
-        textR("Proportional", 45.5, CONTENT_S1 - 0.05, 0.55, GREY);
-        String[] head = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "Flags", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Ext Links"};
-        double[] w = {3.2, 2.7, 2.9, 2.4, 2.4, 2.4, 2.3, 2.6, 2.6, 2.4, 2, 2.2, 2.2, 7, 1.8, 3.4};
+        textR(DeskEngine.LC_MASTER_NAMES[e.masterType(vl)], 45.5, CONTENT_S1 - 0.05, 0.55, GREY);
+        String[] head = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "Flags", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Notes", "Ext Links"};
+        double[] w = {3.0, 2.5, 2.7, 2.2, 2.2, 2.2, 2.1, 2.4, 2.4, 2.2, 1.8, 2.0, 2.0, 5.2, 1.8, 4.6, 3.5};
         double top = CUE_TOP + 1.2, bottom = CUE_TOP - CUE_ROWS * CUE_ROW_H;
         rect(0.3, 45.7, CUE_TOP + 0.05, top, 0x161618);
         double x = 0.4;
@@ -1093,6 +1099,20 @@ final class DisplayRenderer {
         }
         List<Integer> vis = DeskLayout.visibleCues(e);
         Integer pend = vl == e.list ? e.pending() : null;
+        // the cues inside a scene: from the cue that starts it to the one marked Scene End (or the next scene)
+        java.util.Set<Integer> sceneRows = new java.util.HashSet<>();
+        boolean inScene = false;
+        for (var sc : vc.entrySet()) {
+            if (!sc.getValue().scene.isEmpty()) {
+                inScene = true;
+            }
+            if (inScene) {
+                sceneRows.add(sc.getKey());
+            }
+            if (sc.getValue().sceneEnd) {
+                inScene = false;
+            }
+        }
         for (int r = 0; r < vis.size(); r++) {
             int k = vis.get(r);
             DeskEngine.Cue c = vc.get(k);
@@ -1123,25 +1143,41 @@ final class DisplayRenderer {
             String link = c.linkKey < 0 ? "" : vc.containsKey(c.linkKey) || c.linkList != vl
                     ? (c.linkList == vl || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
             Integer rt = e.rtc.get(k);
-            String[] cells = {(fired ? ">" : "") + DeskEngine.cueName(k), time(c.up) + (disc[0] ? "+" : ""), time(c.down),
-                time(c.ftime >= 0 ? c.ftime : c.up) + (disc[1] ? "+" : ""), time(c.ctime >= 0 ? c.ctime : c.up) + (disc[2] ? "+" : ""),
-                time(c.btime >= 0 ? c.btime : c.up) + (disc[3] ? "+" : ""),
-                time(dur), flags,
+            // Man: the master faders run the cue (red while they do), TD: Time Disable, the cue is a cut
+            boolean manRun = k == e.manualCue() && vl == e.list;
+            String mt = manRun || c.manualTime ? "Man" : c.timeDis ? "TD" : null;
+            String[] cells = {(fired ? ">" : "") + DeskEngine.cueName(k), mt != null ? mt : time(c.up) + (disc[0] ? "+" : ""), mt != null ? mt : time(c.down),
+                mt != null ? mt : time(c.ftime >= 0 ? c.ftime : c.up) + (disc[1] ? "+" : ""),
+                mt != null ? mt : time(c.ctime >= 0 ? c.ctime : c.up) + (disc[2] ? "+" : ""),
+                mt != null ? mt : time(c.btime >= 0 ? c.btime : c.up) + (disc[3] ? "+" : ""),
+                mt != null ? mt : time(dur), flags,
                 c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
                 c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve),
-                c.rate == 100 ? "" : c.rate + "%", c.label, c.fxText(),
+                c.rate == 100 ? "" : c.rate + "%", c.label, c.fxText(), c.note,
                 (c.execMacro >= 0 ? "M" + c.execMacro + " " : "")
+                + (c.execCue >= 0 ? "Q" + (c.execList == vl ? "" : c.execList + "/") + DeskEngine.cueName(c.execCue) + " " : "")
+                + (c.execSnap >= 0 ? "Snap " + c.execSnap + " " : "")
                 + (rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24))};
             if (!c.scene.isEmpty()) {
                 // a scene starts here: a green bar above the cue, with its name
                 rl(2, 0.3, 45.7, s - 0.12, s - 0.02, 0x30C048);
                 text(c.scene, 30.5, s + 0.05, 0.32, 0xFF30C048);
             }
+            if (sceneRows.contains(k)) {
+                rect(0.3, 0.42, s - CUE_ROW_H + 0.06, s - 0.02, 0xFF30C048); // inside a scene
+            }
+            if (c.sceneEnd) {
+                // {Scene End}: the scene's bar closes under this cue
+                rl(2, 0.3, 45.7, s - CUE_ROW_H + 0.02, s - CUE_ROW_H + 0.12, 0x30C048);
+            }
             x = 0.4;
             for (int i = 0; i < cells.length; i++) {
                 int col = color;
                 if (i >= 3 && i <= 5 && !isCur && !movesCat(c, i - 3)) {
                     col = DIM; // the category does not move in this cue
+                }
+                if (i >= 1 && i <= 6 && manRun) {
+                    col = 0xFFFF5050; // the faders are running this cue
                 }
                 text(fit(cells[i], 0.62, w[i] - 0.2), x + 0.15, s - 0.3, 0.62, col);
                 if (i == 1 && c.delay > 0) {
@@ -1721,7 +1757,7 @@ final class DisplayRenderer {
             }
             boolean pb = e.fpb[s] != null;
             r.add(new String[] {Integer.toString(s + 1) + (e.subLabel(s).isEmpty() ? "" : " " + e.subLabel(s)), e.subLevel[s] + "%", e.subInhibit[s] ? "Inhibitive" : "Additive", Integer.toString(on),
-                new String[] {"Flash", "Solo", "Off"}[e.subBumpMode[s]], DeskEngine.FT_NAMES[e.fType[s]] + (pb ? " (L" + e.fpb[s].list + ")" : ""),
+                new String[] {"Flash", "Solo", "Off"}[e.subBumpMode[s]], DeskEngine.FT_NAMES[pb ? e.pbType(e.fpb[s]) : e.fType[s]] + (pb ? " (L" + e.fpb[s].list + ")" : ""),
                 DeskEngine.FB_NAMES[e.fBtnA[s]], DeskEngine.FB_NAMES[e.fBtnB[s]]});
         }
         return r;
@@ -1910,11 +1946,12 @@ final class DisplayRenderer {
             textC(Integer.toString(shown[first + i] + 1), x0 + i * cw, x0 + (i + 1) * cw, LIST_HEAD, 0.5, GREY);
         }
         rect(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8, 0x3A3B3E);
-        List<Integer> keys = new ArrayList<>(e.cues.keySet());
+        var bcs = e.blindCues();
+        List<Integer> keys = new ArrayList<>(bcs.keySet());
         for (int r = 0; r < DeskLayout.listRows(m) && r < keys.size(); r++) {
             int k = keys.get(r);
-            DeskEngine.Cue c = e.cues.get(k);
-            Integer pk = e.cues.lowerKey(k);
+            DeskEngine.Cue c = bcs.get(k);
+            Integer pk = bcs.lowerKey(k);
             double s = LIST_TOP - r * LIST_ROW_H;
             if (e.blindKind.equals("CUE") && k == e.blindKey) {
                 fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
@@ -1922,11 +1959,11 @@ final class DisplayRenderer {
             text(e.cueLabel(k), 0.8, s - 0.3, 0.6, TXT);
             for (int i = 0; i < cols && first + i < shown.length; i++) {
                 int ch = shown[first + i];
-                int v = e.trackedLevel(e.cues, k, ch), prev = pk == null ? 0 : e.trackedLevel(e.cues, pk, ch);
+                int v = e.trackedLevel(bcs, k, ch), prev = pk == null ? 0 : e.trackedLevel(bcs, pk, ch);
                 if (v == 0 && !c.expl[ch]) {
                     continue;
                 }
-                int col = c.blockedCh[ch] ? C_BLOCK : !c.expl[ch] ? C_TRACK : v > prev ? C_UP : v < prev ? C_DOWN : C_TRACK;
+                int col = c.blockedCh[ch] || c.autoBlk[ch * (DeskEngine.NP + 1)] && c.expl[ch] ? C_BLOCK : !c.expl[ch] ? C_TRACK : v > prev ? C_UP : v < prev ? C_DOWN : C_TRACK;
                 textC(v >= 100 ? "FL" : Integer.toString(v), x0 + i * cw, x0 + (i + 1) * cw, s - 0.3, 0.55, col);
             }
         }

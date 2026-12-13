@@ -154,8 +154,8 @@ public final class Playback {
             manualArm(e, k);
             return "Go " + list + "/" + DeskEngine.cueName(k) + ": Man";
         }
-        if (cut) {
-            fadeTo(e, k, stamp, 0, 0, 0);
+        if (cut || c.timeDis) {
+            fadeTo(e, k, stamp, 0, 0, 0); // a cut (Shift & Go) or a cue with Time Disable
         } else {
             int up = e.tempTime >= 0 && e.tempKey == k ? e.tempTime : c.up, dn = e.tempTime >= 0 && e.tempKey == k ? e.tempTime : c.down;
             fadeTo(e, k, stamp, up, dn, e.tempTime >= 0 && e.tempKey == k ? 0 : c.delay);

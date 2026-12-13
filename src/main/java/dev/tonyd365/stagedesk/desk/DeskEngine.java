@@ -140,12 +140,15 @@ public final class DeskEngine {
         /** Move instructions: which levels / parameters this cue sets; the rest track from earlier cues. */
         public final boolean[] expl = new boolean[CHANNELS];
         public final boolean[] explP = new boolean[CHANNELS * NP];
+        /** AutoBlock: moves kept although they equal what tracks in ([ch * (NP + 1) + slot], slot 0 intensity); white, underscored. */
+        public final boolean[] autoBlk = new boolean[CHANNELS * (NP + 1)];
 
         public void copyFrom(Cue o) {
             System.arraycopy(o.levels, 0, levels, 0, CHANNELS);
             System.arraycopy(o.params, 0, params, 0, params.length);
             System.arraycopy(o.expl, 0, expl, 0, CHANNELS);
             System.arraycopy(o.explP, 0, explP, 0, explP.length);
+            System.arraycopy(o.autoBlk, 0, autoBlk, 0, autoBlk.length);
             up = o.up;
             down = o.down;
             delay = o.delay;
@@ -1040,6 +1043,9 @@ public final class DeskEngine {
     public boolean autoMark;
     public int levelKey = LEVEL_KEY, plusPct = 10, minusPct = 10, remDimLevel = REMDIM_LEVEL, highlightLevel = 100, lowlightLevel = 15;
     public boolean recordConfirm = true, deleteConfirm = true;
+    /** Record Defaults > Update Mode: 0 Make Absolute, 1 Ref Only, 2 All, 3 Last Ref. */
+    public int updateMode;
+    public static final String[] UPDATE_MODES = {"Make Absolute", "Ref Only", "All", "Last Ref"};
 
     /** Setup > everything back to its default (Browser > Clear > Reset System). */
     public void resetSetup() {
@@ -1058,6 +1064,7 @@ public final class DeskEngine {
         highlightLevel = 100;
         lowlightLevel = 15;
         recordConfirm = deleteConfirm = true;
+        updateMode = 0;
         refLabels = groupBy5 = highContrast = true;
         tableView = false;
     }
@@ -1075,6 +1082,7 @@ public final class DeskEngine {
         {"remDimLevel", "User", "Manual Control: Rem Dim Level"}, {"highlightLevel", "User", "Manual Control: Highlight Level"},
         {"lowlightLevel", "User", "Manual Control: Lowlight Preset"},
         {"recordConfirm", "User", "Record Defaults: Record Confirm"}, {"deleteConfirm", "User", "Record Defaults: Delete Confirm"},
+        {"updateMode", "User", "Record Defaults: Update Mode"},
         {"refLabels", "User", "Displays: Show Reference Labels"},
         {"table", "Device", "Displays: Live opens in Table view"}, {"contrast", "Device", "Displays: High Contrast"},
         {"group5", "Device", "Displays: Group channels by 5"}};
@@ -1102,6 +1110,7 @@ public final class DeskEngine {
             case "lowlightLevel" -> lowlightLevel + "%";
             case "recordConfirm" -> recordConfirm ? "Yes" : "No";
             case "deleteConfirm" -> deleteConfirm ? "Yes" : "No";
+            case "updateMode" -> UPDATE_MODES[updateMode];
             case "track" -> trackMode ? "Yes" : "No";
             case "refLabels" -> refLabels ? "Yes" : "No";
             case "table" -> tableView ? "Yes" : "No";
@@ -1133,6 +1142,7 @@ public final class DeskEngine {
             case "lowlightLevel" -> lowlightLevel = nextPct(lowlightLevel);
             case "recordConfirm" -> recordConfirm = !recordConfirm;
             case "deleteConfirm" -> deleteConfirm = !deleteConfirm;
+            case "updateMode" -> updateMode = (updateMode + 1) % UPDATE_MODES.length;
             case "track" -> trackMode = !trackMode;
             case "refLabels" -> refLabels = !refLabels;
             case "table" -> tableView = !tableView;
@@ -1505,6 +1515,7 @@ public final class DeskEngine {
         java.util.Map.entry("CATFOCUS", new String[] {"Focus: a category for a selective store.", "1 Thru 5 Focus Color Record Cue 4 Enter"}),
         java.util.Map.entry("CATCOLOR", new String[] {"Color: a category for a selective store, or - Color Record leaves it out.", "- Color Record Cue 4 Enter"}),
         java.util.Map.entry("CATBEAM", new String[] {"Beam: a category for a selective store.", "1 Thru 5 Beam Record Cue 4 Enter"}),
+        java.util.Map.entry("NOTEKEY", new String[] {"Shift & Label: the note of the selected cue (or of the cue on the line).", "Shift Label"}),
         java.util.Map.entry("CUTGO", new String[] {"Shift & Go: the next cue runs in no time.", "Shift Go"}),
         java.util.Map.entry("CUTBACK", new String[] {"Shift & Stop/Back: one cue back in no time.", "Shift Back"}),
         java.util.Map.entry("RATE", new String[] {"Sets a rate percent that scales all the times of a cue.", "Cue 5 Rate 2 0 0 Enter"}),
@@ -2774,6 +2785,25 @@ public final class DeskEngine {
         return v;
     }
 
+    /** Record, Cue, then a fader's Load: the stage is recorded as cue 1 of the next free cue list, which goes on that fader. */
+    public void recordCueLoad(int s) {
+        int n = 2;
+        while (n == list || lists.containsKey(n) && !lists.get(n).isEmpty()) {
+            n++;
+        }
+        tokens.clear();
+        int[] sel = selection;
+        try {
+            record(new ArrayList<>(List.of("CUE", Integer.toString(n), "SLASH", "1")));
+        } catch (IllegalArgumentException x) {
+            message = "Error: " + x.getMessage();
+            return;
+        }
+        selection = sel;
+        loadFader(s, n);
+        message = "Recorded Cue " + n + "/1 and loaded list " + n + " on fader " + (s + 1);
+    }
+
     /** [Cue] n [/] then a fader's Load (select) button: cue list n goes on that fader, its first cue pending. */
     public void loadFader(int s, int listNo) {
         if (!lists.containsKey(listNo) || lists.get(listNo).isEmpty()) {
@@ -2964,7 +2994,8 @@ public final class DeskEngine {
         }
         if (val < 0 && others.length > 0) {
             Playback o = ownerPb(ch);
-            if (o != null && pbType(o) != FT_LEVELS) {
+            // Levels Only does not play parameters; a Proportional master at 0 is not up yet (an Intensity Master's parameters always play)
+            if (o != null && pbType(o) != FT_LEVELS && !(pbType(o) == FT_MASTER && o.slot >= 0 && subLevel[o.slot] == 0)) {
                 return o.playP[ch][q];
             }
         }
@@ -3961,6 +3992,11 @@ public final class DeskEngine {
         return p == null && goFromLast(list) == 2 && !cues.isEmpty() ? cues.firstKey() : p;
     }
 
+    /** The cue the master faders are running by hand (Man), or -1. */
+    public int manualCue() {
+        return manual ? manualKey : -1;
+    }
+
     /** "5" in list 1, "2/5" in other lists, as Eos writes cue numbers. */
     public String cueLabel(int key) {
         return (list == 1 ? "" : list + "/") + cueName(key);
@@ -4055,8 +4091,12 @@ public final class DeskEngine {
         }
         int atI = t.indexOf("AT");
         if (atI > 0) {
-            goAt = Math.max(0, Math.min(100, level(t.subList(atI + 1, t.size())))) / 100F;
-            t = new ArrayList<>(t.subList(0, atI));
+            int ti = t.subList(atI, t.size()).indexOf("TIME");
+            int end = ti < 0 ? t.size() : atI + ti;
+            goAt = Math.max(0, Math.min(100, level(t.subList(atI + 1, end)))) / 100F;
+            List<String> rest = new ArrayList<>(t.subList(0, atI));
+            rest.addAll(t.subList(end, t.size()));
+            t = rest;
         }
         try {
             goToCueRun(t);
@@ -4404,6 +4444,7 @@ public final class DeskEngine {
             case "CATFOCUS" -> "Focus";
             case "CATCOLOR" -> "Color";
             case "CATBEAM" -> "Beam";
+            case "NOTEKEY" -> "Note";
             case "CUTGO" -> "Cut Go";
             case "CUTBACK" -> "Cut Back";
             case "HILITE" -> "Highlight";
@@ -4470,6 +4511,7 @@ public final class DeskEngine {
                 case "HILITE" -> "SHHILITE";
                 case "FULL" -> "FLASH";
                 case "ENTER" -> "REPOST";
+                case "LABEL" -> "NOTEKEY";
                 case "GO" -> "CUTGO";
                 case "BACK" -> "CUTBACK";
                 case "UPDATE" -> "QUICKSAVE";
@@ -4913,6 +4955,10 @@ public final class DeskEngine {
                     tokens.add(k); // patch: [At] [Next] = the next free address range
                     return;
                 }
+                if (!tokens.isEmpty() && (tokens.get(tokens.size() - 1).equals("REC") || tokens.get(tokens.size() - 1).equals("RECONLY"))) {
+                    tokens.add(k); // Record [Next]: the next cue number
+                    return;
+                }
                 if (blind && tokens.isEmpty()) {
                     blindStep(d);
                     return;
@@ -4946,6 +4992,8 @@ public final class DeskEngine {
             }
             case "GO" -> go();
             case "BACK" -> stopBack();
+            case "NOTEKEY" -> noteKey();
+            case "ABCLEAN" -> autoblockClean();
             case "CUTGO" -> go(true);
             case "CUTBACK" -> stopBack(true);
             case "PATCH" -> {
@@ -5505,6 +5553,21 @@ public final class DeskEngine {
                 }
             } else if (groupMode && groupListCommand(t)) {
                 // edited in the Group List
+            } else if (remdim >= 0 && rec > remdim) {
+                // [chans] [Rem Dim] [Record] ...: the selected channels as they are, every other channel stored at 0
+                List<String> head = new ArrayList<>(t.subList(0, remdim));
+                int[] keep = head.isEmpty() ? selection : parseSelection(head);
+                selection = keep;
+                storeOnly = keep.clone();
+                storeZeroOthers = true;
+                recChans = keep.clone();
+                try {
+                    record(recTail);
+                } finally {
+                    storeOnly = null;
+                    storeZeroOthers = false;
+                    recChans = null;
+                }
             } else if (remdim >= 0) {
                 remDimCommand(t, remdim);
             } else if (patchMode && t.stream().anyMatch(PATCH_ATTRS::contains)) {
@@ -5531,7 +5594,7 @@ public final class DeskEngine {
                 int[] sel = parseSelection(new ArrayList<>(t.subList(0, t.size() - 1)));
                 selection = sel;
                 blockChannels(sel);
-            } else if (t.size() >= 2 && (t.get(t.size() - 1).equals("MAKEMAN") || t.get(t.size() - 1).equals("MAKEABS"))) {
+            } else if (t.size() >= 2 && !t.contains("UPDATE") && (t.get(t.size() - 1).equals("MAKEMAN") || t.get(t.size() - 1).equals("MAKEABS"))) {
                 makeVerb(t);
             } else if (t.size() == 1 && t.get(0).equals("PARK")) {
                 // [Park] [Enter]: unpark every channel, after a confirm
@@ -5548,12 +5611,28 @@ public final class DeskEngine {
                 }
                 message = "Unparked " + n + " ch";
             } else if (!t.isEmpty() && t.get(0).equals("MINUS") && rec > 0) {
-                // negative store: [-] chans [Record] ... leaves those channels out
-                storeExclude = parseSelection(new ArrayList<>(t.subList(1, rec)));
+                // negative store: [-] chans / {Color} / [Sub] n [Record] ... leaves those channels or categories out
+                List<String> head = takeCats(new ArrayList<>(t.subList(1, rec)), true);
+                int[] ex = new int[0];
+                int si = head.indexOf("SUB");
+                if (si >= 0) {
+                    int sb = subIndex(head, si + 1);
+                    List<Integer> chs = new ArrayList<>();
+                    for (int ch = 0; ch < CHANNELS; ch++) {
+                        if (subContent[sb][ch] != 0) {
+                            chs.add(ch);
+                        }
+                    }
+                    ex = chs.stream().mapToInt(Integer::intValue).toArray();
+                } else if (!head.isEmpty()) {
+                    ex = parseSelection(head);
+                }
+                storeExclude = ex;
                 try {
                     record(recTail);
                 } finally {
                     storeExclude = null;
+                    clearCats();
                 }
             } else if (!t.isEmpty() && !t.contains("AT") && !t.contains("CUE") && (t.get(t.size() - 1).equals("ASSERT") || t.get(t.size() - 1).equals("MARK"))
                     && isNumber(t.get(Math.max(0, t.size() - 2)))) {
@@ -5607,6 +5686,8 @@ public final class DeskEngine {
                     levels(rest);
                 }
                 message = selection.length + " ch selected";
+            } else if (t.size() >= 3 && t.get(0).equals("CUE") && t.get(t.size() - 1).equals("NOTE")) {
+                startNote(t.subList(0, t.size() - 1));
             } else if (!t.isEmpty() && t.get(t.size() - 1).equals("LABEL")) {
                 startLabel(t.subList(0, t.size() - 1));
             } else if (t.contains("QUERY")) {
@@ -5713,8 +5794,9 @@ public final class DeskEngine {
             } else if (copy > 0) {
                 copyMove(t.subList(0, copy), t.get(copy).equals("MOVE"), t.subList(copy + 1, t.size()));
             } else if (rec > 0) {
-                selection = parseSelection(t.subList(0, rec));
-                // [chans] [Record] [Cue] n: a selective store, only those channels go into the cue
+                // [chans] {Focus} {Color} [Record] [Cue] n: a selective store of those channels (and those parameters only)
+                List<String> head = takeCats(new ArrayList<>(t.subList(0, rec)), false);
+                selection = head.isEmpty() ? selection : parseSelection(head);
                 storeOnly = t.size() > rec + 1 && t.get(rec + 1).equals("CUE") ? selection.clone() : null;
                 recChans = selection.clone();
                 try {
@@ -5722,6 +5804,7 @@ public final class DeskEngine {
                 } finally {
                     storeOnly = null;
                     recChans = null;
+                    clearCats();
                 }
             } else if (t.indexOf("UPDATE") > 0) {
                 // [chans] [Update] target: adds the channels to it
@@ -5866,6 +5949,55 @@ public final class DeskEngine {
         } catch (IllegalArgumentException e) {
             message = "Error: " + e.getMessage() + " (" + cmd + ")";
         }
+    }
+
+    /** Takes the category words ({Intensity} {Focus} {Color} {Beam}), the CIA's parameter tokens and bare palette keys out of the
+     * words before a Record: they choose what a selective store takes (or, negative, leaves out). */
+    private List<String> takeCats(List<String> head, boolean excl) {
+        int mask = 0;
+        boolean[] ps = null;
+        for (int j = 0; j < head.size(); ) {
+            String x = head.get(j);
+            boolean bare = j + 1 >= head.size() || !isNumber(head.get(j + 1));
+            int bit = switch (x) {
+                case "CATINT" -> 1;
+                case "CATFOCUS" -> 2;
+                case "CATCOLOR" -> 4;
+                case "CATBEAM" -> 8;
+                case "IP" -> bare ? 1 : 0;
+                case "FP" -> bare ? 2 : 0;
+                case "CP" -> bare ? 4 : 0;
+                case "BP" -> bare ? 8 : 0;
+                default -> 0;
+            };
+            if (bit != 0) {
+                mask |= bit;
+                head.remove(j);
+            } else if (x.startsWith("PARAM")) {
+                if (ps == null) {
+                    ps = new boolean[NP + 1];
+                }
+                ps[Integer.parseInt(x.substring(5)) + 1] = true;
+                head.remove(j);
+            } else {
+                j++;
+            }
+        }
+        if (excl) {
+            storeExclCats = mask;
+            storeParamExcl = ps;
+        } else if (mask != 0 || ps != null) {
+            storeCats = mask;
+            storeParamSel = ps;
+        }
+        return head;
+    }
+
+    private void clearCats() {
+        storeCats = -1;
+        storeExclCats = 0;
+        storeParamSel = null;
+        storeParamExcl = null;
     }
 
     /** What follows the Record key in {@code t}: after a double-pressed Record (Record Only) it keeps the RECONLY token. */
@@ -6322,9 +6454,10 @@ public final class DeskEngine {
             return;
         }
         if (value.isEmpty()) {
-            // [At] [Enter] removes the manual move
+            // [At] [Enter] removes the manual move; with a cue active an Update then takes the channels' moves out of the cue
             for (int ch : chans) {
                 prog[ch] = -1;
+                removedMove[ch] = current >= 0 && cues.containsKey(current);
             }
             message = "Removed manual level of " + chans.length + " ch";
             return;
@@ -6812,27 +6945,122 @@ public final class DeskEngine {
         if (i < t.size() && t.get(i).equals("CUE")) {
             i++;
         }
-        int given = -1, rl = viewList();
-        if (i < t.size() && isNumber(t.get(i))) {
-            i = cueRef(t, i);
-            given = refKey;
-            rl = refList;
+        int rl = viewList();
+        List<Integer> given = null;
+        if (i < t.size() && t.get(i).equals("NEXT")) {
+            i++; // Record Next: the next cue by the step of the current one
         }
-        final int fi = i, fgiven = given;
+        if (i < t.size() && isNumber(t.get(i))) {
+            if (t.get(i).startsWith(".") && !(i + 1 < t.size() && t.get(i + 1).equals("SLASH"))) {
+                // Record . 5 while on cue 5 records 5.5 (a number with no whole part continues the current cue)
+                int base = current >= 0 ? current : selCue;
+                if (base < 0) {
+                    throw new IllegalArgumentException("no current cue for " + t.get(i));
+                }
+                int frac = (int) Math.round(number(t, i) * 1000);
+                if (frac <= 0 || frac >= 1000) {
+                    throw new IllegalArgumentException("bad cue number");
+                }
+                given = List.of(base / 1000 * 1000 + frac);
+                i++;
+            } else {
+                CueSet cs = cueSet(t, i, false);
+                given = cs.keys;
+                rl = cs.list;
+                i = cs.next;
+            }
+        }
+        final int fi = i;
+        final List<Integer> fgiven = given;
         final boolean fro = recOnly;
         inList(rl, () -> {
-            int key = fgiven;
-            if (key < 0) {
+            List<Integer> todo = fgiven;
+            if (todo == null) {
                 int last = current >= 0 ? current : (cues.isEmpty() ? 0 : cues.lastKey());
                 int step = cueStep(last);
-                key = (last / step + 1) * step;
+                int key = (last / step + 1) * step;
                 while (cues.containsKey(key)) {
                     key += step;
                 }
+                todo = List.of(key);
             }
-            store(key, t.subList(fi, t.size()), fro, update);
+            if (todo.size() > 1 && !fro && !confirmed && recordConfirm && todo.stream().anyMatch(cues::containsKey)) {
+                confirmLine = new ArrayList<>(lastLine);
+                message = "Cues " + cueListNames(todo) + ": some exist, [Enter] to replace";
+                return;
+            }
+            boolean sc = confirmed, sk = storeKeepManual;
+            confirmed = confirmed || todo.size() > 1;
+            try {
+                for (int n = 0; n < todo.size(); n++) {
+                    storeKeepManual = n < todo.size() - 1;
+                    store(todo.get(n), t.subList(fi, t.size()), fro, false);
+                }
+            } finally {
+                confirmed = sc;
+                storeKeepManual = sk;
+            }
+            if (todo.size() > 1) {
+                message = "Recorded Cue " + cueListNames(todo);
+            }
         });
         showList(rl);
+    }
+
+    /** The cues named by a Record / Update / Delete / attribute command: n, n + m, n Thru m (the existing ones between), with an
+     * optional list (l / n) in front of the first number. */
+    private record CueSet(List<Integer> keys, int list, int next) { }
+
+    private CueSet cueSet(List<String> t, int i, boolean existing) {
+        int j = cueRef(t, i);
+        int l = refList;
+        List<Integer> keys = new ArrayList<>();
+        int start = refKey;
+        TreeMap<Integer, Cue> cs = lists.getOrDefault(l, new TreeMap<>());
+        while (true) {
+            if (j + 1 < t.size() && t.get(j).equals("THRU") && isNumber(t.get(j + 1))) {
+                int end = cueKey(t, j + 1);
+                int lo = Math.min(start, end), hi = Math.max(start, end);
+                int before = keys.size();
+                for (int k : cs.keySet()) {
+                    if (k >= lo && k <= hi && !keys.contains(k)) {
+                        keys.add(k);
+                    }
+                }
+                if (keys.size() == before) {
+                    throw new IllegalArgumentException("no cue between " + cueName(lo) + " and " + cueName(hi));
+                }
+                j += 2;
+            } else {
+                if (existing && !cs.containsKey(start)) {
+                    throw new IllegalArgumentException("no cue " + (l == 1 ? "" : l + "/") + cueName(start));
+                }
+                if (!keys.contains(start)) {
+                    keys.add(start);
+                }
+            }
+            if (j + 1 < t.size() && t.get(j).equals("PLUS")) {
+                int n = j + 1;
+                if (n < t.size() && t.get(n).equals("CUE")) {
+                    n++;
+                }
+                if (n < t.size() && isNumber(t.get(n))) {
+                    start = cueKey(t, n);
+                    j = n + 1;
+                    continue;
+                }
+            }
+            break;
+        }
+        return new CueSet(keys, l, j);
+    }
+
+    private static String cueListNames(List<Integer> ks) {
+        StringBuilder b = new StringBuilder();
+        for (int k : ks) {
+            b.append(b.isEmpty() ? "" : " + ").append(cueName(k));
+        }
+        return b.toString();
     }
 
     /** Update: puts the manual values into the current cue (tracking or cue only), then clears them. */
@@ -6878,22 +7106,62 @@ public final class DeskEngine {
             message = "Updated Sub " + (s + 1) + " (" + l.size() + " ch)";
             return;
         }
-        int i = !t.isEmpty() && t.get(0).equals("CUE") ? 1 : 0;
-        int given = -1, rl = viewList();
-        if (i < t.size() && isNumber(t.get(i))) {
-            i = cueRef(t, i);
-            given = refKey;
-            rl = refList;
-        }
-        final int fi = i, fgiven = given;
-        final boolean master = rl == list;
-        inList(rl, () -> {
-            int key = fgiven >= 0 ? fgiven : master ? current : selCue;
-            if (key < 0 || !cues.containsKey(key)) {
-                throw new IllegalArgumentException("no cue to update");
+        // the Update dialogue: {Make Absolute} (default), {Ref Only}, {All}, {Last Ref}
+        List<String> ut = new ArrayList<>(t);
+        updateModeNow = -1;
+        for (int j = 0; j < ut.size(); ) {
+            int m = switch (ut.get(j)) {
+                case "MAKEABS" -> 0;
+                case "REFONLY" -> 1;
+                case "UPDALL" -> 2;
+                case "LASTREF" -> 3;
+                default -> -1;
+            };
+            if (m >= 0) {
+                updateModeNow = m;
+                ut.remove(j);
+            } else {
+                j++;
             }
-            store(key, t.subList(fi, t.size()), true, true);
-        });
+        }
+        final List<String> t2 = ut;
+        int i = !t2.isEmpty() && t2.get(0).equals("CUE") ? 1 : 0;
+        int rl = viewList();
+        List<Integer> given = null;
+        if (i < t2.size() && isNumber(t2.get(i))) {
+            CueSet cs = cueSet(t2, i, true);
+            given = cs.keys;
+            rl = cs.list;
+            i = cs.next;
+        }
+        final int fi = i;
+        final List<Integer> fgiven = given;
+        final boolean master = rl == list;
+        try {
+            inList(rl, () -> {
+                List<Integer> todo = fgiven != null ? fgiven : List.of(master ? current : selCue);
+                for (int key : todo) {
+                    if (key < 0 || !cues.containsKey(key)) {
+                        throw new IllegalArgumentException("no cue to update");
+                    }
+                }
+                boolean sk = storeKeepManual;
+                try {
+                    for (int n = 0; n < todo.size(); n++) {
+                        storeKeepManual = n < todo.size() - 1;
+                        store(todo.get(n), t2.subList(fi, t2.size()), true, true);
+                    }
+                } finally {
+                    storeKeepManual = sk;
+                }
+                if (todo.size() > 1) {
+                    message = "Updated Cue " + cueListNames(todo);
+                }
+            });
+        } finally {
+            updateModeNow = -1;
+            Arrays.fill(removedMove, false);
+        }
         showList(rl);
     }
 
@@ -6972,7 +7240,9 @@ public final class DeskEngine {
     /** Applies cue attributes: Time up [/ down], Delay, Follow, Hang, Mark; returns whether "Cue Only" was given. */
     /** Part named in the last record / cue command (0 none), and Trace given. */
     private int attrPart;
-    private boolean attrTrace, blockPending, iblockPending;
+    private boolean blockPending, iblockPending, attrForce;
+    /** How many Trace keys were given (Trace Trace goes back through every cue of the tracking range). */
+    private int attrTrace;
 
     /** Block (a flag, as on Eos): the values that track into the cue are held there (shown white), so changes earlier in
      * the list stop at it; [Cue] n [Block] again removes the flag and the held values. */
@@ -7038,7 +7308,8 @@ public final class DeskEngine {
     private boolean attributes(Cue c, List<String> t) {
         boolean cueOnly = !trackMode;
         attrPart = 0;
-        attrTrace = false;
+        attrTrace = 0;
+        attrForce = false;
         int cat = -1;
         int timeStep = 0;
         for (int i = 0; i < t.size(); ) {
@@ -7102,10 +7373,29 @@ public final class DeskEngine {
                 continue;
             }
             if (tk.equals("EXECUTE")) {
-                // {Execute} [Macro] n: the cue fires that macro; {Execute} alone removes it
-                int j = i + 1 < t.size() && t.get(i + 1).equals("MACRO") ? i + 2 : i + 1;
-                c.execMacro = j < t.size() && isNumber(t.get(j)) ? (int) number(t, j) : -1;
-                i = j < t.size() && isNumber(t.get(j)) ? j + 1 : j;
+                // {Execute} Macro n / Cue l / n / Snapshot n: what the cue fires when it runs; {Execute} alone removes them
+                int j = i + 1;
+                if (j < t.size() && t.get(j).equals("CUE")) {
+                    int k2 = cueRef(t, j + 1);
+                    c.execList = refList;
+                    c.execCue = refKey;
+                    i = k2;
+                } else if (j < t.size() && t.get(j).equals("SNAPSHOT")) {
+                    c.execSnap = j + 1 < t.size() && isNumber(t.get(j + 1)) ? (int) number(t, j + 1) : -1;
+                    i = j + 1 < t.size() && isNumber(t.get(j + 1)) ? j + 2 : j + 1;
+                } else {
+                    if (j < t.size() && t.get(j).equals("MACRO")) {
+                        j++;
+                    }
+                    boolean num = j < t.size() && isNumber(t.get(j));
+                    c.execMacro = num ? (int) number(t, j) : -1;
+                    if (!num) {
+                        c.execList = -1;
+                        c.execCue = -1;
+                        c.execSnap = -1;
+                    }
+                    i = num ? j + 1 : j;
+                }
                 continue;
             }
             if (tk.equals("DELAY") && i + 2 < t.size() && t.get(i + 1).equals("SLASH")) {
@@ -7163,11 +7453,80 @@ public final class DeskEngine {
                     }
                     i += 2;
                 }
-                case "FP", "CP", "BP" -> {
-                    cat = t.get(i).equals("FP") ? 0 : t.get(i).equals("CP") ? 1 : 2;
+                case "FP", "CP", "BP", "CATFOCUS", "CATCOLOR", "CATBEAM" -> {
+                    cat = t.get(i).equals("FP") || t.get(i).equals("CATFOCUS") ? 0 : t.get(i).equals("CP") || t.get(i).equals("CATCOLOR") ? 1 : 2;
                     i++;
                 }
+                case "MANUAL" -> {
+                    c.manualTime = !c.manualTime;
+                    i++;
+                }
+                case "TIMEDIS" -> {
+                    c.timeDis = !c.timeDis;
+                    i++;
+                }
+                case "SCENEEND" -> {
+                    c.sceneEnd = !c.sceneEnd;
+                    i++;
+                }
+                case "NOTE" -> i++; // opens the note keyboard when it ends the line (Cue 5 Note)
                 case "TIME" -> {
+                    int j0 = i + 1;
+                    if (j0 < t.size() && t.get(j0).equals("MANUAL")) {
+                        c.manualTime = !c.manualTime; // Time Manual: the master faders run the cue's fade
+                        i += 2;
+                        break;
+                    }
+                    if (j0 < t.size() && t.get(j0).equals("TIMEDIS")) {
+                        c.timeDis = !c.timeDis;
+                        i += 2;
+                        break;
+                    }
+                    if (j0 + 1 < t.size() && (t.get(j0).equals("PLUS") || t.get(j0).equals("MINUS")) && isNumber(t.get(j0 + 1))) {
+                        // Time + 3 / Time - 2: relative to the cue's time (a category's with Focus / Color / Beam before)
+                        int d = time(t, j0 + 1) * (t.get(j0).equals("PLUS") ? 1 : -1);
+                        i += 3;
+                        if (cat >= 0) {
+                            int base = cat == 0 ? c.ftime : cat == 1 ? c.ctime : c.btime;
+                            int nv = clampTime((base < 0 ? c.up : base) + d);
+                            if (cat == 0) {
+                                c.ftime = nv;
+                            } else if (cat == 1) {
+                                c.ctime = nv;
+                            } else {
+                                c.btime = nv;
+                            }
+                            cat = -1;
+                        } else if (pt != null) {
+                            pt[0] = clampTime(pt[0] + d);
+                            pt[1] = clampTime(pt[1] + d);
+                        } else {
+                            c.up = clampTime(c.up + d);
+                            c.down = clampTime(c.down + d);
+                        }
+                        break;
+                    }
+                    if (j0 >= t.size() || !isNumber(t.get(j0)) && !t.get(j0).equals("SLASH")) {
+                        // Time [Enter]: back to the Setup times (a category: its Setup time)
+                        i++;
+                        if (cat >= 0) {
+                            if (cat == 0) {
+                                c.ftime = focusTime;
+                            } else if (cat == 1) {
+                                c.ctime = colorTime;
+                            } else {
+                                c.btime = beamTime;
+                            }
+                            cat = -1;
+                        } else {
+                            c.up = cueTime;
+                            c.down = downTime;
+                            c.ftime = focusTime;
+                            c.ctime = colorTime;
+                            c.btime = beamTime;
+                        }
+                        break;
+                    }
                     int v = time(t, i + 1);
                     i += 2;
                     if (cat >= 0) {
@@ -7219,7 +7578,7 @@ public final class DeskEngine {
                     i += 2;
                 }
                 case "TRACE" -> {
-                    attrTrace = true;
+                    attrTrace++;
                     i++;
                 }
                 case "FOLLOW" -> {
@@ -7242,6 +7601,8 @@ public final class DeskEngine {
                 }
                 case "QONLY" -> {
                     cueOnly = !cueOnly;
+                    // Track pressed when the Setup default is Cue Only: the values are forced through later blocks and moves
+                    attrForce = !cueOnly && !trackMode;
                     i++;
                 }
                 default -> throw new IllegalArgumentException("unexpected " + label(t.get(i)));
@@ -7293,6 +7654,27 @@ public final class DeskEngine {
     /** Channels a selective store records (null: all). */
     private int[] storeOnly;
     private boolean confirmed;
+
+    /** Selective store by category (bits 1 intensity, 2 focus, 4 color, 8 beam; -1 all) and by single parameter (index q + 1), and
+     * what a negative store leaves out; Rem Dim Record stores the channels not selected at 0. */
+    private int storeCats = -1, storeExclCats;
+    private boolean[] storeParamSel, storeParamExcl;
+    private boolean storeZeroOthers, storeKeepManual, storeForce;
+    /** Update mode: 0 Make Absolute, 1 Ref Only, 2 All, 3 Last Ref (-1: the Setup default). */
+    private int updateModeNow = -1;
+    /** {@code Update} on channels taken out of the cue by {@code chan At Enter} while a cue was active. */
+    private final boolean[] removedMove = new boolean[CHANNELS];
+
+    private static int catBit(int q) {
+        return q == INT ? 1 : category(q) == 0 ? 2 : category(q) == 1 ? 4 : 8;
+    }
+
+    /** Whether the selective store takes parameter q (INT intensity). */
+    private boolean storeTakes(int q) {
+        boolean sel = (storeCats == -1 && storeParamSel == null) || (storeCats & catBit(q)) != 0 || storeParamSel != null && storeParamSel[q + 1];
+        boolean excl = (storeExclCats & catBit(q)) != 0 || storeParamExcl != null && storeParamExcl[q + 1];
+        return sel && !excl;
+    }
 
     private void store(int key, List<String> attrs, boolean manualOnly, boolean update) {
         Cue old = cues.get(key);
@@ -7351,34 +7733,65 @@ public final class DeskEngine {
                 beforeP[ch][q] = old != null ? trackedParam(cues, key, ch, q) : prev == null ? HOME[q] : trackedParam(cues, prev, ch, q);
             }
         }
+        int ufl = update ? (updateModeNow >= 0 ? updateModeNow : updateMode) : 0;
         for (int ch = 0; ch < CHANNELS; ch++) {
-            if (nulled[ch] || storeOnly != null && !contains(storeOnly, ch) || storeExclude != null && contains(storeExclude, ch)) {
+            boolean zeroOnly = storeZeroOthers && storeOnly != null && !contains(storeOnly, ch);
+            if (nulled[ch] || storeOnly != null && !contains(storeOnly, ch) && !zeroOnly || storeExclude != null && contains(storeExclude, ch)) {
                 continue; // {Make Null}, not in a selective store, or left out by a negative store
             }
-            for (int k = 0; k < 4; k++) {
-                if (progTime[ch * 4 + k] >= 0) {
-                    c.chTime[ch * 4 + k] = progTime[ch * 4 + k];
-                    progTime[ch * 4 + k] = -1;
+            if (!storeKeepManual) {
+                for (int k = 0; k < 4; k++) {
+                    if (progTime[ch * 4 + k] >= 0) {
+                        c.chTime[ch * 4 + k] = progTime[ch * 4 + k];
+                        progTime[ch * 4 + k] = -1;
+                    }
+                }
+                if (progAssert[ch]) {
+                    c.assertCh[ch] = true;
+                    progAssert[ch] = false;
+                }
+                if (progMark[ch]) {
+                    c.markCh[ch] = true;
+                    progMark[ch] = false;
                 }
             }
-            if (progAssert[ch]) {
-                c.assertCh[ch] = true;
-                progAssert[ch] = false;
+            if (update && removedMove[ch]) {
+                // chan At Enter then Update: the channel's moves come out of the cue
+                c.expl[ch] = false;
+                for (int q = 0; q < NP; q++) {
+                    c.explP[ch * NP + q] = false;
+                }
+                for (int sl = 0; sl <= NP; sl++) {
+                    c.autoBlk[ch * (NP + 1) + sl] = false;
+                    c.refs[ch * (NP + 1) + sl] = -1;
+                }
+                continue;
             }
-            if (progMark[ch]) {
-                c.markCh[ch] = true;
-                progMark[ch] = false;
+            if (update && (ufl == 1)) {
+                continue; // Ref Only: the cue itself is not changed
             }
-            int lvl = Math.round(base(ch));
-            boolean take = manualOnly ? prog[ch] >= 0 : lvl != (prev == null ? 0 : trackedLevel(cues, prev, ch)) || c.expl[ch];
-            if (take && (lvl != beforeL[ch] || !manualOnly || prog[ch] >= 0)) {
+            int lvl = zeroOnly ? 0 : Math.round(base(ch));
+            int trackedIn = prev == null ? 0 : trackedLevel(cues, prev, ch);
+            boolean take = manualOnly ? prog[ch] >= 0 : lvl != trackedIn || c.expl[ch];
+            if (storeTakes(INT) && take && (lvl != beforeL[ch] || !manualOnly || prog[ch] >= 0)) {
                 if (!c.expl[ch] || c.levels[ch] != lvl) {
                     changed++;
                 }
                 c.levels[ch] = (byte) lvl;
-                c.expl[ch] = !(prev == null ? lvl == 0 : lvl == trackedLevel(cues, prev, ch)) || manualOnly;
+                boolean wasMove = old != null && old.expl[ch];
+                boolean same = lvl == trackedIn;
+                // AutoBlock: a move the cue already held stays one when it now equals what tracks in
+                boolean auto = !manualOnly && wasMove && same;
+                c.expl[ch] = !same || manualOnly || auto;
+                c.autoBlk[ch * (NP + 1)] = auto || c.autoBlk[ch * (NP + 1)] && same && c.expl[ch];
+                if (!same) {
+                    c.autoBlk[ch * (NP + 1)] = false;
+                }
             }
             for (int q = 0; q < NP; q++) {
+                if (zeroOnly || !storeTakes(q)) {
+                    continue;
+                }
                 int v = Math.round(paramOut(ch, q));
                 int tracked = prev == null ? HOME[q] : trackedParam(cues, prev, ch, q);
                 // a manual value that now references a palette is a change even when the number is the same
@@ -7386,7 +7799,14 @@ public final class DeskEngine {
                 boolean takeP = manualOnly ? progP[ch][q] >= 0 : v != tracked || refMove || c.explP[ch * NP + q];
                 if (takeP) {
                     c.params[ch * NP + q] = (byte) v;
-                    c.explP[ch * NP + q] = v != tracked || refMove || manualOnly;
+                    boolean wasMoveP = old != null && old.explP[ch * NP + q];
+                    boolean autoP = !manualOnly && wasMoveP && v == tracked && !refMove;
+                    c.explP[ch * NP + q] = v != tracked || refMove || manualOnly || autoP;
+                    int ai = ch * (NP + 1) + 1 + q;
+                    c.autoBlk[ai] = autoP || c.autoBlk[ai] && v == tracked && c.explP[ch * NP + q];
+                    if (v != tracked) {
+                        c.autoBlk[ai] = false;
+                    }
                 }
             }
         }
@@ -7401,7 +7821,7 @@ public final class DeskEngine {
                 int ref = progRef[ch][slot];
                 boolean ex = slot == 0 ? c.expl[ch] : c.explP[ch * NP + slot - 1];
                 int val = slot == 0 ? c.levels[ch] : c.params[ch * NP + slot - 1];
-                if (ex && ref >= 0 && refValue(ref, ch, slot, -999) == val) {
+                if (ex && ref >= 0 && refValue(ref, ch, slot, -999) == val && !(update && ufl == 0)) {
                     c.refs[ch * (NP + 1) + slot] = ref;
                 } else if (ex && (slot == 0 ? prog[ch] >= 0 : progP[ch][slot - 1] >= 0)) {
                     c.refs[ch * (NP + 1) + slot] = -1;
@@ -7415,15 +7835,32 @@ public final class DeskEngine {
         if (iblockPending) {
             applyIBlock(key, c);
         }
-        // trace: manual values also go back to the cue they tracked from
-        if (attrTrace && prev != null) {
+        // trace: manual values go back into the cue they tracked from (every parameter, stopping at a block); Trace Trace goes
+        // on back through the cues of the tracking range
+        if (attrTrace > 0 && prev != null) {
             for (int ch = 0; ch < CHANNELS; ch++) {
-                if (prog[ch] >= 0) {
-                    for (var en = cues.lowerEntry(key); en != null; en = cues.lowerEntry(en.getKey())) {
-                        if (en.getValue().expl[ch]) {
-                            en.getValue().levels[ch] = (byte) prog[ch];
-                            c.expl[ch] = false;
-                            break;
+                if (prog[ch] >= 0 && traceBack(c, key, ch, INT, prog[ch], attrTrace > 1)) {
+                    c.expl[ch] = false;
+                }
+                for (int q = 0; q < NP; q++) {
+                    if (progP[ch][q] >= 0 && traceBack(c, key, ch, q, progP[ch][q], attrTrace > 1)) {
+                        c.explP[ch * NP + q] = false;
+                    }
+                }
+            }
+        }
+        // Track pressed on Record Only: the values go through every later cue, blocks and moves too
+        if (attrForce && manualOnly) {
+            for (Cue lc : cues.tailMap(key, false).values()) {
+                for (int ch = 0; ch < CHANNELS; ch++) {
+                    if (prog[ch] >= 0 && lc.expl[ch]) {
+                        lc.levels[ch] = (byte) prog[ch];
+                        lc.autoBlk[ch * (NP + 1)] = false;
+                    }
+                    for (int q = 0; q < NP; q++) {
+                        if (progP[ch][q] >= 0 && lc.explP[ch * NP + q]) {
+                            lc.params[ch * NP + q] = (byte) progP[ch][q];
+                            lc.autoBlk[ch * (NP + 1) + 1 + q] = false;
                         }
                     }
                 }
@@ -7469,10 +7906,128 @@ public final class DeskEngine {
                 }
             }
         }
-        releaseLevels();
-        releaseParams(null);
+        if (update && ufl >= 1) {
+            updatePalettes(ufl);
+        }
+        if (!storeKeepManual && !(update && key != current)) {
+            // updating a cue that is not the active one keeps the manual values (they are not yet in the stage)
+            if (ufl == 1) {
+                releaseRefValues();
+            } else {
+                releaseLevels();
+                releaseParams(null);
+            }
+        }
         message = (update ? "Updated" : manualOnly ? "Recorded (only)" : "Recorded") + " Cue " + list + "/" + cueName(key)
                 + (cueOnly ? " cue only" : " tracking") + " (" + c.up / 10F + (c.down != c.up ? "/" + c.down / 10F : "") + "s)";
+    }
+
+    /**
+     * Trace: puts {@code value} of a channel's parameter (INT intensity) into the cue it tracks from, going back from cue
+     * {@code key}: stops at a block (the cue then keeps the move), and with {@code all} (Trace Trace) goes on through the earlier
+     * cues that hold the same old value, back to the start of the tracking range. True if the value went back.
+     */
+    private boolean traceBack(Cue cur, int key, int ch, int q, int value, boolean all) {
+        Integer pk = cues.lowerKey(key);
+        if (pk == null) {
+            return false;
+        }
+        int old = q == INT ? trackedLevel(cues, pk, ch) : trackedParam(cues, pk, ch, q);
+        boolean moved = false;
+        for (var en = cues.lowerEntry(key); en != null; en = cues.lowerEntry(en.getKey())) {
+            Cue sc = en.getValue();
+            boolean has = q == INT ? sc.expl[ch] : sc.explP[ch * NP + q];
+            if (!has) {
+                continue;
+            }
+            if (sc.blockedCh[ch] || q == INT && sc.iblockCh[ch]) {
+                break; // a block stops the change
+            }
+            int sv = q == INT ? sc.levels[ch] : sc.params[ch * NP + q];
+            if (moved && sv != old) {
+                break; // the start of the tracking range
+            }
+            if (q == INT) {
+                sc.levels[ch] = (byte) value;
+            } else {
+                sc.params[ch * NP + q] = (byte) value;
+            }
+            sc.refs[ch * (NP + 1) + (q == INT ? 0 : 1 + q)] = -1;
+            moved = true;
+            if (!all) {
+                break;
+            }
+        }
+        return moved;
+    }
+
+    /** Autoblock Clean (Cue List Index): the autoblocks that now equal what tracks into their cue are taken out. */
+    public void autoblockClean() {
+        int n = 0;
+        TreeMap<Integer, Cue> cs = viewCues();
+        for (var en : cs.entrySet()) {
+            Cue c = en.getValue();
+            Integer pk = cs.lowerKey(en.getKey());
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                if (c.autoBlk[ch * (NP + 1)] && c.expl[ch] && c.levels[ch] == (pk == null ? 0 : trackedLevel(cs, pk, ch))) {
+                    c.expl[ch] = false;
+                    c.autoBlk[ch * (NP + 1)] = false;
+                    n++;
+                }
+                for (int q = 0; q < NP; q++) {
+                    int ai = ch * (NP + 1) + 1 + q;
+                    if (c.autoBlk[ai] && c.explP[ch * NP + q] && c.params[ch * NP + q] == (pk == null ? HOME[q] : trackedParam(cs, pk, ch, q))) {
+                        c.explP[ch * NP + q] = false;
+                        c.autoBlk[ai] = false;
+                        n++;
+                    }
+                }
+            }
+        }
+        message = "Autoblock Clean: " + n + " block" + (n == 1 ? "" : "s") + " removed";
+    }
+
+    /** Update Ref Only / All / Last Ref: the palettes and presets the manual values were recalled from take the new values. */
+    private void updatePalettes(int mode) {
+        int n = 0;
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            for (int slot = 0; slot <= NP; slot++) {
+                int ref = progRef[ch][slot];
+                boolean manual = slot == 0 ? prog[ch] >= 0 : progP[ch][slot - 1] >= 0;
+                if (ref < 0 || !manual) {
+                    continue;
+                }
+                int[] pv = palettes.get(PAL_KINDS[refKind(ref)]).get(refNum(ref));
+                if (pv != null) {
+                    pv[ch * (NP + 1) + slot] = slot == 0 ? Math.round(base(ch)) : Math.round(paramOut(ch, slot - 1));
+                    n++;
+                }
+            }
+        }
+        if (n > 0) {
+            message = "Updated " + n + " reference" + (n == 1 ? "" : "s");
+        }
+    }
+
+    /** Ref Only: only the values that came from a palette or preset are let go. */
+    private void releaseRefValues() {
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            if (progRef[ch][0] >= 0) {
+                prog[ch] = -1;
+            }
+            for (int q = 0; q < NP; q++) {
+                if (progRef[ch][1 + q] >= 0) {
+                    progP[ch][q] = -1;
+                }
+            }
+        }
+    }
+
+    /** The longest time: 99:59 in tenths of a second. */
+    static final int MAX_TIME = 59990;
+
+    private static int clampTime(int v) {
+        return Math.max(0, Math.min(MAX_TIME, v));
     }
 
     private static int time(List<String> t, int i) {
@@ -7482,8 +8037,8 @@ public final class DeskEngine {
             n = (int) n / 100 * 60 + (int) n % 100; // three or four digits are minutes and seconds: 1015 = 10:15
         }
         int v = (int) Math.round(n * 10);
-        if (v < 0 || v > 6000) {
-            throw new IllegalArgumentException("time 0-600s");
+        if (v < 0 || v > MAX_TIME) {
+            throw new IllegalArgumentException("time 0 - 99:59");
         }
         return v;
     }
@@ -7493,26 +8048,49 @@ public final class DeskEngine {
             goToCue(new ArrayList<>(t));
             return;
         }
-        int i = cueRef(t, 0);
-        int key = refKey, rl = refList;
-        if (blind && !blindCuesFor(rl).containsKey(key) && rl != list) {
-            throw new IllegalArgumentException("no cue " + rl + "/" + cueName(key));
+        if (t.size() == 2 && isNumber(t.get(0)) && t.get(1).equals("SLASH")) {
+            // [Cue] l [/] [Enter]: selects cue list l. In Blind only the Blind target changes; the master keeps its list and cue.
+            int l = (int) number(t, 0);
+            TreeMap<Integer, Cue> lc = lists.computeIfAbsent(l, k -> new TreeMap<>());
+            int first = lc.isEmpty() ? -1 : lc.firstKey();
+            if (blind) {
+                blindKind = "CUE";
+                blindList = l == list ? -1 : l;
+                blindKey = first;
+                selCue = first;
+                message = "Blind: " + blindTitle();
+            } else {
+                selCue = first;
+                showList(l);
+                message = "Cue list " + l + " selected";
+            }
+            return;
         }
-        if (!lists.get(rl).containsKey(key)) {
-            throw new IllegalArgumentException("no cue " + rl + "/" + cueName(key));
+        CueSet cs = cueSet(t, 0, false);
+        int i = cs.next(), rl = cs.list();
+        int key = cs.keys().get(0);
+        for (int k : cs.keys()) {
+            if (!lists.get(rl).containsKey(k)) {
+                throw new IllegalArgumentException("no cue " + rl + "/" + cueName(k));
+            }
         }
         if (i < t.size()) {
             final int fi = i;
             inList(rl, () -> {
+                // attributes of one cue, or of several (Cue 4 Thru 6 Time 2, Cue 4 + 6 Follow 3)
+                for (int k : cs.keys()) {
+                    Cue c = cues.get(k);
+                    attributes(c, t.subList(fi, t.size()));
+                    if (blockPending) {
+                        applyBlock(k, c);
+                    }
+                    if (iblockPending) {
+                        applyIBlock(k, c);
+                    }
+                }
                 Cue c = cues.get(key);
-                attributes(c, t.subList(fi, t.size()));
-                if (blockPending) {
-                    applyBlock(key, c);
-                }
-                if (iblockPending) {
-                    applyIBlock(key, c);
-                }
-                message = "Cue " + list + "/" + cueName(key) + ": " + c.up / 10F + "/" + c.down / 10F + "s" + (c.delay > 0 ? " delay " + c.delay / 10F : "")
+                message = "Cue " + (cs.keys().size() > 1 ? cueListNames(cs.keys()) : list + "/" + cueName(key)) + ": " + c.up / 10F + "/" + c.down / 10F + "s"
+                        + (c.delay > 0 ? " delay " + c.delay / 10F : "")
                         + (c.follow >= 0 ? " follow " + c.follow / 10F : "") + (c.hang >= 0 ? " hang " + c.hang / 10F : "") + (c.mark ? " M" : "");
             });
             return;
@@ -7671,16 +8249,18 @@ public final class DeskEngine {
             return;
         }
         expect(t, 0, "CUE");
-        cueRef(t, 1);
-        int key = refKey;
-        final TreeMap<Integer, Cue> target = lists.get(refList);
-        if (target.remove(key) == null) {
-            throw new IllegalArgumentException("no cue " + cueName(key));
+        CueSet cs = cueSet(t, 1, true);
+        if (cs.next() < t.size()) {
+            throw new IllegalArgumentException("unexpected " + label(t.get(cs.next())));
         }
-        if (refList == list && current == key) {
-            current = -1;
+        final TreeMap<Integer, Cue> target = lists.get(cs.list());
+        for (int key : cs.keys()) {
+            target.remove(key);
+            if (cs.list() == list && current == key) {
+                current = -1;
+            }
         }
-        message = "Deleted Cue " + cueName(key);
+        message = "Deleted Cue " + cueListNames(cs.keys());
     }
 
     // ---- saving ----
@@ -7776,6 +8356,7 @@ public final class DeskEngine {
         tag.putIntArray("setup2", new int[] {downTime, focusTime, colorTime, beamTime, markTime, preheatTime, autoMark ? 1 : 0, levelKey,
             plusPct, minusPct, remDimLevel, highlightLevel, lowlightLevel, recordConfirm ? 1 : 0, deleteConfirm ? 1 : 0});
         tag.putIntArray("preheat", preheat);
+        tag.putInt("updateMode", updateMode);
         CompoundTag cp = new CompoundTag();
         chParts.forEach((ch, ps) -> ps.forEach((pn, v) -> cp.putIntArray(ch + "." + pn, v)));
         tag.put("chParts", cp);
@@ -7895,6 +8476,7 @@ public final class DeskEngine {
                 putSparse(c, "params", q.params, homeParams());
                 c.putByteArray("expl", bits(q.expl));
                 c.putByteArray("explP", bits(q.explP));
+                c.putByteArray("autoBlk", bits(q.autoBlk));
                 c.putIntArray("more", new int[] {q.asserted ? 1 : 0, q.ftime, q.ctime, q.btime, q.path});
                 c.putIntArray("eosAttr", new int[] {q.rate, q.curve, q.linkList, q.linkKey, q.loop, q.ddelay, q.allFade ? 1 : 0, q.blocked ? 1 : 0});
                 c.putByteArray("blockedCh", bits(q.blockedCh));
@@ -8143,6 +8725,7 @@ public final class DeskEngine {
         }
         Arrays.fill(preheat, 0);
         copy(tag.getIntArray("preheat"), preheat);
+        updateMode = Math.floorMod(tag.getInt("updateMode"), UPDATE_MODES.length);
         int[] st = tag.getIntArray("setupTimes");
         if (st.length == 4) {
             cueTime = st[0];
@@ -8382,6 +8965,7 @@ public final class DeskEngine {
                         }
                         cue.stopAllFx = c.getBoolean("stopAllFx");
                     }
+                    unbits(c.getByteArray("autoBlk"), cue.autoBlk);
                     int[] ea3 = c.getIntArray("eosAttr3");
                     if (ea3.length == 6) {
                         cue.manualTime = ea3[0] != 0;
@@ -8691,6 +9275,37 @@ public final class DeskEngine {
         message = "Label: type on the keyboard display, Enter to keep";
     }
 
+    /** [Cue] n [Note]: the label keyboard opens for the cue's note (the PSD Notes column). */
+    private void startNote(List<String> t) {
+        cueRef(t, 1);
+        Cue c = lists.getOrDefault(refList, new TreeMap<>()).get(refKey);
+        if (c == null) {
+            throw new IllegalArgumentException("no cue");
+        }
+        labelTarget = "CUENOTE " + refList + " " + refKey;
+        labelBuf = c.note;
+        message = "Note: type on the keyboard display, Enter to keep";
+    }
+
+    /** Shift & Label: the note of the cue on the line, else of the selected cue. */
+    private void noteKey() {
+        try {
+            if (tokens.size() >= 2 && tokens.get(0).equals("CUE")) {
+                List<String> t = new ArrayList<>(tokens);
+                tokens.clear();
+                startNote(t);
+            } else if (selCue >= 0 && viewCues().containsKey(selCue)) {
+                labelTarget = "CUENOTE " + viewList() + " " + selCue;
+                labelBuf = viewCues().get(selCue).note;
+                message = "Note: type on the keyboard display, Enter to keep";
+            } else {
+                message = "Error: select a cue first";
+            }
+        } catch (IllegalArgumentException x) {
+            message = "Error: " + x.getMessage();
+        }
+    }
+
     /** A key of the label keyboard: letters, digits, space, BKSP, ENTER (keep), ESC (cancel). */
     public void labelKey(String k) {
         switch (k) {
@@ -8719,6 +9334,15 @@ public final class DeskEngine {
                     labelTarget = "";
                     return;
                 }
+                if (p[0].equals("CUENOTE")) {
+                    Cue c = lists.getOrDefault(Integer.parseInt(p[1]), new TreeMap<>()).get(Integer.parseInt(p[2]));
+                    if (c != null) {
+                        c.note = labelBuf;
+                    }
+                    message = "Note on Cue " + p[1] + "/" + cueName(Integer.parseInt(p[2])) + ": " + labelBuf;
+                    labelTarget = "";
+                    return;
+                }
                 if (p[0].equals("CUE")) {
                     Cue c = lists.getOrDefault(Integer.parseInt(p[1]), new TreeMap<>()).get(Integer.parseInt(p[2]));
                     if (c != null) {
@@ -8740,7 +9364,7 @@ public final class DeskEngine {
             case "TAB", "SYM" -> {
             }
             default -> {
-                if (labelBuf.length() < 24 && k.length() == 1) {
+                if (labelBuf.length() < (labelTarget.startsWith("CUENOTE") ? 80 : 24) && k.length() == 1) {
                     boolean upper = labelCaps ^ labelShift;
                     labelBuf += Character.isLowerCase(k.charAt(0)) && upper ? k.toUpperCase() : k;
                     labelShift = false;
