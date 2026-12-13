@@ -147,6 +147,7 @@ public final class SelfTest {
             log("desk render (with SD-X): {} ms per frame", String.format("%.2f", DeskRenderer.RENDER_NS / 1e6 / Math.max(1, DeskRenderer.RENDERS)));
             fadeModelTests();
             EngineTests2b.run();
+            EngineTests3.run();
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
             if (Boolean.getBoolean("stagedesk.docshots")) {
                 stage = 3;

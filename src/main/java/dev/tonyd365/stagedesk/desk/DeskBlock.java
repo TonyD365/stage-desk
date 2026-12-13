@@ -318,8 +318,14 @@ public class DeskBlock extends BaseEntityBlock {
             case "rate" -> e.setMaster(1, e.masterB + 5 * dir);
             case "wheel" -> e.wheel(2 * dir);
             case "enc" -> e.encoder(h.index(), 2 * dir);
-            case "drow", "dlist" -> {
+            case "drow", "dlist", "dopen" -> {
+                // a browser row ("dopen") scrolls the list as well
                 int m = h.kind().equals("dlist") ? h.index() : h.index() / 1000;
+                if (e.displays.current(m) == Displays.BROWSER) {
+                    e.displays.scroll[m] = Math.max(0, Math.min(DeskLayout.browserMost() - DeskLayout.browserRows(m),
+                            DeskLayout.browserScroll(e, m) - dir * 2));
+                    return true;
+                }
                 e.displays.scroll[m] = Math.max(0, e.displays.scroll[m] - dir * 2);
                 if (DeskLayout.gridScroll(e, m)) {
                     e.displays.scroll[m] = DeskLayout.gridTop(e, m);

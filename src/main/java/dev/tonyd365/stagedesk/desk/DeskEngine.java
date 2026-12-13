@@ -813,6 +813,10 @@ public final class DeskEngine {
     public boolean captureLatch;
     /** The last executed command line, for [Shift] & [Enter]. */
     private List<String> lastLine = new ArrayList<>();
+    /** The last five executed command lines and channel sets: [Shift]&[Enter] / [Shift]&[At] loop through them. */
+    private final java.util.ArrayList<List<String>> lineHist = new java.util.ArrayList<>();
+    private List<String> repostShown, lastChansShown;
+    private int repostPos, lastChansPos;
     /** The last five selections ([Select Last] loops them, as on Eos). */
     private final java.util.ArrayDeque<int[]> selHistory = new java.util.ArrayDeque<>();
     private int selHistoryPos = -1;
@@ -4963,6 +4967,28 @@ public final class DeskEngine {
                     blindStep(d);
                     return;
                 }
+                if (remDim && tokens.stream().allMatch(this::isSelectionToken) && selection.length == 1 && walkList.length <= 1) {
+                    // under Rem Dim the channel being left goes back to the Rem Dim level, the next one comes up at its own level
+                    int[] view = flexiChans();
+                    int cur = selection[0], idx = -1;
+                    for (int j = 0; j < view.length; j++) {
+                        idx = view[j] == cur ? j : idx;
+                    }
+                    if (view.length > 0) {
+                        int nx = idx < 0 ? (d > 0 ? view[0] : view[view.length - 1]) : view[Math.floorMod(idx + d, view.length)];
+                        if (nx != cur && remDimSaved != null) {
+                            if (output(cur) > REMDIM_LEVEL && parked[cur] < 0) {
+                                prog[cur] = REMDIM_LEVEL;
+                            }
+                            prog[nx] = remDimSaved[nx];
+                        }
+                        selection = new int[] {nx};
+                        tokens.clear();
+                        tokens.add("CHAN");
+                        tokens.add(Integer.toString(nx + 1));
+                        return;
+                    }
+                }
                 int ch;
                 if (selection.length > 1) {
                     // with a list selected, [Next] takes its first channel (and [Last] its last) and keeps the list
@@ -5012,16 +5038,36 @@ public final class DeskEngine {
             }
             case "QUICKSAVE" -> fileRequest = "SAVE"; // [Shift] & [Update]: save to the current show
             case "REPOST" -> {
-                // [Shift] & [Enter]: the last command line again, unterminated
+                // [Shift] & [Enter]: the last command line again, unterminated; pressed again, the one before (five back, then round)
+                if (lineHist.isEmpty()) {
+                    return;
+                }
+                repostPos = repostShown != null && tokens.equals(repostShown) ? (repostPos + 1) % lineHist.size() : 0;
                 tokens.clear();
-                tokens.addAll(lastLine);
+                tokens.addAll(lineHist.get(repostPos));
+                repostShown = new ArrayList<>(tokens);
             }
             case "LASTCHANS" -> {
-                // [Shift] & [At]: the last channels, ready for a level
-                int[] last = selection.length > 0 ? selection : lastSelection;
+                // [Shift] & [At]: the last channels, ready for a level; pressed again, the set before (five back, then round)
+                List<int[]> sets = new ArrayList<>();
+                int[] cur = selection.length > 0 ? selection : lastSelection;
+                if (cur.length > 0) {
+                    sets.add(cur);
+                }
+                for (int[] h : selHistory) {
+                    if (sets.stream().noneMatch(x -> Arrays.equals(x, h))) {
+                        sets.add(h);
+                    }
+                }
+                if (sets.isEmpty()) {
+                    sets.add(cur);
+                }
+                List<String> shownNow = new ArrayList<>(tokens);
+                lastChansPos = lastChansShown != null && shownNow.equals(lastChansShown) ? (lastChansPos + 1) % Math.min(5, sets.size()) : 0;
                 tokens.clear();
-                tokens.addAll(selectionTokens(last));
+                tokens.addAll(selectionTokens(sets.get(lastChansPos)));
                 tokens.add("AT");
+                lastChansShown = new ArrayList<>(tokens);
             }
             case "SHNEXT" -> go(); // [Shift]&[Next]: the next cue, the channel selection stays
             case "SHLAST" -> stopBack();
@@ -5331,7 +5377,8 @@ public final class DeskEngine {
                 }
             }
         } else if (t.stream().allMatch(x -> isNumber(x) || x.equals("CHAN") || x.equals("THRU") || x.equals("PLUS") || x.equals("MINUS")
-                || x.equals("ODD") || x.equals("EVEN") || x.equals("REVERSE") || x.equals("OFFSET"))) {
+                || x.equals("ODD") || x.equals("EVEN") || x.equals("REVERSE") || x.equals("OFFSET")
+                || x.equals("SLASH") && t.contains("OFFSET"))) {
             int[] sel = parseSelection(t);
             int[] a = typedOrder.clone(), b = sel.clone();
             Arrays.sort(a);
@@ -5462,6 +5509,12 @@ public final class DeskEngine {
         }
         history.add((patchMode ? "PATCH: " : groupMode ? "BLIND: " : "LIVE: ") + cmd);
         lastLine = new ArrayList<>(t);
+        lineHist.remove(lastLine);
+        lineHist.add(0, lastLine);
+        while (lineHist.size() > 5) {
+            lineHist.remove(lineHist.size() - 1);
+        }
+        repostShown = null;
         if (!t.contains("ADDRESS")) {
             addrLive.clear();
         }
@@ -5745,7 +5798,14 @@ public final class DeskEngine {
                 int[] sel = parseSelection(t.subList(0, at > 0 && at < park ? at : park));
                 boolean atPark = at == park - 1;
                 boolean scaled = at > 0 && at + 1 < park && t.get(at + 1).equals("SLASH");
+                // a plain [Park] on a mixed list unparks all of it (when any is parked), never swaps each channel
+                boolean anyParked = at < 0 && Arrays.stream(sel).anyMatch(c -> parked[c] >= 0 || parkScale[c] >= 0);
                 for (int ch : sel) {
+                    if (anyParked) {
+                        parked[ch] = -1;
+                        parkScale[ch] = -1;
+                        continue;
+                    }
                     if (scaled) {
                         // [At] [/] n [Park]: scaled park, n percent of the live intensity
                         parkScale[ch] = (int) number(t, at + 2);
@@ -6240,6 +6300,16 @@ public final class DeskEngine {
             message = "Chan " + (ch + 1) + " part " + p + " at " + (universe + 1) + "/" + a;
             return;
         }
+        if (!t.contains("AT") && !patchMode) {
+            // Eos: a parameter takes its value without [At]: Chan 1 Pan 10 Enter
+            for (int i = 0; i + 1 < t.size(); i++) {
+                if (t.get(i).startsWith("PARAM") && !t.get(i + 1).startsWith("PARAM") && palKind(t.get(i + 1)) < 0) {
+                    t = new ArrayList<>(t);
+                    t.add(i + 1, "AT");
+                    break;
+                }
+            }
+        }
         if (!t.contains("AT")) {
             // Eos: a palette or preset right after the channels applies it ([1] [Thru] [5] [Color Palette] [2] [Enter])
             for (int i = 1; i < t.size(); i++) {
@@ -6280,14 +6350,21 @@ public final class DeskEngine {
                 message = (paramQ == INT ? "Intensity" : PARAMS[paramQ]) + " released: " + chans.length + " ch";
                 return;
             }
-            int v = level(pv);
+            // Pan + 10 adds to the value, Pan + - 10 subtracts; a plain number sets it
+            int sign = !pv.isEmpty() && pv.get(0).equals("PLUS") ? (pv.size() > 1 && pv.get(1).equals("MINUS") ? -1 : 1) : 0;
+            int v = level(sign == 0 ? pv : pv.subList(sign < 0 ? 2 : 1, pv.size()));
             int n = 0;
             for (int ch : chans) {
+                int nv = v;
+                if (sign != 0) {
+                    int cur = paramQ == INT ? Math.round(base(ch)) : Math.round(progP[ch][paramQ] >= 0 ? progP[ch][paramQ] : playP[ch][paramQ]);
+                    nv = Math.max(0, Math.min(100, cur + sign * v));
+                }
                 if (paramQ == INT) {
-                    prog[ch] = v;
+                    prog[ch] = nv;
                     n++;
                 } else if (hasParam(ch, paramQ)) {
-                    progP[ch][paramQ] = v;
+                    progP[ch][paramQ] = nv;
                     n++;
                 }
             }
@@ -6680,8 +6757,15 @@ public final class DeskEngine {
                 case "OFFSET" -> {
                     // {Offset} n: every nth channel; {Offset} alone opens the offset softkeys
                     if (i + 1 < t.size() && isNumber(t.get(i + 1))) {
-                        mods.add("OFFSET" + (int) number(t, i + 1));
+                        int on = (int) number(t, i + 1);
                         i++;
+                        if (i + 2 < t.size() && t.get(i + 1).equals("SLASH") && isNumber(t.get(i + 2))) {
+                            // {Offset} 4 / 4: every 4th, starting at the 4th
+                            mods.add("OFFSET" + on + "/" + (int) number(t, i + 2));
+                            i += 2;
+                        } else {
+                            mods.add("OFFSET" + on);
+                        }
                     }
                 }
                 case "MIRRORIN", "MIRROROUT" -> mods.add(t.get(i));
@@ -6696,7 +6780,12 @@ public final class DeskEngine {
                     case "ODD" -> sel[i] % 2 == 0;
                     case "EVEN" -> sel[i] % 2 == 1;
                     case "REVERSE", "RANDOM", "MIRRORIN", "MIRROROUT" -> true;
-                    default -> i % Math.max(1, Integer.parseInt(m.substring(6))) == 0;
+                    default -> {
+                        String[] nm = m.substring(6).split("/");
+                        int every = Math.max(1, Integer.parseInt(nm[0]));
+                        int from = nm.length > 1 ? Math.max(1, Integer.parseInt(nm[1])) - 1 : 0;
+                        yield i >= from && (i - from) % every == 0;
+                    }
                 };
                 if (keep) {
                     out.add(sel[i]);
@@ -6843,14 +6932,17 @@ public final class DeskEngine {
             }
             int a = (int) number(t, i++);
             int b = a;
+            boolean viaFlexi = false;
             if (i < t.size() && t.get(i).equals("THRU")) {
-                // [Thru] [Thru] ignores the flexi state: here the same range
+                // a single [Thru] follows the Flexichannel state (channels outside it are skipped); [Thru] [Thru] ignores it
+                viaFlexi = flexi != 0 && flexi != 6 && !(i + 1 < t.size() && t.get(i + 1).equals("THRU"));
                 i += i + 1 < t.size() && t.get(i + 1).equals("THRU") ? 2 : 1;
                 b = (int) number(t, i);
                 i++;
             }
+            int[] flexiView = viaFlexi ? flexiChans() : null;
             for (int c = a; a <= b ? c <= b : c >= b; c += a <= b ? 1 : -1) {
-                if (c >= 1 && c <= CHANNELS) {
+                if (c >= 1 && c <= CHANNELS && (flexiView == null || c == a || c == b || contains(flexiView, c - 1))) {
                     if (add) {
                         set.add(c - 1);
                         typed.add(c - 1);

@@ -575,14 +575,19 @@ public final class DeskLayout {
         return Math.max(1, (int) Math.floor((BR_TOP - (TAB_S1 + off(m) + 0.2)) / BR_ROW_H));
     }
 
-    /** First browser row shown (the wheel scrolls it), kept inside the longest column. */
-    public static int browserScroll(DeskEngine e, int m) {
+    /** Most rows in any browser column. */
+    public static int browserMost() {
         int[] n = new int[3];
         int most = 0;
         for (Displays.Def d : Displays.ALL) {
             most = Math.max(most, ++n[d.column()]);
         }
-        return Math.max(0, Math.min(e.displays.scroll[m], most - browserRows(m)));
+        return most;
+    }
+
+    /** First browser row shown (the wheel scrolls it), kept inside the longest column. */
+    public static int browserScroll(DeskEngine e, int m) {
+        return Math.max(0, Math.min(e.displays.scroll[m], browserMost() - browserRows(m)));
     }
 
     /** Vertical fit {k, b} (s' = k * s + b) of the fixed-layout Color Picker into the area above the tab bar of monitor {@code m}. */

@@ -154,7 +154,7 @@ public final class DeskHud {
     /** Hits the mouse wheel turns. */
     public static boolean scrollable(DeskLayout.Hit h) {
         return switch (h.kind()) {
-            case "fader", "master", "rate", "wheel", "enc", "drow", "dlist", "fswitch", "lmove" -> true;
+            case "fader", "master", "rate", "wheel", "enc", "drow", "dlist", "dopen", "fswitch", "lmove" -> true;
             case "grid" -> h.key() != null;
             default -> false;
         };
@@ -196,7 +196,7 @@ public final class DeskHud {
         }
         Target t = target();
         if (t == null || !switch (t.hit().kind()) {
-            case "fader", "master", "rate", "wheel", "enc", "drow", "dlist", "fswitch" -> true;
+            case "fader", "master", "rate", "wheel", "enc", "drow", "dlist", "dopen", "fswitch" -> true;
             case "grid" -> t.hit().key() != null;
             case "lmove" -> true;
             default -> false;

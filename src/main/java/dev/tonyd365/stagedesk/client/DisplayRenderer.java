@@ -626,6 +626,14 @@ final class DisplayRenderer {
             String label = d.name() + " [Tab " + d.tab() + "]";
             text(fit(label, 0.62, BR_COL_W - 2), x0 + 1.5, s1 - 0.35, 0.62, d.works() ? TXT : DIM);
         }
+        // scroll bar at the right: the visible part of the list
+        int most = DeskLayout.browserMost();
+        if (most > vis) {
+            double top = BR_TOP, bot = BR_TOP - vis * BR_ROW_H, xr = 1 + 3 * BR_COL_W + 0.1;
+            rect(xr, xr + 0.5, bot, top, 0x1C1D20);
+            double h = (top - bot) * vis / most, y1 = top - (top - bot) * first / most;
+            rect(xr + 0.05, xr + 0.45, y1 - h, y1, 0x8A8E96);
+        }
     }
 
     private static void summaryTiles(DeskEngine e, int m, double top) {
