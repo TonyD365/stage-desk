@@ -664,11 +664,12 @@ public final class DeskLayout {
 
     // Virtual keyboard
     public static final String[] VKEYS = {
-        "REC", "CUE", "GROUP", "SUB", "TIME", "DEL", "COPY", "MOVE",
-        "CHAN", "AT", "THRU", "PLUS", "MINUS", "FULL", "OUT", "SNEAK",
-        "7", "8", "9", "+%", "4", "5", "6", "-%",
-        "1", "2", "3", "LAST", "0", ".", "BKSP", "NEXT",
-        "UNDO", "HILITE", "HOME", "DATA", "PATCH", "UNIV-", "UNIV+", "ESC",
+        // commands on the left, the numeric keypad on the right (7 8 9 / 4 5 6 / 1 2 3 / 0 . Enter), as on the Eos face panel
+        "REC", "CUE", "GROUP", "SUB", "7", "8", "9", "+%",
+        "TIME", "DEL", "COPY", "MOVE", "4", "5", "6", "-%",
+        "CHAN", "AT", "THRU", "FULL", "1", "2", "3", "OUT",
+        "PLUS", "MINUS", "SNEAK", "BKSP", "0", ".", "ENTER", "ENTER",
+        "UNDO", "HILITE", "HOME", "DATA", "LAST", "NEXT", "PATCH", "ESC",
         "GO", "BACK", "BO", "GM-", "GM+", "FOLLOW", "HANG", "STOPFX"};
     public static final int VK_COLS = 8;
     /** Label keyboard (shown on monitor 1 while a label is typed). */
