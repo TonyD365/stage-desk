@@ -324,14 +324,11 @@ public class DeskBlock extends BaseEntityBlock {
                 if (e.displays.current(m) == Displays.BROWSER) {
                     e.displays.scroll[m] = Math.max(0, Math.min(DeskLayout.browserMost() - DeskLayout.browserRows(m),
                             DeskLayout.browserScroll(e, m) - dir * 2));
-                    return true;
-                }
-                e.displays.scroll[m] = Math.max(0, e.displays.scroll[m] - dir * 2);
-                if (DeskLayout.gridScroll(e, m)) {
-                    e.displays.scroll[m] = DeskLayout.gridTop(e, m);
-                }
-                if (e.displays.current(m) == Displays.BROWSER) {
-                    e.displays.scroll[m] = DeskLayout.browserScroll(e, m);
+                } else {
+                    e.displays.scroll[m] = Math.max(0, e.displays.scroll[m] - dir * 2);
+                    if (DeskLayout.gridScroll(e, m)) {
+                        e.displays.scroll[m] = DeskLayout.gridTop(e, m);
+                    }
                 }
             }
             case "grid", "lmove" -> {
