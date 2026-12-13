@@ -321,8 +321,9 @@ public class DeskBlock extends BaseEntityBlock {
             case "drow", "dlist", "dopen" -> {
                 // a browser row ("dopen") scrolls the list as well
                 int m = h.kind().equals("dlist") ? h.index() : h.index() / 1000;
-                if (e.displays.current(m) == Displays.BROWSER) {
-                    dev.tonyd365.stagedesk.ui.Box list = dev.tonyd365.stagedesk.ui.Tabs.browserList(e, m);
+                dev.tonyd365.stagedesk.ui.Box list = dev.tonyd365.stagedesk.ui.Tabs.scrollList(e, m);
+                if (list != null) {
+                    // a list in the tab's box tree: its own count of rows decides how far it scrolls
                     e.displays.scroll[m] = Math.max(0, Math.min(list.maxScroll(), list.first - dir * 2));
                 } else {
                     e.displays.scroll[m] = Math.max(0, e.displays.scroll[m] - dir * 2);
@@ -656,10 +657,7 @@ public class DeskBlock extends BaseEntityBlock {
             case "msobj" -> e.msTap(h.index());
             case "lmove" -> e.moveToCell("pix".equals(h.key()) ? e.pixCell : e.sheetCell, h.index());
             case "cue" -> {
-                var vis = DeskLayout.visibleCues(e);
-                if (h.index() < vis.size()) {
-                    e.tapCue(vis.get(h.index()));
-                }
+                e.tapCue(h.index());
             }
             default -> e.key(h.key());
         }

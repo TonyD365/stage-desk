@@ -666,8 +666,7 @@ public final class DeskLayout {
     }
     /** Tabs drawn in a fixed layout that is squeezed by {@link #fit} on monitor 2 (the other tabs adapt their row counts). */
     public static boolean fitted(int tab) {
-        return tab == Displays.PSD || tab == Displays.VIEW3D || tab == Displays.PIXPREVIEW
-                || tab == Displays.SHEET || tab == Displays.CUSTOMDS || tab == Displays.OUTPUT || tab == Displays.ABOUT;
+        return tab == Displays.PIXPREVIEW || tab == Displays.SHEET;
     }
 
     // Virtual keyboard
@@ -1201,19 +1200,6 @@ public final class DeskLayout {
                     return slot < shown.length ? new Hit("grid", shown[slot], Integer.toString(m), 0) : new Hit("dlist", m, null, 0);
                 }
             }
-            case Displays.PSD -> {
-                int row = (int) Math.floor((CUE_TOP - s) / CUE_ROW_H);
-                if (row >= 0 && row < CUE_ROWS) {
-                    return new Hit("cue", row, null, 0);
-                }
-            }
-            case Displays.ABOUT -> {
-                // About on a cue list: its properties, a tap on one cycles it
-                int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
-                if (e.aboutTarget.startsWith("LIST ") && row >= 0 && row < listRows(m)) {
-                    return new Hit("drow", m * 1000 + row, null, x);
-                }
-            }
             case Displays.PIXPREVIEW -> {
                 if (s > SHEET_TOP + 0.4) {
                     return new Hit("ledit", 0, null, 0);
@@ -1245,33 +1231,14 @@ public final class DeskLayout {
                     }
                 }
             }
-            case Displays.CUSTOMDS -> {
-                int row = (int) Math.floor((LIST_TOP - s) / LIST_ROW_H);
-                if (row >= 0 && row < listRows(m)) {
-                    return new Hit("drow", m * 1000 + row + ds.scroll[m], null, x);
-                }
-                return new Hit("dlist", m, null, 0);
-            }
-            case Displays.FADERS -> {
-                int i = (int) (x / (46.0 / PER_ROW));
-                for (int bank = 0; bank < 2; bank++) {
-                    double s0 = fdTop(bank, m), fh = fdH(m);
-                    if (s >= s0 && s <= s0 + fh && i < PER_ROW) {
-                        return new Hit("fader", bank * PER_ROW + i, null, Math.max(0, Math.min(100, (s - s0 - 1.2) / (fh - 2.95) * 100)));
-                    }
-                }
-            }
             default -> {
             }
         }
         return new Hit("none", 0, null, 0);
     }
 
-    /** Cues shown in the cue list (keeps the current cue in view). */
-    public static List<Integer> visibleCues(DeskEngine e) {
-        List<Integer> all = new ArrayList<>(e.viewCues().keySet());
-        int idx = Math.max(0, all.indexOf(e.viewCurrent()));
-        int start = Math.max(0, Math.min(idx - 2, all.size() - CUE_ROWS));
-        return all.subList(start, Math.min(all.size(), start + CUE_ROWS));
+    /** Cue rows that fit above the tab bar of monitor {@code m} (at most {@link #CUE_ROWS}). */
+    public static int cueRows(int m) {
+        return Math.min(CUE_ROWS, (int) Math.floor((CUE_TOP - (TAB_S1 + off(m) + 0.15)) / CUE_ROW_H));
     }
 }

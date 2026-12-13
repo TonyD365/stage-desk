@@ -66,6 +66,8 @@ public final class Box {
     public int total, first, row, col;
     /** A list draws its scroll bar (right of the box) when not all rows fit. */
     public boolean bar;
+    /** The scroll bar sits inside the right edge of the box (a list that already spans the whole width). */
+    public boolean barInside;
 
     public static Box at(double x0, double x1, double s0, double s1) {
         Box b = new Box();

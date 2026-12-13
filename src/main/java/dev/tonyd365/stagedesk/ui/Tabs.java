@@ -16,7 +16,7 @@ public final class Tabs {
     private Tabs() {
     }
 
-    private static final int ORANGE = 0xF0A030, GREY = 0x9AA0A8;
+    private static final int ORANGE = 0xF0A030, GREY = 0x9AA0A8, TXT = 0xD8DCE2, DIM = 0x6E737B;
 
     /** The part of a monitor a tab may draw in: between the top bar and the tab bar (monitor 2's sits above its CIA and softkeys). */
     public static double[] area(int m) {
@@ -31,6 +31,12 @@ public final class Tabs {
             case Displays.COLOR -> colorPicker(e, m);
             case Displays.VKEY -> vkeys(e, m);
             case Displays.VIDEO -> video(e, m);
+            case Displays.PSD -> psd(e, m);
+            case Displays.FADERS -> faders(e, m);
+            case Displays.CUSTOMDS -> customDirect(e, m);
+            case Displays.OUTPUT -> output(e, m);
+            case Displays.ABOUT -> about(e, m);
+            case Displays.VIEW3D -> view3d(e, m);
             default -> isTable(e, tab) ? table(e, m, tab, null) : null;
         };
         if (r == null) {
@@ -82,12 +88,24 @@ public final class Tabs {
         return root;
     }
 
-    /** The list of the Displays browser (to scroll it): rows that fit, most rows. */
-    public static Box browserList(DeskEngine e, int m) {
-        Box r = browser(e, m);
-        double[] a = area(m);
-        r.layout(a[0], a[1], a[2], a[3]);
-        return (Box) r.data;
+    /** The list of the tab on monitor {@code m} that the wheel scrolls (the one that draws a scroll bar), or null. */
+    public static Box scrollList(DeskEngine e, int m) {
+        Box r = root(e, m, e.displays.current(m));
+        return r == null ? null : scrollList(r, 0);
+    }
+
+    private static Box scrollList(Box b, int inherited) {
+        int f0 = inherited | b.flags;
+        if (b.kind == Box.Kind.LIST && (b.bar || b.barInside) && (f0 & Box.WHEEL) != 0) {
+            return b;
+        }
+        for (Box k : b.kids) {
+            Box f = scrollList(k, f0);
+            if (f != null) {
+                return f;
+            }
+        }
+        return null;
     }
 
     // ---- ML Controls ----
@@ -509,6 +527,188 @@ public final class Tabs {
         root.add(text(0.5, 45, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Video Stream"));
         double bottom = area(m)[2] + 0.2;
         root.add(Box.at(3, 43, Math.min(6, bottom), 22).paint("videoFrame", null).noClip());
+        return root;
+    }
+
+    // ---- Cue List (PSD): the cue list as a table; the rows that fit follow the current cue ----
+
+    public static final String[] CUE_HEAD = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "Flags", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Notes", "Ext Links"};
+    public static final double[] CUE_W = {3.0, 2.5, 2.7, 2.2, 2.2, 2.2, 2.1, 2.4, 2.4, 2.2, 1.8, 2.0, 2.0, 5.2, 1.8, 4.6, 3.5};
+
+    /** The first cue shown when {@code rows} fit: the current cue stays in view. */
+    public static int cueStart(DeskEngine e, int count, int rows) {
+        java.util.List<Integer> all = new java.util.ArrayList<>(e.viewCues().keySet());
+        int idx = Math.max(0, all.indexOf(e.viewCurrent()));
+        return Math.max(0, Math.min(idx - 2, count - rows));
+    }
+
+    public static Box psd(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("none", 0, null, 0));
+        double top = CONTENT_S1 - 0.05;
+        root.add(text(0.5, 20, top, 0.6, 0, TXT, "Cue List " + e.viewList()));
+        root.add(text(0, 46, top, 0.55, 1, GREY, e.trackMode ? "Tracking" : "Cue Only"));
+        root.add(text(0, 45.5, top, 0.55, 2, GREY, DeskEngine.LC_MASTER_NAMES[e.masterType(e.viewList())]));
+        int rows = DeskLayout.cueRows(m);
+        java.util.List<Integer> all = new java.util.ArrayList<>(e.viewCues().keySet());
+        int start = cueStart(e, all.size(), rows);
+        double bottom = CUE_TOP - rows * CUE_ROW_H;
+        boolean compact = rows < CUE_ROWS;
+        root.add(Box.at(0.3, 45.7, CUE_TOP + 0.05, CUE_TOP + 1.2).noClip().paint("cueHead", bottom));
+        // the list: rows that fit; the scroll bar shows on the shorter monitor
+        Box list = Box.list(CUE_ROW_H, 0, all.size(), start);
+        list.x0 = 0.3;
+        list.x1 = compact ? 45.2 : 45.7;
+        list.s1 = CUE_TOP;
+        list.s0 = bottom;
+        list.clip = false;
+        list.bar = compact;
+        for (int i = start; i < Math.min(all.size(), start + rows); i++) {
+            int k = all.get(i);
+            list.add(Box.at(0, 0, 0, 0).cell(i, 0).noClip().paint("cueRow", k).hit(new Hit("cue", k, null, 0)));
+        }
+        root.add(list);
+        if (all.isEmpty()) {
+            root.add(text(1, 40, CUE_TOP - 0.3, 0.7, 0, DIM, "No cues. Record Cue 1 Enter"));
+        }
+        return root;
+    }
+
+    // ---- Faders: two banks of twenty strips ----
+
+    public static Box faders(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("none", 0, null, 0));
+        root.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Virtual Faders"));
+        int page = Math.max(0, e.faderMode - 3);
+        root.add(text(25, 45.5, CONTENT_S1 - 0.05, 0.6, 2, GREY, "Page " + (page + 1) + " (faders " + (page * 40 + 1) + "-" + (page * 40 + 40) + ")"));
+        double w = 46.0 / PER_ROW, fh = DeskLayout.fdH(m);
+        for (int f = 0; f < DeskEngine.FADERS; f++) {
+            double x = (f % PER_ROW) * w, s0 = DeskLayout.fdTop(f < PER_ROW ? 0 : 1, m);
+            Box b = Box.at(x, x + w, s0, s0 + fh).noClip().paint("fader", f).flags(Box.DRAG);
+            int idx = f;
+            b.hit = (hx, hs) -> new Hit("fader", idx, null, Math.max(0, Math.min(100, (hs - b.s0 - 1.2) / (fh - 2.95) * 100)));
+            root.add(b);
+        }
+        return root;
+    }
+
+    // ---- Custom Direct Select: ten channel buttons a row, the rows scroll ----
+
+    public static Box customDirect(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("dlist", m, null, 0)).flags(Box.WHEEL);
+        root.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Custom Direct Select"));
+        int total = (DeskEngine.CHANNELS + 9) / 10;
+        Box list = Box.list(LIST_ROW_H, 4.6, total, e.displays.scroll[m]);
+        list.x0 = 0;
+        list.x1 = 46;
+        list.s1 = LIST_TOP;
+        list.s0 = TAB_S1 + off(m) + 0.2;
+        list.barInside = true;
+        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            int r = ch / 10, c = ch % 10;
+            list.add(Box.at(0, 0, 0, 0).cell(r, c).noClip().paint("cdsCell", ch)
+                    .hit((x, s) -> new Hit("drow", m * 1000 + r, null, c * 4.6 + 2.3)));
+        }
+        root.add(list);
+        return root;
+    }
+
+    // ---- sACN Output Viewer: 512 cells in rows of 32, the rows that fit scroll ----
+
+    public static Box output(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("dlist", m, null, 0)).flags(Box.WHEEL);
+        root.add(text(0.5, 40, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "sACN Output Viewer: Universe " + (e.universe + 1)));
+        Box list = Box.list(1.25, 0, 16, e.displays.scroll[m]);
+        list.x0 = 0.2;
+        list.x1 = 45.8;
+        list.s1 = 23.6;
+        list.s0 = area(m)[2] - 0.15;
+        list.barInside = true;
+        list.clip = false;
+        for (int r = 0; r < 16; r++) {
+            list.add(Box.at(0, 0, 0, 0).cell(r, 0).noClip().paint("outRow", r));
+        }
+        root.add(list);
+        return root;
+    }
+
+    // ---- About: the desk, a channel, or a console target; lines that scroll when they do not fit ----
+
+    public static Box about(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("dlist", m, null, 0)).flags(Box.WHEEL);
+        double top = CONTENT_S1 - 0.05, bottom = area(m)[2] - 0.1;
+        if (e.aboutCh >= 0) {
+            int ch = e.aboutCh;
+            root.add(text(0.5, 40, top, 0.7, 0, ORANGE, "About Channel " + (ch + 1)));
+            for (int i = 0; i < 3; i++) {
+                root.add(Box.at(1, 45, 22.6 - i * 1.3 - 0.65, 22.6 - i * 1.3).noClip().paint("aboutChLine", i));
+            }
+            if (!e.aboutMode.isEmpty()) {
+                root.add(text(1, 40, 19.6, 0.6, 0, ORANGE, "About " + DeskEngine.label(e.aboutMode)));
+                java.util.List<String> ml = e.aboutModeLines(ch);
+                root.add(lines(e, m, ml, 1.0, 0.55, 18.4, bottom, false));
+                return root;
+            }
+            root.add(text(1, 11, 18.4, 0.55, 0, GREY, "Parameter"));
+            root.add(text(12, 17, 18.4, 0.55, 0, GREY, "Value"));
+            root.add(text(18, 23, 18.4, 0.55, 0, GREY, "Manual"));
+            root.add(text(24, 40, 18.4, 0.55, 0, GREY, "Reference"));
+            Box list = Box.list(1.05, 0, 0, e.displays.scroll[m]);
+            list.x0 = 0;
+            list.x1 = 46;
+            list.s1 = 17.4;
+            list.s0 = bottom;
+            list.barInside = true;
+            list.clip = false;
+            int r = 0;
+            for (int q = 0; q < DeskEngine.NP; q++) {
+                if (e.fixture(ch).has(q)) {
+                    list.add(Box.at(0, 0, 0, 0).cell(r++, 0).noClip().paint("aboutParam", q));
+                }
+            }
+            list.total = r;
+            root.add(list);
+            return root;
+        }
+        if (!e.aboutTarget.isEmpty()) {
+            String[] k = e.aboutTarget.split(" ");
+            root.add(text(0.5, 45, top, 0.7, 0, ORANGE, k[0].equals("HELP") ? "Help: " + DeskLayout.keyLabel(k[1]).replace("\n", " ")
+                    : "About " + DeskEngine.label(k[0]) + " " + k[1]));
+            root.add(lines(e, m, e.aboutTargetLines(), LIST_ROW_H, 0.65, 22.6, bottom, e.aboutTarget.startsWith("LIST ")));
+            return root;
+        }
+        root.add(text(0.5, 20, top, 0.7, 0, ORANGE, "About"));
+        for (int i = 0; i < 5; i++) {
+            root.add(Box.at(2, 45, 21.5 - i * 1.8 - 0.95, 21.5 - i * 1.8).noClip().paint("aboutLine", i));
+        }
+        return root;
+    }
+
+    /** Text lines under a title: a list of {@code rowH} rows from {@code top} down to {@code bottom}, scrolled by the display's offset. */
+    private static Box lines(DeskEngine e, int m, java.util.List<String> l, double rowH, double size, double top, double bottom, boolean tap) {
+        Box list = Box.list(rowH, 0, l.size(), e.displays.scroll[m]);
+        list.x0 = 1;
+        list.x1 = 44.4;
+        list.s1 = top;
+        list.s0 = bottom;
+        list.barInside = true;
+        list.clip = false;
+        for (int i = 0; i < l.size(); i++) {
+            Box b = Box.at(0, 0, 0, 0).cell(i, 0).text(l.get(i), size, 0, i == 0 && rowH > 1.1 ? TXT : rowH > 1.1 ? GREY : TXT).paint("text", null);
+            if (tap) {
+                int row = i;
+                b.hit = (x, s) -> new Hit("drow", m * 1000 + row, null, x);
+            }
+            list.add(b);
+        }
+        return list;
+    }
+
+    // ---- Augment3d: the frame takes the height under the title, the scene is centred in it ----
+
+    public static Box view3d(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("none", 0, null, 0));
+        root.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Augment3d"));
+        root.add(Box.at(1, 45, area(m)[2] + 0.45, 24.0).noClip().paint("view3d", null));
         return root;
     }
 }

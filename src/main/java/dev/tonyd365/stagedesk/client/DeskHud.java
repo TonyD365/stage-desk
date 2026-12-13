@@ -258,10 +258,7 @@ public final class DeskHud {
                 default -> "Key: " + DeskLayout.keyLabel(h.key());
             };
             case "grid" -> h.index() < DeskEngine.CHANNELS ? "Chan " + (h.index() + 1) + ": " + Math.round(e.output(h.index())) : null;
-            case "cue" -> {
-                var vis = DeskLayout.visibleCues(e);
-                yield h.index() < vis.size() ? "Cue " + DeskEngine.cueName(vis.get(h.index())) : null;
-            }
+            case "cue" -> "Cue " + DeskEngine.cueName(h.index());
             case "soft" -> "Softkey: " + DeskLayout.keyLabel(h.key());
             case "net" -> "DMX network: " + (be.netName.isEmpty() ? "none" : be.netName);
             case "dtab" -> "Tab: " + dev.tonyd365.stagedesk.desk.Displays.tabName(e.displays.tabs.get(h.index() / 32).get(h.index() % 32));

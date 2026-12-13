@@ -129,6 +129,8 @@ final class DisplayRenderer {
         }
         Displays ds = e.displays;
         int tab = ds.current(m);
+        curBe = be;
+        curM = m;
         // top bar: monitor number, layout icons, show name, clock
         boolean blue = e.blind || e.patchMode;
         rect(0, 46, TOP_S0, GLASS_S1, blue ? 0x10283C : BAR);
@@ -189,7 +191,8 @@ final class DisplayRenderer {
                 }
             }
         } else switch (tab) {
-            case Displays.BROWSER, Displays.MLCTRL, Displays.COLOR, Displays.VKEY, Displays.VIDEO -> tree(e, m, tab);
+            case Displays.BROWSER, Displays.MLCTRL, Displays.COLOR, Displays.VKEY, Displays.VIDEO, Displays.PSD, Displays.FADERS, Displays.CUSTOMDS,
+                    Displays.OUTPUT, Displays.ABOUT, Displays.VIEW3D -> tree(e, m, tab);
             case Displays.CHANNELS -> {
                 stripOff = off(m);
                 if (e.format && e.blind) {
@@ -202,7 +205,6 @@ final class DisplayRenderer {
                     channels(e, m);
                 }
             }
-            case Displays.PSD -> psd(e, m);
             case Displays.PATCH -> {
                 if (e.patchByAddress) {
                     list(e, m, "Patch", new String[] {"Address", "Chan", "Type", "Label", "Output"},
@@ -267,7 +269,6 @@ final class DisplayRenderer {
             case Displays.CURVES -> list(e, m, "Curves", new String[] {"#", "Curve", "Shape", "Chans"},
                     new double[] {1, 5, 18, 38}, curveRows(e));
             case Displays.SHEET -> sheet(e, m);
-            case Displays.VIEW3D -> view3d(be);
             case Displays.PIXPREVIEW -> pixelPreview(e, m);
             case Displays.PIXMAPS -> list(e, m, "Pixel Maps", new String[] {"#", "Map", "Channels", "Size"}, new double[] {1, 5, 20, 34},
                     List.<String[]>of(new String[] {"1", "Desk map", "1-" + LAYOUT_CELLS, SHEET_COLS + " x " + ((LAYOUT_CELLS + SHEET_COLS - 1) / SHEET_COLS)}));
@@ -281,16 +282,12 @@ final class DisplayRenderer {
             case Displays.PATHS -> list(e, m, "Color Path", new String[] {"#", "Path"}, new double[] {1, 5},
                     List.<String[]>of(new String[] {"0", "Linear (straight through RGB)"}, new String[] {"1", "Hue (around the colour circle)"},
                             new String[] {"2", "User: via " + e.pathVia[0] + " " + e.pathVia[1] + " " + e.pathVia[2] + "   [Set from picker]"}));
-            case Displays.CUSTOMDS -> customDirect(e);
             case Displays.SHEETLIST -> list(e, m, "Layout Sheet List", new String[] {"#", "Sheet"}, new double[] {1, 5},
                     List.<String[]>of(new String[] {"1", "Layout Sheet: all channels, stage plan"}));
             case Displays.LAMP -> list(e, m, "Lamp Controls",
                     new String[] {"Action", "Does"}, new double[] {1, 12}, List.<String[]>of(new String[] {"Home", "every parameter to home"},
                             new String[] {"Center", "pan and tilt to 50"}, new String[] {"Open White", "full white, open gobo"},
                             new String[] {"Flip", "pan half a turn, tilt mirrored"}));
-            case Displays.FADERS -> faders(e, m);
-            case Displays.OUTPUT -> output(be);
-            case Displays.ABOUT -> about(be);
             default -> {
                 textC(Displays.def(tab).name() + " [Tab " + tab + "]", 0, 46, 16, 1.1, GREY);
                 textC("Not in this version yet", 0, 46, 14, 0.8, DIM);
@@ -1031,7 +1028,6 @@ final class DisplayRenderer {
         return tenths % 10 == 0 ? Integer.toString(tenths / 10) : String.format("%.1f", tenths / 10F);
     }
 
-    /** PSD as on the reference: the cue list as a full table, the master fader strip at the bottom. */
     /** Whether a cue moves anything in a category (Focus 0, Color 1, Beam 2): its time shows white, else grey. */
     private static boolean movesCat(DeskEngine.Cue c, int cat) {
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
@@ -1044,32 +1040,53 @@ final class DisplayRenderer {
         return false;
     }
 
-    /** PSD (Tab 2) as Eos: the cue list with Eos's columns; the current cue gold, red while its fade runs, the selected cue
-     * with a gold outline, ">" before a cue a follow / hang will fire. */
-    private static void psd(DeskEngine e, int m) {
-        var vc = e.viewCues();
-        int vcur = e.viewCurrent(), vl = e.viewList();
-        text("Cue List " + vl, 0.5, CONTENT_S1 - 0.05, 0.6, TXT);
-        textC(e.trackMode ? "Tracking" : "Cue Only", 0, 46, CONTENT_S1 - 0.05, 0.55, GREY);
-        textR(DeskEngine.LC_MASTER_NAMES[e.masterType(vl)], 45.5, CONTENT_S1 - 0.05, 0.55, GREY);
-        String[] head = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "Flags", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Notes", "Ext Links"};
-        double[] w = {3.0, 2.5, 2.7, 2.2, 2.2, 2.2, 2.1, 2.4, 2.4, 2.2, 1.8, 2.0, 2.0, 5.2, 1.8, 4.6, 3.5};
-        double top = CUE_TOP + 1.2, bottom = CUE_TOP - CUE_ROWS * CUE_ROW_H;
-        rect(0.3, 45.7, CUE_TOP + 0.05, top, 0x161618);
-        double x = 0.4;
-        for (int i = 0; i < head.length; i++) {
-            text(head[i], x + 0.15, top - 0.3, 0.46, GREY);
-            if (i > 0) {
-                rect(x - 0.05, x, bottom, top, 0x2A2B2E);
+    /** ML Controls: actions for the selected fixtures and the encoders. */
+    private static String pname(int q) {
+        return q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q];
+    }
+
+    private static int pval(DeskEngine e, int ch, int q) {
+        return Math.round(q == DeskEngine.INT ? e.base(ch) : e.paramOut(ch, q));
+    }
+
+    /** Eos-style small button: dark grey with a lighter edge. */
+    private static void mlBtn(String t, double x0, double x1, double s0, double s1, boolean lit) {
+        fl(1, x0, x1, s0, s1, lit ? 0xF0A030 : 0x55575C, lit ? 0x3A2810 : 0x232427);
+        double size = Math.min(0.42, 0.42 * (x1 - x0 - 0.25) / Math.max(0.01, PanelDraw.width(t, 0.42)));
+        textC(t, x0, x1, s1 - (s1 - s0) / 2 + size / 2, size, lit ? ORANGE : TXT);
+    }
+
+    // ---- box trees (dev.tonyd365.stagedesk.ui): the same tree is hit-tested by DeskLayout.screen ----
+
+    private interface BoxPaint {
+        void paint(DeskEngine e, Box b);
+    }
+
+    private static final Map<String, BoxPaint> PAINTERS = new java.util.HashMap<>();
+
+
+    static {
+        PAINTERS.put("cueHead", (e, b) -> {
+            rect(b.x0, b.x1, b.s0, b.s1, 0x161618);
+            double bottom = (Double) b.data, x = 0.4;
+            for (int i = 0; i < Tabs.CUE_HEAD.length; i++) {
+                text(Tabs.CUE_HEAD[i], x + 0.15, b.s1 - 0.3, 0.46, GREY);
+                if (i > 0) {
+                    rect(x - 0.05, x, bottom, b.s1, 0x2A2B2E);
+                }
+                x += Tabs.CUE_W[i];
             }
-            x += w[i];
-        }
-        List<Integer> vis = DeskLayout.visibleCues(e);
-        Integer pend = vl == e.list ? e.pending() : null;
-        // the cues inside a scene: from the cue that starts it to the one marked Scene End (or the next scene)
-        java.util.Set<Integer> sceneRows = new java.util.HashSet<>();
-        boolean inScene = false;
-        for (var sc : vc.entrySet()) {
+        });
+        PAINTERS.put("cueRow", (e, b) -> {
+            var vc = e.viewCues();
+            int vcur = e.viewCurrent(), vl = e.viewList(), k = (Integer) b.data;
+            double[] w = Tabs.CUE_W;
+            double x;
+            Integer pend = vl == e.list ? e.pending() : null;
+            // the cues inside a scene: from the cue that starts it to the one marked Scene End (or the next scene)
+            java.util.Set<Integer> sceneRows = new java.util.HashSet<>();
+            boolean inScene = false;
+            for (var sc : vc.entrySet()) {
             if (!sc.getValue().scene.isEmpty()) {
                 inScene = true;
             }
@@ -1079,12 +1096,10 @@ final class DisplayRenderer {
             if (sc.getValue().sceneEnd) {
                 inScene = false;
             }
-        }
-        for (int r = 0; r < vis.size(); r++) {
-            int k = vis.get(r);
+            }
             DeskEngine.Cue c = vc.get(k);
             boolean isCur = k == vcur, running = isCur && e.fading() && !e.fades.paused;
-            double s = CUE_TOP - r * CUE_ROW_H;
+            double s = b.s1;
             if (isCur) {
                 rect(0.3, 45.7, s - CUE_ROW_H + 0.06, s, running ? 0x3A1010 : 0x2E2410);
             }
@@ -1156,38 +1171,131 @@ final class DisplayRenderer {
                 x += w[i];
             }
             if (pend != null && k == pend && !isCur) {
-                text("pending", 45.5 - PanelDraw.width("pending", 0.34) - 0.2, s - 0.12, 0.34, DIM);
+                text("pending", b.x1 - 0.2 - PanelDraw.width("pending", 0.34), s - 0.12, 0.34, DIM);
             }
-        }
-        if (vis.isEmpty()) {
-            text("No cues. Record Cue 1 Enter", 1, CUE_TOP - 0.3, 0.7, DIM);
-        }
-        // (Eos has no fader strip in the PSD: the faders show in the fader status bar along the bottom of monitor 2)
+        });
     }
 
-    /** ML Controls: actions for the selected fixtures and the encoders. */
-    private static String pname(int q) {
-        return q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q];
+
+    static {
+        PAINTERS.put("fader", (e, b) -> {
+            int f = (Integer) b.data, i = Math.max(0, e.faderMode - 3) * DeskEngine.FADERS + f;
+            double x = b.x0, w = b.x1 - b.x0, s0 = b.s0, fdh = b.s1 - b.s0;
+            frame(x + 0.15, x + w - 0.15, s0, s0 + fdh, 0x3A3B3E, 0x0E0E10);
+            int lvl = e.subBump[i] ? 100 : e.subLevel[i];
+            double t0 = s0 + 1.2, t1 = s0 + fdh - 1.75;
+            rectOver(x + w / 2 - 0.08, x + w / 2 + 0.08, t0, t1, 0x4A4B50);
+            double c = t0 + (t1 - t0) * lvl / 100.0;
+            face(x + 0.45, x + w - 0.45, c - 0.25, c + 0.25, Z - 0.018, 0xF0A030);
+            textC("S" + (i + 1), x, x + w, s0 + fdh - 0.2, 0.5, GREY);
+            String sl = e.subLabel(i);
+            if (!sl.isEmpty()) {
+                textC(sl.length() > 5 ? sl.substring(0, 5) : sl, x, x + w, s0 + fdh - 0.75, 0.4, 0xFFF0D060);
+            }
+            textC(Integer.toString(lvl), x, x + w, s0 + 0.55, 0.5, TXT);
+        });
+        PAINTERS.put("cdsCell", (e, b) -> {
+            int ch = (Integer) b.data;
+            double x = b.x0, t = b.s1;
+            boolean sel = false;
+            for (int i : e.selection) {
+                sel |= i == ch;
+            }
+            frame(x + 0.15, x + 4.45, t - LIST_ROW_H + 0.1, t, sel ? 0xF0D060 : 0x3A3B3E, Math.round(e.output(ch)) > 0 ? 0x22324A : 0x18191C);
+            textC("Ch " + (ch + 1), x, x + 4.6, t - 0.3, 0.6, sel ? 0xFFF0D060 : TXT);
+        });
+        // sACN Output Viewer: patched addresses outlined, the value as a black-to-red ramp, unpatched cells show only their address
+        PAINTERS.put("outRow", (e, b) -> {
+            byte[] dmx = e.dmx();
+            int[] owner = new int[513];
+            java.util.Arrays.fill(owner, -1);
+            int ubase = e.universe * 512;
+            for (int c = 0; c < DeskEngine.CHANNELS; c++) {
+                if (e.patch[c] > 0) {
+                    for (int i = 0; i < e.fixture(c).slots().length; i++) {
+                        int rel = e.patch[c] + i - ubase;
+                        if (rel >= 1 && rel <= 512) {
+                            owner[rel] = c;
+                        }
+                    }
+                }
+            }
+            java.util.Set<Integer> sel = new java.util.HashSet<>();
+            for (int c : e.selection) {
+                sel.add(c);
+            }
+            int cols = 32, r = (Integer) b.data;
+            double w = 45.6 / cols, h = b.s1 - b.s0, s = b.s1;
+            for (int c = 0; c < cols; c++) {
+                int a = r * cols + c, v = Byte.toUnsignedInt(dmx[a]), ch = owner[a + 1];
+                double x = 0.2 + c * w;
+                int fill = v == 0 ? 0x000000 : ((40 + v * 215 / 255) << 16) | ((v * 30 / 255) << 8) | (v * 30 / 255);
+                if (ch >= 0) {
+                    frame(x + 0.04, x + w - 0.04, s - h + 0.08, s, sel.contains(ch) ? 0xF0B030 : 0x3A5A7A, fill);
+                    textC(Integer.toString(v), x, x + w, s - 0.62, 0.4, v > 160 ? 0xFFFFFFFF : TXT);
+                } else if (v > 0) {
+                    rect(x + 0.04, x + w - 0.04, s - h + 0.08, s, fill);
+                }
+                text(Integer.toString(a + 1), x + 0.1, s - 0.12, 0.26, ch >= 0 ? GREY : 0xFF4A4D52);
+            }
+        });
+        // About Channel: patch and type, current value and where it comes from
+        PAINTERS.put("aboutChLine", (e, b) -> {
+            int ch = e.aboutCh, i = (Integer) b.data;
+            var ft = e.fixture(ch);
+            String l = switch (i) {
+                case 0 -> "Type: " + ft.name() + "    Address: " + (e.patch[ch] > 0 ? DeskEngine.addrStr(e.patch[ch]) : "unpatched")
+                        + "    Footprint: " + ft.slots().length;
+                case 1 -> "Intensity: " + Math.round(e.output(ch)) + "%    Source: " + e.sourceOf(ch);
+                default -> (e.parked[ch] >= 0 || e.parkP[ch] != 0 ? "Parked  " : "") + (e.anyCaptured(ch) ? "Captured  " : "") + (e.anyNulled(ch) ? "Null  " : "")
+                        + (e.highlight && java.util.Arrays.stream(e.selection).anyMatch(x -> x == ch) ? "Highlight" : "");
+            };
+            text(l, 1, b.s1, 0.65, i == 0 ? TXT : GREY);
+        });
+        PAINTERS.put("aboutParam", (e, b) -> {
+            int ch = e.aboutCh, q = (Integer) b.data;
+            double s = b.s1;
+            text(q == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[q], 1, s, 0.55, TXT);
+            text(Integer.toString(Math.round(e.paramLive(ch, q))), 12, s, 0.55, TXT);
+            text(e.progP[ch][q] >= 0 ? Integer.toString(e.progP[ch][q]) : "", 18, s, 0.55, C_MANUAL);
+            text(e.progRef[ch][1 + q] >= 0 ? refText(e.progRef[ch][1 + q]) : "", 24, s, 0.55, C_UP);
+        });
+        PAINTERS.put("aboutLine", (e, b) -> {
+            int i = (Integer) b.data;
+            String l = switch (i) {
+                case 0 -> "StageDesk SD-1 lighting console";
+                case 1 -> "Channels: " + DeskEngine.CHANNELS + "    Faders: " + DeskEngine.FADERS + " x 2 pages";
+                case 2 -> "Output: universe " + (e.universe + 1) + " on DMX network \"" + (curBe.netName.isEmpty() ? "none" : curBe.netName) + "\"";
+                case 3 -> "Cues: " + e.cues.size() + "    Groups: " + e.groups.size();
+                default -> "Grand Master: " + e.grandMaster + "%" + (e.blackout ? "  (Blackout)" : "");
+            };
+            text(l, 2, b.s1, 0.9, i == 0 ? TXT : GREY);
+        });
+        // Augment3d: top view of the fixtures on the universe, around the desk, lit by their output
+        PAINTERS.put("view3d", (e, b) -> {
+            frame(b.x0, b.x1, b.s0, b.s1, 0x2A2B2E, 0x08090A);
+            double cx = 23, cs = (b.s0 + b.s1) / 2 - 1.1, sc = 0.9 * Math.min(1, (b.s1 - b.s0) / 19.8);
+            rect(cx - 6 * sc * 0.9, cx, cs - 0.4, cs + 0.4, 0x8E9BAD);
+            textC("desk", cx - 3, cx, cs - 0.6, 0.4, DIM);
+            int[] r = curBe.rig;
+            for (int i = 0; i + 2 < r.length; i += 3) {
+                double x = cx - r[i] * sc, s = cs + r[i + 1] * sc;
+                if (x < 1.5 || x > 44.5 || s < b.s0 + 0.4 || s > b.s1 - 0.4) {
+                    continue;
+                }
+                int ch = r[i + 2];
+                float lv = ch < 0 ? 0 : e.output(ch) / 100F;
+                int c = ch >= 0 && e.fixture(ch).has(DeskEngine.RED)
+                        ? ((int) (e.paramLive(ch, DeskEngine.RED) * 2.55F * lv) << 16) | ((int) (e.paramLive(ch, DeskEngine.GREEN) * 2.55F * lv) << 8) | (int) (e.paramLive(ch, DeskEngine.BLUE) * 2.55F * lv)
+                        : ((int) (255 * lv) << 16) | ((int) (235 * lv) << 8) | (int) (190 * lv);
+                frame(x - 0.5, x + 0.5, s - 0.5, s + 0.5, 0x808080, c);
+                textC(ch < 0 ? "?" : Integer.toString(ch + 1), x - 1, x + 1, s - 0.6, 0.4, GREY);
+            }
+            if (r.length == 0) {
+                textC("No fixtures on this universe", 0, 46, b.s1 - 6, 0.7, DIM);
+            }
+        });
     }
-
-    private static int pval(DeskEngine e, int ch, int q) {
-        return Math.round(q == DeskEngine.INT ? e.base(ch) : e.paramOut(ch, q));
-    }
-
-    /** Eos-style small button: dark grey with a lighter edge. */
-    private static void mlBtn(String t, double x0, double x1, double s0, double s1, boolean lit) {
-        fl(1, x0, x1, s0, s1, lit ? 0xF0A030 : 0x55575C, lit ? 0x3A2810 : 0x232427);
-        double size = Math.min(0.42, 0.42 * (x1 - x0 - 0.25) / Math.max(0.01, PanelDraw.width(t, 0.42)));
-        textC(t, x0, x1, s1 - (s1 - s0) / 2 + size / 2, size, lit ? ORANGE : TXT);
-    }
-
-    // ---- box trees (dev.tonyd365.stagedesk.ui): the same tree is hit-tested by DeskLayout.screen ----
-
-    private interface BoxPaint {
-        void paint(DeskEngine e, Box b);
-    }
-
-    private static final Map<String, BoxPaint> PAINTERS = new java.util.HashMap<>();
 
     /** Draws the migrated tab {@code tab} of monitor {@code m} from its box tree. */
     private static void tree(DeskEngine e, int m, int tab) {
@@ -1233,10 +1341,10 @@ final class DisplayRenderer {
         sk = saveK;
         sb = saveB;
         cr = saveCr;
-        if (b.bar && b.kind == Box.Kind.LIST && b.total > b.visibleRows()) {
+        if ((b.bar || b.barInside) && b.kind == Box.Kind.LIST && b.total > b.visibleRows()) {
             // scroll bar at the right: the visible part of the list
             int vis = b.visibleRows();
-            double top = b.s1, bot = top - vis * b.rowH, xr = b.x1 + 0.1;
+            double top = b.s1, bot = top - vis * b.rowH, xr = b.barInside ? b.x1 - 0.55 : b.x1 + 0.1;
             rect(xr, xr + 0.5, bot, top, 0x1C1D20);
             double h = (top - bot) * vis / b.total, y1 = top - (top - bot) * b.first / b.total;
             rect(xr + 0.05, xr + 0.45, y1 - h, y1, 0x8A8E96);
@@ -2048,34 +2156,6 @@ final class DisplayRenderer {
         return r;
     }
 
-    /** Top view of the fixtures on the universe, around the desk, lit by their output. */
-    private static void view3d(DeskBlockEntity be) {
-        DeskEngine e = be.engine;
-        text("Augment3d", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-        frame(1, 45, 4.2, 24.0, 0x2A2B2E, 0x08090A);
-        double cx = 23, cs = 13, sc = 0.9;
-        // the desk
-        rect(cx - 6 * sc * 0.9, cx, cs - 0.4, cs + 0.4, 0x8E9BAD);
-        textC("desk", cx - 3, cx, cs - 0.6, 0.4, DIM);
-        int[] r = be.rig;
-        for (int i = 0; i + 2 < r.length; i += 3) {
-            double x = cx - r[i] * sc, s = cs + r[i + 1] * sc;
-            if (x < 1.5 || x > 44.5 || s < 4.6 || s > 23.6) {
-                continue;
-            }
-            int ch = r[i + 2];
-            float lv = ch < 0 ? 0 : e.output(ch) / 100F;
-            int c = ch >= 0 && e.fixture(ch).has(DeskEngine.RED)
-                    ? ((int) (e.paramLive(ch, DeskEngine.RED) * 2.55F * lv) << 16) | ((int) (e.paramLive(ch, DeskEngine.GREEN) * 2.55F * lv) << 8) | (int) (e.paramLive(ch, DeskEngine.BLUE) * 2.55F * lv)
-                    : ((int) (255 * lv) << 16) | ((int) (235 * lv) << 8) | (int) (190 * lv);
-            frame(x - 0.5, x + 0.5, s - 0.5, s + 0.5, 0x808080, c);
-            textC(ch < 0 ? "?" : Integer.toString(ch + 1), x - 1, x + 1, s - 0.6, 0.4, GREY);
-        }
-        if (r.length == 0) {
-            textC("No fixtures on this universe", 0, 46, 18, 0.7, DIM);
-        }
-    }
-
     /** "Rows a-b of n (scroll)" for a layout display scrolled to grid row {@code top}. */
     private static String layoutRange(int top) {
         int rows = (LAYOUT_CELLS + SHEET_COLS - 1) / SHEET_COLS;
@@ -2097,21 +2177,6 @@ final class DisplayRenderer {
                     ? new float[] {e.paramLive(ch, DeskEngine.RED), e.paramLive(ch, DeskEngine.GREEN), e.paramLive(ch, DeskEngine.BLUE)}
                     : new float[] {100, 100, 100};
             rect(x + 0.05, x + PIX_W - 0.05, t - PIX_ROW + 0.05, t, ((int) (rgb[0] * 2.55F * lv) << 16) | ((int) (rgb[1] * 2.55F * lv) << 8) | (int) (rgb[2] * 2.55F * lv));
-        }
-    }
-
-    private static void customDirect(DeskEngine e) {
-        text("Custom Direct Select", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-        int shown = Math.min(DeskEngine.CHANNELS, LIST_ROWS * 10);
-        for (int ch = 0; ch < shown; ch++) {
-            int row = ch / 10, col = ch % 10;
-            double x = col * 4.6, t = LIST_TOP - row * LIST_ROW_H;
-            boolean sel = false;
-            for (int i : e.selection) {
-                sel |= i == ch;
-            }
-            frame(x + 0.15, x + 4.45, t - LIST_ROW_H + 0.1, t, sel ? 0xF0D060 : 0x3A3B3E, Math.round(e.output(ch)) > 0 ? 0x22324A : 0x18191C);
-            textC("Ch " + (ch + 1), x, x + 4.6, t - 0.3, 0.6, sel ? 0xFFF0D060 : TXT);
         }
     }
 
@@ -2523,136 +2588,4 @@ final class DisplayRenderer {
         return r;
     }
 
-    private static void faders(DeskEngine e, int m) {
-        double fdh = DeskLayout.fdH(m);
-        text("Virtual Faders", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-        double w = 46.0 / PER_ROW;
-        int page = Math.max(0, e.faderMode - 3);
-        textR("Page " + (page + 1) + " (faders " + (page * 40 + 1) + "-" + (page * 40 + 40) + ")", 45.5, CONTENT_S1 - 0.05, 0.6, GREY);
-        for (int f = 0; f < DeskEngine.FADERS; f++) {
-            int i = page * DeskEngine.FADERS + f;
-            double x = (f % PER_ROW) * w, s0 = DeskLayout.fdTop(f < PER_ROW ? 0 : 1, m);
-            frame(x + 0.15, x + w - 0.15, s0, s0 + fdh, 0x3A3B3E, 0x0E0E10);
-            int lvl = e.subBump[i] ? 100 : e.subLevel[i];
-            double t0 = s0 + 1.2, t1 = s0 + fdh - 1.75;
-            rectOver(x + w / 2 - 0.08, x + w / 2 + 0.08, t0, t1, 0x4A4B50);
-            double c = t0 + (t1 - t0) * lvl / 100.0;
-            p.face(u0 + x + 0.45, u0 + x + w - 0.45, c - 0.25, c + 0.25, Z - 0.018, 0xF0A030, FB);
-            textC("S" + (i + 1), x, x + w, s0 + fdh - 0.2, 0.5, GREY);
-            String sl = e.subLabel(i);
-            if (!sl.isEmpty()) {
-                textC(sl.length() > 5 ? sl.substring(0, 5) : sl, x, x + w, s0 + fdh - 0.75, 0.4, 0xFFF0D060);
-            }
-            textC(Integer.toString(lvl), x, x + w, s0 + 0.55, 0.5, TXT);
-        }
-    }
-
-    /** sACN Output Viewer (Eos): 512 cells; patched addresses outlined, the value as a black-to-red ramp, unpatched cells show
-     * only their address; the selected channels' addresses outlined in gold. */
-    private static void output(DeskBlockEntity be) {
-        DeskEngine e = be.engine;
-        text("sACN Output Viewer: Universe " + (e.universe + 1), 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-        byte[] dmx = e.dmx();
-        int[] owner = new int[513];
-        java.util.Arrays.fill(owner, -1);
-        int ubase = e.universe * 512;
-        for (int c = 0; c < DeskEngine.CHANNELS; c++) {
-            if (e.patch[c] > 0) {
-                for (int i = 0; i < e.fixture(c).slots().length; i++) {
-                    int rel = e.patch[c] + i - ubase;
-                    if (rel >= 1 && rel <= 512) {
-                        owner[rel] = c;
-                    }
-                }
-            }
-        }
-        java.util.Set<Integer> sel = new java.util.HashSet<>();
-        for (int c : e.selection) {
-            sel.add(c);
-        }
-        int cols = 32;
-        double w = 45.6 / cols, h = 1.25;
-        for (int a = 0; a < 512; a++) {
-            int r = a / cols, c = a % cols;
-            int v = Byte.toUnsignedInt(dmx[a]);
-            double x = 0.2 + c * w, s = 23.6 - r * h;
-            int ch = owner[a + 1];
-            int fill = v == 0 ? 0x000000 : ((40 + v * 215 / 255) << 16) | ((v * 30 / 255) << 8) | (v * 30 / 255);
-            if (ch >= 0) {
-                frame(x + 0.04, x + w - 0.04, s - h + 0.08, s, sel.contains(ch) ? 0xF0B030 : 0x3A5A7A, fill);
-                textC(Integer.toString(v), x, x + w, s - 0.62, 0.4, v > 160 ? 0xFFFFFFFF : TXT);
-            } else if (v > 0) {
-                rect(x + 0.04, x + w - 0.04, s - h + 0.08, s, fill);
-            }
-            text(Integer.toString(a + 1), x + 0.1, s - 0.12, 0.26, ch >= 0 ? GREY : 0xFF4A4D52);
-        }
-    }
-
-    /** About Channel (Eos [About] with a channel): patch and type, current value and where it comes from, every parameter. */
-    private static void aboutChannel(DeskEngine e, int ch) {
-        text("About Channel " + (ch + 1), 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-        var ft = e.fixture(ch);
-        String[] l = {
-            "Type: " + ft.name() + "    Address: " + (e.patch[ch] > 0 ? DeskEngine.addrStr(e.patch[ch]) : "unpatched")
-                + "    Footprint: " + ft.slots().length,
-            "Intensity: " + Math.round(e.output(ch)) + "%    Source: " + e.sourceOf(ch),
-            (e.parked[ch] >= 0 || e.parkP[ch] != 0 ? "Parked  " : "") + (e.anyCaptured(ch) ? "Captured  " : "") + (e.anyNulled(ch) ? "Null  " : "")
-                + (e.highlight && java.util.Arrays.stream(e.selection).anyMatch(x -> x == ch) ? "Highlight" : "")};
-        for (int i = 0; i < l.length; i++) {
-            text(l[i], 1, 22.6 - i * 1.3, 0.65, i == 0 ? TXT : GREY);
-        }
-        if (!e.aboutMode.isEmpty()) {
-            text("About " + DeskEngine.label(e.aboutMode), 1, 19.6, 0.6, ORANGE);
-            var ml = e.aboutModeLines(ch);
-            for (int i = 0; i < ml.size() && i < 16; i++) {
-                text(ml.get(i), 1, 18.4 - i * 1.0, 0.55, TXT);
-            }
-            return;
-        }
-        text("Parameter", 1, 18.4, 0.55, GREY);
-        text("Value", 12, 18.4, 0.55, GREY);
-        text("Manual", 18, 18.4, 0.55, GREY);
-        text("Reference", 24, 18.4, 0.55, GREY);
-        int r = 0;
-        for (int q = 0; q < DeskEngine.NP; q++) {
-            if (!ft.has(q)) {
-                continue;
-            }
-            double s = 17.4 - r * 1.05;
-            text(q == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[q], 1, s, 0.55, TXT);
-            text(Integer.toString(Math.round(e.paramLive(ch, q))), 12, s, 0.55, TXT);
-            text(e.progP[ch][q] >= 0 ? Integer.toString(e.progP[ch][q]) : "", 18, s, 0.55, C_MANUAL);
-            text(e.progRef[ch][1 + q] >= 0 ? refText(e.progRef[ch][1 + q]) : "", 24, s, 0.55, C_UP);
-            r++;
-        }
-    }
-
-    private static void about(DeskBlockEntity be) {
-        DeskEngine e = be.engine;
-        if (e.aboutCh >= 0) {
-            aboutChannel(e, e.aboutCh);
-            return;
-        }
-        if (!e.aboutTarget.isEmpty()) {
-            String[] k = e.aboutTarget.split(" ");
-            text(k[0].equals("HELP") ? "Help: " + DeskLayout.keyLabel(k[1]).replace("\n", " ") : "About " + DeskEngine.label(k[0]) + " " + k[1],
-                    0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-            var l = e.aboutTargetLines();
-            for (int i = 0; i < l.size(); i++) {
-                text(fit(l.get(i), 0.65, 44), 1, 22.6 - i * 1.3, 0.65, i == 0 ? TXT : GREY);
-            }
-            return;
-        }
-        text("About", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-        String[] lines = {
-            "StageDesk SD-1 lighting console",
-            "Channels: " + DeskEngine.CHANNELS + "    Faders: " + DeskEngine.FADERS + " x 2 pages",
-            "Output: universe " + (e.universe + 1) + " on DMX network \"" + (be.netName.isEmpty() ? "none" : be.netName) + "\"",
-            "Cues: " + e.cues.size() + "    Groups: " + e.groups.size(),
-            "Grand Master: " + e.grandMaster + "%" + (e.blackout ? "  (Blackout)" : ""),
-        };
-        for (int i = 0; i < lines.length; i++) {
-            text(lines[i], 2, 21.5 - i * 1.8, 0.9, i == 0 ? TXT : GREY);
-        }
-    }
 }
