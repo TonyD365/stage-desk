@@ -758,7 +758,8 @@ public class DeskBlock extends BaseEntityBlock {
             case Displays.PARK -> {
                 int k = 0;
                 for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-                    if ((e.parked[ch] >= 0 || e.parkScale[ch] >= 0) && k++ == row) {
+                    if ((e.parked[ch] >= 0 || e.parkScale[ch] >= 0 || e.parkP[ch] != 0) && k++ == row) {
+                        e.parkP[ch] = 0;
                         e.parked[ch] = -1;
                         e.parkScale[ch] = -1;
                         e.message = "Chan " + (ch + 1) + " unparked";

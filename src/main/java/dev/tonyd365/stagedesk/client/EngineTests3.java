@@ -56,5 +56,30 @@ final class EngineTests3 {
         expect("a parameter without At does not complain about At", !e.message.startsWith("Error"));
         expect("Displays browser rows scroll with the wheel (list scrolls, scroll bar needs it)",
                 dev.tonyd365.stagedesk.client.DeskHud.scrollable(new dev.tonyd365.stagedesk.desk.DeskLayout.Hit("dopen", 1, null, 0)));
+
+        // per-parameter Capture / Null / Park / Make Manual (Eos: 1 Focus Capture, 8 Focus Make Null, 2 Pan Park)
+        e = new DeskEngine();
+        fk(e, "1 CATFOCUS CAPTURE ENTER");
+        expect("Focus Capture holds the focus parameters only", e.capP[0] != 0 && !e.captured[0] && e.capturedP(0, DeskEngine.PAN)
+                && !e.capturedP(0, DeskEngine.INT));
+        fk(e, "CLR CLR 1 CATFOCUS CAPTURE ENTER");
+        expect("Focus Capture again releases", e.capP[0] == 0);
+        fk(e, "2 CATCOLOR MAKENULL ENTER");
+        expect("Color Make Null is per parameter", e.nullP[1] != 0 && !e.nulled[1]);
+        fk(e, "CLR CLR 3 PARAM0 PARK ENTER");
+        expect("one parameter Park", e.parkP[2] == 1 << (DeskEngine.PAN + 1) || !e.hasParam(2, DeskEngine.PAN));
+        fk(e, "CLR CLR PARK ENTER ENTER");
+        expect("Park Enter unparks parameters too", e.parkP[2] == 0);
+
+        e = new DeskEngine();
+        fk(e, "1 THRU 2 0 OFFSET EVEN PLUS 6 0 THRU 8 0 OFFSET 3 ENTER");
+        expect("Offset per sub-list", Arrays.equals(e.selection, new int[] {1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 59, 62, 65, 68, 71, 74, 77}));
+        e = new DeskEngine();
+        fk(e, "CLR CLR 1 AT 5 0 ENTER 2 AT 5 0 ENTER 1 REMDIM ENTER");
+        boolean on = e.remDim;
+        fk(e, "NEXT");
+        expect("Next keeps Rem Dim", on && e.remDim);
+        fk(e, "1");
+        expect("another key ends Rem Dim", !e.remDim);
     }
 }

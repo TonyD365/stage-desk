@@ -804,7 +804,7 @@ final class DisplayRenderer {
                 rect(cx - w / 2, cx + w / 2, s1 - 0.7 * z - 0.1, s1 - 0.7 * z - 0.05, 0xFFFFFFFF);
             }
         }
-        if (e.captured[ch]) {
+        if (e.anyCaptured(ch)) {
             textR("C", x1 - 0.12, s1 - 0.68 * z, 0.32 * z, 0xFFF0E030);
         }
         // "R": a manual value over a palette reference in the cue; "I": held down by an inhibitive sub
@@ -815,10 +815,10 @@ final class DisplayRenderer {
         if (!e.blind && e.inhibited(ch)) {
             textR("I", x1 - 0.12, s1 - 0.68 * z, 0.32 * z, C_SUB);
         }
-        if (e.parked[ch] >= 0) {
+        if (e.parked[ch] >= 0 || e.parkP[ch] != 0) {
             text("P", x0 + 0.15, s0 + 0.45 * z, 0.32 * z, 0xFFFFFFFF);
         }
-        if (e.nulled[ch]) {
+        if (e.anyNulled(ch)) {
             textR("N", x1 - 0.12, s0 + 0.45 * z, 0.32 * z, C_DEFAULT);
         }
         // discrete timing "t", channel assert "A", mark "M": red while manual, blue once in the playing cue
@@ -2028,8 +2028,14 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         // Eos Park display: parked channels on top, parked addresses below
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            if (e.parked[ch] >= 0 || e.parkScale[ch] >= 0) {
-                r.add(new String[] {"Chan " + (ch + 1), e.parked[ch] >= 0 ? e.parked[ch] + "%" : "", e.parkScale[ch] >= 0 ? e.parkScale[ch] + "%" : "", ""});
+            if (e.parked[ch] >= 0 || e.parkScale[ch] >= 0 || e.parkP[ch] != 0) {
+                StringBuilder pp = new StringBuilder();
+                for (int q = 0; q < DeskEngine.NP; q++) {
+                    if ((e.parkP[ch] & (1 << (q + 1))) != 0) {
+                        pp.append(DeskEngine.PARAMS[q]).append(' ').append(e.parkPV[ch][q]).append("  ");
+                    }
+                }
+                r.add(new String[] {"Chan " + (ch + 1), e.parked[ch] >= 0 ? e.parked[ch] + "%" : "", e.parkScale[ch] >= 0 ? e.parkScale[ch] + "%" : "", pp.toString().trim()});
             }
         }
         if (!e.parkedAddr.isEmpty()) {
@@ -2347,7 +2353,7 @@ final class DisplayRenderer {
             "Type: " + ft.name() + "    Address: " + (e.patch[ch] > 0 ? e.universe + 1 + "/" + e.patch[ch] : "unpatched")
                 + "    Footprint: " + ft.slots().length,
             "Intensity: " + Math.round(e.output(ch)) + "%    Source: " + e.sourceOf(ch),
-            (e.parked[ch] >= 0 ? "Parked  " : "") + (e.captured[ch] ? "Captured  " : "") + (e.nulled[ch] ? "Null  " : "")
+            (e.parked[ch] >= 0 || e.parkP[ch] != 0 ? "Parked  " : "") + (e.anyCaptured(ch) ? "Captured  " : "") + (e.anyNulled(ch) ? "Null  " : "")
                 + (e.highlight && java.util.Arrays.stream(e.selection).anyMatch(x -> x == ch) ? "Highlight" : "")};
         for (int i = 0; i < l.length; i++) {
             text(l[i], 1, 22.6 - i * 1.3, 0.65, i == 0 ? TXT : GREY);

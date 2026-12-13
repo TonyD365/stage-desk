@@ -101,6 +101,8 @@ public final class SelfTest {
                     + px / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_X1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0);
             double gsv = dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0
                     + py / dev.tonyd365.stagedesk.desk.ColorPicker.YMAX * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_S1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0);
+            double[] fitKB = DeskLayout.fit(0); // the picker is drawn squeezed into the area above the tab bar
+            gsv = fitKB[0] * gsv + fitKB[1];
             double dd = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * gsv, hh = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * gsv;
             // stand where the server put the player (its teleport may not have reached the client yet), then aim
             mc.player.setPos(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0).position());
@@ -788,7 +790,7 @@ public final class SelfTest {
         fh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 20 * 4.5, fs, e);
         expect("Faders display: fader 25 at 50%", fh != null && fh.kind().equals("fader") && fh.index() == 24 && Math.round(fh.value()) == 50);
         e.displays.close(1, e.displays.active[1]);
-        expect("History recorded", e.history.stream().anyMatch(l -> l.contains("Chan 47 At 101")));
+        expect("History recorded", e.history.stream().anyMatch(l -> l.contains("Chan 47 @ 101")));
         // milestone 3: auto patch from the network, fixture types, encoders, Home
         d.autoPatch();
         log("auto patch: {} (fixture id {}, start {}, type {}, patch {} {})", e.message, fixture(level).getFixtureId(), fixture(level).getChannelStart(), e.fixture(0).name(), e.patch[0], e.patch[1]);
@@ -1345,7 +1347,7 @@ public final class SelfTest {
             keys(d, "3 0 AT 5 ENTER");
             expect("Address level ends when the command line moves on", e.dmx()[499] == 0 || e.addrLive.isEmpty());
             keys(d, "SHIFT ENTER");
-            expect("Shift Enter posts the last command", e.commandLine().equals("Chan 30 At 5"));
+            expect("Shift Enter posts the last command", e.commandLine().equals("Chan 30 @ 5"));
             keys(d, "ESC");
             keys(d, "3 3 CAPTURE");
             expect("Capture on a typed selection", e.captured[32]);

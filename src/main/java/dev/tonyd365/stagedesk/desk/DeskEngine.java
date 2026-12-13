@@ -809,6 +809,75 @@ public final class DeskEngine {
     public final java.util.TreeMap<Integer, Integer> parkedAddr = new java.util.TreeMap<>();
     /** Scaled park (Eos [At] [/] n [Park]): the channel's live intensity times n percent (-1 none). */
     public final int[] parkScale = newMinus(CHANNELS);
+    /** Per-parameter Capture / Null / Park (Eos: {@code 1 Focus Capture}, {@code 8 Focus Make Null}, {@code 2 Pan Park}):
+     * one bit per parameter, bit 0 the intensity, bit q + 1 parameter q. The whole-channel arrays above stay for the plain forms. */
+    public final int[] capP = new int[CHANNELS], nullP = new int[CHANNELS], parkP = new int[CHANNELS];
+    /** The values of the parked parameters (parkP). */
+    public final int[][] parkPV = new int[CHANNELS][NP];
+
+    private static int bitOf(int q) {
+        return 1 << (q + 1);
+    }
+
+    /** Takes the parameter / category tokens (Focus, Color, Beam, Intensity, one parameter) out of {@code head} and returns
+     * them as a mask (0 when none was there). */
+    private int paramMask(List<String> head) {
+        int mask = 0;
+        for (int j = 0; j < head.size(); ) {
+            String x = head.get(j);
+            boolean bare = j + 1 >= head.size() || !isNumber(head.get(j + 1));
+            int m = 0;
+            switch (x) {
+                case "CATINT" -> m = 1;
+                case "CATFOCUS" -> m = catMask(0);
+                case "CATCOLOR" -> m = catMask(1);
+                case "CATBEAM" -> m = catMask(2);
+                case "IP" -> m = bare ? 1 : 0;
+                case "FP" -> m = bare ? catMask(0) : 0;
+                case "CP" -> m = bare ? catMask(1) : 0;
+                case "BP" -> m = bare ? catMask(2) : 0;
+                default -> {
+                    if (x.startsWith("PARAM")) {
+                        m = bitOf(Integer.parseInt(x.substring(5)));
+                    }
+                }
+            }
+            if (m != 0) {
+                mask |= m;
+                head.remove(j);
+            } else {
+                j++;
+            }
+        }
+        return mask;
+    }
+
+    private static int catMask(int cat) {
+        int m = 0;
+        for (int q = 0; q < NP; q++) {
+            m |= category(q) == cat ? bitOf(q) : 0;
+        }
+        return m;
+    }
+
+    /** True when parameter q (INT = intensity) of the channel is captured, wholly or by itself. */
+    public boolean capturedP(int ch, int q) {
+        return captured[ch] || (capP[ch] & bitOf(q)) != 0;
+    }
+
+    /** Any Capture / Null / Park of this channel, whole or by parameter. */
+    public boolean anyCaptured(int ch) {
+        return captured[ch] || capP[ch] != 0;
+    }
+
+    public boolean anyNulled(int ch) {
+        return nulled[ch] || nullP[ch] != 0;
+    }
+
+    public boolean anyParkedP(int ch) {
+        return parkP[ch] != 0;
+    }
+
     /** [Capture] [Capture]: every later manual change is captured. */
     public boolean captureLatch;
     /** The last executed command line, for [Shift] & [Enter]. */
@@ -840,6 +909,8 @@ public final class DeskEngine {
     /** Rem Dim is on: the stage before it, to put back when [Rem Dim] is pressed again. */
     public boolean remDim;
     private int[] remDimSaved;
+    /** Rem Dim was set by a finished command: the next key other than Next / Last / Rem Dim ends the mode. */
+    private boolean remDimLive;
     /** Live RemDim level (Setup default 0). */
     public static final int REMDIM_LEVEL = 0;
     /** [Level] key level (Setup default 80). */
@@ -2979,6 +3050,9 @@ public final class DeskEngine {
     }
 
     public float paramOut(int ch, int q) {
+        if ((parkP[ch] & bitOf(q)) != 0) {
+            return parkPV[ch][q];
+        }
         if (highlight && q != PAN && q != TILT && q != FOCUS && q != STROBE && contains(selection, ch)) {
             // Eos default highlight: intensity full, colour and image at home, focus / shutter / form unchanged
             if (q == RED || q == GREEN || q == BLUE || q == GOBO || q == GOBOROT || q == PRISM) {
@@ -3130,7 +3204,11 @@ public final class DeskEngine {
     void releaseParams(int[] chans) {
         for (int ch = 0; ch < CHANNELS; ch++) {
             if ((chans == null || contains(chans, ch)) && !captured[ch]) {
-                Arrays.fill(progP[ch], -1);
+                for (int q = 0; q < NP; q++) {
+                    if ((capP[ch] & bitOf(q)) == 0) {
+                        progP[ch][q] = -1;
+                    }
+                }
             }
         }
     }
@@ -3846,8 +3924,14 @@ public final class DeskEngine {
     void clearManual(Cue c) {
         for (int ch = 0; ch < CHANNELS; ch++) {
             if (c.expl[ch] && !captured[ch]) {
-                prog[ch] = -1;
-                Arrays.fill(progP[ch], -1);
+                if ((capP[ch] & 1) == 0) {
+                    prog[ch] = -1;
+                }
+                for (int q = 0; q < NP; q++) {
+                    if ((capP[ch] & bitOf(q)) == 0) {
+                        progP[ch][q] = -1;
+                    }
+                }
             }
         }
     }
@@ -4387,7 +4471,7 @@ public final class DeskEngine {
         return switch (t) {
             case "CHAN" -> "Chan";
             case "LIST" -> "Cue List";
-            case "AT" -> "At";
+            case "AT" -> "@";
             case "THRU" -> "Thru";
             case "FULL" -> "Full";
             case "OUT" -> "Out";
@@ -4527,6 +4611,9 @@ public final class DeskEngine {
         }
         prevKey = lastKey;
         lastKey = k;
+        if (remDim && remDimLive && !k.equals("NEXT") && !k.equals("LAST") && !k.equals("REMDIM") && !k.equals("SHIFT")) {
+            remDim = false; // any other key ends Rem Dim mode, leaving the levels as they are
+        }
         if (helpNext && !k.equals("HELP")) {
             // [Help] then a key: its name, what it does and how it is used (the key does not run)
             helpNext = false;
@@ -4786,8 +4873,9 @@ public final class DeskEngine {
             case "CLR" -> {
                 // Clear only edits the command line (it never touches stage levels; [Clear] [Sneak] [Enter] releases)
                 if (tokens.isEmpty()) {
-                    // a terminated (empty) line: [Clear] deselects
+                    // a terminated (empty) line: [Clear] deselects (and an address held at a level goes back)
                     message = "";
+                    addrLive.clear();
                     if (selection.length > 0) {
                         lastSelection = selection;
                         rememberSelection(selection);
@@ -4806,6 +4894,9 @@ public final class DeskEngine {
                     message = "Closed Tab " + Displays.number(ft);
                     syncMode();
                     return;
+                }
+                if (tokens.contains("ADDRESS") || tokens.isEmpty()) {
+                    addrLive.clear(); // Address At Level: the address goes back when the command line is cleared
                 }
                 tokens.clear();
                 message = "";
@@ -4925,18 +5016,31 @@ public final class DeskEngine {
                 message = "";
             }
             case "SELMAN", "SELACT" -> {
-                int[] within = tokens.isEmpty() ? null : parseSelection(new ArrayList<>(tokens));
+                // [chans] [Select Manual]: of those channels; a parameter key before it restricts to that parameter
+                // ([Color] [Select Manual]); [Select Active] twice: active, minus what a submaster contributes
+                List<String> head = new ArrayList<>(tokens);
+                int mask = k.equals("SELMAN") ? paramMask(head) : 0;
+                boolean noSub = k.equals("SELACT") && prevKey.equals("SELACT") && tokens.isEmpty();
+                int[] within = head.isEmpty() ? null : parseSelection(head);
                 tokens.clear();
                 List<Integer> l = new ArrayList<>();
                 for (int ch = 0; ch < CHANNELS; ch++) {
                     if (within != null && !contains(within, ch)) {
                         continue;
                     }
-                    boolean manual = prog[ch] >= 0;
-                    for (int q = 0; q < NP && !manual; q++) {
-                        manual = progP[ch][q] >= 0;
+                    boolean manual = false;
+                    if (mask == 0) {
+                        manual = prog[ch] >= 0;
+                        for (int q = 0; q < NP && !manual; q++) {
+                            manual = progP[ch][q] >= 0;
+                        }
+                    } else {
+                        manual = (mask & 1) != 0 && prog[ch] >= 0;
+                        for (int q = 0; q < NP && !manual; q++) {
+                            manual = (mask & bitOf(q)) != 0 && progP[ch][q] >= 0;
+                        }
                     }
-                    if (k.equals("SELMAN") ? manual : output(ch) > 0) {
+                    if (k.equals("SELMAN") ? manual : output(ch) > 0 && (!noSub || sub(ch) <= 0)) {
                         l.add(ch);
                     }
                 }
@@ -5621,15 +5725,53 @@ public final class DeskEngine {
                     storeZeroOthers = false;
                     recChans = null;
                 }
+            } else if (remdim > 0 && rec >= 0 && remdim > rec) {
+                // [chans] [Record] [Sub] n [Rem Dim]: the target is narrowed to those channels, the rest stored at 0
+                List<String> head = new ArrayList<>(t.subList(0, rec));
+                int[] keep = head.isEmpty() ? selection : parseSelection(head);
+                selection = keep;
+                List<String> tail = new ArrayList<>(t.subList(rec + 1, remdim));
+                if (recOnlyTok) {
+                    tail.add(0, "RECONLY");
+                }
+                storeOnly = keep.clone();
+                storeZeroOthers = true;
+                recChans = keep.clone();
+                try {
+                    record(tail);
+                } finally {
+                    storeOnly = null;
+                    storeZeroOthers = false;
+                    recChans = null;
+                }
             } else if (remdim >= 0) {
                 remDimCommand(t, remdim);
             } else if (patchMode && t.stream().anyMatch(PATCH_ATTRS::contains)) {
                 patchAttr(t);
-            } else if (!t.isEmpty() && t.get(t.size() - 1).equals("MAKENULL")) {
-                int[] sel = t.size() > 1 ? parseSelection(new ArrayList<>(t.subList(0, t.size() - 1))) : selection;
-                boolean on = Arrays.stream(sel).anyMatch(c -> !nulled[c]);
+            } else if (!t.isEmpty() && t.get(t.size() - 1).equals("CAPTURE") && t.size() > 1) {
+                // {chans} {Focus} [Capture] [Enter]: captures those parameters only
+                List<String> head = new ArrayList<>(t.subList(0, t.size() - 1));
+                int mask = paramMask(head);
+                int[] sel = head.isEmpty() ? selection : parseSelection(head);
+                int m2 = mask;
+                boolean on = Arrays.stream(sel).anyMatch(c -> (capP[c] & m2) != m2);
                 for (int ch : sel) {
-                    nulled[ch] = on;
+                    capP[ch] = on ? capP[ch] | mask : capP[ch] & ~mask;
+                }
+                selection = sel;
+                message = (on ? "Captured " : "Released capture of ") + sel.length + " ch";
+            } else if (!t.isEmpty() && t.get(t.size() - 1).equals("MAKENULL")) {
+                List<String> head = new ArrayList<>(t.subList(0, t.size() - 1));
+                int mask = paramMask(head);
+                int[] sel = !head.isEmpty() ? parseSelection(head) : selection;
+                boolean on = mask != 0 ? Arrays.stream(sel).anyMatch(c -> (nullP[c] & mask) != mask) : Arrays.stream(sel).anyMatch(c -> !nulled[c]);
+                for (int ch : sel) {
+                    if (mask != 0) {
+                        nullP[ch] = on ? nullP[ch] | mask : nullP[ch] & ~mask;
+                    } else {
+                        nulled[ch] = on;
+                        nullP[ch] = 0;
+                    }
                 }
                 selection = sel;
                 message = (on ? "Make Null: " : "Null removed: ") + sel.length + " ch";
@@ -5647,7 +5789,7 @@ public final class DeskEngine {
                 int[] sel = parseSelection(new ArrayList<>(t.subList(0, t.size() - 1)));
                 selection = sel;
                 blockChannels(sel);
-            } else if (t.size() >= 2 && !t.contains("UPDATE") && (t.get(t.size() - 1).equals("MAKEMAN") || t.get(t.size() - 1).equals("MAKEABS"))) {
+            } else if (!t.contains("UPDATE") && (t.get(t.size() - 1).equals("MAKEMAN") || t.get(t.size() - 1).equals("MAKEABS"))) {
                 makeVerb(t);
             } else if (t.size() == 1 && t.get(0).equals("PARK")) {
                 // [Park] [Enter]: unpark every channel, after a confirm
@@ -5658,7 +5800,8 @@ public final class DeskEngine {
                 }
                 int n = 0;
                 for (int ch = 0; ch < CHANNELS; ch++) {
-                    n += parked[ch] >= 0 || parkScale[ch] >= 0 ? 1 : 0;
+                    n += parked[ch] >= 0 || parkScale[ch] >= 0 || parkP[ch] != 0 ? 1 : 0;
+                    parkP[ch] = 0;
                     parked[ch] = -1;
                     parkScale[ch] = -1;
                 }
@@ -5795,13 +5938,42 @@ public final class DeskEngine {
                 message = "Recalled " + sel.length + " ch from Cue " + refList + "/" + cueName(refKey);
             } else if (park > 0) {
                 int at = t.indexOf("AT");
-                int[] sel = parseSelection(t.subList(0, at > 0 && at < park ? at : park));
+                List<String> phead = new ArrayList<>(t.subList(0, at > 0 && at < park ? at : park));
+                int pmask = paramMask(phead);
+                if (pmask != 0 && pmask != 1) {
+                    // {chans} {Pan} [Park]: parks those parameters at their value (or at the one typed after [At]); again unparks
+                    int[] sel = phead.isEmpty() ? selection : parseSelection(phead);
+                    int pm = pmask & ~1;
+                    boolean typed = at > 0 && at + 1 < park && !t.get(at + 1).equals("SLASH");
+                    boolean on = typed || Arrays.stream(sel).anyMatch(c -> (parkP[c] & pm) != pm);
+                    for (int ch : sel) {
+                        for (int q = 0; q < NP; q++) {
+                            if ((pm & bitOf(q)) == 0 || !hasParam(ch, q)) {
+                                continue;
+                            }
+                            if (on) {
+                                parkPV[ch][q] = typed ? level(t.subList(at + 1, park)) : Math.round(paramOut(ch, q));
+                                parkP[ch] |= bitOf(q);
+                            } else {
+                                parkP[ch] &= ~bitOf(q);
+                            }
+                        }
+                        if ((pmask & 1) != 0) {
+                            parked[ch] = on ? Math.round(output(ch)) : -1;
+                        }
+                    }
+                    selection = sel;
+                    message = (on ? "Park: " : "Unparked: ") + sel.length + " ch";
+                    return;
+                }
+                int[] sel = parseSelection(phead);
                 boolean atPark = at == park - 1;
                 boolean scaled = at > 0 && at + 1 < park && t.get(at + 1).equals("SLASH");
                 // a plain [Park] on a mixed list unparks all of it (when any is parked), never swaps each channel
-                boolean anyParked = at < 0 && Arrays.stream(sel).anyMatch(c -> parked[c] >= 0 || parkScale[c] >= 0);
+                boolean anyParked = at < 0 && Arrays.stream(sel).anyMatch(c -> parked[c] >= 0 || parkScale[c] >= 0 || parkP[c] != 0);
                 for (int ch : sel) {
                     if (anyParked) {
+                        parkP[ch] = 0;
                         parked[ch] = -1;
                         parkScale[ch] = -1;
                         continue;
@@ -6162,15 +6334,38 @@ public final class DeskEngine {
             }
         }
         remDim = true;
+        remDimLive = true;
         message = "Rem Dim: " + n + " ch";
     }
 
     /** {Make Manual}: the selection's current values become manual. {Make Absolute}: palette references become values. */
     private void makeVerb(List<String> t) {
         boolean man = t.get(t.size() - 1).equals("MAKEMAN");
-        int[] sel = t.size() > 1 ? parseSelection(new ArrayList<>(t.subList(0, t.size() - 1))) : selection;
+        List<String> head = new ArrayList<>(t.subList(0, t.size() - 1));
+        int mask = paramMask(head);
+        int[] sel = !head.isEmpty() ? parseSelection(head) : selection;
         for (int ch : sel) {
-            if (man) {
+            if (mask != 0) {
+                // Make Manual / Make Absolute on single parameters or categories
+                if ((mask & 1) != 0) {
+                    if (man) {
+                        prog[ch] = Math.round(base(ch));
+                    } else {
+                        progRef[ch][0] = -1;
+                        prog[ch] = prog[ch] < 0 ? Math.round(base(ch)) : prog[ch];
+                    }
+                }
+                for (int q = 0; q < NP; q++) {
+                    if ((mask & bitOf(q)) != 0 && fixture(ch).has(q)) {
+                        if (man) {
+                            progP[ch][q] = Math.round(paramOut(ch, q));
+                        } else {
+                            progRef[ch][q + 1] = -1;
+                            progP[ch][q] = progP[ch][q] < 0 ? Math.round(paramOut(ch, q)) : progP[ch][q];
+                        }
+                    }
+                }
+            } else if (man) {
                 prog[ch] = Math.round(base(ch));
                 for (int q = 0; q < NP; q++) {
                     if (fixture(ch).has(q)) {
@@ -6749,6 +6944,42 @@ public final class DeskEngine {
 
     /** Selection with Odd / Even / Reverse / Offset n applied (in this order of the list). */
     private int[] parseSelection(List<String> t) {
+        // Offset works per sub-list: 1 Thru 20 Offset Even + 60 Thru 80 Offset 3
+        int firstMod = -1, lastOp = -1;
+        for (int i = 0; i < t.size(); i++) {
+            String x = t.get(i);
+            if (firstMod < 0 && (x.equals("ODD") || x.equals("EVEN") || x.equals("REVERSE") || x.equals("RANDOM") || x.equals("OFFSET")
+                    || x.equals("MIRRORIN") || x.equals("MIRROROUT"))) {
+                firstMod = i;
+            }
+            if ((x.equals("PLUS") || x.equals("MINUS")) && firstMod >= 0) {
+                lastOp = i;
+            }
+        }
+        if (lastOp > 0 && !t.contains("GROUP")) {
+            List<Integer> acc = new ArrayList<>();
+            List<String> seg = new ArrayList<>();
+            boolean add = true;
+            for (int i = 0; i <= t.size(); i++) {
+                String x = i < t.size() ? t.get(i) : "";
+                if (i == t.size() || (x.equals("PLUS") || x.equals("MINUS")) && !seg.isEmpty() && i <= lastOp) {
+                    int[] part = parseSelection(new ArrayList<>(seg));
+                    for (int c : part) {
+                        if (add) {
+                            acc.remove(Integer.valueOf(c));
+                            acc.add(c);
+                        } else {
+                            acc.remove(Integer.valueOf(c));
+                        }
+                    }
+                    seg.clear();
+                    add = !x.equals("MINUS");
+                } else {
+                    seg.add(x);
+                }
+            }
+            return acc.stream().mapToInt(Integer::intValue).toArray();
+        }
         List<String> plain = new ArrayList<>();
         List<String> mods = new ArrayList<>();
         for (int i = 0; i < t.size(); i++) {
@@ -7762,7 +7993,12 @@ public final class DeskEngine {
     }
 
     /** Whether the selective store takes parameter q (INT intensity). */
+    private int curStoreCh = -1;
+
     private boolean storeTakes(int q) {
+        if (curStoreCh >= 0 && (nullP[curStoreCh] & bitOf(q)) != 0) {
+            return false; // {Make Null} on this parameter: Record leaves it out
+        }
         boolean sel = (storeCats == -1 && storeParamSel == null) || (storeCats & catBit(q)) != 0 || storeParamSel != null && storeParamSel[q + 1];
         boolean excl = (storeExclCats & catBit(q)) != 0 || storeParamExcl != null && storeParamExcl[q + 1];
         return sel && !excl;
@@ -7828,6 +8064,7 @@ public final class DeskEngine {
         int ufl = update ? (updateModeNow >= 0 ? updateModeNow : updateMode) : 0;
         for (int ch = 0; ch < CHANNELS; ch++) {
             boolean zeroOnly = storeZeroOthers && storeOnly != null && !contains(storeOnly, ch);
+            curStoreCh = ch;
             if (nulled[ch] || storeOnly != null && !contains(storeOnly, ch) && !zeroOnly || storeExclude != null && contains(storeExclude, ch)) {
                 continue; // {Make Null}, not in a selective store, or left out by a negative store
             }
