@@ -266,6 +266,9 @@ public final class SelfTest {
             {"tab-inst", "1", "CLR"},
             {"m2-psd", "2", "CLR"},
             {"m2-faders", "2", "CLR"},
+            {"m2-browser", "2", "CLR"},
+            {"m2-color", "2", "CLR"},
+            {"m2-ml", "2", "CLR"},
             {"typing", "2", "CLR"},
             {"type-error", "2", "CLR"},
             {"macro-edit", "2", "CLR"},
@@ -429,7 +432,16 @@ public final class SelfTest {
                         faceMonitor(server);
                     }
                     if (c[0].startsWith("m2-")) {
-                        d.engine.displays.open(1, c[0].equals("m2-psd") ? dev.tonyd365.stagedesk.desk.Displays.PSD : dev.tonyd365.stagedesk.desk.Displays.FADERS);
+                        d.engine.displays.open(1, switch (c[0]) {
+                            case "m2-psd" -> dev.tonyd365.stagedesk.desk.Displays.PSD;
+                            case "m2-browser" -> dev.tonyd365.stagedesk.desk.Displays.BROWSER;
+                            case "m2-color" -> dev.tonyd365.stagedesk.desk.Displays.COLOR;
+                            case "m2-ml" -> 5;
+                            default -> dev.tonyd365.stagedesk.desk.Displays.FADERS;
+                        });
+                        if (c[0].equals("m2-browser")) {
+                            d.engine.displays.scroll[1] = 6;
+                        }
                         keys(d, "CHAN 1 THRU 4 ENTER");
                         faceMonitor2(server);
                     }
