@@ -322,8 +322,8 @@ public class DeskBlock extends BaseEntityBlock {
                 // a browser row ("dopen") scrolls the list as well
                 int m = h.kind().equals("dlist") ? h.index() : h.index() / 1000;
                 if (e.displays.current(m) == Displays.BROWSER) {
-                    e.displays.scroll[m] = Math.max(0, Math.min(DeskLayout.browserMost() - DeskLayout.browserRows(m),
-                            DeskLayout.browserScroll(e, m) - dir * 2));
+                    dev.tonyd365.stagedesk.ui.Box list = dev.tonyd365.stagedesk.ui.Tabs.browserList(e, m);
+                    e.displays.scroll[m] = Math.max(0, Math.min(list.maxScroll(), list.first - dir * 2));
                 } else {
                     e.displays.scroll[m] = Math.max(0, e.displays.scroll[m] - dir * 2);
                     if (DeskLayout.gridScroll(e, m)) {

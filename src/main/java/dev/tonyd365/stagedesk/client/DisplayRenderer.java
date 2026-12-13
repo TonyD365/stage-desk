@@ -41,24 +41,38 @@ final class DisplayRenderer {
         return sk * s + sb;
     }
 
+    /** Clip rectangle {x0, x1, s0, s1} in final panel coordinates (null: none): every primitive below intersects with it, so
+     * a tab can never draw over the tab bar, command line, softkeys or CIA. */
+    private static double[] cr;
+
+    /** A face in final coordinates (x without the monitor's offset, s already fitted), cut to the clip rectangle. */
+    private static void face(double x0, double x1, double s0, double s1, double z, int rgb) {
+        if (cr != null) {
+            x0 = Math.max(x0, cr[0]);
+            x1 = Math.min(x1, cr[1]);
+            s0 = Math.max(s0, cr[2]);
+            s1 = Math.min(s1, cr[3]);
+            if (x0 >= x1 || s0 >= s1) {
+                return;
+            }
+        }
+        p.face(u0 + x0, u0 + x1, s0, s1, z, rgb, FB);
+    }
+
     private static void rect(double x0, double x1, double s0, double s1, int rgb) {
-        s0 = ms(s0);
-        s1 = ms(s1);
-        p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.01, rgb, FB);
+        face(x0, x1, ms(s0), ms(s1), Z - 0.01, rgb);
     }
 
     /** A rectangle drawn in front of a frame's fill (e.g. a fader knob inside its frame). */
     private static void rectOver(double x0, double x1, double s0, double s1, int rgb) {
-        s0 = ms(s0);
-        s1 = ms(s1);
-        p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.016, rgb, FB);
+        face(x0, x1, ms(s0), ms(s1), Z - 0.016, rgb);
     }
 
     private static void frame(double x0, double x1, double s0, double s1, int edge, int fill) {
         s0 = ms(s0);
         s1 = ms(s1);
-        p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.008, edge, FB);
-        p.face(u0 + x0 + 0.1, u0 + x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.012, fill, FB);
+        face(x0, x1, s0, s1, Z - 0.008, edge);
+        face(x0 + 0.1, x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.012, fill);
     }
 
     /** The open right-click menu's box on the monitor being drawn (x0, x1, s0, s1), or null: text under it is not drawn
@@ -73,7 +87,17 @@ final class DisplayRenderer {
         if (under(clip, t, x, sTop, size) || under(clip2, t, x, sTop, size)) {
             return;
         }
-        p.frontText(t, u0 + x, ms(sTop), TZ, size * sk, argb);
+        double top = ms(sTop), fs = size * sk;
+        if (cr != null) {
+            // outside the clip rectangle: skipped; running over its right edge: trimmed
+            if (top > cr[3] + 0.05 || top - fs < cr[2] - 0.2 * fs || x < cr[0] - 0.01 || x > cr[1]) {
+                return;
+            }
+            while (t.length() > 1 && x + PanelDraw.width(t, fs) > cr[1] + 0.01) {
+                t = t.substring(0, t.length() - 1);
+            }
+        }
+        p.frontText(t, u0 + x, top, TZ, fs, argb);
     }
 
     private static void textC(String t, double x0, double x1, double sTop, double size, int argb) {
@@ -124,6 +148,9 @@ final class DisplayRenderer {
             sk = f[0];
             sb = f[1];
         }
+        // everything a tab draws stays inside the area between the top bar and the tab bar
+        double[] area = dev.tonyd365.stagedesk.ui.Tabs.area(m);
+        cr = new double[] {area[0], area[1], area[2], area[3]};
         // the display (or the label keyboard while a label is typed on monitor 1)
         if (!e.labelTarget.isEmpty() && m == 0) {
             text("Label " + e.labelTarget.replace("CUE ", "Cue "), 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
@@ -157,7 +184,7 @@ final class DisplayRenderer {
                 }
             }
         } else switch (tab) {
-            case Displays.BROWSER -> browser(e, m);
+            case Displays.BROWSER, Displays.MLCTRL, Displays.COLOR -> tree(e, m, tab);
             case Displays.CHANNELS -> {
                 stripOff = off(m);
                 if (e.format && e.blind) {
@@ -171,7 +198,6 @@ final class DisplayRenderer {
                 }
             }
             case Displays.PSD -> psd(e, m);
-            case Displays.MLCTRL -> mlControls(e);
             case Displays.PATCH -> {
                 if (e.patchByAddress) {
                     list(e, m, "Patch", new String[] {"Address", "Chan", "Type", "Label", "Output"},
@@ -235,7 +261,6 @@ final class DisplayRenderer {
                 cellColor = null;
             }
             case Displays.FILE -> fileBrowser(be, m);
-            case Displays.COLOR -> colorPicker(e);
             case Displays.CURVES -> list(e, m, "Curves", new String[] {"#", "Curve", "Shape", "Chans"},
                     new double[] {1, 5, 18, 38}, curveRows(e));
             case Displays.SHEET -> sheet(e, m);
@@ -276,6 +301,7 @@ final class DisplayRenderer {
         }
         sk = 1;
         sb = 0;
+        cr = null;
         // tab bar (monitor 2: above its softkey row)
         double o = off(m);
         rect(0, 46, TAB_S0 + o - 0.15, TAB_S1 + o + 0.15, BAR);
@@ -598,42 +624,6 @@ final class DisplayRenderer {
             {36, "fader"}, {28, "fader"}, {31, "lamp"}, {5, "move"}, {10, "pixels"}, {7, "keys"}, {41, "camera"}, {42, "disk"}};
         for (Object[] r : m) {
             GLYPH_OF.put((Integer) r[0], (String) r[1]);
-        }
-    }
-
-    private static void browser(DeskEngine e, int m) {
-        text("Displays", 1, 24.6, 0.7, GREY);
-        text("Controls", 1 + 2 * BR_COL_W, 24.6, 0.7, GREY);
-        int first = DeskLayout.browserScroll(e, m), vis = DeskLayout.browserRows(m);
-        int[] row = new int[3];
-        for (Displays.Def d : Displays.ALL) {
-            int c = d.column(), r = row[c]++ - first;
-            if (r < 0 || r >= vis) {
-                continue; // scrolled off (wheel scrolls the lists), never drawn into the command line area
-            }
-            double x0 = 1 + c * BR_COL_W, s1 = BR_TOP - r * BR_ROW_H;
-            Object[] ic = ICONS.getOrDefault(d.tab(), new Object[] {c == 2 ? 0x3E1A5E : 0x0E2A3A, ""});
-            rect(x0, x0 + 1.2, s1 - BR_ROW_H + 0.12, s1, (Integer) ic[0]);
-            String[] g = GLYPHS.get(GLYPH_OF.getOrDefault(d.tab(), "list"));
-            double px = 0.17, gx = x0 + 0.6 - 2.5 * px, gs = s1 - 0.06 - (BR_ROW_H - 0.12 - 5 * px) / 2;
-            for (int gy = 0; gy < 5; gy++) {
-                for (int gxi = 0; gxi < 5; gxi++) {
-                    if (g[gy].charAt(gxi) == '#') {
-                        rect(gx + gxi * px, gx + (gxi + 1) * px, gs - (gy + 1) * px, gs - gy * px, 0xD8DCE2);
-                    }
-                }
-            }
-            rect(x0 + 1.2, x0 + BR_COL_W - 0.3, s1 - BR_ROW_H + 0.12, s1, 0x1C1D20);
-            String label = d.name() + " [Tab " + d.tab() + "]";
-            text(fit(label, 0.62, BR_COL_W - 2), x0 + 1.5, s1 - 0.35, 0.62, d.works() ? TXT : DIM);
-        }
-        // scroll bar at the right: the visible part of the list
-        int most = DeskLayout.browserMost();
-        if (most > vis) {
-            double top = BR_TOP, bot = BR_TOP - vis * BR_ROW_H, xr = 1 + 3 * BR_COL_W + 0.1;
-            rect(xr, xr + 0.5, bot, top, 0x1C1D20);
-            double h = (top - bot) * vis / most, y1 = top - (top - bot) * first / most;
-            rect(xr + 0.05, xr + 0.45, y1 - h, y1, 0x8A8E96);
         }
     }
 
@@ -1247,54 +1237,233 @@ final class DisplayRenderer {
         textC(t, x0, x1, s1 - (s1 - s0) / 2 + size / 2, size, lit ? ORANGE : TXT);
     }
 
-    /** ML Controls, as Eos's Tab 5: category keys down the left, every category as a block (header column, tool, fader strips). */
-    private static void mlControls(DeskEngine e) {
-        int[] sel = e.selection;
-        int ch0 = sel.length == 0 ? -1 : sel[0];
-        text("ML Controls", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
-        textR(sel.length == 0 ? "No channels selected" : "Chan " + (ch0 + 1) + (sel.length > 1 ? " + " + (sel.length - 1) : "") + "   " + e.fixture(ch0).name(),
-                45.5, CONTENT_S1 - 0.05, 0.6, GREY);
-        java.util.List<Integer> shown = DeskLayout.mlPages(e);
-        for (DeskLayout.MlCell c : DeskLayout.mlCells(e)) {
-            switch (c.kind()) {
-                case "rail" -> {
-                    int k = 0;
-                    while (ML_RAIL[k] != c.page()) {
-                        k++;
-                    }
-                    boolean has = shown.contains(c.page());
-                    frame(c.x0(), c.x1(), c.s0(), c.s1(), c.page() == e.mlStart && has ? 0xF0A030 : 0x55575C, 0x232427);
-                    textC(ML_RAIL_NAMES[k], c.x0(), c.x1(), c.s1() - 0.32, 0.45, has ? ORANGE : DIM);
-                }
-                case "homeall" -> {
-                    frame(c.x0(), c.x1(), c.s0(), c.s1(), 0x55575C, 0x232427);
-                    homeIcon((c.x0() + c.x1()) / 2, (c.s0() + c.s1()) / 2);
-                }
-                case "allnps" -> {
-                    frame(c.x0(), c.x1(), c.s0(), c.s1(), e.mlAllNps ? 0xF0A030 : 0x55575C, e.mlAllNps ? 0x3A2810 : 0x232427);
-                    textC("AllNPs", c.x0(), c.x1(), c.s1() - 0.32, 0.45, e.mlAllNps ? ORANGE : TXT);
-                }
-                case "head" -> {
-                    frame(c.x0(), c.x1(), c.s0(), c.s1(), 0x3A3B3E, 0x0E0E10);
-                    String n = DeskEngine.ENC_PAGES[c.page()];
-                    textC(n.equals("Intensity") ? "Intens" : n, c.x0(), c.x1(), c.s1() - 0.12, 0.45, ORANGE);
-                    double y = c.s1() - ML_TITLE;
-                    fl(1, c.x0() + 0.15, c.x1() - 0.15, y - ML_BTN + 0.1, y, 0x55575C, 0x232427);
-                    homeIcon((c.x0() + c.x1()) / 2, y - ML_BTN / 2 + 0.05);
-                    String[] bs = DeskLayout.mlHeadButtons(c.page());
-                    for (int b = 0; b < bs.length; b++) {
-                        double t = y - (b + 1) * ML_BTN;
-                        mlBtn(bs[b], c.x0() + 0.15, c.x1() - 0.15, t - ML_BTN + 0.1, t, false);
-                    }
-                }
-                case "tool" -> mlTool(e, c, ch0, sel);
-                default -> mlStrip(e, c, ch0);
+    // ---- box trees (dev.tonyd365.stagedesk.ui): the same tree is hit-tested by DeskLayout.screen ----
+
+    private interface BoxPaint {
+        void paint(DeskEngine e, dev.tonyd365.stagedesk.ui.Box b);
+    }
+
+    private static final Map<String, BoxPaint> PAINTERS = new java.util.HashMap<>();
+
+    /** Draws the migrated tab {@code tab} of monitor {@code m} from its box tree. */
+    private static void tree(DeskEngine e, int m, int tab) {
+        dev.tonyd365.stagedesk.ui.Box root = dev.tonyd365.stagedesk.ui.Tabs.root(e, m, tab);
+        if (root != null) {
+            drawBox(e, root);
+        }
+    }
+
+    /** Draws a box and what is in it: clipped to its rectangle (unless it opted out), style, painter, children, scroll bar. */
+    private static void drawBox(DeskEngine e, dev.tonyd365.stagedesk.ui.Box b) {
+        if (!b.visible) {
+            return;
+        }
+        double[] saveCr = cr;
+        double saveK = sk, saveB = sb;
+        if (b.clip) {
+            double[] r = {b.x0, b.x1, ms(b.s0), ms(b.s1)};
+            if (cr != null) {
+                r = new double[] {Math.max(r[0], cr[0]), Math.min(r[1], cr[1]), Math.max(r[2], cr[2]), Math.min(r[3], cr[3])};
             }
+            cr = r;
         }
-        if (shown.isEmpty()) {
-            textC(sel.length == 0 ? "Select channels to see their parameters (or AllNPs)" : "The selection has no non-intensity parameters",
-                    ML_X0, ML_X1, (ML_ROW1_S1 + 5.6) / 2, 0.55, DIM);
+        if (b.bg >= 0 && b.edge >= 0) {
+            frame(b.x0, b.x1, b.s0, b.s1, b.edge, b.bg);
+        } else if (b.bg >= 0) {
+            rect(b.x0, b.x1, b.s0, b.s1, b.bg);
         }
+        if (b.text != null) {
+            boxText(b);
+        }
+        if (b.paint != null && PAINTERS.containsKey(b.paint)) {
+            PAINTERS.get(b.paint).paint(e, b);
+        }
+        if (b.kind == dev.tonyd365.stagedesk.ui.Box.Kind.SCALE) {
+            // children are in design coordinates: s' = k * s + b, inside the fit of the parent
+            sb = sk * b.b + sb;
+            sk = sk * b.k;
+        }
+        for (dev.tonyd365.stagedesk.ui.Box k : b.kids) {
+            drawBox(e, k);
+        }
+        sk = saveK;
+        sb = saveB;
+        cr = saveCr;
+        if (b.bar && b.kind == dev.tonyd365.stagedesk.ui.Box.Kind.LIST && b.total > b.visibleRows()) {
+            // scroll bar at the right: the visible part of the list
+            int vis = b.visibleRows();
+            double top = b.s1, bot = top - vis * b.rowH, xr = b.x1 + 0.1;
+            rect(xr, xr + 0.5, bot, top, 0x1C1D20);
+            double h = (top - bot) * vis / b.total, y1 = top - (top - bot) * b.first / b.total;
+            rect(xr + 0.05, xr + 0.45, y1 - h, y1, 0x8A8E96);
+        }
+    }
+
+    /** A box's text: shrunk to fit when asked, else cut with ".." when it does not fit. */
+    private static void boxText(dev.tonyd365.stagedesk.ui.Box b) {
+        String t = b.text;
+        double size = b.size, w = b.x1 - b.x0;
+        if (b.shrink && PanelDraw.width(t, size) > w) {
+            size = Math.max(0.2, size * w / PanelDraw.width(t, size));
+        }
+        if (PanelDraw.width(t, size) > w) {
+            while (t.length() > 1 && PanelDraw.width(t + "..", size) > w) {
+                t = t.substring(0, t.length() - 1);
+            }
+            t += "..";
+        }
+        double tw = PanelDraw.width(t, size);
+        double x = b.align == 1 ? (b.x0 + b.x1) / 2 - tw / 2 : b.align == 2 ? b.x1 - tw : b.x0;
+        text(t, x, b.s1, size, 0xFF000000 | b.color);
+    }
+
+    static {
+        PAINTERS.put("text", (e, b) -> {
+        });
+        PAINTERS.put("brItem", (e, b) -> {
+            Displays.Def d = (Displays.Def) b.data;
+            int c = d.column();
+            double x0 = b.x0, s1 = b.s1;
+            Object[] ic = ICONS.getOrDefault(d.tab(), new Object[] {c == 2 ? 0x3E1A5E : 0x0E2A3A, ""});
+            rect(x0, x0 + 1.2, s1 - BR_ROW_H + 0.12, s1, (Integer) ic[0]);
+            String[] g = GLYPHS.get(GLYPH_OF.getOrDefault(d.tab(), "list"));
+            double px = 0.17, gx = x0 + 0.6 - 2.5 * px, gs = s1 - 0.06 - (BR_ROW_H - 0.12 - 5 * px) / 2;
+            for (int gy = 0; gy < 5; gy++) {
+                for (int gxi = 0; gxi < 5; gxi++) {
+                    if (g[gy].charAt(gxi) == '#') {
+                        rect(gx + gxi * px, gx + (gxi + 1) * px, gs - (gy + 1) * px, gs - gy * px, 0xD8DCE2);
+                    }
+                }
+            }
+            rect(x0 + 1.2, x0 + BR_COL_W - 0.3, s1 - BR_ROW_H + 0.12, s1, 0x1C1D20);
+            String label = d.name() + " [Tab " + d.tab() + "]";
+            text(fit(label, 0.62, BR_COL_W - 2), x0 + 1.5, s1 - 0.35, 0.62, d.works() ? TXT : DIM);
+        });
+        // ML Controls
+        PAINTERS.put("mlrail", (e, b) -> {
+            DeskLayout.MlCell c = (DeskLayout.MlCell) b.data;
+            int k = 0;
+            while (ML_RAIL[k] != c.page()) {
+                k++;
+            }
+            boolean has = DeskLayout.mlPages(e).contains(c.page());
+            frame(c.x0(), c.x1(), c.s0(), c.s1(), c.page() == e.mlStart && has ? 0xF0A030 : 0x55575C, 0x232427);
+            textC(ML_RAIL_NAMES[k], c.x0(), c.x1(), c.s1() - 0.32, 0.45, has ? ORANGE : DIM);
+        });
+        PAINTERS.put("mlhomeall", (e, b) -> {
+            DeskLayout.MlCell c = (DeskLayout.MlCell) b.data;
+            frame(c.x0(), c.x1(), c.s0(), c.s1(), 0x55575C, 0x232427);
+            homeIcon((c.x0() + c.x1()) / 2, (c.s0() + c.s1()) / 2);
+        });
+        PAINTERS.put("mlallnps", (e, b) -> {
+            DeskLayout.MlCell c = (DeskLayout.MlCell) b.data;
+            frame(c.x0(), c.x1(), c.s0(), c.s1(), e.mlAllNps ? 0xF0A030 : 0x55575C, e.mlAllNps ? 0x3A2810 : 0x232427);
+            textC("AllNPs", c.x0(), c.x1(), c.s1() - 0.32, 0.45, e.mlAllNps ? ORANGE : TXT);
+        });
+        PAINTERS.put("mlhead", (e, b) -> {
+            DeskLayout.MlCell c = (DeskLayout.MlCell) b.data;
+            frame(c.x0(), c.x1(), c.s0(), c.s1(), 0x3A3B3E, 0x0E0E10);
+            String n = DeskEngine.ENC_PAGES[c.page()];
+            textC(n.equals("Intensity") ? "Intens" : n, c.x0(), c.x1(), c.s1() - 0.12, 0.45, ORANGE);
+            double y = c.s1() - ML_TITLE;
+            fl(1, c.x0() + 0.15, c.x1() - 0.15, y - ML_BTN + 0.1, y, 0x55575C, 0x232427);
+            homeIcon((c.x0() + c.x1()) / 2, y - ML_BTN / 2 + 0.05);
+            String[] bs = DeskLayout.mlHeadButtons(c.page());
+            for (int k = 0; k < bs.length; k++) {
+                double t = y - (k + 1) * ML_BTN;
+                mlBtn(bs[k], c.x0() + 0.15, c.x1() - 0.15, t - ML_BTN + 0.1, t, false);
+            }
+        });
+        PAINTERS.put("mltool", (e, b) -> mlTool(e, (DeskLayout.MlCell) b.data, e.selection.length == 0 ? -1 : e.selection[0], e.selection));
+        PAINTERS.put("mlstrip", (e, b) -> mlStrip(e, (DeskLayout.MlCell) b.data, e.selection.length == 0 ? -1 : e.selection[0]));
+        // Color Picker
+        PAINTERS.put("cpChart", (e, b) -> {
+            double x0 = ColorPicker.CH_X0, x1 = ColorPicker.CH_X1, s0 = ColorPicker.CH_S0, s1 = ColorPicker.CH_S1;
+            int nx = 40, ny = 36;
+            double cw = (x1 - x0) / nx, chh = (s1 - s0) / ny;
+            for (int i = 0; i < nx; i++) {
+                for (int j = 0; j < ny; j++) {
+                    double cx = (i + 0.5) / nx * ColorPicker.XMAX, cy = (j + 0.5) / ny * ColorPicker.YMAX;
+                    rect(x0 + i * cw, x0 + (i + 1) * cw, s0 + j * chh, s0 + (j + 1) * chh, ColorPicker.chartColor(cx, cy));
+                }
+            }
+            if (e.cpGamut >= 0) {
+                double[][] g = ColorPicker.GAMUT_XY[e.cpGamut];
+                for (int k = 0; k < 3; k++) {
+                    double[] a = g[k], c = g[(k + 1) % 3];
+                    for (int t = 0; t <= 30; t++) {
+                        double gx = a[0] + (c[0] - a[0]) * t / 30, gy = a[1] + (c[1] - a[1]) * t / 30;
+                        double ux = x0 + gx / ColorPicker.XMAX * (x1 - x0), us = s0 + gy / ColorPicker.YMAX * (s1 - s0);
+                        dot(ux - 0.07, ux + 0.07, us - 0.07, us + 0.07, 0xFFFFFF);
+                    }
+                }
+            }
+            float[] c = e.pickerRgb();
+            double[] xy = ColorPicker.xy(c[0] / 100.0, c[1] / 100.0, c[2] / 100.0);
+            double hx = x0 + xy[0] / ColorPicker.XMAX * (x1 - x0), hs = s0 + xy[1] / ColorPicker.YMAX * (s1 - s0);
+            dot(hx - 0.04, hx + 0.04, s0, s1, 0x9A9A9A);
+            dot(x0, x1, hs - 0.04, hs + 0.04, 0x9A9A9A);
+        });
+        PAINTERS.put("cpWhite", (e, b) -> rect(ColorPicker.BR_X0, ColorPicker.BR_X1, ColorPicker.BR_S1 + 0.1, ColorPicker.CH_S1, 0xFFFFFF));
+        PAINTERS.put("cpBright", (e, b) -> {
+            for (int k = 0; k < 16; k++) {
+                int v = 0x10 + k * 14;
+                rect(ColorPicker.BR_X0 + 0.2, ColorPicker.BR_X1 - 0.2, ColorPicker.BR_S0 + k * (ColorPicker.BR_S1 - ColorPicker.BR_S0) / 16,
+                        ColorPicker.BR_S0 + (k + 1) * (ColorPicker.BR_S1 - ColorPicker.BR_S0) / 16, (v << 16) | (v << 8) | v);
+            }
+            double bs = ColorPicker.BR_S0 + (ColorPicker.BR_S1 - ColorPicker.BR_S0) * e.cpBright / 100;
+            rect(ColorPicker.BR_X0, ColorPicker.BR_X1, bs - 0.05, bs + 0.05, 0xF0A030);
+        });
+        PAINTERS.put("cpGamut", (e, b) -> {
+            for (int g = 0; g < ColorPicker.GAMUTS.length; g++) {
+                double t = ColorPicker.BR_S0 - g * ColorPicker.GAM_ROW;
+                textC(ColorPicker.GAMUTS[g].equals("Pro Photo") ? "ProP" : ColorPicker.GAMUTS[g], ColorPicker.BR_X0 - 0.1, ColorPicker.BR_X1 + 0.1, t - 0.1, 0.3,
+                        e.cpGamut == g ? ORANGE : DIM);
+            }
+        });
+        PAINTERS.put("cpBtn", (e, b) -> {
+            int r = (Integer) b.data;
+            double t = b.s1;
+            boolean tool = r < ColorPicker.TOOLS.length;
+            boolean on = tool ? (r == 1 && e.cpSort == 1 || r == 2 && e.cpSort == 2 || r == 3 && e.cpCone || r == 4 && e.cpLib == -2)
+                    : e.cpLib == r - ColorPicker.TOOLS.length;
+            int fill = tool ? (r == 4 ? 0x3A3A3C : on ? 0xC01890 : 0x7A1060) : on ? 0x4A4A50 : 0x232326;
+            frame(ColorPicker.BTN_X0, ColorPicker.BTN_X1, t - ColorPicker.BTN_ROW + 0.08, t, 0x101012, fill);
+            String[] lines = tool ? new String[] {r == 3 ? "^" : ColorPicker.TOOLS[r]} : ColorPicker.LIBRARIES[r - ColorPicker.TOOLS.length].split("\n");
+            for (int k = 0; k < lines.length; k++) {
+                double top = t - ColorPicker.BTN_ROW / 2 + lines.length * 0.17 - k * 0.32;
+                textC(lines[k], ColorPicker.BTN_X0, ColorPicker.BTN_X1, top, 0.28, r == 4 ? ORANGE : TXT);
+            }
+        });
+        PAINTERS.put("cpGels", (e, b) -> {
+            List<ColorPicker.Gel> gels = e.gels();
+            double gw = (ColorPicker.SW_X1 - ColorPicker.SW_X0) / ColorPicker.SW_COLS;
+            for (int i = 0; i < gels.size() && i < 36; i++) {
+                ColorPicker.Gel g = gels.get(i);
+                double gx = ColorPicker.SW_X0 + (i % ColorPicker.SW_COLS) * gw, gt = ColorPicker.SW_TOP - (i / ColorPicker.SW_COLS) * ColorPicker.SW_ROW;
+                int col = (Math.round(g.r() * 2.55F) << 16) | (Math.round(g.g() * 2.55F) << 8) | Math.round(g.b() * 2.55F);
+                frame(gx + 0.1, gx + gw - 0.1, gt - ColorPicker.SW_ROW + 0.1, gt, 0x2A2A2C, col);
+                textC(g.name(), gx, gx + gw, gt - ColorPicker.SW_ROW + 0.65, 0.42, (g.g() > 60 && g.r() > 40) || g.g() > 80 ? 0xFF101010 : 0xFFF0F0F0);
+            }
+        });
+        PAINTERS.put("cpField", (e, b) -> {
+            int f = (Integer) b.data;
+            float[] c = e.pickerRgb();
+            double[] xy = ColorPicker.xy(c[0] / 100.0, c[1] / 100.0, c[2] / 100.0);
+            String[] names = {"Brightness", "x", "y"};
+            double[] vals = {e.cpBright / 100.0, xy[0] / ColorPicker.XMAX, xy[1] / ColorPicker.YMAX};
+            String[] shown = {Integer.toString(e.cpBright), String.format("%.4f", xy[0]), String.format("%.4f", xy[1])};
+            double t = b.s1;
+            rect(0.2, ColorPicker.BR_X1, t - ColorPicker.FIELD_ROW + 0.08, t, 0x1E1E20);
+            rect(2.6, 2.6 + (ColorPicker.BR_X1 - 2.6) * Math.min(1, vals[f]), t - ColorPicker.FIELD_ROW + 0.12, t - 0.04, 0x2E2E32);
+            textR(names[f], 2.4, t - 0.25, 0.4, f == 0 ? ORANGE : DIM);
+            text(shown[f], 2.8, t - 0.25, 0.4, TXT);
+        });
+    }
+
+    /** A thin line / dot in front of a chart, cut to the clip rectangle. */
+    private static void dot(double x0, double x1, double s0, double s1, int rgb) {
+        face(x0, x1, ms(s0), ms(s1), Z - 0.02, rgb);
     }
 
     private static void homeIcon(double cx, double cy) {
@@ -1392,16 +1561,14 @@ final class DisplayRenderer {
 
     /** Layered drawing inside a frame: higher layers lie on top. */
     private static void rl(int layer, double x0, double x1, double s0, double s1, int rgb) {
-        s0 = ms(s0);
-        s1 = ms(s1);
-        p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.014 - layer * 0.004, rgb, FB);
+        face(x0, x1, ms(s0), ms(s1), Z - 0.014 - layer * 0.004, rgb);
     }
 
     private static void fl(int layer, double x0, double x1, double s0, double s1, int edge, int fill) {
         s0 = ms(s0);
         s1 = ms(s1);
-        p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.014 - layer * 0.004, edge, FB);
-        p.face(u0 + x0 + 0.1, u0 + x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.016 - layer * 0.004, fill, FB);
+        face(x0, x1, s0, s1, Z - 0.014 - layer * 0.004, edge);
+        face(x0 + 0.1, x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.016 - layer * 0.004, fill);
     }
 
     /** A small gobo pattern: open, dots, star, bars, ring, breakup... */
@@ -1653,85 +1820,6 @@ final class DisplayRenderer {
     }
 
     /** Color Picker, laid out like the reference: chart, brightness bar, tool and library buttons, gels, fields. */
-    private static void colorPicker(DeskEngine e) {
-        double x0 = ColorPicker.CH_X0, x1 = ColorPicker.CH_X1, s0 = ColorPicker.CH_S0, s1 = ColorPicker.CH_S1;
-        int nx = 40, ny = 36;
-        double cw = (x1 - x0) / nx, chh = (s1 - s0) / ny;
-        for (int i = 0; i < nx; i++) {
-            for (int j = 0; j < ny; j++) {
-                double cx = (i + 0.5) / nx * ColorPicker.XMAX, cy = (j + 0.5) / ny * ColorPicker.YMAX;
-                rect(x0 + i * cw, x0 + (i + 1) * cw, s0 + j * chh, s0 + (j + 1) * chh, ColorPicker.chartColor(cx, cy));
-            }
-        }
-        // gamut outline
-        if (e.cpGamut >= 0) {
-            double[][] g = ColorPicker.GAMUT_XY[e.cpGamut];
-            for (int k = 0; k < 3; k++) {
-                double[] a = g[k], b = g[(k + 1) % 3];
-                for (int t = 0; t <= 30; t++) {
-                    double gx = a[0] + (b[0] - a[0]) * t / 30, gy = a[1] + (b[1] - a[1]) * t / 30;
-                    double ux = x0 + gx / ColorPicker.XMAX * (x1 - x0), us = s0 + gy / ColorPicker.YMAX * (s1 - s0);
-                    p.box(u0 + ux - 0.07, u0 + ux + 0.07, Z - 0.02, Z - 0.012, ms(us) - 0.07, ms(us) + 0.07, 0xFFFFFF, FB);
-                }
-            }
-        }
-        // crosshair at the selected channel's colour
-        float[] c = e.pickerRgb();
-        double[] xy = ColorPicker.xy(c[0] / 100.0, c[1] / 100.0, c[2] / 100.0);
-        double hx = x0 + xy[0] / ColorPicker.XMAX * (x1 - x0), hs = s0 + xy[1] / ColorPicker.YMAX * (s1 - s0);
-        p.box(u0 + hx - 0.04, u0 + hx + 0.04, Z - 0.02, Z - 0.012, ms(s0), ms(s1), 0x9A9A9A, FB);
-        p.box(u0 + x0, u0 + x1, Z - 0.02, Z - 0.012, ms(hs) - 0.04, ms(hs) + 0.04, 0x9A9A9A, FB);
-        // brightness bar with its white swatch, then gamut buttons
-        rect(ColorPicker.BR_X0, ColorPicker.BR_X1, ColorPicker.BR_S1 + 0.1, s1, 0xFFFFFF);
-        for (int k = 0; k < 16; k++) {
-            int v = 0x10 + k * 14;
-            rect(ColorPicker.BR_X0 + 0.2, ColorPicker.BR_X1 - 0.2, ColorPicker.BR_S0 + k * (ColorPicker.BR_S1 - ColorPicker.BR_S0) / 16,
-                    ColorPicker.BR_S0 + (k + 1) * (ColorPicker.BR_S1 - ColorPicker.BR_S0) / 16, (v << 16) | (v << 8) | v);
-        }
-        double bs = ColorPicker.BR_S0 + (ColorPicker.BR_S1 - ColorPicker.BR_S0) * e.cpBright / 100;
-        rect(ColorPicker.BR_X0, ColorPicker.BR_X1, bs - 0.05, bs + 0.05, 0xF0A030);
-        for (int g = 0; g < ColorPicker.GAMUTS.length; g++) {
-            double t = ColorPicker.BR_S0 - g * ColorPicker.GAM_ROW;
-            textC(ColorPicker.GAMUTS[g].equals("Pro Photo") ? "ProP" : ColorPicker.GAMUTS[g], ColorPicker.BR_X0 - 0.1, ColorPicker.BR_X1 + 0.1, t - 0.1, 0.3,
-                    e.cpGamut == g ? ORANGE : DIM);
-        }
-        // tool buttons (magenta) and library buttons (grey)
-        for (int r = 0; r < ColorPicker.TOOLS.length + ColorPicker.LIBRARIES.length; r++) {
-            double t = ColorPicker.BTN_TOP - r * ColorPicker.BTN_ROW;
-            boolean tool = r < ColorPicker.TOOLS.length;
-            boolean on = tool ? (r == 1 && e.cpSort == 1 || r == 2 && e.cpSort == 2 || r == 3 && e.cpCone || r == 4 && e.cpLib == -2)
-                    : e.cpLib == r - ColorPicker.TOOLS.length;
-            int fill = tool ? (r == 4 ? 0x3A3A3C : on ? 0xC01890 : 0x7A1060) : on ? 0x4A4A50 : 0x232326;
-            frame(ColorPicker.BTN_X0, ColorPicker.BTN_X1, t - ColorPicker.BTN_ROW + 0.08, t, 0x101012, fill);
-            String[] lines = tool ? new String[] {r == 3 ? "^" : ColorPicker.TOOLS[r]} : ColorPicker.LIBRARIES[r - ColorPicker.TOOLS.length].split("\n");
-            for (int k = 0; k < lines.length; k++) {
-                double top = t - ColorPicker.BTN_ROW / 2 + lines.length * 0.17 - k * 0.32;
-                textC(lines[k], ColorPicker.BTN_X0, ColorPicker.BTN_X1, top, 0.28, r == 4 ? ORANGE : TXT);
-            }
-        }
-        // gels of the chosen library
-        List<ColorPicker.Gel> gels = e.gels();
-        double gw = (ColorPicker.SW_X1 - ColorPicker.SW_X0) / ColorPicker.SW_COLS;
-        for (int i = 0; i < gels.size() && i < 36; i++) {
-            ColorPicker.Gel g = gels.get(i);
-            double gx = ColorPicker.SW_X0 + (i % ColorPicker.SW_COLS) * gw, gt = ColorPicker.SW_TOP - (i / ColorPicker.SW_COLS) * ColorPicker.SW_ROW;
-            int col = (Math.round(g.r() * 2.55F) << 16) | (Math.round(g.g() * 2.55F) << 8) | Math.round(g.b() * 2.55F);
-            frame(gx + 0.1, gx + gw - 0.1, gt - ColorPicker.SW_ROW + 0.1, gt, 0x2A2A2C, col);
-            textC(g.name(), gx, gx + gw, gt - ColorPicker.SW_ROW + 0.65, 0.42, (g.g() > 60 && g.r() > 40) || g.g() > 80 ? 0xFF101010 : 0xFFF0F0F0);
-        }
-        // brightness, x, y fields
-        String[] names = {"Brightness", "x", "y"};
-        double[] vals = {e.cpBright / 100.0, xy[0] / ColorPicker.XMAX, xy[1] / ColorPicker.YMAX};
-        String[] shown = {Integer.toString(e.cpBright), String.format("%.4f", xy[0]), String.format("%.4f", xy[1])};
-        for (int f = 0; f < 3; f++) {
-            double t = ColorPicker.FIELDS_S0 + (3 - f) * ColorPicker.FIELD_ROW;
-            rect(0.2, ColorPicker.BR_X1, t - ColorPicker.FIELD_ROW + 0.08, t, 0x1E1E20);
-            rect(2.6, 2.6 + (ColorPicker.BR_X1 - 2.6) * Math.min(1, vals[f]), t - ColorPicker.FIELD_ROW + 0.12, t - 0.04, 0x2E2E32);
-            textR(names[f], 2.4, t - 0.25, 0.4, f == 0 ? ORANGE : DIM);
-            text(shown[f], 2.8, t - 0.25, 0.4, TXT);
-        }
-    }
-
     private static final List<String[]> MANUAL_ROWS = List.of(
         new String[] {"1 Thru 10 @ Full Enter", "levels; + and - add / remove channels"},
         new String[] {"@ 0 Thru 100", "fan levels across the selection"},

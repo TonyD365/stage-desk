@@ -149,6 +149,15 @@ public final class MonitorView {
         return h == null ? "" : h.kind();
     }
 
+    /** Whether the control at the point is marked DRAG in its box tree (a held button keeps sending it). */
+    public static boolean drags(double nx, double ny) {
+        if (!active()) {
+            return false;
+        }
+        DeskLayout.Hit h = DeskBlock.hitFor(desk, eye, ray(nx, ny));
+        return h != null && (h.flags() & dev.tonyd365.stagedesk.ui.Box.DRAG) != 0;
+    }
+
     public static String hover(double nx, double ny) {
         if (!active()) {
             return "";

@@ -28,6 +28,7 @@ public class MonitorScreen extends Screen {
             }
             CommandTyping.stop();
             dragKind = button == 0 ? MonitorView.kind(nx(x), ny(y)) : "";
+            dragFlag = button == 0 && MonitorView.drags(nx(x), ny(y));
             MonitorView.send(nx(x), ny(y), 0, button == 1);
             return true;
         }
@@ -36,11 +37,13 @@ public class MonitorScreen extends Screen {
 
     /** The control a left press started on; pads and charts follow the pointer while the button is held. */
     private String dragKind = "";
+    /** The control under the press is marked DRAG in its tab's box tree. */
+    private boolean dragFlag;
     private long lastDrag;
 
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        if (button == 0 && (dragKind.equals("mltool") || dragKind.equals("cpick") || dragKind.equals("mlslide"))) {
+        if (button == 0 && (dragFlag || dragKind.equals("mltool") || dragKind.equals("cpick") || dragKind.equals("mlslide"))) {
             long now = System.currentTimeMillis();
             if (now - lastDrag >= 40 && MonitorView.kind(nx(x), ny(y)).equals(dragKind)) {
                 lastDrag = now;
@@ -54,6 +57,7 @@ public class MonitorScreen extends Screen {
     @Override
     public boolean mouseReleased(double x, double y, int button) {
         dragKind = "";
+        dragFlag = false;
         return super.mouseReleased(x, y, button);
     }
 

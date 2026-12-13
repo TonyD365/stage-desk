@@ -153,6 +153,9 @@ public final class DeskHud {
 
     /** Hits the mouse wheel turns. */
     public static boolean scrollable(DeskLayout.Hit h) {
+        if ((h.flags() & dev.tonyd365.stagedesk.ui.Box.WHEEL) != 0) {
+            return true; // a migrated tab says so in its box tree
+        }
         return switch (h.kind()) {
             case "fader", "master", "rate", "wheel", "enc", "drow", "dlist", "dopen", "fswitch", "lmove" -> true;
             case "grid" -> h.key() != null;
@@ -195,7 +198,7 @@ public final class DeskHud {
             return false;
         }
         Target t = target();
-        if (t == null || !switch (t.hit().kind()) {
+        if (t == null || (t.hit().flags() & dev.tonyd365.stagedesk.ui.Box.WHEEL) == 0 && !switch (t.hit().kind()) {
             case "fader", "master", "rate", "wheel", "enc", "drow", "dlist", "dopen", "fswitch" -> true;
             case "grid" -> t.hit().key() != null;
             case "lmove" -> true;
