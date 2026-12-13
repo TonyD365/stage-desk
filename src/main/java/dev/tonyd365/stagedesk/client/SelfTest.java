@@ -138,6 +138,7 @@ public final class SelfTest {
         } else if (stage == 2 && tick == 210) {
             log("desk render (with SD-X): {} ms per frame", String.format("%.2f", DeskRenderer.RENDER_NS / 1e6 / Math.max(1, DeskRenderer.RENDERS)));
             fadeModelTests();
+            EngineTests2b.run();
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
             if (Boolean.getBoolean("stagedesk.docshots")) {
                 stage = 3;
@@ -581,7 +582,7 @@ public final class SelfTest {
         return d.lastDmx() == null ? -1 : Byte.toUnsignedInt(d.lastDmx()[0]);
     }
 
-    private static void expect(String what, boolean ok) {
+    static void expect(String what, boolean ok) {
         log("{}: {}", what, ok ? "ok" : "WRONG");
         if (!ok) {
             FAILS.add(what);
@@ -890,8 +891,14 @@ public final class SelfTest {
         keys(d, "CHAN 7 AT OUT ENTER");
         keys(d, "CHAN 8 AT FULL ENTER");
         keys(d, "REC CUE 4 SLASH 2 ENTER");
-        keys(d, "GOTOCUE 4 SLASH 1 TIME ENTER");
+        keys(d, "CUE 4 SLASH MASTERBTN");
+        keys(d, "GOTOCUE 1 TIME ENTER");
         e.tick();
+        // Eos: with the master pair at 0 before Go, Go holds the fade back and the sliders run it
+        e.setMaster(0, 0);
+        e.setMaster(1, 0);
+        e.go();
+        expect("Go with the sliders at 0 holds the fade (Man)", e.manual && e.message.contains("Man") && e.current == 1000);
         e.setMaster(0, 0);
         e.setMaster(0, 50);
         expect("Master A at 50: chan 8 halfway up, chan 7 still up", e.manual && Math.round(e.play[7]) == 50 && Math.round(e.play[6]) == 100);
@@ -2263,7 +2270,7 @@ public final class SelfTest {
         expect("Effect Channels tap stops it on that channel", e.fx.channelRows().size() == 1 && e.fx.channelRows().get(0)[0] == 3);
         e.fx.stop(-1, null);
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FADERCFG);
-        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + 9, null, 24));
+        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + 9, null, 18));
         expect("Fader Config assigns the selection to fader 10", e.subContent[9][2] == 100 && e.subContent[9][3] == 100 && e.subContent[9][0] == 0);
         e.displays.close(1, e.displays.active[1]);
         e.displays.close(1, e.displays.active[1]);

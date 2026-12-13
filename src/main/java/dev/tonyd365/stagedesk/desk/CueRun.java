@@ -113,6 +113,19 @@ final class CueRun {
         return Math.max(longest, Math.max(1, delay * 2 + Math.max(up * 2, down * 2)));
     }
 
+    /** {Use Marks} on an out of sequence Go: the marked channels' parameters go to their new values at once, before the fade. */
+    static void useMarks(DeskEngine e, Fades f, TreeMap<Integer, DeskEngine.Cue> cues, int key) {
+        DeskEngine.Cue c = cues.get(key);
+        for (int ch = 0; ch < CH; ch++) {
+            if (!(c.mark || c.markCh[ch] || e.autoMark) || f.out[ch] > 0 || e.trackedLevel(cues, key, ch) <= 0) {
+                continue;
+            }
+            for (int q = 0; q < NP; q++) {
+                f.snapP(ch, q, e.trackedParam(cues, key, ch, q));
+            }
+        }
+    }
+
     /**
      * Mark: after a fade, the parameters of channels that are dark and come up in the next cue move to their new values in
      * the Mark Time (0 = the next cue's own category time), a timed fade. With AutoMark every cue behaves as marked.

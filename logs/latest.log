@@ -1,0 +1,36 @@
+[21:08:10] [main/INFO]: selftest: no effect at cue 1: ok
+[21:08:10] [main/INFO]: selftest: cue 2 starts the effect: ok
+[21:08:10] [main/INFO]: selftest: stopped by hand: ok
+[21:08:10] [main/INFO]: selftest: F1: in-sequence Go to cue 3 keeps it stopped: ok
+[21:08:10] [main/INFO]: selftest: F1: out of sequence Go To Cue syncs: ok
+[21:08:10] [main/INFO]: selftest: master 70? chan7 at 50: ok
+[21:08:10] [main/INFO]: selftest: fader list 3 plays chan 6 at 70: ok
+[21:08:10] [main/INFO]: selftest: bg list 2 plays chan 5 at 80: ok
+[21:08:10] [main/INFO]: selftest: 2/0 acts on list 2 only: ok
+[21:08:10] [main/INFO]: selftest: Go To Cue 0 acts on every list: ok
+[21:08:10] [main/INFO]: selftest: 3/Out acts on the fader list only: ok
+[21:08:10] [main/INFO]: selftest: Out: everything: ok
+[21:08:10] [main/INFO]: selftest: higher priority list 2 keeps chan 5 (80), later list 3 loses: ok
+[21:08:10] [main/INFO]: selftest: equal priority: LTP: ok
+[21:08:10] [main/INFO]: selftest: background list 2 sits under list 3 (30): ok
+[21:08:10] [main/INFO]: selftest: list 3 let go: background comes back (80): ok
+[21:08:10] [main/INFO]: selftest: Go From Last Do Nothing: ok
+[21:08:10] [main/INFO]: selftest: Go From Last Cue Out: ok
+[21:08:10] [main/INFO]: selftest: Go From Last Wrap: ok
+[21:08:10] [main/INFO]: selftest: Back From First Cue Out (default): ok
+[21:08:10] [main/INFO]: selftest: Back From First Do Nothing: ok
+[21:08:10] [main/INFO]: selftest: Back From First Wrap goes to the last: ok
+[21:08:10] [main/INFO]: selftest: fader A = Go: ok
+[21:08:10] [main/INFO]: selftest: freeze holds the fade: ok
+[21:08:10] [main/INFO]: selftest: unfreeze runs on: ok
+[21:08:10] [main/INFO]: selftest: Off: values out, first cue pending: ok
+[21:08:10] [main/INFO]: selftest: manual master type; first Go at fader 100: timed: ok
+[21:08:10] [main/INFO]: selftest: Go with fader at 0: held back (Man): ok
+[21:08:10] [main/INFO]: selftest: fader 50 -> 75%: ok
+[21:08:10] [main/INFO]: selftest: fader 100 -> cue complete: ok
+[21:08:10] [main/INFO]: selftest: fader 50% scales intensity: ok
+[21:08:10] [main/INFO]: selftest: rate master 200%: 10 s cue done in 5 s: ok
+[21:08:10] [main/INFO]: selftest: Stomp Off: list 2 went off once list 3 took its only channel: ok
+[21:08:10] [main/INFO]: selftest: Cue 3 Time 6 Load: pending with temp time: ok
+[21:08:10] [main/INFO]: selftest: runs in 6 s: ok
+[21:08:10] [main/INFO]: selftest: done: ok

@@ -119,6 +119,12 @@ public final class DeskEngine {
         public final List<Integer> stopFx = new ArrayList<>();
         public boolean stopAllFx;
         public int execMacro = -1;
+        /** {Execute} Cue l/n (the cue fires cue n of list l when it runs) and {Execute} Snapshot n (-1 none). */
+        public int execList = -1, execCue = -1, execSnap = -1;
+        /** Manual time ("Man": the master faders run the cue's fade), Time Disable ("TD": the next Go is a cut), {Scene End}
+         * (the scene ends at this cue) and the cue's note. */
+        public boolean manualTime, timeDis, sceneEnd;
+        public String note = "";
         /** Block flag: the values it holds that only tracked in (shown white); removing the block takes them out again. */
         public boolean blocked;
         public final boolean[] blockedCh = new boolean[CHANNELS];
@@ -173,6 +179,13 @@ public final class DeskEngine {
             stopFx.addAll(o.stopFx);
             stopAllFx = o.stopAllFx;
             execMacro = o.execMacro;
+            execList = o.execList;
+            execCue = o.execCue;
+            execSnap = o.execSnap;
+            manualTime = o.manualTime;
+            timeDis = o.timeDis;
+            sceneEnd = o.sceneEnd;
+            note = o.note;
             blocked = o.blocked;
             System.arraycopy(o.blockedCh, 0, blockedCh, 0, CHANNELS);
             iblock = o.iblock;
@@ -999,6 +1012,22 @@ public final class DeskEngine {
     public boolean blind;
     public int blindKey = -1;
     public String blindKind = "CUE";
+    /** The cue list the Blind cue is in (-1: the master's list): selecting another list in Blind moves only this. */
+    public int blindList = -1;
+
+    /** The cues of the Blind cue's list. */
+    public TreeMap<Integer, Cue> blindCues() {
+        return blindList > 0 && lists.containsKey(blindList) ? lists.get(blindList) : cues;
+    }
+
+    private TreeMap<Integer, Cue> blindCuesFor(int l) {
+        return lists.getOrDefault(l, new TreeMap<>());
+    }
+
+    private String blindCueLabel(int key) {
+        int l = blindList > 0 ? blindList : list;
+        return (l == 1 ? "" : l + "/") + cueName(key);
+    }
     /** [About] on a channel (-1: the console's About), and [Data] latched. */
     public int aboutCh = -1;
     /** Setup (Eos Browser > Setup), in tenths of a second: System > Cue Settings default cue time, Back time, Go To Cue time;
@@ -1177,7 +1206,80 @@ public final class DeskEngine {
     /** Cue list properties (Eos): list -> bits ASSERT (every cue asserts), WRAP (Go after the last cue runs the first), HTP
      * (the list's intensity combines highest-takes-precedence instead of latest-takes-precedence). */
     public final java.util.TreeMap<Integer, Integer> listProps = new java.util.TreeMap<>();
-    public static final int L_ASSERT = 1, L_WRAP = 2, L_HTP = 4;
+    public static final int L_ASSERT = 1, L_WRAP = 2, L_HTP = 4, L_BACKGROUND = 8;
+    /** More list properties (list -> values): Priority 1-10 (4), Back From First and Go From Last (0 Do Nothing, 1 Cue Out,
+     * 2 Wrap, 3 Restore Background; Wrap for Go From Last is the L_WRAP bit), Stomp (0 Disabled, 1 Off, 2 Release) and
+     * Master type (0 Proportional, 1 Intensity Master, 2 Manual Master). */
+    public final java.util.TreeMap<Integer, int[]> listCfg = new java.util.TreeMap<>();
+    public static final int LC_PRI = 0, LC_BACK = 1, LC_GO = 2, LC_STOMP = 3, LC_MASTER = 4;
+    static final int[] LC_DEFAULT = {4, 1, 0, 0, 0};
+    public static final String[] LC_BACK_NAMES = {"Do Nothing", "Cue Out", "Wrap", "Restore Background"},
+        LC_STOMP_NAMES = {"Disabled", "Off", "Release"}, LC_MASTER_NAMES = {"Proportional", "Intensity Master", "Manual Master"};
+
+    public int listCfg(int l, int k) {
+        int[] c = listCfg.get(l);
+        return c == null ? LC_DEFAULT[k] : c[k];
+    }
+
+    public void setListCfg(int l, int k, int v) {
+        int[] c = listCfg.computeIfAbsent(l, x -> LC_DEFAULT.clone());
+        c[k] = v;
+        if (Arrays.equals(c, LC_DEFAULT)) {
+            listCfg.remove(l);
+        }
+    }
+
+    /** Back From First as 0-3 (Wrap = 2). */
+    public int backFromFirst(int l) {
+        return listCfg(l, LC_BACK);
+    }
+
+    /** Go From Last as 0-3: Wrap is the list's L_WRAP bit. */
+    public int goFromLast(int l) {
+        return listProp(l, L_WRAP) ? 2 : listCfg(l, LC_GO);
+    }
+
+    public int priority(int l) {
+        return listCfg(l, LC_PRI);
+    }
+
+    /** The list's master type as 0-2, used where the fader has no type of its own. */
+    public int masterType(int l) {
+        return listCfg(l, LC_MASTER);
+    }
+
+    /** A tap on a list property in the Cue List Index or About: cycles the property (k = LC_*, or -1 Background). */
+    public void cycleListCfg(int l, int k) {
+        String what;
+        if (k == LC_PRI) {
+            setListCfg(l, k, listCfg(l, k) % 10 + 1);
+            what = "Priority " + listCfg(l, k);
+        } else if (k == LC_BACK) {
+            setListCfg(l, k, (listCfg(l, k) + 1) % 4);
+            what = "Back From First: " + LC_BACK_NAMES[listCfg(l, k)];
+        } else if (k == LC_GO) {
+            int v = (goFromLast(l) + 1) % 4;
+            int f = listProps.getOrDefault(l, 0);
+            f = v == 2 ? f | L_WRAP : f & ~L_WRAP;
+            if (f == 0) {
+                listProps.remove(l);
+            } else {
+                listProps.put(l, f);
+            }
+            setListCfg(l, k, v == 2 ? 0 : v);
+            what = "Go From Last: " + LC_BACK_NAMES[v];
+        } else if (k == LC_STOMP) {
+            setListCfg(l, k, (listCfg(l, k) + 1) % 3);
+            what = "Stomp: " + LC_STOMP_NAMES[listCfg(l, k)];
+        } else if (k == LC_MASTER) {
+            setListCfg(l, k, (listCfg(l, k) + 1) % 3);
+            what = "Master: " + LC_MASTER_NAMES[listCfg(l, k)];
+        } else {
+            toggleListProp(l, L_BACKGROUND);
+            return;
+        }
+        message = "Cue List " + l + ": " + what;
+    }
 
     public boolean listProp(int l, int bit) {
         return (listProps.getOrDefault(l, 0) & bit) != 0;
@@ -1190,7 +1292,8 @@ public final class DeskEngine {
         } else {
             listProps.put(l, f);
         }
-        message = "Cue List " + l + ": " + (bit == L_ASSERT ? "Assert" : bit == L_WRAP ? "Wrap" : "HTP") + ((f & bit) != 0 ? " on" : " off");
+        message = "Cue List " + l + ": " + (bit == L_ASSERT ? "Assert" : bit == L_WRAP ? "Wrap" : bit == L_BACKGROUND ? "Background" : "HTP")
+                + ((f & bit) != 0 ? " on" : " off");
     }
 
     /** Macro editor (Eos: the Macro Editor display): the macro being edited (-1 none) and the cursor step. Keys typed go in
@@ -1201,7 +1304,8 @@ public final class DeskEngine {
      * removes the block. */
     private void blockChannels(int[] chans) {
         int key = blind && blindKind.equals("CUE") ? blindKey : current;
-        Cue c = cues.get(key);
+        TreeMap<Integer, Cue> bc0 = blind && blindKind.equals("CUE") ? blindCues() : cues;
+        Cue c = bc0.get(key);
         if (c == null) {
             throw new IllegalArgumentException("no cue to block in");
         }
@@ -1387,6 +1491,22 @@ public final class DeskEngine {
         java.util.Map.entry("SCENE", new String[] {"Starts a scene at a cue (a name shown above the cues in the PSD).", "Cue 5 Scene Enter"}),
         java.util.Map.entry("EXECUTE", new String[] {"Runs a macro when a cue runs.", "Cue 5 Execute Macro 3 Enter"}),
         java.util.Map.entry("LINK", new String[] {"Links a cue to another cue to run after it; a second press with a number loops it.", "Cue 5 Link 8 Enter", "Cue 5 Link 2 Link 3 Enter"}),
+        java.util.Map.entry("NOTE", new String[] {"Note: opens the label keyboard for the note of a cue (the PSD Notes column).", "Cue 5 Note Enter"}),
+        java.util.Map.entry("MANUAL", new String[] {"Manual time: the cue's fade is run by the master faders (PSD \"Man\").", "Cue 5 Time Manual Enter"}),
+        java.util.Map.entry("TIMEDIS", new String[] {"Time Disable: the cue is a cut (PSD \"TD\"); with Load the pending cue is made a cut.", "Cue 5 Time Disable Enter"}),
+        java.util.Map.entry("SCENEEND", new String[] {"Scene End: the scene of the PSD ends at this cue.", "Cue 7 Scene End Enter"}),
+        java.util.Map.entry("MOVESONLY", new String[] {"Moves Only: Go To Cue plays only the channels the cue moves.", "Go To Cue 6 Moves Only Enter"}),
+        java.util.Map.entry("USEMARKS", new String[] {"Use Marks: Go To Cue sets the marked channels' parameters first.", "Go To Cue 6 Use Marks Enter"}),
+        java.util.Map.entry("ABCLEAN", new String[] {"Autoblock Clean (Cue List Index): removes the blocks that hold nothing new.", "Autoblock Clean"}),
+        java.util.Map.entry("REFONLY", new String[] {"Ref Only: Update changes the palettes and presets the values refer to, not the cue.", "Update Ref Only Enter"}),
+        java.util.Map.entry("UPDALL", new String[] {"All: Update changes the cue and the palettes and presets it refers to.", "Update All Enter"}),
+        java.util.Map.entry("LASTREF", new String[] {"Last Ref: Update changes the last palette or preset a value was recalled from.", "Update Last Ref Enter"}),
+        java.util.Map.entry("CATINT", new String[] {"Intensity: a category for a selective store.", "1 Thru 5 Intensity Record Cue 4 Enter"}),
+        java.util.Map.entry("CATFOCUS", new String[] {"Focus: a category for a selective store.", "1 Thru 5 Focus Color Record Cue 4 Enter"}),
+        java.util.Map.entry("CATCOLOR", new String[] {"Color: a category for a selective store, or - Color Record leaves it out.", "- Color Record Cue 4 Enter"}),
+        java.util.Map.entry("CATBEAM", new String[] {"Beam: a category for a selective store.", "1 Thru 5 Beam Record Cue 4 Enter"}),
+        java.util.Map.entry("CUTGO", new String[] {"Shift & Go: the next cue runs in no time.", "Shift Go"}),
+        java.util.Map.entry("CUTBACK", new String[] {"Shift & Stop/Back: one cue back in no time.", "Shift Back"}),
         java.util.Map.entry("RATE", new String[] {"Sets a rate percent that scales all the times of a cue.", "Cue 5 Rate 2 0 0 Enter"}),
         java.util.Map.entry("CURVE", new String[] {"Sets the fade curve of a cue; in Patch, the curve of a channel's intensity.", "Cue 5 Curve 3 Enter", "Patch: 1 Curve 3 Enter"}),
         java.util.Map.entry("ALLFADE", new String[] {"AllFade: makes every parameter of a cue fade, not only the intensity.", "Cue 5 AF/MF Enter"}),
@@ -1536,6 +1656,21 @@ public final class DeskEngine {
                 }));
                 l.add("Referenced in cues: " + (used.isEmpty() ? "none" : used));
             }
+            case "LIST" -> {
+                int n = Integer.parseInt(k[1]);
+                l.add("Cue list " + n + ": " + (lists.containsKey(n) ? lists.get(n).size() + " cues" : "empty"));
+                Playback pb = n == list ? null : playbackOf(n);
+                l.add("Playback: " + (n == list ? "Master" : pb == null ? "none" : pb.slot >= 0 ? "Fader " + (pb.slot + 1) : "Background"));
+                l.add("Priority: " + priority(n) + "   (a higher priority owns a channel whatever the order)");
+                l.add("Background: " + (listProp(n, L_BACKGROUND) ? "On" : "Off") + "   (comes back when the list above releases)");
+                l.add("Back From First: " + LC_BACK_NAMES[backFromFirst(n)]);
+                l.add("Go From Last: " + LC_BACK_NAMES[goFromLast(n)]);
+                l.add("Stomp: " + LC_STOMP_NAMES[listCfg(n, LC_STOMP)]);
+                l.add("Master: " + LC_MASTER_NAMES[masterType(n)]);
+                l.add("Assert: " + (listProp(n, L_ASSERT) ? "On" : "Off"));
+                l.add("Mode: " + (listProp(n, L_HTP) ? "HTP" : "LTP"));
+                l.add("Tap a property to change it.");
+            }
             case "CUE" -> {
                 Cue c = viewCues().get((int) Math.round(Double.parseDouble(k[1]) * 1000));
                 if (c == null) {
@@ -1638,7 +1773,7 @@ public final class DeskEngine {
         if (blindKind.equals("SUB")) {
             return "Sub " + (blindKey + 1);
         }
-        return blindKey < 0 ? "no cue" : "Cue " + cueLabel(blindKey);
+        return blindKey < 0 ? "no cue" : "Cue " + blindCueLabel(blindKey);
     }
 
     /** Whether the Blind target stores data for channel {@code ch} / parameter {@code q} (INT for intensity). */
@@ -1651,7 +1786,7 @@ public final class DeskEngine {
         if (blindKind.equals("SUB")) {
             return q == INT ? subContent[blindKey][ch] != 0 : subParams[blindKey][ch * NP + q] >= 0;
         }
-        Cue c = cues.get(blindKey);
+        Cue c = blindCues().get(blindKey);
         return c != null && (q == INT ? c.expl[ch] : c.explP[ch * NP + q]);
     }
 
@@ -1665,10 +1800,10 @@ public final class DeskEngine {
         if (blindKind.equals("SUB")) {
             return q == INT ? (subContent[blindKey][ch] != 0 ? subContent[blindKey][ch] : -1) : subParams[blindKey][ch * NP + q];
         }
-        if (!cues.containsKey(blindKey)) {
+        if (!blindCues().containsKey(blindKey)) {
             return -1;
         }
-        return q == INT ? trackedLevel(cues, blindKey, ch) : trackedParam(cues, blindKey, ch, q);
+        return q == INT ? trackedLevel(blindCues(), blindKey, ch) : trackedParam(blindCues(), blindKey, ch, q);
     }
 
     /** Sets (v >= 0) or removes (v < 0, [At] [Enter] in Blind) the Blind target's data for a channel / parameter. */
@@ -1689,7 +1824,7 @@ public final class DeskEngine {
             }
             return;
         }
-        Cue c = cues.get(blindKey);
+        Cue c = blindCues().get(blindKey);
         if (c == null) {
             throw new IllegalArgumentException("no cue in Blind");
         }
@@ -1732,9 +1867,9 @@ public final class DeskEngine {
                 }
             }
         }
-        int o = owner(ch);
-        if (o >= 0) {
-            return "Cue " + fpb[o].list + "/" + cueName(fpb[o].current) + " (fader " + (o + 1) + ")";
+        Playback o = others.length == 0 ? null : ownerPb(ch);
+        if (o != null) {
+            return "Cue " + o.list + "/" + cueName(o.current) + (o.slot >= 0 ? " (fader " + (o.slot + 1) + ")" : " (background)");
         }
         if (current >= 0) {
             Integer src = null;
@@ -1754,6 +1889,7 @@ public final class DeskEngine {
         blind = true;
         blindKind = "CUE";
         Integer pend = pending();
+        blindList = -1;
         blindKey = selCue >= 0 && cues.containsKey(selCue) ? selCue : current >= 0 ? current : pend != null ? pend : -1;
         displays.openAuto(0, Displays.CHANNELS);
         message = "Blind: " + blindTitle();
@@ -1761,7 +1897,7 @@ public final class DeskEngine {
 
     /** [Next] / [Last] on an empty line in Blind: the next / last target of the same kind. */
     private void blindStep(int d) {
-        TreeMap<Integer, ?> m = palKind(blindKind) >= 0 ? palettes.get(blindKind) : blindKind.equals("SUB") ? null : cues;
+        TreeMap<Integer, ?> m = palKind(blindKind) >= 0 ? palettes.get(blindKind) : blindKind.equals("SUB") ? null : blindCues();
         if (m == null) {
             blindKey = Math.floorMod(blindKey + d, SUBS);
         } else {
@@ -2472,7 +2608,7 @@ public final class DeskEngine {
     /** Move counter: each Go stamps the channels it moves; the latest stamp owns the channel (LTP). */
     public long moveStamp;
     public final long[] masterMoved = new long[CHANNELS];
-    private CompoundTag pendingPb;
+    private CompoundTag pendingPb, pendingBg;
     /** Manual discrete timing ([ch * 4 + k]: intensity, focus, color, beam; tenths, -1 none), channel Assert and Mark: shown
      * red ("t", "A", "M") until recorded into a cue. */
     public final int[] progTime = newMinus(CHANNELS * 4);
@@ -2482,27 +2618,116 @@ public final class DeskEngine {
     /** Channels a negative store leaves out (null none). */
     private int[] storeExclude;
 
+    /** Background playbacks (Go To Cue of a list that is on no fader): list -> playback, no fader, full level. */
+    public final TreeMap<Integer, Playback> bgpb = new TreeMap<>();
+    /** Every playback except the master: the fader playbacks, then the background ones. */
+    private Playback[] others = new Playback[0];
+
     private void refreshPbSlots() {
         List<Integer> l = new ArrayList<>();
+        List<Playback> all = new ArrayList<>();
         for (int s = 0; s < SUBS; s++) {
             if (fpb[s] != null) {
                 l.add(s);
+                fpb[s].slot = s;
+                all.add(fpb[s]);
             }
         }
+        for (Playback b : bgpb.values()) {
+            b.slot = -1;
+            all.add(b);
+        }
         pbSlots = l.stream().mapToInt(Integer::intValue).toArray();
+        others = all.toArray(new Playback[0]);
     }
 
-    /** The fader playback that owns a channel (moved it last), or -1 for the master. */
-    public int owner(int ch) {
-        long best = masterMoved[ch];
-        int o = -1;
+    /** The playback that has cue list {@code l} loaded (a fader, else a background playback), or null. */
+    public Playback playbackOf(int l) {
         for (int s : pbSlots) {
-            if (fpb[s].moved[ch] > best) {
-                best = fpb[s].moved[ch];
-                o = s;
+            if (fpb[s].list == l) {
+                return fpb[s];
+            }
+        }
+        return bgpb.get(l);
+    }
+
+    /** Whether the playback has the channel in a way that counts for ownership. */
+    private static boolean holds(Playback p, int ch) {
+        return p.moved[ch] > 0 && !p.releasing;
+    }
+
+    /**
+     * The playback that owns a channel, or null for the master. A higher priority owns the channel whatever the order; with
+     * equal priority the latest move wins (LTP); a Background list sits under every other list. A releasing playback owns
+     * nothing (its values only fade out, highest-takes-precedence).
+     */
+    public Playback ownerPb(int ch) {
+        long best = masterReleasing ? 0 : masterMoved[ch];
+        int bp = priority(list);
+        boolean bbg = listProp(list, L_BACKGROUND);
+        Playback o = null;
+        boolean solo = false;
+        for (Playback p : others) {
+            solo |= p.solo && holds(p, ch);
+        }
+        for (Playback p : others) {
+            if (!holds(p, ch) || solo && !p.solo) {
+                continue;
+            }
+            boolean pbg = listProp(p.list, L_BACKGROUND);
+            int pp = priority(p.list);
+            boolean wins;
+            if (best <= 0 && o == null) {
+                wins = true; // the master has not moved it
+            } else if (pbg != bbg) {
+                wins = !pbg;
+            } else if (pp != bp) {
+                wins = pp > bp;
+            } else {
+                wins = p.moved[ch] > best;
+            }
+            if (wins) {
+                best = p.moved[ch];
+                bp = pp;
+                bbg = pbg;
+                o = p;
             }
         }
         return o;
+    }
+
+    /** The fader playback that owns a channel (a slot), or -1 for the master or a background list. */
+    public int owner(int ch) {
+        Playback o = others.length == 0 ? null : ownerPb(ch);
+        return o == null ? -1 : o.slot;
+    }
+
+    /** The fader types (Fader Configuration): 0 follows the list's master type, then the explicit ones. */
+    public static final int FT_MASTER = 0, FT_INTENSITY = 1, FT_MANUAL = 2, FT_FXRATE = 3, FT_FXSIZE = 4, FT_RATE = 5, FT_LEVELS = 6;
+    public static final String[] FT_NAMES = {"Master", "Intensity Master", "Manual Master", "Effect Rate", "Effect Size", "Rate Master", "Levels Only"};
+    /** Fader button functions (button A is the bump button, B the select button). */
+    public static final String[] FB_NAMES = {"Go", "Stop Back", "Assert", "Freeze", "Off", "Release", "Solo", "Back", "Disabled"};
+    public final int[] fType = new int[SUBS], fBtnA = new int[SUBS], fBtnB = newBtnB();
+
+    private static int[] newBtnB() {
+        int[] b = new int[SUBS];
+        Arrays.fill(b, 1);
+        return b;
+    }
+
+    /** The type a playback's fader acts as: its own, else the list's master type (background lists: the list's). */
+    public int pbType(Playback p) {
+        return p.slot >= 0 && fType[p.slot] != FT_MASTER ? fType[p.slot] : masterType(p.list);
+    }
+
+    /** How much of the playback's intensity gets out: the fader level for the master types (Proportional, Intensity, Levels
+     * Only), full for a Manual Master (the fader runs the crossfade) and the rate / size types. */
+    public float pbScale(Playback p) {
+        if (p.slot < 0) {
+            return 1;
+        }
+        int t = pbType(p);
+        return t == FT_MANUAL || t == FT_FXRATE || t == FT_FXSIZE || t == FT_RATE ? 1 : subLevel[p.slot] / 100F;
     }
 
     public float base(int ch) {
@@ -2510,19 +2735,19 @@ public final class DeskEngine {
             return prog[ch];
         }
         float v = play[ch];
-        if (pbSlots.length > 0) {
-            int o = owner(ch);
-            if (o >= 0) {
-                // a cue list on a fader: its fader is a proportional master for the list's intensity
-                v = fpb[o].play[ch] * subLevel[o] / 100F;
+        if (others.length > 0) {
+            Playback o = ownerPb(ch);
+            if (o != null) {
+                // a cue list on a fader (or in the background): its master scales the list's intensity
+                v = o.play[ch] * pbScale(o);
             }
-            // HTP lists: their intensity combines highest-takes-precedence with the rest
-            for (int s : pbSlots) {
-                if (fpb[s] != null && listProp(fpb[s].list, L_HTP)) {
-                    v = Math.max(v, fpb[s].play[ch] * subLevel[s] / 100F);
+            // HTP lists, and lists fading out after Off / Release: highest takes precedence with the rest
+            for (Playback p : others) {
+                if ((p.releasing || listProp(p.list, L_HTP)) && p.moved[ch] > 0) {
+                    v = Math.max(v, p.play[ch] * pbScale(p));
                 }
             }
-            if (listProp(list, L_HTP)) {
+            if (listProp(list, L_HTP) || masterReleasing) {
                 v = Math.max(v, play[ch]);
             }
         }
@@ -2533,11 +2758,11 @@ public final class DeskEngine {
                 Cue pc = p == null ? null : cues.get(p);
                 warm = pc != null && pc.preheat && pc.levels[ch] > 0;
             }
-            for (int s : pbSlots) {
+            for (Playback pb : others) {
                 // a fader's list too: its pending cue is a preheat cue that brings the channel up
-                if (!warm && !fpb[s].fading()) {
-                    Integer p = fpb[s].pending(this);
-                    TreeMap<Integer, Cue> fc = lists.get(fpb[s].list);
+                if (!warm && !pb.fading()) {
+                    Integer p = pb.pending(this);
+                    TreeMap<Integer, Cue> fc = lists.get(pb.list);
                     Cue pc = p == null || fc == null ? null : fc.get(p);
                     warm = pc != null && pc.preheat && pc.levels[ch] > 0;
                 }
@@ -2555,8 +2780,9 @@ public final class DeskEngine {
             message = "Error: no cue list " + listNo;
             return;
         }
+        bgpb.remove(listNo);
         fpb[s] = new Playback(listNo);
-        if (subLevel[s] == 0) {
+        if (subLevel[s] == 0 && fType[s] != FT_MANUAL && masterType(listNo) != 2) {
             subLevel[s] = 100;
         }
         refreshPbSlots();
@@ -2578,6 +2804,75 @@ public final class DeskEngine {
     public void faderBack(int s) {
         if (fpb[s] != null) {
             message = fpb[s].stopBack(this, ++moveStamp);
+        }
+    }
+
+    /** A press of a playback fader's button A (the bump button) or B (the select button): the function set in the Fader
+     * Configuration (A is Go, B is Stop/Back by default). */
+    public void faderButton(int s, int which) {
+        Playback p = fpb[s];
+        if (p == null) {
+            return;
+        }
+        int f = which == 0 ? fBtnA[s] : fBtnB[s];
+        long stamp = ++moveStamp;
+        message = switch (f) {
+            case 0 -> p.go(this, stamp);
+            case 1 -> p.stopBack(this, stamp);
+            case 2 -> p.assertNow(this, stamp);
+            case 3 -> p.freeze(this);
+            case 4 -> p.off(this, false);
+            case 5 -> p.off(this, true);
+            case 6 -> p.toggleSolo();
+            case 7 -> p.back(this, stamp);
+            default -> "Fader " + (s + 1) + ": button disabled";
+        };
+    }
+
+    /** Cycles a fader's type (-1: its A button, -2: its B button function), as a tap in the Fader Configuration does. */
+    public void cycleFader(int s, int what) {
+        if (what >= 0) {
+            fType[s] = (fType[s] + 1) % FT_NAMES.length;
+            message = "Fader " + (s + 1) + ": " + FT_NAMES[fType[s]];
+        } else if (what == -1) {
+            fBtnA[s] = (fBtnA[s] + 1) % FB_NAMES.length;
+            message = "Fader " + (s + 1) + " button A: " + FB_NAMES[fBtnA[s]];
+        } else {
+            fBtnB[s] = (fBtnB[s] + 1) % FB_NAMES.length;
+            message = "Fader " + (s + 1) + " button B: " + FB_NAMES[fBtnB[s]];
+        }
+    }
+
+    /**
+     * Stomp: a list whose Stomp property is Off or Release is switched off once every channel it holds has been taken over by
+     * another list (a higher priority, or a later move).
+     */
+    private void tickFxMasters() {
+        for (Playback p : others) {
+            int t = pbType(p);
+            fx.sizeOf(p.list, t == FT_FXSIZE ? subLevel[p.slot] * 2 : 100);
+            if (t == FT_FXRATE) {
+                fx.rate(p.list, subLevel[p.slot] * 2);
+            }
+        }
+    }
+
+    private void checkStomp() {
+        for (Playback p : others) {
+            int mode = listCfg(p.list, LC_STOMP);
+            if (mode == 0 || p.releasing || p.current < 0) {
+                continue;
+            }
+            int held = 0, mine = 0;
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                if (p.moved[ch] > 0 && (p.play[ch] > 0 || p.fades.targetI(ch) > 0)) {
+                    held++;
+                    mine += ownerPb(ch) == p ? 1 : 0;
+                }
+            }
+            if (held > 0 && mine == 0) {
+                p.off(this, mode == 2);
+            }
         }
     }
 
@@ -2667,10 +2962,10 @@ public final class DeskEngine {
                 val = subParams[s][ch * NP + q];
             }
         }
-        if (val < 0 && pbSlots.length > 0) {
-            int o = owner(ch);
-            if (o >= 0) {
-                return fpb[o].playP[ch][q];
+        if (val < 0 && others.length > 0) {
+            Playback o = ownerPb(ch);
+            if (o != null && pbType(o) != FT_LEVELS) {
+                return o.playP[ch][q];
             }
         }
         return val >= 0 ? val : playP[ch][q];
@@ -3046,9 +3341,13 @@ public final class DeskEngine {
                 }
             }
         }
-        for (int s : pbSlots) {
-            moved |= fpb[s].tick(this);
+        for (Playback p : others) {
+            moved |= p.tick(this);
         }
+        if (others.length > 0) {
+            checkStomp();
+        }
+        tickFxMasters();
         moved |= tickSneak();
         moved |= latchSubParams();
         return moved || fx.active();
@@ -3216,6 +3515,11 @@ public final class DeskEngine {
     }
 
     private boolean tickFade() {
+        if (masterReleasing && !fades.fading()) {
+            masterReleasing = false;
+            Arrays.fill(masterMoved, 0);
+            return true;
+        }
         if (autoGoAt >= 0 && !fades.paused && ++sinceGo >= autoGoAt) {
             autoGoAt = -1;
             go();
@@ -3226,6 +3530,10 @@ public final class DeskEngine {
         }
         fades.tick((float) Math.pow(2, (rate - 50) / 25.0), userCurve);
         if (!fades.fading()) {
+            if (masterReleasing) {
+                masterReleasing = false;
+                Arrays.fill(masterMoved, 0);
+            }
             markNext();
         }
         return true;
@@ -3268,8 +3576,9 @@ public final class DeskEngine {
     }
 
     /**
-     * Moves a handle of the master pair (0 = A, 1 = B). Taking a handle to 0 loads the next cue for a
-     * manual crossfade; bringing it back up fades the channels going up (A) or down (B) by hand.
+     * Moves a handle of the master pair (0 = A, 1 = B). With both at 0 before Go, Go holds the fade back and the handles run
+     * it: A brings the channels going up, B the ones going down (a handle counts once it has been to 0). A timed fade that is
+     * running is taken over by the handles when both are taken to 0.
      */
     public void setMaster(int handle, int v) {
         v = Math.max(0, Math.min(100, v));
@@ -3278,19 +3587,18 @@ public final class DeskEngine {
         } else {
             masterB = v;
         }
-        if (fading()) {
-            return;
-        }
-        if (v == 0 && !manual) {
-            Integer next = current < 0 ? (cues.isEmpty() ? null : cues.firstKey()) : cues.higherKey(current);
-            if (next == null) {
+        if (fading() && !manual) {
+            if (!(master == 0 && masterB == 0) || current < 0 || !cues.containsKey(current)) {
                 return;
             }
-            prepare(next);
+            // take-over mid-fade: the handles carry on from where the fade is
+            prepare(current);
+            fades.clear();
+            autoGoAt = -1;
             manual = true;
-            manualKey = next;
-            armA = armB = false;
-            message = "Manual crossfade to Cue " + list + "/" + cueName(next);
+            manualKey = current;
+            armA = armB = true;
+            message = "Man: the master faders took over Cue " + cueLabel(current);
         }
         if (!manual) {
             return;
@@ -3307,7 +3615,26 @@ public final class DeskEngine {
         if (armA && armB && master == 100 && masterB == 100) {
             manual = false;
             current = manualKey;
-            syncFx(list, cues, current);
+            playList = list;
+            playKey = manualKey;
+            selCue = manualKey;
+            long stamp = ++moveStamp;
+            Cue mc = cues.get(manualKey);
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                boolean mv = mc != null && mc.expl[ch];
+                for (int q = 0; q < NP && !mv && mc != null; q++) {
+                    mv = mc.explP[ch * NP + q];
+                }
+                if (mv) {
+                    masterMoved[ch] = stamp;
+                }
+            }
+            pendingKey = mc == null ? -1 : linkAfter(cues, list, manualKey, loopsLeft);
+            syncFx(list, cues, current, true);
+            if (mc != null) {
+                queuedMacro = mc.execMacro >= 0 && macros.containsKey(mc.execMacro) ? mc.execMacro : queuedMacro;
+                fireExecutes(mc, list);
+            }
             markNext();
             message = "Cue " + list + "/" + cueName(manualKey) + " complete";
         }
@@ -3352,8 +3679,9 @@ public final class DeskEngine {
         pendingKey = linkAfter(cues, list, cue, loopsLeft);
         // in sequence the cue plays only its moves; out of sequence every value that differs from where it is heading
         Integer after = current < 0 ? null : cues.higherKey(current);
-        boolean inSeq = after != null && after == cue;
+        boolean inSeq = after != null && after == cue || goMovesOnly;
         long stamp = ++moveStamp;
+        masterReleasing = false;
         selCue = cue;
         viewList = -1;
         current = cue;
@@ -3364,11 +3692,17 @@ public final class DeskEngine {
         if (c.asserted) {
             clearManual(c);
         }
+        fades.partial = goAt;
+        if (goMarks) {
+            CueRun.useMarks(this, fades, cues, cue);
+        }
         int longest = CueRun.run(this, fades, masterMoved, stamp, cues, list, cue, inSeq, up, down, delay);
-        syncFx(list, cues, cue);
+        fades.partial = 1;
+        syncFx(list, cues, cue, inSeq);
         if (c.execMacro >= 0 && macros.containsKey(c.execMacro)) {
             queuedMacro = c.execMacro; // {Execute}: the cue fires its macro
         }
+        fireExecutes(c, list);
         fadeTicks = longest;
         sinceGo = 0;
         // follow counts from Go, hang from the end of the fade (a negative hang lets the next cue overlap)
@@ -3406,6 +3740,34 @@ public final class DeskEngine {
      * missing ones start, extra ones stop with their exit mode. Manual effects and submaster effects are not touched.
      */
     void syncFx(int l, TreeMap<Integer, Cue> cs, Integer key) {
+        syncFx(l, cs, key, false);
+    }
+
+    /**
+     * {@code inSeq}: a Go to the next cue starts only the effects the cue itself runs and applies its stops, so an effect the
+     * operator stopped by hand stays stopped; out of sequence (Go To Cue, Back) the whole tracked set is synced.
+     */
+    void syncFx(int l, TreeMap<Integer, Cue> cs, Integer key, boolean inSeq) {
+        if (inSeq && key != null && cs.containsKey(key)) {
+            Cue c = cs.get(key);
+            if (c.stopAllFx) {
+                fx.stop(-1, null, l);
+            }
+            for (int n : c.stopFx) {
+                fx.stop(n, null, l);
+            }
+            cueFxStopped.clear();
+            cueFxStopAll = false;
+            for (int[] r : c.fxRuns) {
+                int[] chans = Arrays.copyOfRange(r, 1, r.length);
+                boolean running = fx.running.stream().anyMatch(x -> x.src() == l && x.stopAt() < 0 && x.effect() == r[0]
+                        && Arrays.equals(x.chans(), chans));
+                if (!running && fx.effects.containsKey(r[0])) {
+                    fx.start(r[0], chans, l);
+                }
+            }
+            return;
+        }
         var want = fxAt(cs, key);
         for (Effects.Run r : List.copyOf(fx.running)) {
             if (r.src() != l || r.stopAt() >= 0) {
@@ -3501,36 +3863,102 @@ public final class DeskEngine {
 
     private void fadeTo(int cue) {
         Cue c = cues.get(cue);
+        if (c.timeDis) {
+            fadeTo(cue, 0, 0, 0); // Time Disable: the cue is a cut
+            return;
+        }
+        if (tempTime >= 0 && tempKey == cue) {
+            fadeTo(cue, tempTime, tempTime, 0); // Load with a temporary time
+            tempTime = -1;
+            return;
+        }
         fadeTo(cue, c.up, c.down, c.delay);
+    }
+
+    /** Go To Cue modifiers for the cue about to run: {At} n (0-1 of the way), {Moves Only}, {Use Marks}. */
+    float goAt = 1;
+    boolean goMovesOnly, goMarks;
+    /** Load with a temporary time: the pending cue runs in this time (tenths) once (-1 none). */
+    int tempTime = -1, tempKey = -1;
+    private int execDepth;
+    /** The master is fading out after Go From Last / Back From First = Restore Background: it holds no channel. */
+    private boolean masterReleasing;
+
+    /** A cue that runs fires what it executes: a cue of another list, and a display snapshot. */
+    void fireExecutes(Cue c, int fromList) {
+        if (execDepth > 3) {
+            return;
+        }
+        execDepth++;
+        try {
+            if (c.execCue >= 0 && c.execList >= 0 && lists.containsKey(c.execList) && lists.get(c.execList).containsKey(c.execCue)
+                    && !(c.execList == fromList && lists.get(fromList).get(c.execCue) == c)) {
+                runCueOnList(c.execList, c.execCue, -1, -1, 0, true);
+            }
+            if (c.execSnap >= 0 && snapshots.containsKey(c.execSnap)) {
+                displays.load(snapshots.get(c.execSnap).copy());
+            }
+        } finally {
+            execDepth--;
+        }
     }
 
     // ---- playback ----
 
     public void go() {
+        go(false);
+    }
+
+    /** Go; {@code cut} (Shift & Go) runs the cue in no time. */
+    public void go(boolean cut) {
         if (fading() && fades.paused) {
             // Go after Stop/Back resumes the held fade, as on Eos
             fades.paused = false;
             message = "Go: resumed Cue " + list + "/" + cueName(current);
             return;
         }
-        Integer next = pendingKey >= 0 && cues.containsKey(pendingKey) ? Integer.valueOf(pendingKey)
-                : current < 0 ? (cues.isEmpty() ? null : cues.firstKey()) : cues.higherKey(current);
-        if (next == null && listProp(list, L_WRAP) && !cues.isEmpty()) {
-            next = cues.firstKey(); // Wrap: after the last cue, the first
-        }
-        if (next == null) {
-            message = "No pending cue";
+        if (manual) {
+            message = "Man: the master faders run Cue " + cueLabel(manualKey);
             return;
         }
-        fadeTo(next);
-        message = "Go Cue " + cueLabel(next);
+        Integer next = pending();
+        if (next == null) {
+            int g = goFromLast(list);
+            if (g == 1) {
+                cueOutMaster(backTime, false);
+                message = "Go: Cue Out";
+            } else if (g == 3) {
+                releaseMaster();
+            } else {
+                message = "No pending cue";
+            }
+            return;
+        }
+        Cue nc = cues.get(next);
+        boolean sliders0 = master == 0 && masterB == 0;
+        if (!cut && sliders0) {
+            // master A / B at 0 before Go: the fade is held back and the sliders run it (Manual Master)
+            prepare(next);
+            manual = true;
+            manualKey = next;
+            armA = armB = true;
+            fades.paused = false;
+            message = "Go Cue " + cueLabel(next) + ": Man";
+            return;
+        }
+        if (cut) {
+            fadeTo(next, 0, 0, 0);
+        } else {
+            fadeTo(next);
+        }
+        message = "Go Cue " + cueLabel(next) + (cut ? " (cut)" : "");
     }
 
     /** The pending cue: what Go runs next. */
     public Integer pending() {
         Integer p = pendingKey >= 0 && cues.containsKey(pendingKey) ? Integer.valueOf(pendingKey)
                 : current < 0 ? (cues.isEmpty() ? null : cues.firstKey()) : cues.higherKey(current);
-        return p == null && listProp(list, L_WRAP) && !cues.isEmpty() ? cues.firstKey() : p;
+        return p == null && goFromLast(list) == 2 && !cues.isEmpty() ? cues.firstKey() : p;
     }
 
     /** "5" in list 1, "2/5" in other lists, as Eos writes cue numbers. */
@@ -3538,39 +3966,130 @@ public final class DeskEngine {
         return (list == 1 ? "" : list + "/") + cueName(key);
     }
 
-    /** [Go To Cue]: n [Enter] in the Go To Cue time; n [Time] [Enter] in the cue's own times (and its follow / hang);
-     * n [Time] t (or t / d) in a given time; [Out] everything to its default; [0] the list's intensity out with the first
-     * cue pending; [Enter] refreshes the current cue; [Next] / [Last] step. */
-    private void goToCue(List<String> t) {
-        if (t.size() == 1 && t.get(0).equals("OUT")) {
-            for (int i = 0; i < CHANNELS; i++) {
-                prog[i] = captured[i] ? prog[i] : -1;
+    /** The master's list: every intensity out in {@code tenths}, parameters home or staying, the first cue pending. */
+    private void cueOutMaster(int tenths, boolean paramsHome) {
+        for (int i = 0; i < CHANNELS; i++) {
+            if (!captured[i]) {
+                prog[i] = -1;
             }
-            fadeAllOut(fades, goToTime, true);
-            syncFx(list, cues, null);
-            autoGoAt = -1;
-            current = -1;
-            pendingKey = -1;
-            message = "Go To Cue Out";
+        }
+        fadeAllOut(fades, tenths, paramsHome);
+        syncFx(list, cues, null);
+        autoGoAt = -1;
+        current = -1;
+        pendingKey = -1;
+        manual = false;
+        masterReleasing = true; // the list lets go of its channels once they are out: a background list comes back
+    }
+
+    /** Restore Background: the master lets go of its channels as its values fade out (a background list comes back). */
+    private void releaseMaster() {
+        fadeAllOut(fades, backTime, false);
+        syncFx(list, cues, null);
+        autoGoAt = -1;
+        current = -1;
+        pendingKey = -1;
+        manual = false;
+        masterReleasing = true;
+        message = "Master released";
+    }
+
+    /** One list's Go To Cue 0 / Out: the master's list, or the playback that has the list loaded. */
+    private boolean cueOutList(int l, boolean paramsHome) {
+        if (l == list) {
+            cueOutMaster(goToTime, paramsHome);
+            return true;
+        }
+        Playback p = playbackOf(l);
+        if (p == null) {
+            return l == list || lists.containsKey(l);
+        }
+        p.cueOut(this, ++moveStamp, goToTime, paramsHome);
+        return true;
+    }
+
+    /** Runs cue {@code key} of list {@code l} on the playback that has the list loaded (the master, a fader, else a background
+     * playback with no fader that owns its channels like one). Times in tenths; negative = the cue's own. */
+    void runCueOnList(int l, int key, int up, int down, int delay, boolean ownTimes) {
+        Cue c = lists.get(l).get(key);
+        if (l == list) {
+            if (ownTimes) {
+                fadeTo(key);
+            } else {
+                fadeTo(key, up, down, delay);
+                autoGoAt = -1;
+            }
             return;
         }
-        if (t.size() == 1 && t.get(0).equals("0")) {
-            // Go To Cue 0: the list's (and manual) intensity out, parameters stay, the first cue pending
-            for (int i = 0; i < CHANNELS; i++) {
-                if (!captured[i]) {
-                    prog[i] = -1;
-                }
+        Playback p = playbackOf(l);
+        if (p == null) {
+            p = new Playback(l);
+            bgpb.put(l, p);
+            refreshPbSlots();
+        }
+        long stamp = ++moveStamp;
+        if (ownTimes) {
+            p.fadeTo(this, key, stamp, c.timeDis ? 0 : c.up, c.timeDis ? 0 : c.down, c.timeDis ? 0 : c.delay);
+        } else {
+            p.goTo(this, key, stamp, up, down, delay, false);
+        }
+    }
+
+    /** [Go To Cue]: n [Enter] in the Go To Cue time; n [Time] [Enter] in the cue's own times (and its follow / hang);
+     * n [Time] t (or t / d) in a given time; n [At] p goes p percent of the way; {Moves Only} and {Use Marks};
+     * [Out] every parameter to its default and every list to its first cue; [0] the intensity of every list out;
+     * l / 0 and l / Out the same for one list; [Enter] refreshes the current cue; [Next] / [Last] step. A cue of a list
+     * that is not on the master runs on the playback that has it (or in the background). */
+    private void goToCue(List<String> tt) {
+        List<String> t = new ArrayList<>(tt);
+        goMovesOnly = goMarks = false;
+        goAt = 1;
+        for (int j = 0; j < t.size(); ) {
+            if (t.get(j).equals("MOVESONLY") || t.get(j).equals("USEMARKS")) {
+                goMovesOnly |= t.get(j).equals("MOVESONLY");
+                goMarks |= t.get(j).equals("USEMARKS");
+                t.remove(j);
+            } else {
+                j++;
             }
-            fadeAllOut(fades, goToTime, false);
-            syncFx(list, cues, null);
-            autoGoAt = -1;
-            current = -1;
-            pendingKey = -1;
-            message = "Go To Cue 0";
+        }
+        int atI = t.indexOf("AT");
+        if (atI > 0) {
+            goAt = Math.max(0, Math.min(100, level(t.subList(atI + 1, t.size())))) / 100F;
+            t = new ArrayList<>(t.subList(0, atI));
+        }
+        try {
+            goToCueRun(t);
+        } finally {
+            goAt = 1;
+            goMovesOnly = goMarks = false;
+        }
+    }
+
+    private void goToCueRun(List<String> t) {
+        if (t.size() == 1 && (t.get(0).equals("OUT") || t.get(0).equals("0"))) {
+            // every list: the master and every playback (Out also sends every parameter home)
+            boolean out = t.get(0).equals("OUT");
+            cueOutMaster(goToTime, out);
+            for (Playback p : others) {
+                p.cueOut(this, ++moveStamp, goToTime, out);
+            }
+            message = out ? "Go To Cue Out" : "Go To Cue 0";
+            return;
+        }
+        if (t.size() == 3 && isNumber(t.get(0)) && t.get(1).equals("SLASH") && (t.get(2).equals("OUT") || t.get(2).equals("0"))) {
+            int l = (int) number(t, 0);
+            if (!lists.containsKey(l)) {
+                throw new IllegalArgumentException("no cue list " + l);
+            }
+            boolean out = t.get(2).equals("OUT");
+            cueOutList(l, out);
+            message = "Go To Cue " + l + "/" + (out ? "Out" : "0");
             return;
         }
         int key;
         int i;
+        int gl = list;
         if (t.isEmpty()) {
             if (current < 0) {
                 throw new IllegalArgumentException("no active cue");
@@ -3588,28 +4107,28 @@ public final class DeskEngine {
         } else {
             i = cueRef(t, 0);
             key = refKey;
-            useList(refList); // running a cue of another list puts that list on the master
+            gl = refList;
         }
-        Cue c = cues.get(key);
+        Cue c = lists.getOrDefault(gl, new TreeMap<>()).get(key);
         if (c == null) {
-            throw new IllegalArgumentException("no cue " + cueLabel(key));
+            throw new IllegalArgumentException("no cue " + (gl == 1 ? "" : gl + "/") + cueName(key));
         }
+        Arrays.fill(nulled, false); // Go To Cue (any cue change) lifts Make Null
         if (i < t.size() && t.get(i).equals("TIME")) {
             if (i + 1 >= t.size()) {
-                fadeTo(key); // the cue's own times and follow / hang
+                runCueOnList(gl, key, -1, -1, 0, true); // the cue's own times and follow / hang
             } else {
                 int up = time(t, i + 1), dn = up;
                 if (i + 3 < t.size() && t.get(i + 2).equals("SLASH")) {
                     dn = time(t, i + 3);
                 }
-                fadeTo(key, up, dn, 0);
-                autoGoAt = -1;
+                runCueOnList(gl, key, up, dn, 0, false);
             }
         } else {
-            fadeTo(key, goToTime, goToTime, 0);
-            autoGoAt = -1;
+            runCueOnList(gl, key, goToTime, goToTime, 0, false);
         }
-        message = "Go To Cue " + cueLabel(key);
+        message = "Go To Cue " + (gl == 1 ? "" : gl + "/") + cueName(key)
+                + (goAt < 1 ? " at " + Math.round(goAt * 100) : "") + (goMovesOnly ? " moves only" : "");
     }
 
     /** Every intensity fades to 0 in {@code tenths}; parameters go home (Cue Out) or stay where they are (Cue 0, Back). */
@@ -3635,24 +4154,47 @@ public final class DeskEngine {
 
     /** Stop/Back: holds a running fade, otherwise goes back one cue. */
     public void stopBack() {
-        if (fading() && !fades.paused) {
+        stopBack(false);
+    }
+
+    /** {@code cut}: Shift & Stop/Back goes back in no time. */
+    public void stopBack(boolean cut) {
+        if (manual) {
+            manual = false;
+            manualKey = -1;
+            message = "Manual crossfade cancelled";
+            return;
+        }
+        if (fading() && !fades.paused && !cut) {
             fades.paused = true;
             message = "Fade held";
             return;
         }
         autoGoAt = -1;
         Integer prev = current < 0 ? null : cues.lowerKey(current);
+        int bt = cut ? 0 : backTime;
         if (prev == null) {
-            // Eos: Back with nothing before the cue is a fade to Cue Out (every intensity to 0 in the back time)
-            fadeAllOut(fades, backTime, false);
-            syncFx(list, cues, null);
-            current = -1;
-            pendingKey = -1;
-            message = "Back: Cue Out";
+            switch (backFromFirst(list)) {
+                case 0 -> message = "Back: no previous cue";
+                case 2 -> {
+                    if (cues.isEmpty() || current < 0) {
+                        message = "Back: no previous cue";
+                    } else {
+                        fadeTo(cues.lastKey(), bt, bt, 0);
+                        message = "Back to Cue " + list + "/" + cueName(cues.lastKey());
+                    }
+                }
+                case 3 -> releaseMaster();
+                default -> {
+                    // Eos: Back with nothing before the cue is a fade to Cue Out (every intensity to 0 in the back time)
+                    cueOutMaster(bt, false);
+                    message = "Back: Cue Out";
+                }
+            }
             return;
         }
-        fadeTo(prev, backTime, backTime, 0);
-        message = "Back to Cue " + list + "/" + cueName(prev);
+        fadeTo(prev, bt, bt, 0);
+        message = "Back to Cue " + list + "/" + cueName(prev) + (cut ? " (cut)" : "");
     }
 
     /** Makes list {@code n} the one on the master playback. */
@@ -3800,6 +4342,7 @@ public final class DeskEngine {
         }
         return switch (t) {
             case "CHAN" -> "Chan";
+            case "LIST" -> "Cue List";
             case "AT" -> "At";
             case "THRU" -> "Thru";
             case "FULL" -> "Full";
@@ -3847,6 +4390,22 @@ public final class DeskEngine {
             case "ALLFADE" -> "AF/MF";
             case "SCENE" -> "Scene";
             case "EXECUTE" -> "Execute";
+            case "NOTE" -> "Note";
+            case "MANUAL" -> "Manual";
+            case "TIMEDIS" -> "Time Disable";
+            case "SCENEEND" -> "Scene End";
+            case "MOVESONLY" -> "Moves Only";
+            case "USEMARKS" -> "Use Marks";
+            case "ABCLEAN" -> "Autoblock Clean";
+            case "REFONLY" -> "Ref Only";
+            case "UPDALL" -> "All";
+            case "LASTREF" -> "Last Ref";
+            case "CATINT" -> "Intensity";
+            case "CATFOCUS" -> "Focus";
+            case "CATCOLOR" -> "Color";
+            case "CATBEAM" -> "Beam";
+            case "CUTGO" -> "Cut Go";
+            case "CUTBACK" -> "Cut Back";
             case "HILITE" -> "Highlight";
             case "CAPTURE" -> "Capture";
             case "CAPTUREEN" -> "Capture Enable";
@@ -3911,6 +4470,8 @@ public final class DeskEngine {
                 case "HILITE" -> "SHHILITE";
                 case "FULL" -> "FLASH";
                 case "ENTER" -> "REPOST";
+                case "GO" -> "CUTGO";
+                case "BACK" -> "CUTBACK";
                 case "UPDATE" -> "QUICKSAVE";
                 case "AT" -> "LASTCHANS";
                 case "TAB" -> "CLEARTABS";
@@ -4248,6 +4809,14 @@ public final class DeskEngine {
             case "ABOUT" -> {
                 // [About] with channels selected (or typed): About Channel for the first one; else the console's About
                 aboutTarget = "";
+                if (tokens.size() == 3 && tokens.get(0).equals("CUE") && tokens.get(2).equals("SLASH") && isNumber(tokens.get(1))) {
+                    // [About] on a cue list ([Cue] 2 [/]): its properties
+                    aboutTarget = "LIST " + (int) number(tokens, 1);
+                    tokens.clear();
+                    aboutCh = -1;
+                    displays.open(1, Displays.ABOUT);
+                    return;
+                }
                 if (tokens.size() >= 2 && java.util.Set.of("GROUP", "IP", "FP", "CP", "BP", "PRESET", "CUE", "SUB", "MACRO", "EFFECT").contains(tokens.get(0))) {
                     // [About] on a target: what it holds and where it is used
                     StringBuilder n = new StringBuilder();
@@ -4377,6 +4946,8 @@ public final class DeskEngine {
             }
             case "GO" -> go();
             case "BACK" -> stopBack();
+            case "CUTGO" -> go(true);
+            case "CUTBACK" -> stopBack(true);
             case "PATCH" -> {
                 displays.toggle(Displays.PATCH);
                 syncMode();
@@ -4517,19 +5088,46 @@ public final class DeskEngine {
             case "SNEAK2" -> key("SNEAK");
             case "BKSP2" -> key("BKSP");
             case "MASTERBTN" -> {
-                // [Load] over the master: [Cue] n [Load] puts cue n in pending; on an empty line the selected cue
+                // [Load] over the master: [Cue] n [Load] puts cue n in pending; [Cue] l / [Load] loads list l on the master with
+                // its first cue pending; [Cue] n [Time] t [Load] loads it for one Go in that time; {Time Disable} [Load] makes
+                // the pending cue a cut; on an empty line the selected cue
                 int key = -1;
-                if (tokens.size() >= 2 && tokens.get(0).equals("CUE")) {
+                boolean timeDis = tokens.remove("TIMEDIS");
+                int tm = -1;
+                if (tokens.size() == 3 && tokens.get(0).equals("CUE") && tokens.get(2).equals("SLASH") && isNumber(tokens.get(1))) {
+                    int l = (int) number(tokens, 1);
+                    if (!lists.containsKey(l) || lists.get(l).isEmpty()) {
+                        tokens.clear();
+                        message = "Error: no cue list " + l;
+                        return;
+                    }
+                    useList(l);
+                    key = cues.firstKey();
+                } else if (tokens.size() >= 2 && tokens.get(0).equals("CUE")) {
                     cueRef(tokens, 1);
                     key = refKey;
+                    int ti = tokens.indexOf("TIME");
+                    if (ti >= 0 && ti + 1 < tokens.size()) {
+                        tm = time(tokens, ti + 1);
+                    }
                     useList(refList);
                 } else if (tokens.isEmpty()) {
                     key = selCue;
                 }
                 tokens.clear();
+                if (key < 0 && timeDis) {
+                    key = pending() == null ? -1 : pending();
+                }
                 if (key >= 0 && cues.containsKey(key)) {
                     pendingKey = key;
-                    message = "Loaded Cue " + cueLabel(key) + " (pending)";
+                    if (timeDis) {
+                        cues.get(key).timeDis = true;
+                    }
+                    if (tm >= 0) {
+                        tempTime = tm;
+                        tempKey = key;
+                    }
+                    message = "Loaded Cue " + cueLabel(key) + " (pending" + (tm >= 0 ? ", " + tm / 10F + " s" : "") + (timeDis ? ", TD" : "") + ")";
                 } else {
                     message = "Error: no cue to load";
                 }
@@ -5596,7 +6194,7 @@ public final class DeskEngine {
                     for (int q : PAL_PARAMS[pk]) {
                         if (pv[palSlot(ch, q)] >= 0) {
                             blindSet(ch, q, pv[palSlot(ch, q)]);
-                            Cue bc = cues.get(blindKey);
+                            Cue bc = blindCues().get(blindKey);
                             if (bc != null) {
                                 bc.refs[ch * (NP + 1) + (q == INT ? 0 : 1 + q)] = pk * 1000 + pn;
                             }
@@ -6850,6 +7448,7 @@ public final class DeskEngine {
         }
         if (!update || current == key) {
             current = key;
+            masterReleasing = false;
             fades.clear();
             autoGoAt = -1;
             // the recorded cue is now active on the master: its moves belong to the master (LTP)
@@ -6896,8 +7495,8 @@ public final class DeskEngine {
         }
         int i = cueRef(t, 0);
         int key = refKey, rl = refList;
-        if (blind && rl != list) {
-            useList(rl); // Blind edits the list on the master
+        if (blind && !blindCuesFor(rl).containsKey(key) && rl != list) {
+            throw new IllegalArgumentException("no cue " + rl + "/" + cueName(key));
         }
         if (!lists.get(rl).containsKey(key)) {
             throw new IllegalArgumentException("no cue " + rl + "/" + cueName(key));
@@ -6919,8 +7518,10 @@ public final class DeskEngine {
             return;
         }
         if (blind) {
+            // Blind: only the Blind target changes (the list too); the master playback keeps its list and cue
             blindKind = "CUE";
             blindKey = key;
+            blindList = rl == list ? -1 : rl;
             selCue = key;
             message = "Blind: Cue " + cueLabel(key);
             return;
@@ -7135,6 +7736,16 @@ public final class DeskEngine {
             pbs.put(Integer.toString(sl), pt);
         }
         tag.put("faderPlaybacks", pbs);
+        CompoundTag bgs = new CompoundTag();
+        bgpb.forEach((l, b) -> {
+            CompoundTag bt = new CompoundTag();
+            b.save(bt);
+            bgs.put(Integer.toString(l), bt);
+        });
+        tag.put("bgPlaybacks", bgs);
+        tag.putIntArray("fType", fType);
+        tag.putIntArray("fBtnA", fBtnA);
+        tag.putIntArray("fBtnB", fBtnB);
         tag.putLong("moveStamp", moveStamp);
         tag.putLongArray("masterMoved", masterMoved);
         tag.putInt("liveCfg2", liveBits());
@@ -7193,6 +7804,9 @@ public final class DeskEngine {
         CompoundTag lp = new CompoundTag();
         listProps.forEach((l, f) -> lp.putInt(Integer.toString(l), f));
         tag.put("listProps", lp);
+        CompoundTag lcf = new CompoundTag();
+        listCfg.forEach((l, c) -> lcf.putIntArray(Integer.toString(l), c));
+        tag.put("listCfg", lcf);
         tag.putBoolean("patchByAddr", patchByAddress);
         tag.putInt("msPick", msPick);
         tag.putIntArray("subUp", subUp);
@@ -7287,6 +7901,8 @@ public final class DeskEngine {
                 c.putBoolean("iblock", q.iblock);
                 c.putByteArray("iblockCh", bits(q.iblockCh));
                 c.putIntArray("eosAttr2", new int[] {q.fdelay, q.cdelay, q.bdelay, q.execMacro});
+                c.putIntArray("eosAttr3", new int[] {q.manualTime ? 1 : 0, q.timeDis ? 1 : 0, q.sceneEnd ? 1 : 0, q.execList, q.execCue, q.execSnap});
+                c.putString("note", q.note);
                 c.putBoolean("preheat", q.preheat);
                 putSparse(c, "chTime", q.chTime, -1);
                 c.putByteArray("assertCh", bits(q.assertCh));
@@ -7445,6 +8061,13 @@ public final class DeskEngine {
         Arrays.fill(masterMoved, 0);
         System.arraycopy(mm, 0, masterMoved, 0, Math.min(mm.length, CHANNELS));
         pendingPb = tag.getCompound("faderPlaybacks");
+        pendingBg = tag.getCompound("bgPlaybacks");
+        Arrays.fill(fType, 0);
+        Arrays.fill(fBtnA, 0);
+        Arrays.fill(fBtnB, 1);
+        copy(tag.getIntArray("fType"), fType);
+        copy(tag.getIntArray("fBtnA"), fBtnA);
+        copy(tag.getIntArray("fBtnB"), fBtnB);
         setLiveBits(tag.contains("liveCfg2") ? tag.getInt("liveCfg2") : LIVE_EOS_DEFAULT);
         liveDefault = tag.contains("liveDefault") ? tag.getInt("liveDefault") : -1;
         int[] mn = tag.getIntArray("tabMenu");
@@ -7499,6 +8122,14 @@ public final class DeskEngine {
         CompoundTag lp = tag.getCompound("listProps");
         for (String k : lp.getAllKeys()) {
             listProps.put(Integer.parseInt(k), lp.getInt(k));
+        }
+        listCfg.clear();
+        CompoundTag lcf = tag.getCompound("listCfg");
+        for (String k : lcf.getAllKeys()) {
+            int[] c = lcf.getIntArray(k);
+            if (c.length == LC_DEFAULT.length) {
+                listCfg.put(Integer.parseInt(k), c);
+            }
         }
         int[] me = tag.getIntArray("macroEdit");
         macroEdit = me.length == 2 ? me[0] : -1;
@@ -7751,6 +8382,16 @@ public final class DeskEngine {
                         }
                         cue.stopAllFx = c.getBoolean("stopAllFx");
                     }
+                    int[] ea3 = c.getIntArray("eosAttr3");
+                    if (ea3.length == 6) {
+                        cue.manualTime = ea3[0] != 0;
+                        cue.timeDis = ea3[1] != 0;
+                        cue.sceneEnd = ea3[2] != 0;
+                        cue.execList = ea3[3];
+                        cue.execCue = ea3[4];
+                        cue.execSnap = ea3[5];
+                    }
+                    cue.note = c.getString("note");
                     int[] more = c.getIntArray("more");
                     if (more.length == 5) {
                         cue.asserted = more[0] != 0;
@@ -7796,8 +8437,15 @@ public final class DeskEngine {
                     fpb[sl] = Playback.load(this, pendingPb.getCompound(k));
                 }
             }
+            bgpb.clear();
+            if (pendingBg != null) {
+                for (String k : pendingBg.getAllKeys()) {
+                    bgpb.put(Integer.parseInt(k), Playback.load(this, pendingBg.getCompound(k)));
+                }
+            }
             refreshPbSlots();
             pendingPb = null;
+            pendingBg = null;
         }
     }
 

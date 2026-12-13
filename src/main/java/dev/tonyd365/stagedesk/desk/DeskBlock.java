@@ -439,12 +439,12 @@ public class DeskBlock extends BaseEntityBlock {
                     return;
                 }
                 if (sl >= 0 && e.fpb[sl] != null) {
-                    // a cue list fader: Shift & Load releases it; otherwise the button is its Stop/Back
+                    // a cue list fader: Shift & Load releases it; otherwise button B (Stop/Back unless set otherwise)
                     if (e.shift) {
                         e.shift = false;
                         e.unloadFader(sl);
                     } else {
-                        e.faderBack(sl);
+                        e.faderButton(sl, 1);
                     }
                     be.changed();
                     return;
@@ -469,7 +469,7 @@ public class DeskBlock extends BaseEntityBlock {
                 int ch = e.faderChannel(h.index());
                 int sl = e.faderSub(h.index());
                 if (ch < 0 && sl >= 0 && e.fpb[sl] != null) {
-                    e.faderGo(sl); // a cue list fader: the button is its Go
+                    e.faderButton(sl, 0); // a cue list fader: button A (Go unless set otherwise)
                 } else if (ch >= 0) {
                     e.chanFlash[ch] = !e.chanFlash[ch];
                 } else if (e.faderSub(h.index()) >= 0 && e.subBumpMode[e.faderSub(h.index())] != 2) {
@@ -649,6 +649,22 @@ public class DeskBlock extends BaseEntityBlock {
     /** A tap on a row of a list display puts that item on the command line. */
     private static void listRow(DeskEngine e, int m, int row, double col) {
         switch (e.displays.current(m)) {
+            case Displays.ABOUT -> {
+                if (e.aboutTarget.startsWith("LIST ")) {
+                    int l = Integer.parseInt(e.aboutTarget.substring(5));
+                    switch (row) {
+                        case 2 -> e.cycleListCfg(l, DeskEngine.LC_PRI);
+                        case 3 -> e.cycleListCfg(l, -1);
+                        case 4 -> e.cycleListCfg(l, DeskEngine.LC_BACK);
+                        case 5 -> e.cycleListCfg(l, DeskEngine.LC_GO);
+                        case 6 -> e.cycleListCfg(l, DeskEngine.LC_STOMP);
+                        case 7 -> e.cycleListCfg(l, DeskEngine.LC_MASTER);
+                        case 8 -> e.toggleListProp(l, DeskEngine.L_ASSERT);
+                        case 9 -> e.toggleListProp(l, DeskEngine.L_HTP);
+                        default -> { }
+                    }
+                }
+            }
             case Displays.SUBS -> {
                 if (row < DeskEngine.SUBS) {
                     if (col >= 17 && col < 23) {
@@ -824,9 +840,27 @@ public class DeskBlock extends BaseEntityBlock {
                 // Cue List Index: a list row posts "Cue n /" (ready for a fader's Load); a cue row posts the cue
                 var lists = new java.util.ArrayList<>(e.lists.keySet());
                 var keys = new java.util.ArrayList<>(e.cues.keySet());
-                if (row < lists.size() && col >= 30) {
-                    // the Assert / Wrap / HTP columns toggle the list's properties
-                    e.toggleListProp(lists.get(row), col < 34 ? DeskEngine.L_ASSERT : col < 38 ? DeskEngine.L_WRAP : DeskEngine.L_HTP);
+                if (row < lists.size() && col >= DeskLayout.CUES_COLS[5]) {
+                    // the property columns cycle the list's properties
+                    double[] cc = DeskLayout.CUES_COLS;
+                    int l = lists.get(row);
+                    if (col < cc[6]) {
+                        e.cycleListCfg(l, DeskEngine.LC_PRI);
+                    } else if (col < cc[7]) {
+                        e.cycleListCfg(l, -1);
+                    } else if (col < cc[8]) {
+                        e.toggleListProp(l, DeskEngine.L_ASSERT);
+                    } else if (col < cc[9]) {
+                        e.toggleListProp(l, DeskEngine.L_HTP);
+                    } else if (col < cc[10]) {
+                        e.cycleListCfg(l, DeskEngine.LC_BACK);
+                    } else if (col < cc[11]) {
+                        e.cycleListCfg(l, DeskEngine.LC_GO);
+                    } else if (col < cc[12]) {
+                        e.cycleListCfg(l, DeskEngine.LC_STOMP);
+                    } else {
+                        e.cycleListCfg(l, DeskEngine.LC_MASTER);
+                    }
                 } else if (row < lists.size()) {
                     e.tokens.clear();
                     e.tokens.add("CUE");
@@ -887,12 +921,19 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case Displays.FADERCFG, Displays.FADERLIST -> {
                 if (row < DeskEngine.SUBS) {
-                    if (col >= 36) {
+                    double[] fc = DeskLayout.FADER_COLS;
+                    if (col >= fc[7]) {
+                        e.cycleFader(row, -2);
+                    } else if (col >= fc[6]) {
+                        e.cycleFader(row, -1);
+                    } else if (col >= fc[5]) {
+                        e.cycleFader(row, 0);
+                    } else if (col >= fc[4]) {
                         e.subBumpMode[row] = (e.subBumpMode[row] + 1) % 3;
-                    } else if (col >= 14 && col < 22) {
-                        e.subInhibit[row] = !e.subInhibit[row];
-                    } else if (col >= 22 && col < 29) {
+                    } else if (col >= fc[3]) {
                         e.assignSub(row);
+                    } else if (col >= fc[2]) {
+                        e.subInhibit[row] = !e.subInhibit[row];
                     } else {
                         e.selectSub(row);
                     }

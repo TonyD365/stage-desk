@@ -27,6 +27,8 @@ public final class Fades {
     private int active;
     /** Stop/Back held every running fade. */
     public boolean paused;
+    /** Go To Cue {At} n: new moves go only this far (0-1) from where they start. */
+    public float partial = 1;
 
     public Fades(float[] out, float[][] outP) {
         this.out = out;
@@ -87,6 +89,9 @@ public final class Fades {
 
     /** Starts (or redirects, from the value it has now) the intensity fade of a channel. Times in ticks, curve -1 none. */
     public void moveI(int ch, float to, float delay, float dur, int curve) {
+        if (partial < 1) {
+            to = out[ch] + (to - out[ch]) * partial;
+        }
         if (delay + dur <= 1) {
             snapI(ch, to);
             return;
@@ -102,6 +107,9 @@ public final class Fades {
 
     public void moveP(int ch, int q, float to, float delay, float dur) {
         int k = ch * NP + q;
+        if (partial < 1) {
+            to = outP[ch][q] + (to - outP[ch][q]) * partial;
+        }
         if (delay + dur <= 1) {
             snapP(ch, q, to);
             return;

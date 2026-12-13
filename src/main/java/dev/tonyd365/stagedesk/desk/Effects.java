@@ -54,6 +54,48 @@ public final class Effects {
     public final TreeMap<Integer, Effect> effects = new TreeMap<>();
     public final List<Run> running = new ArrayList<>();
     public long ticks;
+    /** Per source (cue list n / manual 0 / sub -(s+1)): frozen since this tick, and the playback's effect rate and size in
+     * percent (Effect Rate / Effect Size faders; 100 none). The rate shifts the source's own clock. */
+    private final java.util.Map<Integer, Long> frozenAt = new java.util.HashMap<>();
+    private final java.util.Map<Integer, Double> clockShift = new java.util.HashMap<>();
+    private final java.util.Map<Integer, Integer> sizePct = new java.util.HashMap<>();
+
+    /** Holds every effect the source started where it is. */
+    public void freeze(int src) {
+        frozenAt.putIfAbsent(src, ticks);
+    }
+
+    /** Lets a frozen source run on from where it was held. */
+    public void thaw(int src) {
+        Long at = frozenAt.remove(src);
+        if (at != null) {
+            clockShift.merge(src, (double) (at - ticks), Double::sum);
+        }
+    }
+
+    public boolean frozen(int src) {
+        return frozenAt.containsKey(src);
+    }
+
+    /** Effect Rate fader: the source's effects run at {@code pct} percent speed (called every tick). */
+    public void rate(int src, int pct) {
+        if (pct != 100) {
+            clockShift.merge(src, pct / 100.0 - 1, Double::sum);
+        }
+    }
+
+    public void sizeOf(int src, int pct) {
+        if (pct == 100) {
+            sizePct.remove(src);
+        } else {
+            sizePct.put(src, pct);
+        }
+    }
+
+    private double clock(int src) {
+        Long at = frozenAt.get(src);
+        return (at != null ? at : ticks) + clockShift.getOrDefault(src, 0.0);
+    }
 
     public Effects() {
         put(1, RELATIVE, SINE, 0, 50, 20, 4);
@@ -194,7 +236,8 @@ public final class Effects {
                 continue;
             }
             double cyc = Math.max(1, e.cycle * 2);
-            long now = r.stopAt() >= 0 && e.exit == 6 ? r.stopAt() : ticks; // Stop and Hold freezes it
+            double now = r.stopAt() >= 0 && e.exit == 6 ? r.stopAt() : clock(r.src()); // Stop and Hold freezes it
+            int esize = e.size * sizePct.getOrDefault(r.src(), 100) / 100;
             // Grouping: channels in groups of n move together; Random Group shuffles the order once
             int n = r.chans().length;
             int ord = idx;
@@ -233,16 +276,16 @@ public final class Effects {
                 case STEP -> {
                     if (what == -1) {
                         int step = (int) Math.floor(ph * e.steps) % Math.max(1, e.steps);
-                        v = idx % Math.max(1, e.steps) == step ? e.size : 0;
+                        v = idx % Math.max(1, e.steps) == step ? esize : 0;
                     }
                 }
                 case ABSOLUTE -> {
                     int step = (int) Math.floor(ph * e.steps) % Math.max(1, e.steps);
                     if (color && what >= DeskEngine.RED && what <= DeskEngine.BLUE) {
                         int s2 = (step + idx) % COLORS.length;
-                        v = COLORS[s2][what - DeskEngine.RED] * e.size / 100F;
+                        v = COLORS[s2][what - DeskEngine.RED] * esize / 100F;
                     } else if (target == what) {
-                        v = (float) ((step + idx) % e.steps) / Math.max(1, e.steps - 1) * e.size;
+                        v = (float) ((step + idx) % e.steps) / Math.max(1, e.steps - 1) * esize;
                     }
                 }
                 default -> {
@@ -250,7 +293,7 @@ public final class Effects {
                     double spread = groups > 1 ? (e.trail < 0 ? (double) idx / groups : idx * e.trail / 100.0 / groups) : 0;
                     if (e.pattern == CIRCLE && (what == DeskEngine.PAN || what == DeskEngine.TILT) && (target == DeskEngine.PAN || target == DeskEngine.TILT)) {
                         double a = (ph + spread) * 2 * Math.PI;
-                        v += (float) ((what == DeskEngine.PAN ? Math.sin(a) : Math.cos(a)) * e.size / 2 * amp);
+                        v += (float) ((what == DeskEngine.PAN ? Math.sin(a) : Math.cos(a)) * esize / 2 * amp);
                     } else if (target == what || color && what >= DeskEngine.RED && what <= DeskEngine.BLUE) {
                         double off = color ? (what - DeskEngine.RED) / 3.0 : 0;
                         double w = wave(e.pattern, ph + spread + off);
@@ -259,7 +302,7 @@ public final class Effects {
                         } else if ((e.attrs & NEGATIVE) != 0) {
                             w = (w - 1) / 2; // only below it
                         }
-                        v += (float) (w * e.size / 2 * amp * ((e.attrs & (POSITIVE | NEGATIVE)) != 0 ? 2 : 1));
+                        v += (float) (w * esize / 2 * amp * ((e.attrs & (POSITIVE | NEGATIVE)) != 0 ? 2 : 1));
                     }
                 }
             }

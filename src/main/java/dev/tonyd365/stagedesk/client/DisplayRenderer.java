@@ -165,7 +165,8 @@ final class DisplayRenderer {
                 textC("Auto Patch", AP_X0, AP_X1, AP_S1 - 0.25, 0.6, ORANGE);
             }
             case Displays.CUES -> list(e, m, "Cue List Index",
-                    new String[] {"List", "Cues", "Playback", "Current", "Pending", "Assert", "Wrap", "Mode"}, new double[] {1, 6, 10.5, 18, 24, 30, 34, 38}, cueListIndexRows(e));
+                    new String[] {"List", "Cues", "Playback", "Current", "Pending", "Pri", "Bkg", "Asrt", "Mode", "Back From First", "Go From Last", "Stomp", "Master"},
+                    DeskLayout.CUES_COLS, cueListIndexRows(e));
             case Displays.GROUPS -> groupList(e, m);
             case Displays.SUBS -> list(e, m, "Submaster List", new String[] {"Sub", "Label", "Level", "Mode", "Chans", "Button", "Up", "Dwell", "Down"},
                     new double[] {1, 4.5, 13, 17, 23, 27, 32, 36, 40.5}, subRows(e));
@@ -229,7 +230,7 @@ final class DisplayRenderer {
             case Displays.MANUAL -> list(e, m, "User Manual", new String[] {"Command", "Does"}, new double[] {1, 21}, MANUAL_ROWS);
             case Displays.ENCMAPS -> list(e, m, "Encoder Mapping", new String[] {"Page", "Encoders"}, new double[] {1, 10}, encMapRows());
             case Displays.FADERCFG, Displays.FADERLIST -> list(e, m, tab == Displays.FADERCFG ? "Fader Configuration" : "Fader List",
-                    new String[] {"Fader", "Level", "Mode", "Chans", "Bank", "Bump"}, new double[] {1, 7, 14, 22, 29, 36}, faderRows(e));
+                    new String[] {"Fader", "Level", "Mode", "Chans", "Bump", "Type", "Button A", "Button B"}, DeskLayout.FADER_COLS, faderRows(e));
             case Displays.PATHS -> list(e, m, "Color Path", new String[] {"#", "Path"}, new double[] {1, 5},
                     List.<String[]>of(new String[] {"0", "Linear (straight through RGB)"}, new String[] {"1", "Hue (around the colour circle)"},
                             new String[] {"2", "User: via " + e.pathVia[0] + " " + e.pathVia[1] + " " + e.pathVia[2] + "   [Set from picker]"}));
@@ -1395,7 +1396,11 @@ final class DisplayRenderer {
                 rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
             }
             for (int i = 0; i < row.length && i < col.length; i++) {
-                double wMax = (i + 1 < col.length ? col[i + 1] : 45.5) - col[i] - 0.3;
+                int nx = i + 1;
+                while (nx < col.length && nx < row.length && row[nx].isEmpty()) {
+                    nx++; // a cell may run over the empty ones after it
+                }
+                double wMax = (nx < col.length ? col[nx] : 45.5) - col[i] - 0.3;
                 text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, cellColor == null ? TXT : cellColor.apply(r + off, i));
             }
         }
@@ -1518,7 +1523,7 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         for (var en : e.lists.entrySet()) {
             int n = en.getKey();
-            String pb = n == e.list ? "Master" : "";
+            String pb = n == e.list ? "Master" : e.bgpb.containsKey(n) ? "Background" : "";
             String cur = n == e.list && e.current >= 0 ? DeskEngine.cueName(e.current) : "";
             String pend = "";
             if (n == e.list) {
@@ -1534,9 +1539,11 @@ final class DisplayRenderer {
                 }
             }
             r.add(new String[] {Integer.toString(n), Integer.toString(en.getValue().size()), pb, cur, pend,
-                e.listProp(n, DeskEngine.L_ASSERT) ? "Yes" : "-", e.listProp(n, DeskEngine.L_WRAP) ? "Yes" : "-", e.listProp(n, DeskEngine.L_HTP) ? "HTP" : "LTP"});
+                Integer.toString(e.priority(n)), e.listProp(n, DeskEngine.L_BACKGROUND) ? "Yes" : "-", e.listProp(n, DeskEngine.L_ASSERT) ? "Yes" : "-",
+                e.listProp(n, DeskEngine.L_HTP) ? "HTP" : "LTP", DeskEngine.LC_BACK_NAMES[e.backFromFirst(n)], DeskEngine.LC_BACK_NAMES[e.goFromLast(n)],
+                DeskEngine.LC_STOMP_NAMES[e.listCfg(n, DeskEngine.LC_STOMP)], new String[] {"Prop", "Int", "Man"}[e.masterType(n)]});
         }
-        r.add(new String[] {"", "", "", "", "", "", "", ""});
+        r.add(new String[] {""});
         r.add(new String[] {"Cue", "Up", "Down", "Delay", "Fw/Hg", "M", "Moves", "Label"});
         r.addAll(cueRows(e));
         return r;
@@ -1712,8 +1719,10 @@ final class DisplayRenderer {
             for (byte b : e.subContent[s]) {
                 on += b != 0 ? 1 : 0;
             }
+            boolean pb = e.fpb[s] != null;
             r.add(new String[] {Integer.toString(s + 1) + (e.subLabel(s).isEmpty() ? "" : " " + e.subLabel(s)), e.subLevel[s] + "%", e.subInhibit[s] ? "Inhibitive" : "Additive", Integer.toString(on),
-                "Page " + (s / DeskEngine.FADERS + 1), new String[] {"Flash", "Solo", "Off"}[e.subBumpMode[s]]});
+                new String[] {"Flash", "Solo", "Off"}[e.subBumpMode[s]], DeskEngine.FT_NAMES[e.fType[s]] + (pb ? " (L" + e.fpb[s].list + ")" : ""),
+                DeskEngine.FB_NAMES[e.fBtnA[s]], DeskEngine.FB_NAMES[e.fBtnB[s]]});
         }
         return r;
     }
