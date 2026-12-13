@@ -22,6 +22,7 @@ public final class Fades {
         pDur = new float[CH * NP];
     /** Colour path per channel (0 straight RGB, 1 hue circle, 2 via a colour) and its via colour. */
     private final int[] path = new int[CH];
+    private final boolean[] hueRev = new boolean[CH];
     private final float[][] via = new float[CH][3];
     private float clock;
     private int active;
@@ -124,6 +125,16 @@ public final class Fades {
 
     /** The colour path of the channel's colour fades that start now (0 straight, 1 hue circle, 2 via {@code v}). */
     public void setPath(int ch, int p, int[] v) {
+        hueRev[ch] = p == 3;
+        if (p == 3 || p == 7) {
+            p = p == 3 ? 1 : 2;
+            if (p == 2) {
+                v = new int[] {70, 70, 70}; // desaturate through a pale grey
+            }
+        } else if (p >= 4 && p <= 6) {
+            v = p == 4 ? new int[] {100, 100, 100} : p == 5 ? new int[] {0, 0, 0} : new int[] {50, 50, 50};
+            p = 2;
+        }
         path[ch] = p;
         if (p == 2) {
             for (int k = 0; k < 3; k++) {
@@ -244,6 +255,9 @@ public final class Fades {
             float[] z = java.awt.Color.RGBtoHSB(Math.round(pTo[r] * 2.55F), Math.round(pTo[g] * 2.55F), Math.round(pTo[b] * 2.55F), null);
             float dh = z[0] - a[0];
             dh -= Math.round(dh);
+            if (hueRev[ch]) {
+                dh = dh > 0 ? dh - 1 : dh + 1; // the long way round the circle
+            }
             int c = java.awt.Color.HSBtoRGB(a[0] + dh * tp, a[1] + (z[1] - a[1]) * tp, a[2] + (z[2] - a[2]) * tp);
             outP[ch][DeskEngine.RED] = ((c >> 16) & 255) / 2.55F;
             outP[ch][DeskEngine.GREEN] = ((c >> 8) & 255) / 2.55F;

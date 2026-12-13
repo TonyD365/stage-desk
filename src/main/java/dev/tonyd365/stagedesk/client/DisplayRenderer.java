@@ -1310,7 +1310,7 @@ final class DisplayRenderer {
         textC(n.length() > 9 ? n.substring(0, 9) : n, c.x0(), c.x1(), c.s1() - 0.12, 0.42, TXT);
         int v = ch0 < 0 || !(q == DeskEngine.INT || e.hasParam(ch0, q)) ? -1 : pval(e, ch0, q);
         boolean manual = v >= 0 && (q == DeskEngine.INT ? e.prog[ch0] >= 0 : e.progP[ch0][q] >= 0);
-        textC(v < 0 ? "" : q == DeskEngine.INT ? Integer.toString(v) : Long.toString(Math.round(DeskEngine.pctToUnit(q, v))), c.x0(), c.x1(), c.s1() - 0.62, 0.42, manual ? 0xFFFF4040 : GREY);
+        textC(v < 0 ? "" : q == DeskEngine.INT ? Integer.toString(v) : e.unitText(Math.max(0, ch0), q, v), c.x0(), c.x1(), c.s1() - 0.62, 0.42, manual ? 0xFFFF4040 : GREY);
         double[] z = DeskLayout.stripZones(c);
         double bx0 = c.x0() + 0.2, bx1 = c.x1() - 0.2;
         fl(1, bx0, bx1, z[1] + 0.08, z[0], 0x55575C, 0x232427);
@@ -1481,12 +1481,12 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
             int len = e.fixture(ch).slots().length;
-            String addr = e.patch[ch] == 0 ? "-" : (e.universe + 1) + "/" + e.patch[ch] + (len > 1 ? "-" + (e.patch[ch] + len - 1) : "");
+            String addr = e.patch[ch] == 0 ? "-" : DeskEngine.addrStr(e.patch[ch]) + (len > 1 ? "-" + DeskEngine.addrOf(e.patch[ch] + len - 1) : "");
             var parts = e.chParts.get(ch);
             if (parts != null) {
                 // parts: "+ P2 1/101"
                 for (var pe : parts.entrySet()) {
-                    addr += "  + P" + pe.getKey() + " " + (pe.getValue()[1] > 0 ? (e.universe + 1) + "/" + pe.getValue()[1] : "-");
+                    addr += "  + P" + pe.getKey() + " " + (pe.getValue()[1] > 0 ? DeskEngine.addrStr(pe.getValue()[1]) : "-");
                 }
             }
             r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), e.chanLabel(ch), len + " ch" + (e.preheat[ch] > 0 ? "  Preheat " + e.preheat[ch] + "%" : "")
@@ -1500,15 +1500,16 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         byte[] dmx = e.dmx();
         for (int a = 1; a <= 512; a++) {
-            int ch = e.channelAt(a);
+            int abs = e.universe * 512 + a;
+            int ch = e.channelAt(abs);
             // a multi-address fixture: each address shows the parameter it carries (Eos: "1 Red")
             String chs = "";
-            int[] pa = e.partAt(a);
+            int[] pa = e.partAt(abs);
             var ft = pa != null ? DeskEngine.LIBRARY.get(e.chParts.get(pa[0]).get(pa[1])[0]) : ch >= 0 ? e.fixture(ch) : null;
             if (ch >= 0) {
                 int[] sl = ft.slots();
                 int start = pa != null ? e.chParts.get(pa[0]).get(pa[1])[1] : e.patch[ch];
-                int q = sl[a - start];
+                int q = sl[abs - start];
                 chs = (ch + 1) + (pa != null ? " P" + pa[1] : "")
                         + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : q == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[q]) : "");
             }
@@ -1759,11 +1760,15 @@ final class DisplayRenderer {
     private static List<String[]> diagRows(DeskBlockEntity be) {
         DeskEngine e = be.engine;
         int patched = 0;
+        java.util.Set<Integer> unis = new java.util.TreeSet<>();
         for (int a : e.patch) {
             patched += a > 0 ? 1 : 0;
+            if (a > 0) {
+                unis.add(DeskEngine.uniOf(a));
+            }
         }
         return List.of(new String[] {"DMX network", be.netName.isEmpty() ? "none" : be.netName},
-                new String[] {"Universe", Integer.toString(e.universe + 1)},
+                new String[] {"Universe", (e.universe + 1) + "   (patched: " + (unis.isEmpty() ? "none" : unis.toString().replaceAll("[\\[\\]]", "")) + ")"},
                 new String[] {"Fixtures on the universe", Integer.toString(be.consumers)},
                 new String[] {"Channels patched", patched + " of " + DeskEngine.CHANNELS},
                 new String[] {"Cue lists / cues", e.lists.size() + " / " + e.cues.size()},
@@ -2045,7 +2050,7 @@ final class DisplayRenderer {
             r.add(new String[] {"Addresses:", "", "", ""});
             e.parkedAddr.forEach((a, v) -> {
                 int ch = e.channelAt(a);
-                r.add(new String[] {"Addr " + (e.universe + 1) + "/" + a, v + "%", "", ch < 0 ? "" : "Chan " + (ch + 1)});
+                r.add(new String[] {"Addr " + DeskEngine.addrStr(a), v + "%", "", ch < 0 ? "" : "Chan " + (ch + 1)});
             });
         }
         return r;
@@ -2299,10 +2304,14 @@ final class DisplayRenderer {
         byte[] dmx = e.dmx();
         int[] owner = new int[513];
         java.util.Arrays.fill(owner, -1);
+        int ubase = e.universe * 512;
         for (int c = 0; c < DeskEngine.CHANNELS; c++) {
             if (e.patch[c] > 0) {
-                for (int i = 0; i < e.fixture(c).slots().length && e.patch[c] + i <= 512; i++) {
-                    owner[e.patch[c] + i] = c;
+                for (int i = 0; i < e.fixture(c).slots().length; i++) {
+                    int rel = e.patch[c] + i - ubase;
+                    if (rel >= 1 && rel <= 512) {
+                        owner[rel] = c;
+                    }
                 }
             }
         }
@@ -2353,7 +2362,7 @@ final class DisplayRenderer {
         text("About Channel " + (ch + 1), 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
         var ft = e.fixture(ch);
         String[] l = {
-            "Type: " + ft.name() + "    Address: " + (e.patch[ch] > 0 ? e.universe + 1 + "/" + e.patch[ch] : "unpatched")
+            "Type: " + ft.name() + "    Address: " + (e.patch[ch] > 0 ? DeskEngine.addrStr(e.patch[ch]) : "unpatched")
                 + "    Footprint: " + ft.slots().length,
             "Intensity: " + Math.round(e.output(ch)) + "%    Source: " + e.sourceOf(ch),
             (e.parked[ch] >= 0 || e.parkP[ch] != 0 ? "Parked  " : "") + (e.anyCaptured(ch) ? "Captured  " : "") + (e.anyNulled(ch) ? "Null  " : "")

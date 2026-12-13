@@ -549,7 +549,7 @@ public class DeskBlock extends BaseEntityBlock {
                 int m = h.index() / 1000, row = h.index() % 1000;
                 if (e.displays.current(m) == Displays.PATCH && h.value() >= DeskLayout.TYPE_X0 && h.value() < DeskLayout.TYPE_X1
                         && e.patchRowChannel(row) >= 0) {
-                    int[] pa = e.patchByAddress ? e.partAt(row + 1) : null;
+                    int[] pa = e.patchByAddress ? e.partAt(e.universe * 512 + row + 1) : null;
                     if (pa != null) {
                         // a part's address: that part's type
                         int[] v = e.chParts.get(pa[0]).get(pa[1]);

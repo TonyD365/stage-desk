@@ -51,7 +51,20 @@ public final class DeskEngine {
     public static final int INT = -1;
 
     /** A fixture type: its name, the Theatrical block it matches (or null), and what each DMX slot carries. */
-    public record FixtureType(String name, String fixtureId, int[] slots) {
+    public record FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges) {
+        public FixtureType(String name, String fixtureId, int[] slots) {
+            this(name, fixtureId, slots, "Generic", name, "", null);
+        }
+
+        /** The unit range {min, max} of a parameter on this fixture (Eos: from the fixture profile). */
+        public double[] range(int q) {
+            return ranges != null && q >= 0 && q < ranges.length && ranges[q] != null ? ranges[q] : unitRange(q);
+        }
+
+        /** The Patch display's type text: "Maker Model Mode". */
+        public String full() {
+            return maker.equals("Generic") ? name : maker + " " + model + (mode.isEmpty() ? "" : " (" + mode + ")");
+        }
         public boolean has(int param) {
             for (int x : slots) {
                 if (x == param) {
@@ -74,7 +87,42 @@ public final class DeskEngine {
         new FixtureType("RGB + Dimmer 4ch", null, new int[] {RED, GREEN, BLUE, INT}),
         new FixtureType("Moving Head 5ch", null, new int[] {INT, PAN, TILT, FOCUS, GOBO}),
         new FixtureType("Spot 14ch", null, new int[] {INT, PAN, TILT, RED, GREEN, BLUE, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}),
-        new FixtureType("Wash 9ch", null, new int[] {INT, PAN, TILT, RED, GREEN, BLUE, STROBE, FOCUS, FROST}));
+        new FixtureType("Wash 9ch", null, new int[] {INT, PAN, TILT, RED, GREEN, BLUE, STROBE, FOCUS, FROST}),
+        // the fixture library (appended: shows store the index). Ranges are {min, max} per parameter, in degrees for Pan, Tilt and Zoom.
+        fx("ETC", "ColorSource PAR", "Direct", new int[] {INT, RED, GREEN, BLUE}, null),
+        fx("ETC", "ColorSource Spot", "Direct", new int[] {INT, RED, GREEN, BLUE, FOCUS}, rg(FOCUS, 19, 50)),
+        fx("ETC", "Source Four LED Series 3", "Direct", new int[] {INT, RED, GREEN, BLUE, STROBE}, null),
+        fx("ETC", "Selador Desire D40", "Direct", new int[] {INT, RED, GREEN, BLUE}, null),
+        fx("Generic", "Dimmer", "Intensity", new int[] {INT}, null),
+        fx("Generic", "LED Par", "RGB", new int[] {RED, GREEN, BLUE}, null),
+        fx("Generic", "LED Par", "RGBI", new int[] {INT, RED, GREEN, BLUE, STROBE}, null),
+        fx("Generic", "Moving Head", "Mode 1", new int[] {PAN, TILT, INT, STROBE, GOBO, FOCUS}, rg(FOCUS, 10, 40)),
+        fx("Martin", "MAC Aura", "Basic", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, FOCUS}, rg(FOCUS, 11, 58)),
+        fx("Martin", "MAC Viper Profile", "Standard", new int[] {PAN, TILT, INT, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}, rg(FOCUS, 11, 42)),
+        fx("Martin", "MAC Quantum Wash", "Basic", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, FOCUS}, rg(FOCUS, 8, 40)),
+        fx("Robe", "Robin MMX Spot", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}, rg(FOCUS, 7, 55)),
+        fx("Robe", "Robin LEDBeam 150", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, FOCUS}, rg(FOCUS, 4, 60)),
+        fx("Chauvet", "Rogue R2 Wash", "Mode 1", new int[] {PAN, TILT, RED, GREEN, BLUE, FOCUS, INT, STROBE}, rg(FOCUS, 8, 50)),
+        fx("Chauvet", "Rogue R2 Spot", "Mode 1", new int[] {PAN, TILT, INT, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}, rg(FOCUS, 13, 28)),
+        fx("Elation", "Platinum Spot 5R Pro", "Mode 1", new int[] {PAN, TILT, INT, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, FROST}, rg(FOCUS, 3, 20)),
+        fx("Clay Paky", "Sharpy", "Standard", new int[] {PAN, TILT, INT, STROBE, GOBO, GOBOROT, PRISM, FOCUS, FROST}, rg(FOCUS, 0.3, 3)),
+        fx("Vari-Lite", "VL2600 Wash", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, FOCUS}, rg(FOCUS, 14, 65)),
+        fx("Vari-Lite", "VL3500 Spot", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}, rg(FOCUS, 14, 42)));
+
+    private static double[][] rg(int q, double min, double max) {
+        double[][] r = new double[NP][];
+        r[q] = new double[] {min, max};
+        return r;
+    }
+
+    private static FixtureType fx(String maker, String model, String mode, int[] slots, double[][] ranges) {
+        return new FixtureType(maker + " " + model + " " + mode, null, slots, maker, model, mode, ranges);
+    }
+
+    /** The manufacturers of the library, in order. */
+    public static List<String> makers() {
+        return LIBRARY.stream().map(FixtureType::maker).distinct().toList();
+    }
 
     /** Encoder pages and the parameters on each (INT = intensity). */
     public static final String[] ENC_PAGES = {"Intensity", "Focus", "Color", "Shutter", "Image", "Form"};
@@ -652,8 +700,27 @@ public final class DeskEngine {
 
     /** Manual levels, -1 = not in the programmer. */
     public final int[] prog = new int[CHANNELS];
-    /** DMX address (1-512) of each channel, 0 = unpatched. */
+    /** DMX universes a show can patch (Eos: addresses up to 32,767,488; here 64 universes). */
+    public static final int UNIVERSES = 64;
+    /** Absolute DMX address of each channel: (universe - 1) * 512 + address, so 1-512 is universe 1; 0 = unpatched. */
     public final int[] patch = new int[CHANNELS];
+
+    public static int uniOf(int abs) {
+        return (abs - 1) / 512 + 1;
+    }
+
+    public static int addrOf(int abs) {
+        return (abs - 1) % 512 + 1;
+    }
+
+    public static int absAddr(int uni, int addr) {
+        return (uni - 1) * 512 + addr;
+    }
+
+    /** "2/15" for the absolute address 527. */
+    public static String addrStr(int abs) {
+        return uniOf(abs) + "/" + addrOf(abs);
+    }
     /** Cue lists by number; each holds cues by number in tenths (cue 1 = 10, cue 2.5 = 25). */
     public final TreeMap<Integer, TreeMap<Integer, Cue>> lists = new TreeMap<>();
     /** The cue list on the master playback, and its cues. */
@@ -826,6 +893,37 @@ public final class DeskEngine {
         };
     }
 
+    /** The unit range of parameter q on channel ch's fixture. */
+    public double[] unitRange(int ch, int q) {
+        return fixture(ch).range(q);
+    }
+
+    /** A value in the unit of channel ch's fixture profile as the engine's 0-100 position. */
+    public int unitToPct(int ch, int q, double unit) {
+        double[] r = unitRange(ch, q);
+        if (unit < r[0] || unit > r[1]) {
+            throw new IllegalArgumentException(PARAMS[q] + " range " + fmtUnit(r[0]) + " to " + fmtUnit(r[1]));
+        }
+        return (int) Math.round((unit - r[0]) / (r[1] - r[0]) * 100);
+    }
+
+    /** The engine's 0-100 position in the unit of channel ch's fixture profile. */
+    public double pctToUnit(int ch, int q, float pct) {
+        double[] r = unitRange(ch, q);
+        return r[0] + pct / 100.0 * (r[1] - r[0]);
+    }
+
+    /** A unit value for display: one decimal when the range is small (Zoom of a Sharpy), else whole. */
+    public String unitText(int ch, int q, float pct) {
+        double[] r = unitRange(ch, q);
+        double v = pctToUnit(ch, q, pct);
+        return r[1] - r[0] < 10 ? String.format("%.1f", v) : Long.toString(Math.round(v));
+    }
+
+    private static String fmtUnit(double d) {
+        return d == Math.rint(d) ? Long.toString((long) d) : String.format("%.1f", d);
+    }
+
     /** A value in the parameter's unit as the engine's 0-100 position. */
     public static int unitToPct(int q, double unit) {
         double[] r = unitRange(q);
@@ -949,12 +1047,12 @@ public final class DeskEngine {
         switch (aboutMode) {
             case "LIVE" -> {
                 r.add("DMX output of channel " + (ch + 1) + (patch[ch] > 0 ? "" : " (unpatched)"));
-                byte[] d = dmx();
-                for (int i = 0; i < ft.slots().length && patch[ch] > 0 && patch[ch] + i <= 512; i++) {
-                    r.add((universe + 1) + "/" + (patch[ch] + i) + "  " + Byte.toUnsignedInt(d[patch[ch] + i - 1]));
+                byte[] d = dmxAll();
+                for (int i = 0; i < ft.slots().length && patch[ch] > 0 && patch[ch] + i <= d.length; i++) {
+                    r.add(addrStr(patch[ch] + i) + "  " + Byte.toUnsignedInt(d[patch[ch] + i - 1]));
                 }
             }
-            case "ADDRESS" -> r.add(patch[ch] > 0 ? "Address " + (universe + 1) + "/" + patch[ch] + " to " + (patch[ch] + ft.slots().length - 1)
+            case "ADDRESS" -> r.add(patch[ch] > 0 ? "Address " + addrStr(patch[ch]) + " to " + addrStr(patch[ch] + ft.slots().length - 1)
                     + "   Footprint " + ft.slots().length : "Unpatched");
             case "PARK" -> {
                 r.add(parked[ch] >= 0 ? "Intensity parked at " + parked[ch] + "%" : parkScale[ch] >= 0 ? "Intensity scaled to " + parkScale[ch] + "%" : "Intensity not parked");
@@ -1017,14 +1115,17 @@ public final class DeskEngine {
         int at = head.indexOf("AT");
         if (!head.isEmpty() && head.get(0).equals("ADDRESS")) {
             int a = (int) number(head, 1);
-            if (a < 1 || a > 512) {
+            if (a >= 1 && a <= 512) {
+                a = absAddr(universe + 1, a);
+            }
+            if (a < 1 || a > UNIVERSES * 512) {
                 throw new IllegalArgumentException("address 1-512");
             }
             checkLevel = at >= 0 && at + 1 < head.size() ? dmxValue(head.subList(at + 1, head.size())) : 255;
             checkAddr = a;
             checkMode = 2;
             addrLive.put(a, checkLevel);
-            message = "Address Check " + a + " (Next / Last to step)";
+            message = "Address Check " + addrStr(a) + " (Next / Last to step)";
             return;
         }
         int[] sel = at != 0 && !head.isEmpty() ? parseSelection(new ArrayList<>(head.subList(0, at < 0 ? head.size() : at))) : selection;
@@ -1052,9 +1153,10 @@ public final class DeskEngine {
     private void stepCheck(int d) {
         if (checkMode == 2) {
             addrLive.remove(checkAddr);
-            checkAddr = Math.floorMod(checkAddr - 1 + d, 512) + 1;
+            int base = (checkAddr - 1) / 512 * 512;
+            checkAddr = base + Math.floorMod(checkAddr - 1 - base + d, 512) + 1;
             addrLive.put(checkAddr, checkLevel);
-            message = "Address Check " + checkAddr;
+            message = "Address Check " + addrStr(checkAddr);
             return;
         }
         int cur = checkList[checkIdx];
@@ -2286,7 +2388,7 @@ public final class DeskEngine {
     public final int[] userCurve = {0, 25, 50, 75, 100};
     /** Colour path 2 (user): fades pass through this colour (R G B, 0-100), set from the Color Picker. */
     public final int[] pathVia = {100, 100, 100};
-    public static final String[] PATHS = {"Linear", "Hue", "User (via colour)"};
+    public static final String[] PATHS = {"Linear", "Hue", "User (via colour)", "Hue (other way)", "Via White", "Via Black", "Via Grey", "Via Saturation"};
     /** Layout Sheet and Pixel Map: the cell each channel sits in; edit mode moves channels between cells. */
     public final int[] sheetCell = new int[CHANNELS], pixCell = new int[CHANNELS];
     public boolean layoutEdit;
@@ -2343,7 +2445,11 @@ public final class DeskEngine {
     }
 
     private static final java.util.Set<String> PATCH_ATTRS = java.util.Set.of("PROPORTION", "CURVE", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT",
-            "LDFLAGS", "UNPATCH");
+            "LDFLAGS", "UNPATCH", "TYPE", "PATH");
+    /** Default colour path of each channel (Eos {Color Path} in Patch); a cue's own path wins. */
+    public final int[] defPath = new int[CHANNELS];
+    /** Patch address column: 0 entered (u/addr), 1 output (absolute), 2 offset in the universe (Eos [Data] in Patch). */
+    public int addrView;
 
     /** The Attributes column of the Patch display: short tags of the channel's patch attributes. */
     public String attrTags(int ch) {
@@ -2353,6 +2459,9 @@ public final class DeskEngine {
         }
         if (curve[ch] != 0) {
             sb.append("Cv").append(curve[ch]).append(' ');
+        }
+ if (defPath[ch] != 0) {
+            sb.append("Pa").append(defPath[ch]).append(' ');
         }
         sb.append(gmExempt[ch] ? "GMx " : "").append(invertPan[ch] ? "iP " : "").append(invertTilt[ch] ? "iT " : "")
                 .append(swapPT[ch] ? "Sw " : "").append(ldFlags[ch] ? "LD " : "");
@@ -2384,6 +2493,24 @@ public final class DeskEngine {
                     resetChannelPatch(ch);
                 }
                 message = "Unpatched (patch, type and label reset) " + channelRange(chans);
+            }
+            case "TYPE" -> {
+                int n = hasNum ? (int) number(t, ai + 1) : -1;
+                if (hasNum && (n < 1 || n > LIBRARY.size())) {
+                    throw new IllegalArgumentException("type 1-" + LIBRARY.size());
+                }
+                for (int ch : chans) {
+                    type[ch] = hasNum ? n - 1 : (type[ch] + 1) % LIBRARY.size();
+                    clearOverlaps(ch);
+                }
+                message = "Type " + (type[chans[0]] + 1) + ": " + fixture(chans[0]).full() + " (" + channelRange(chans) + ")";
+            }
+            case "PATH" -> {
+                int v = hasNum ? (int) Math.max(0, Math.min(PATHS.length - 1, number(t, ai + 1))) : 0;
+                for (int ch : chans) {
+                    defPath[ch] = v;
+                }
+                message = "Color Path " + (hasNum ? PATHS[v] : "removed") + ": " + channelRange(chans);
             }
             case "PROPORTION" -> {
                 int v = hasNum ? (int) Math.max(0, Math.min(200, number(t, ai + 1))) : 100;
@@ -2426,6 +2553,7 @@ public final class DeskEngine {
         preheat[ch] = 0;
         proportion[ch] = 100;
         curve[ch] = 0;
+        defPath[ch] = 0;
         gmExempt[ch] = invertPan[ch] = invertTilt[ch] = swapPT[ch] = ldFlags[ch] = false;
     }
 
@@ -3308,7 +3436,7 @@ public final class DeskEngine {
         int[] slots = ft.slots();
         for (int k = 0; k < slots.length; k++) {
             int a = addr + k;
-            if (addr < 1 || a > 512) {
+            if (addr < 1 || a > UNIVERSES * 512) {
                 continue;
             }
             float inten = Math.min(100F, output(ch) * proportion[ch] / 100F);
@@ -3340,20 +3468,26 @@ public final class DeskEngine {
         }
     }
 
+    /** The output of the viewed universe (the sACN viewer, About Live). */
     public byte[] dmx() {
-        byte[] out = new byte[512];
+        return Arrays.copyOfRange(dmxAll(), universe * 512, universe * 512 + 512);
+    }
+
+    /** The output of every universe, back to back: absolute address a is at index a - 1. */
+    public byte[] dmxAll() {
+        byte[] out = new byte[UNIVERSES * 512];
         for (int ch = 0; ch < CHANNELS; ch++) {
             writeSlots(out, ch, fixture(ch), patch[ch]);
         }
         chParts.forEach((ch, ps) -> ps.values().forEach(v -> writeSlots(out, ch, LIBRARY.get(v[0]), v[1])));
         // {Address} n At level in Live: the address itself, until the command line moves on
         addrLive.forEach((a, v) -> {
-            if (a >= 1 && a <= 512) {
+            if (a >= 1 && a <= out.length) {
                 out[a - 1] = (byte) v.intValue(); // a DMX value 0-255
             }
         });
         parkedAddr.forEach((a, v) -> {
-            if (a >= 1 && a <= 512) {
+            if (a >= 1 && a <= out.length) {
                 out[a - 1] = (byte) Math.round(v * 255 / 100F);
             }
         });
@@ -3675,7 +3809,7 @@ public final class DeskEngine {
     }
 
     /** Last position sent per DMX address, for gliding pan and tilt (-1 = not sent yet). */
-    private final float[] glide = new float[512];
+    private final float[] glide = new float[UNIVERSES * 512];
     {
         Arrays.fill(glide, -1);
     }
@@ -3685,18 +3819,18 @@ public final class DeskEngine {
     /** {@link #dmx()} with pan and tilt gliding to their targets instead of jumping, so every move is seen travelling.
      * Call once per tick. */
     public byte[] dmxGlide() {
-        byte[] out = dmx();
-        boolean[] moving = new boolean[512];
+        byte[] out = dmxAll();
+        boolean[] moving = new boolean[UNIVERSES * 512];
         for (int ch = 0; ch < CHANNELS; ch++) {
             int[] slots = fixture(ch).slots();
             for (int k = 0; k < slots.length; k++) {
                 int a = patch[ch] + k - 1;
-                if (patch[ch] >= 1 && a < 512 && (slots[k] == PAN || slots[k] == TILT)) {
+                if (patch[ch] >= 1 && a < moving.length && (slots[k] == PAN || slots[k] == TILT)) {
                     moving[a] = true;
                 }
             }
         }
-        for (int a = 0; a < 512; a++) {
+        for (int a = 0; a < out.length; a++) {
             float target = Byte.toUnsignedInt(out[a]);
             if (!moving[a] || glide[a] < 0) {
                 glide[a] = target;
@@ -5217,6 +5351,11 @@ public final class DeskEngine {
                 }
             }
             case "DATA" -> {
+                if (patchMode) {
+                    addrView = (addrView + 1) % 3;
+                    message = "Address shown as " + new String[] {"entered", "output (absolute)", "offset in the universe"}[addrView];
+                    return;
+                }
                 // [Data]: the values behind palette references instead of the references ("Data Latched")
                 // one press shows the data until the next key, two in a row latch it, a press while latched lets go
                 if (dataLatched) {
@@ -5936,14 +6075,36 @@ public final class DeskEngine {
                 }
                 int a = (int) number(t, 1);
                 if (t.size() > 3 && t.get(2).equals("SLASH") && isNumber(t.get(3))) {
-                    // {Address} u [/] n: the universe must be the one this desk outputs, as in Patch
-                    if (a != universe + 1) {
-                        throw new IllegalArgumentException("this desk outputs universe " + (universe + 1) + " (Univ softkeys change it)");
+                    // {Address} u [/] n
+                    int n = (int) number(t, 3);
+                    if (a < 1 || a > UNIVERSES || n < 1 || n > 512) {
+                        throw new IllegalArgumentException("universe 1-" + UNIVERSES + ", address 1-512");
                     }
-                    a = (int) number(t, 3);
+                    a = absAddr(a, n);
+                } else if (a >= 1 && a <= 512) {
+                    a = absAddr(universe + 1, a);
                 }
-                if (a < 1 || a > 512) {
-                    throw new IllegalArgumentException("address 1-512");
+                if (a < 1 || a > UNIVERSES * 512) {
+                    throw new IllegalArgumentException("address 1-" + UNIVERSES * 512);
+                }
+                if (patchMode && at > 0 && at + 1 < t.size() && !t.get(t.size() - 1).equals("FULL") && !t.get(t.size() - 1).equals("PARK")) {
+                    // Patch from the address side: {Address} 513 [At] 8 [Enter] patches channel 8 there
+                    int[] pc = parseSelection(new ArrayList<>(t.subList(at + 1, t.size())));
+                    if (pc.length == 0) {
+                        throw new IllegalArgumentException("no channel");
+                    }
+                    int nx = a;
+                    for (int ch : pc) {
+                        patch[ch] = nx;
+                        nx += fixture(ch).slots().length;
+                    }
+                    int cl = 0;
+                    for (int ch : pc) {
+                        cl += clearOverlaps(ch);
+                    }
+                    selection = pc;
+                    message = "Chan " + channelRange(pc) + " patched at " + addrStr(a) + (cl > 0 ? " (" + cl + " overlapping unpatched)" : "");
+                    return;
                 }
                 boolean lastFull = t.get(t.size() - 1).equals("FULL");
                 if (t.get(t.size() - 1).equals("PARK")) {
@@ -5951,7 +6112,7 @@ public final class DeskEngine {
                     if (at > 0 && at < t.size() - 2) {
                         parkedAddr.put(a, Math.round(dmxValue(t.subList(at + 1, t.size() - 1)) * 100 / 255F));
                     } else if (parkedAddr.remove(a) == null) {
-                        parkedAddr.put(a, Math.round(Byte.toUnsignedInt(dmx()[a - 1]) * 100 / 255F));
+                        parkedAddr.put(a, Math.round(Byte.toUnsignedInt(dmxAll()[a - 1]) * 100 / 255F));
                     } else {
                         message = "Address " + a + " unparked";
                         return;
@@ -6821,34 +6982,83 @@ public final class DeskEngine {
     private void levels(List<String> t) {
         int pi = t.indexOf("PART");
         if (patchMode && pi > 0) {
-            // Patch: [n] [Part] p [At] address [Enter] gives the channel a part with its own address (type as the channel's,
-            // the Type column changes it); [n] [Part] p [At] [Enter] removes the part
+            // Patch: [n] [Part] p [Thru] q [At] address [Type] n [Enter]: parts with their own address (and device type);
+            // [n] [Part] p [At] [Enter] removes them. Several channels and a range of parts are allowed.
             int[] sel = parseSelection(new ArrayList<>(t.subList(0, pi)));
-            int at = t.indexOf("AT");
-            int p = (int) number(t, pi + 1);
-            if (sel.length != 1 || p < 2 || p > 20) {
-                throw new IllegalArgumentException("one channel, part 2-20");
+            int ti = t.indexOf("TYPE");
+            int ptype = -1;
+            if (ti > pi) {
+                ptype = (int) number(t, ti + 1) - 1;
+                if (ptype < 0 || ptype >= LIBRARY.size()) {
+                    throw new IllegalArgumentException("type 1-" + LIBRARY.size());
+                }
+                t = new ArrayList<>(t.subList(0, ti));
             }
-            int ch = sel[0];
+            int at = t.indexOf("AT");
+            int p0 = (int) number(t, pi + 1), p1 = p0;
+            if (pi + 2 < t.size() && t.get(pi + 2).equals("THRU") && pi + 3 < t.size() && isNumber(t.get(pi + 3))) {
+                p1 = (int) number(t, pi + 3);
+            }
+            if (sel.length < 1 || p0 < 1 || p1 > 20 || p1 < p0) {
+                throw new IllegalArgumentException("channels, part 1-20");
+            }
             selection = sel;
-            if (at < 0 || at == t.size() - 1) {
-                var m = chParts.get(ch);
-                if (m != null) {
-                    m.remove(p);
-                    if (m.isEmpty()) {
-                        chParts.remove(ch);
+            if (at < 0 && ptype >= 0) {
+                for (int ch : sel) {
+                    var m = chParts.get(ch);
+                    for (int p = Math.max(2, p0); p <= p1; p++) {
+                        if (m != null && m.containsKey(p)) {
+                            m.get(p)[0] = ptype;
+                        }
                     }
                 }
-                message = "Chan " + (ch + 1) + " part " + p + " removed";
+                message = "Part type " + LIBRARY.get(ptype).full();
+                return;
+            }
+            if (at < 0 || at == t.size() - 1) {
+                for (int ch : sel) {
+                    var m = chParts.get(ch);
+                    if (m != null) {
+                        for (int p = Math.max(2, p0); p <= p1; p++) {
+                            m.remove(p);
+                        }
+                        if (m.isEmpty()) {
+                            chParts.remove(ch);
+                        }
+                    }
+                }
+                message = "Part " + p0 + (p1 > p0 ? " Thru " + p1 : "") + " removed: " + channelRange(sel);
                 return;
             }
             int a = (int) number(t, at + 1);
-            if (a < 1 || a > 512) {
-                throw new IllegalArgumentException("address 1-512");
+            if (t.size() > at + 3 && t.get(at + 2).equals("SLASH")) {
+                if (a < 1 || a > UNIVERSES) {
+                    throw new IllegalArgumentException("universe 1-" + UNIVERSES);
+                }
+                int n = (int) number(t, at + 3);
+                if (n < 1 || n > 512) {
+                    throw new IllegalArgumentException("address 1-512");
+                }
+                a = absAddr(a, n);
+            } else if (a <= 512) {
+                a = absAddr(universe + 1, a);
             }
-            int[] cur = chParts.computeIfAbsent(ch, x -> new TreeMap<>()).get(p);
-            chParts.get(ch).put(p, new int[] {cur != null ? cur[0] : type[ch], a});
-            message = "Chan " + (ch + 1) + " part " + p + " at " + (universe + 1) + "/" + a;
+            if (a < 1 || a > UNIVERSES * 512) {
+                throw new IllegalArgumentException("address 1-" + UNIVERSES * 512);
+            }
+            if (p0 < 2) {
+                throw new IllegalArgumentException("parts 2-20 take an address (part 1 is the channel)");
+            }
+            int next = a;
+            for (int ch : sel) {
+                for (int p = p0; p <= p1; p++) {
+                    int[] cur = chParts.computeIfAbsent(ch, x -> new TreeMap<>()).get(p);
+                    int tp = ptype >= 0 ? ptype : cur != null ? cur[0] : type[ch];
+                    chParts.get(ch).put(p, new int[] {tp, next});
+                    next += LIBRARY.get(tp).slots().length;
+                }
+            }
+            message = "Chan " + channelRange(sel) + " part " + p0 + (p1 > p0 ? "-" + p1 : "") + " at " + addrStr(a);
             return;
         }
         if (!t.contains("AT") && !patchMode) {
@@ -6919,10 +7129,13 @@ public final class DeskEngine {
             boolean word = nums.size() == 1 && (nums.get(0).equals("FULL") || nums.get(0).equals("OUT"));
             double unit = word ? 0 : paramQ == INT ? level(nums) : number(nums, 0) * (neg ? -1 : 1);
             int v = word ? level(nums) : paramQ == INT ? (int) unit : sign != 0 ? (int) Math.round(unit / (ur[1] - ur[0]) * 100)
-                    : unitToPct(paramQ, unit);
+                    : chans.length > 0 && hasParam(chans[0], paramQ) ? unitToPct(chans[0], paramQ, unit) : unitToPct(paramQ, unit);
             int n = 0;
             for (int ch : chans) {
                 int nv = v;
+                if (!word && sign == 0 && paramQ != INT && hasParam(ch, paramQ)) {
+                    nv = unitToPct(ch, paramQ, unit);
+                }
                 if (sign != 0) {
                     int cur = paramQ == INT ? Math.round(base(ch)) : Math.round(progP[ch][paramQ] >= 0 ? progP[ch][paramQ] : playP[ch][paramQ]);
                     nv = Math.max(0, Math.min(100, cur + sign * v));
@@ -7027,14 +7240,18 @@ public final class DeskEngine {
                 if (slash > 0) {
                     uni = (int) number(value, 0);
                 }
+                if (uni < 1 || uni > UNIVERSES) {
+                    throw new IllegalArgumentException("universe 1-" + UNIVERSES);
+                }
                 int need = 0;
                 for (int c : chans) {
                     need += fixture(c).slots().length;
                 }
-                addr = nextFreeAddress(need, chans);
+                addr = nextFreeAddress(need, chans, uni);
                 if (addr < 0) {
                     throw new IllegalArgumentException("no free range of " + need + " addresses");
                 }
+                addr = addrOf(addr);
             } else if (slash > 0) {
                 // [At] u [/] address
                 uni = (int) number(value, 0);
@@ -7047,15 +7264,30 @@ public final class DeskEngine {
                     addr = (addr - 1) % 512 + 1;
                 }
             }
-            if (uni != universe + 1) {
-                throw new IllegalArgumentException("this desk outputs universe " + (universe + 1) + " (Univ softkeys change it)");
+            if (uni < 1 || uni > UNIVERSES) {
+                throw new IllegalArgumentException("universe 1-" + UNIVERSES);
             }
             if (addr < 1 || addr > 512) {
                 throw new IllegalArgumentException("address 1-512");
             }
-            int next = addr, cleared = 0;
+            if (chans.length == 1 && pOff < 0 && patch[chans[0]] > 0 && patch[chans[0]] != absAddr(uni, addr)) {
+                // Eos: patching a channel that already has an address adds a part (Part 2, 3 ...)
+                int ch = chans[0], pn = 2;
+                var pm = chParts.computeIfAbsent(ch, x -> new TreeMap<>());
+                while (pm.containsKey(pn)) {
+                    pn++;
+                }
+                pm.put(pn, new int[] {type[ch], absAddr(uni, addr)});
+                selection = chans;
+                message = "Chan " + (ch + 1) + " part " + pn + " at " + addrStr(absAddr(uni, addr));
+                return;
+            }
+            int next = absAddr(uni, addr), cleared = 0;
             for (int i = 0; i < chans.length; i++) {
-                patch[chans[i]] = addr == 0 ? 0 : Math.min(512, next);
+                if (next > UNIVERSES * 512) {
+                    throw new IllegalArgumentException("past the last universe");
+                }
+                patch[chans[i]] = next;
                 next += pOff > 0 ? pOff : fixture(chans[i]).slots().length;
             }
             for (int c : chans) {
@@ -7152,6 +7384,52 @@ public final class DeskEngine {
                 || dst.get(0).equals("CHAN") || palKind(dst.get(0)) >= 0);
         String dt = bareDst && !st.equals("CHAN") ? st : dst.isEmpty() || dst.get(0).equals("CHAN") || bareDst ? "CHAN" : dst.get(0);
         boolean channelSrc = st.equals("CHAN") || st.equals("GROUP");
+        if (patchMode && st.equals("CHAN") && dt.equals("CHAN")) {
+            // Patch: Copy To copies type, label, attributes and parts to the destination channels (not the address);
+            // Move To moves the address and everything else, leaving the source default
+            int[] from = src.isEmpty() ? selection : parseSelection(new ArrayList<>(src));
+            List<String> dd = new ArrayList<>(dst);
+            if (!dd.isEmpty() && dd.get(0).equals("CHAN")) {
+                dd.remove(0);
+            }
+            int[] to = parseSelection(dd);
+            for (int i = 0; i < from.length && i < to.length; i++) {
+                int f = from[i], d = to[i];
+                if (f == d) {
+                    continue;
+                }
+                type[d] = type[f];
+                String lb = chanLabel(f);
+                if (lb.isEmpty()) {
+                    labels.remove("CHAN " + (d + 1));
+                } else {
+                    labels.put("CHAN " + (d + 1), lb);
+                }
+                preheat[d] = preheat[f];
+                proportion[d] = proportion[f];
+                curve[d] = curve[f];
+                defPath[d] = defPath[f];
+                gmExempt[d] = gmExempt[f];
+                invertPan[d] = invertPan[f];
+                invertTilt[d] = invertTilt[f];
+                swapPT[d] = swapPT[f];
+                ldFlags[d] = ldFlags[f];
+                chParts.remove(d);
+                if (chParts.containsKey(f)) {
+                    TreeMap<Integer, int[]> cp = new TreeMap<>();
+                    chParts.get(f).forEach((k, v) -> cp.put(k, v.clone()));
+                    chParts.put(d, cp);
+                }
+                if (move) {
+                    patch[d] = patch[f];
+                    resetChannelPatch(f);
+                } else {
+                    patch[d] = 0;
+                }
+            }
+            message = what + "patch of " + channelRange(from) + " to " + channelRange(to);
+            return;
+        }
         if (channelSrc ? false : !dt.equals(st)) {
             throw new IllegalArgumentException("can't copy " + typeName(st) + " to " + typeName(dt));
         }
@@ -9043,6 +9321,7 @@ public final class DeskEngine {
         tag.putInt("np", NP);
         tag.putInt("cueFmt", 2);
         tag.putIntArray("patch", patch);
+        tag.putBoolean("patchAbs", true);
         tag.putIntArray("type", type);
         tag.putInt("encPage", encPage);
         tag.putInt("mlStart", mlStart);
@@ -9186,6 +9465,7 @@ public final class DeskEngine {
         tag.putIntArray("parkedAddr", pkA);
         tag.putIntArray("curve", curve);
         putSparse(tag, "proportion", proportion, 100);
+        putSparse(tag, "defPath", defPath, 0);
         tag.putByteArray("gmExempt", bits(gmExempt));
         tag.putByteArray("invertPan", bits(invertPan));
         tag.putByteArray("invertTilt", bits(invertTilt));
@@ -9565,6 +9845,8 @@ public final class DeskEngine {
         copy(tag.getIntArray("curve"), curve);
         Arrays.fill(proportion, 100);
         getSparse(tag, "proportion", proportion, 100);
+        Arrays.fill(defPath, 0);
+        getSparse(tag, "defPath", defPath, 0);
         unbits(tag.getByteArray("gmExempt"), gmExempt);
         unbits(tag.getByteArray("invertPan"), invertPan);
         unbits(tag.getByteArray("invertTilt"), invertTilt);
@@ -9619,6 +9901,16 @@ public final class DeskEngine {
         int[] pkA = tag.getIntArray("parkedAddr");
         for (int i = 0; i + 1 < pkA.length; i += 2) {
             parkedAddr.put(pkA[i], pkA[i + 1]);
+        }
+        if (!tag.getBoolean("patchAbs") && universe > 0) {
+            // older shows: addresses 1-512 on the one output universe become absolute
+            for (int i = 0; i < CHANNELS; i++) {
+                patch[i] = patch[i] > 0 ? patch[i] + universe * 512 : 0;
+            }
+            chParts.values().forEach(pm -> pm.values().forEach(v -> v[1] = v[1] > 0 ? v[1] + universe * 512 : 0));
+            var old = new java.util.TreeMap<>(parkedAddr);
+            parkedAddr.clear();
+            old.forEach((k, v) -> parkedAddr.put(k + universe * 512, v));
         }
         learning = tag.contains("learning") ? tag.getInt("learning") : -1;
         if (tag.contains("macros", Tag.TAG_COMPOUND)) {
@@ -10056,16 +10348,16 @@ public final class DeskEngine {
     }
 
     /** The first address of a free run of {@code need} addresses (ignoring the channels being patched), -1 none. */
-    private int nextFreeAddress(int need, int[] moving) {
-        boolean[] used = new boolean[513];
+    private int nextFreeAddress(int need, int[] moving, int uni) {
+        boolean[] used = new boolean[UNIVERSES * 512 + 1];
         for (int c = 0; c < CHANNELS; c++) {
             if (patch[c] > 0 && !contains(moving, c)) {
-                for (int i = 0; i < fixture(c).slots().length && patch[c] + i <= 512; i++) {
+                for (int i = 0; i < fixture(c).slots().length && patch[c] + i < used.length; i++) {
                     used[patch[c] + i] = true;
                 }
             }
         }
-        for (int a = 1; a + need - 1 <= 512; a++) {
+        for (int a = (uni - 1) * 512 + 1; a + need - 1 <= uni * 512; a++) {
             boolean ok = true;
             for (int i = 0; i < need && ok; i++) {
                 ok = !used[a + i];
@@ -10085,7 +10377,7 @@ public final class DeskEngine {
         if (!patchByAddress) {
             return row < CHANNELS ? row : -1;
         }
-        return channelAt(row + 1);
+        return channelAt(universe * 512 + row + 1);
     }
 
     /** The channel whose footprint covers DMX address a (-1 none). */

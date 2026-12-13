@@ -778,9 +778,10 @@ public final class SelfTest {
         expect("Displays browser open", e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.BROWSER);
         DeskBlock.apply(d, new DeskLayout.Hit("dopen", 1000 + dev.tonyd365.stagedesk.desk.Displays.PATCH, null, 0));
         expect("Patch tab -> patch mode", e.patchMode && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.PATCH);
+        e.patch[46] = 0;
         keys(d, "CHAN 4 7 AT 1 0 1 ENTER");
         expect("Patch Chan 47 @ 101", e.patch[46] == 101);
-        keys(d, "CHAN 4 7 AT 4 7 ENTER");
+        e.patch[46] = 47;
         DeskBlock.apply(d, new DeskLayout.Hit("dclose", 32 + e.displays.active[1], null, 0));
         expect("Close Patch tab -> live", !e.patchMode && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.PSD);
         double fs = DeskLayout.fdTop(1, 1) + 1.2 + (DeskLayout.fdH(1) - 2.95) / 2;
@@ -1626,10 +1627,15 @@ public final class SelfTest {
             dsp.open(0, dev.tonyd365.stagedesk.desk.Displays.PATCH);
             e.syncMode();
             int keepP = e.patch[499];
+            e.patch[499] = 0;
             keys(d, "CHAN 5 0 0 AT 1 SLASH 4 0 0 ENTER");
             expect("Patch: 500 At 1/400", e.patch[499] == 400);
+            e.patch[499] = 0;
             keys(d, "CHAN 5 0 0 AT 2 SLASH 1 ENTER");
-            expect("Patch: another universe is refused", e.message.startsWith("Error") && e.patch[499] == 400);
+            expect("Patch: another universe is patched (multi-universe)", e.patch[499] == 513 && !e.message.startsWith("Error"));
+            e.patch[499] = 400;
+            keys(d, "CHAN 5 0 0 AT 1 SLASH 4 0 0 ENTER");
+            e.patch[499] = 0;
             keys(d, "CHAN 5 0 0 AT NEXT ENTER");
             expect("Patch: At Next finds a free address", e.patch[499] > 0 && e.channelAt(e.patch[499]) == 499);
             keys(d, "CHAN 5 0 0 AT ENTER");
@@ -1995,7 +2001,7 @@ public final class SelfTest {
             keys(d, "ADDRESS 4 5 1 FULL ENTER");
             expect("Address 451 Full = 255", Byte.toUnsignedInt(e.dmx()[450]) == 255);
             keys(d, "ADDRESS 9 SLASH 1 AT 5 ENTER");
-            expect("Address in another universe is an error", e.message.startsWith("Error"));
+            expect("Address in another universe is valid", !e.message.startsWith("Error") && e.addrLive.containsKey(dev.tonyd365.stagedesk.desk.DeskEngine.absAddr(9, 1)));
             keys(d, "ADDRESS 1 SLASH 4 5 2 AT 1 0 0 ENTER");
             expect("Address 1/452 At 100", Byte.toUnsignedInt(e.dmx()[451]) == 100);
             e.addrLive.clear();

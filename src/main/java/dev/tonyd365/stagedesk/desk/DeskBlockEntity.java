@@ -72,7 +72,7 @@ public class DeskBlockEntity extends BlockEntity {
                         t = i;
                     }
                 }
-                int start = Math.max(1, c.getChannelStart());
+                int start = DeskEngine.absAddr(engine.universe + 1, Math.max(1, c.getChannelStart()));
                 int ch = -1;
                 for (int i = 0; i < DeskEngine.CHANNELS && ch < 0; i++) {
                     if (engine.patch[i] == start) {
@@ -566,7 +566,7 @@ public class DeskBlockEntity extends BlockEntity {
                 if (c instanceof BlockEntity b) {
                     int ch = -1;
                     for (int i = 0; i < DeskEngine.CHANNELS; i++) {
-                        if (engine.patch[i] == Math.max(1, c.getChannelStart())) {
+                        if (engine.patch[i] == DeskEngine.absAddr(engine.universe + 1, Math.max(1, c.getChannelStart()))) {
                             ch = i;
                         }
                     }
@@ -591,11 +591,17 @@ public class DeskBlockEntity extends BlockEntity {
         }
         DMXNetworkData data = DMXNetworkData.getInstance(sl.getServer().overworld());
         DMXNetwork net = data == null ? null : data.getNetwork(networkId);
-        // Theatrical returns null for a universe nothing is patched on
-        java.util.Collection<dev.imabad.theatrical.api.dmx.DMXConsumer> consumers = net == null ? null : net.getConsumers(engine.universe);
-        if (consumers != null) {
-            for (var c : java.util.List.copyOf(consumers)) {
-                c.consume(dmx);
+        if (net == null) {
+            return;
+        }
+        // one frame per universe; Theatrical returns null for a universe nothing is patched on
+        for (int u = 0; u < DeskEngine.UNIVERSES; u++) {
+            java.util.Collection<dev.imabad.theatrical.api.dmx.DMXConsumer> consumers = net.getConsumers(u);
+            if (consumers != null) {
+                byte[] frame = java.util.Arrays.copyOfRange(dmx, u * 512, u * 512 + 512);
+                for (var c : java.util.List.copyOf(consumers)) {
+                    c.consume(frame);
+                }
             }
         }
     }
