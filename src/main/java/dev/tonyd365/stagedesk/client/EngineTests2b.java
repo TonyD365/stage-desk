@@ -503,6 +503,16 @@ final class EngineTests2b {
         e.go();
         tk(e, 2);
         expect("Time Disable: the next Go is a cut", Math.round(e.play[0]) == 0 && e.current == 2000);
+        // {Time Disable} then Load: the pending cue becomes a cut
+        e = fresh();
+        e.prog[0] = 100;
+        fk(e, "REC CUE 1 TIME 0 ENTER");
+        e.prog[0] = 0;
+        fk(e, "REC CUE 2 TIME 5 ENTER");
+        fk(e, "GOTOCUE 1 TIME 0 ENTER");
+        tk(e, 3);
+        fk(e, "CUE 2 TIMEDIS MASTERBTN");
+        expect("{Time Disable} and Load: cue 2 is pending and a cut", e.cues.get(2000).timeDis && e.pendingKey == 2000);
         // Execute: a cue fires a cue of another list and a snapshot
         e = fresh();
         e.prog[3] = 80;
