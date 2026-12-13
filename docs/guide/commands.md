@@ -27,7 +27,7 @@ Keys build a command on the command line (shown on both monitors). A number on a
 
 - **Typing on the computer keyboard.** Click the command line, then type a word followed by Space
   (for example `thru`, `group`, `record`). A word that is not known shows `Do you mean ...?` on the line.
-  Backspace removes the last key, Enter runs the line, and Esc clears it.
+  Backspace removes the last key, Enter runs the line, and Esc stops typing.
 - **`@` for At.** The command line shows `@` where Eos writes `At`, so `1 @ 50 Enter` is the same as
   `1 At 50 Enter`.
 - **Screen view and mouse.** Shift + right-click a monitor to open the screen view: the camera moves in front
