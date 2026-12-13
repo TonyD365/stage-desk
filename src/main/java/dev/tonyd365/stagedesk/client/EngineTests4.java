@@ -156,6 +156,95 @@ final class EngineTests4 {
         }
         expect("S5 Sub At Sneak fades the fader level", mid > 0 && mid < 80 && e.subLevel[0] == 80);
 
+
+        // T palettes and presets
+        e = new DeskEngine();
+        fk(e, "1 AT 5 0 ENTER REC IP 1 ENTER");
+        e.prog[0] = -1;
+        fk(e, "CLR CLR IP 1 ENTER");
+        expect("T11 a palette with nothing selected does nothing [" + e.message + "|" + e.selection.length + "]", e.prog[0] < 0 && e.message.contains("no channels selected"));
+        fk(e, "CLR CLR 1 ENTER IP 1 AT 5 0 ENTER");
+        expect("T4 IP 1 At 50 recalls in proportion (50 of 50 = 25) and breaks the link", e.prog[0] == 25 && e.progRef[0][0] < 0);
+        e = new DeskEngine();
+        fk(e, "1 AT 5 0 ENTER REC IP 1 ENTER REC PRESET 1 ENTER");
+        expect("T1 a preset keeps the nested palette reference", e.presetNest.containsKey(1)
+                && e.presetNest.get(1)[DeskEngine.palSlot(0, DeskEngine.INT)] == DeskEngine.refOf(0, 1));
+        e.palettes.get("IP").get(1)[DeskEngine.palSlot(0, DeskEngine.INT)] = 90;
+        fk(e, "CLR CLR 1 ENTER PRESET 1 ENTER");
+        expect("T1 recalling the preset takes the palette's current value", e.prog[0] == 90);
+        CompoundTag t1 = new CompoundTag();
+        e.save(t1, true);
+        DeskEngine e1 = new DeskEngine();
+        e1.load(t1);
+        expect("T1 nested references survive a save", e1.presetNest.containsKey(1));
+        int[] pv = new int[DeskEngine.CHANNELS * (DeskEngine.NP + 1)];
+        Arrays.fill(pv, -1);
+        pv[DeskEngine.palSlot(0, DeskEngine.INT)] = 40;
+        pv[DeskEngine.palSlot(0, DeskEngine.RED)] = 70;
+        e.palettes.get("PRESET").put(2, pv);
+        e.palettes.get("IP").put(2, pv.clone());
+        fk(e, "CLR CLR PRESET 2 COPY CP 3 ENTER");
+        int[] cp3 = e.palettes.get("CP").get(3);
+        expect("T8 Preset Copy To Color Palette keeps colour only [" + e.message + "]", cp3 != null && cp3[DeskEngine.palSlot(0, DeskEngine.RED)] == 70
+                && cp3[DeskEngine.palSlot(0, DeskEngine.INT)] < 0);
+        fk(e, "CLR CLR IP 1 THRU 2 COPY 5 ENTER");
+        expect("T8 a range copies with its spacing", e.palettes.get("IP").containsKey(5) && e.palettes.get("IP").containsKey(6));
+        fk(e, "CLR CLR IP 5 THRU 6 MOVE 9 ENTER");
+        expect("T8 a range moves", e.palettes.get("IP").containsKey(9) && e.palettes.get("IP").containsKey(10) && !e.palettes.get("IP").containsKey(5));
+
+        // S subs
+        e = new DeskEngine();
+        e.subLevel[0] = 100;
+        e.subLevel[1] = 100;
+        e.subContent[0][0] = 80;
+        e.subContent[1][0] = 30;
+        expect("S2 two HTP subs: the higher wins", Math.round(e.sub(0)) == 80);
+        e.subLtp[1] = true;
+        e.subPrio[1] = 9;
+        expect("S2 an LTP sub of a higher priority beats an HTP sub", Math.round(e.sub(0)) == 30);
+        e.subLtp[1] = false;
+        e.subExcl[1] = true;
+        expect("S2 an Exclusive sub holds its channels", Math.round(e.sub(0)) == 30);
+        e.subExcl[1] = false;
+        e.subFxMode[0] = 1;
+        expect("S1 an Effect Rate sub puts no level out", Math.round(e.sub(0)) == 30);
+        e.cycleSubProp(5, 1);
+        expect("S4 the priority steps from 4 to 5", e.subPriority(5) == 5);
+        CompoundTag t2s = new CompoundTag();
+        e.save(t2s, true);
+        e1 = new DeskEngine();
+        e1.load(t2s);
+        expect("S2 sub properties are saved", e1.subFxMode[0] == 1 && e1.subPrio[1] == 9 && e1.subPriority(5) == 5);
+        e.macros.put(7, List.of("CHAN", "1", "AT", "1", "ENTER"));
+        fk(e, "CLR CLR SUB 1 MACRO 7 ENTER");
+        expect("M4 a sub's button can be linked to a macro", e.subMacro[0] == 7);
+
+        // F effects
+        e = new DeskEngine();
+        e.fx.effects.get(1).attrs = dev.tonyd365.stagedesk.desk.Effects.RANDOM_RATE;
+        e.fx.start(1, new int[] {0, 1, 2}, 1);
+        e.fx.start(2, new int[] {0}, 2);
+        e.fx.ticks = 7;
+        float o0 = e.fx.apply(0, -1, 50), o1 = e.fx.apply(1, -1, 50);
+        expect("F14 intensity from several sources stays in range and combines", o0 >= 0 && o0 <= 100 && o1 >= 0 && o1 <= 100);
+
+        // CP user colour paths
+        e = new DeskEngine();
+        e.pathVia[0] = 0;
+        e.pathVia[1] = 100;
+        e.pathVia[2] = 0;
+        fk(e, "REC PATH 9 ENTER");
+        expect("CP user colour path recorded from the picker", e.userPaths.containsKey(9) && e.userPaths.get(9)[1] == 100);
+        e.patchMode = true;
+        fk(e, "CLR CLR 1 PATH 9 ENTER");
+        e.patchMode = false;
+        expect("CP a channel can take a user path [" + e.message + "]", e.defPath[0] == 9);
+        CompoundTag t3 = new CompoundTag();
+        e.save(t3, true);
+        e1 = new DeskEngine();
+        e1.load(t3);
+        expect("CP user paths are saved", e1.userPaths.containsKey(9));
+
         // CP1 colour paths
         expect("CP1 eight colour paths", DeskEngine.PATHS.length == 8);
     }

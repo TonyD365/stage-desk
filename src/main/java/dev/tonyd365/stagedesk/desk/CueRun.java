@@ -84,7 +84,13 @@ final class CueRun {
             }
             int path = back ? 0 : c.path != 0 ? c.path : e.defPath[ch];
             if (rgb) {
-                f.setPath(ch, path, e.pathVia);
+                if (path >= DeskEngine.PATHS.length) {
+                    int[] uv = e.userPaths.get(path);
+                    path = uv == null ? 0 : path;
+                    f.setPath(ch, uv == null ? 0 : 2, uv == null ? e.pathVia : uv);
+                } else {
+                    f.setPath(ch, path, e.pathVia);
+                }
             }
             for (int q = 0; q < NP; q++) {
                 float tp = e.trackedParam(cues, cue, ch, q);

@@ -860,7 +860,7 @@ public final class SelfTest {
         keys(d, "CHAN 1 AT 4 0 ENTER");
         keys(d, "CHAN 1 REC PRESET 2 ENTER");
         keys(d, "SNEAK 0 ENTER");
-        keys(d, "PRESET 2 ENTER");
+        keys(d, "CHAN 1 ENTER PRESET 2 ENTER");
         expect("Preset 2 recalled on its channels", e.prog[0] == 40 && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 0);
         keys(d, "CP 1 COPY 3 ENTER");
         keys(d, "DEL CP 1 ENTER ENTER");

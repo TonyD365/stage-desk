@@ -682,9 +682,12 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case Displays.SUBS -> {
                 if (row < DeskEngine.SUBS) {
-                    if (col >= 17 && col < 23) {
-                        e.subInhibit[row] = !e.subInhibit[row];
-                        e.message = "Sub " + (row + 1) + ": " + (e.subInhibit[row] ? "Inhibitive" : "Additive");
+                    if (col >= 41.5) {
+                        e.cycleSubProp(row, col >= 44 ? 3 : 2);
+                    } else if (col >= 38.5) {
+                        e.cycleSubProp(row, 1);
+                    } else if (col >= 14 && col < 19.5) {
+                        e.cycleSubProp(row, 0);
                     } else {
                         e.selectSub(row);
                     }
@@ -738,7 +741,7 @@ public class DeskBlock extends BaseEntityBlock {
                         case 10 -> fx.trail = fx.trail < 0 ? 0 : fx.trail >= 200 ? -1 : fx.trail + 50;
                         case 11 -> {
                             int[] seq = {0, Effects.BOUNCE, Effects.REVERSE, Effects.POSITIVE, Effects.NEGATIVE, Effects.RANDOM_GROUP,
-                                Effects.BOUNCE | Effects.REVERSE};
+                                Effects.BOUNCE | Effects.REVERSE, Effects.RANDOM_RATE, Effects.CONTINUOUS};
                             int i = 0;
                             while (i < seq.length && seq[i] != fx.attrs) {
                                 i++;

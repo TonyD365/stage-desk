@@ -27,7 +27,7 @@ public final class Effects {
     public static final String[] EXIT = {"Immediate", "Cascade", "Fade by Size", "Fade by Rate", "Fade by Size and Rate", "Stop and Fade",
         "Stop and Hold"};
     /** Attribute flags (Eos effect attributes). */
-    public static final int BOUNCE = 1, REVERSE = 2, POSITIVE = 4, NEGATIVE = 8, RANDOM_GROUP = 16;
+    public static final int BOUNCE = 1, REVERSE = 2, POSITIVE = 4, NEGATIVE = 8, RANDOM_GROUP = 16, RANDOM_RATE = 32, CONTINUOUS = 64;
 
     public static final class Effect {
         public int type = RELATIVE, pattern = SINE, param, size = 50, cycle = 20, steps = 4;
@@ -268,11 +268,29 @@ public final class Effects {
      * {@code base} is the value without effects (0-100).
      */
     public float apply(int ch, int what, float base) {
-        float v = base;
+        if (what != -1) {
+            float v = base;
+            for (Run r : running) {
+                v = applyRun(r, ch, what, v);
+            }
+            return Math.max(0, Math.min(100, v));
+        }
+        // F14: intensity effects from different sources (cue lists, subs, manual) combine HTP; one source's effects stack
+        java.util.Map<Integer, Float> acc = new java.util.HashMap<>();
         for (Run r : running) {
+            acc.put(r.src(), applyRun(r, ch, what, acc.getOrDefault(r.src(), base)));
+        }
+        float v = -1;
+        for (float x : acc.values()) {
+            v = Math.max(v, x);
+        }
+        return Math.max(0, Math.min(100, acc.isEmpty() ? base : v));
+    }
+
+    private float applyRun(Run r, int ch, int what, float v) {
             Effect e = effects.get(r.effect());
             if (e == null) {
-                continue;
+                return v;
             }
             int idx = -1;
             for (int i = 0; i < r.chans().length; i++) {
@@ -281,9 +299,13 @@ public final class Effects {
                 }
             }
             if (idx < 0) {
-                continue;
+                return v;
             }
             double cyc = Math.max(1, e.cycle * 2);
+            if ((e.attrs & RANDOM_RATE) != 0) {
+                // F7 Random Rate: each channel runs at its own speed (70-130 % of the cycle)
+                cyc *= 0.7 + Math.floorMod((long) idx * 7919L + 13, 61L) / 100.0;
+            }
             double now = r.stopAt() >= 0 && e.exit == 6 ? r.stopAt() : clock(r.src()); // Stop and Hold freezes it
             int esize = e.size * sizePct.getOrDefault(r.src(), 100) / 100;
             // Grouping: channels in groups of n move together; Random Group shuffles the order once
@@ -300,7 +322,7 @@ public final class Effects {
             if (e.entry == 1) {
                 double startAt = groups > 0 ? (double) grp / groups * cyc : 0;
                 if (now - r.start() < startAt) {
-                    continue;
+                    return v;
                 }
             }
             if ((e.attrs & BOUNCE) != 0) {
@@ -354,8 +376,7 @@ public final class Effects {
                     }
                 }
             }
-        }
-        return Math.max(0, Math.min(100, v));
+        return v;
     }
 
     /** Every channel an effect runs on, as {channel, effect}, by channel. */

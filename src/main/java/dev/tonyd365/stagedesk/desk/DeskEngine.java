@@ -367,7 +367,7 @@ public final class DeskEngine {
         return -1;
     }
 
-    static int palSlot(int ch, int param) {
+    public static int palSlot(int ch, int param) {
         return ch * (NP + 1) + (param == INT ? 0 : 1 + param);
     }
 
@@ -462,10 +462,24 @@ public final class DeskEngine {
             v = new int[CHANNELS * (NP + 1)];
             Arrays.fill(v, -1);
         }
+        int[] nest = null;
+        if (kind == 4) {
+            nest = recChans != null || only || update ? presetNest.get(n) : null;
+            nest = nest == null ? new int[CHANNELS * (NP + 1)] : nest.clone();
+            if (recChans == null && !only && !update) {
+                Arrays.fill(nest, -1);
+            } else if (presetNest.get(n) == null) {
+                Arrays.fill(nest, -1);
+            }
+        }
         for (int ch : chs) {
             for (int q : params) {
                 if (q != INT && !fixture(ch).has(q)) {
                     continue;
+                }
+                if (nest != null) {
+                    int pr = progRef[ch][q == INT ? 0 : 1 + q];
+                    nest[palSlot(ch, q)] = pr >= 0 && refKind(pr) < 4 && (q == INT ? prog[ch] >= 0 : progP[ch][q] >= 0) ? pr : -1;
                 }
                 if (only && (q == INT ? prog[ch] < 0 : progP[ch][q] < 0)) {
                     continue;
@@ -481,6 +495,13 @@ public final class DeskEngine {
             }
         }
         palettes.get(key).put(n, v);
+        if (nest != null) {
+            if (Arrays.stream(nest).anyMatch(x -> x >= 0)) {
+                presetNest.put(n, nest);
+            } else {
+                presetNest.remove(n);
+            }
+        }
         if (key.equals("PRESET") && !update) {
             // presets hold the effects running on their channels
             List<int[]> runs = runsOn(recChans);
@@ -494,6 +515,16 @@ public final class DeskEngine {
     }
 
     /** Applies palette {@code n} to the selection (or, with nothing selected, to the channels it holds). */
+    /** T4: percent an Intensity Palette recall is scaled to ([IP] 5 [At] 50); 100 = as recorded. */
+    private int palScale = 100;
+    /** T1: nested palette references of presets: preset number -> per slot the referenced palette (refOf), -1 none. */
+    public final TreeMap<Integer, int[]> presetNest = new TreeMap<>();
+
+    private int presetNest(int n, int slot) {
+        int[] a = presetNest.get(n);
+        return a == null || slot >= a.length ? -1 : a[slot];
+    }
+
     private void recallPalette(int kind, int n) {
         int[] v = palettes.get(PAL_KINDS[kind]).get(n);
         if (v == null) {
@@ -501,16 +532,9 @@ public final class DeskEngine {
         }
         int[] chans = selection;
         if (chans.length == 0) {
-            List<Integer> l = new ArrayList<>();
-            for (int ch = 0; ch < CHANNELS; ch++) {
-                for (int q : PAL_PARAMS[kind]) {
-                    if (v[palSlot(ch, q)] >= 0 && !l.contains(ch)) {
-                        l.add(ch);
-                    }
-                }
-            }
-            chans = l.stream().mapToInt(Integer::intValue).toArray();
-            selection = chans;
+            // T11: a palette acts only on the selected channels; with nothing selected nothing happens
+            message = PAL_NAMES[kind] + " " + tname(n) + ": no channels selected";
+            return;
         }
         int applied = 0;
         boolean abs = palFlag(kind, n, PAL_ABSOLUTE), byType = palFlag(kind, n, PAL_BY_TYPE);
@@ -526,13 +550,24 @@ public final class DeskEngine {
                         }
                     }
                 }
+                int nest = kind == 4 ? presetNest(n, palSlot(ch, q)) : -1;
+                if (nest >= 0 && !abs && palettes.get(PAL_KINDS[refKind(nest)]).get(refNum(nest)) != null) {
+                    // T1: a preset keeps nested palette references: the value is the palette's current one
+                    int nx = palettes.get(PAL_KINDS[refKind(nest)]).get(refNum(nest))[palSlot(ch, q)];
+                    x = nx >= 0 ? nx : x;
+                } else {
+                    nest = -1;
+                }
                 if (x >= 0) {
+                    if (q == INT && palScale != 100) {
+                        x = Math.round(x * palScale / 100F);
+                    }
                     if (q == INT) {
                         prog[ch] = x;
                     } else {
                         progP[ch][q] = x;
                     }
-                    progRef[ch][q == INT ? 0 : 1 + q] = abs ? -1 : refOf(kind, n);
+                    progRef[ch][q == INT ? 0 : 1 + q] = abs || palScale != 100 ? -1 : nest >= 0 ? nest : refOf(kind, n);
                     any = true;
                 }
             }
@@ -628,6 +663,10 @@ public final class DeskEngine {
                             System.arraycopy(from.subParams[sb], 0, subParams[sb], 0, subParams[sb].length);
                             subBumpMode[sb] = from.subBumpMode[sb];
                             subInhibit[sb] = from.subInhibit[sb];
+                            subFxMode[sb] = from.subFxMode[sb];
+                            subPrio[sb] = from.subPrio[sb];
+                            subLtp[sb] = from.subLtp[sb];
+                            subExcl[sb] = from.subExcl[sb];
                         }
                     }
                     copyLabels(from, "SUB ", merge);
@@ -757,6 +796,49 @@ public final class DeskEngine {
     private boolean armA, armB;
     /** Submaster modes: false additive, true inhibitive (limits its channels to the fader level). */
     public final boolean[] subInhibit = new boolean[SUBS];
+    /** S1 / S2: sub kind (0 Intensity, 1 Effect Rate master, 2 Effect Size master), priority (0 = the default 4, else 1-10),
+     * LTP (else HTP) and Exclusive flags. */
+    public final int[] subFxMode = new int[SUBS];
+    public final int[] subPrio = new int[SUBS];
+    public final boolean[] subLtp = new boolean[SUBS];
+    public final boolean[] subExcl = new boolean[SUBS];
+    /** M4: macro a sub's button fires (0 none). */
+    public final int[] subMacro = new int[SUBS];
+    public static final String[] SUB_KINDS = {"Intensity", "Effect Rate", "Effect Size"};
+
+    public int subPriority(int s) {
+        return subPrio[s] == 0 ? 4 : subPrio[s];
+    }
+
+    /** Taps on a Sub List property: 0 kind, 1 priority, 2 HTP / LTP, 3 Exclusive. */
+    public void cycleSubProp(int s, int what) {
+        switch (what) {
+            case 0 -> {
+                if (!subInhibit[s] && subFxMode[s] == 0) {
+                    subInhibit[s] = true;
+                } else if (subInhibit[s]) {
+                    subInhibit[s] = false;
+                    subFxMode[s] = 1;
+                } else {
+                    subFxMode[s] = subFxMode[s] == 1 ? 2 : 0;
+                }
+                message = "Sub " + (s + 1) + ": " + (subInhibit[s] ? "Inhibitive" : subFxMode[s] == 0 ? "Additive" : SUB_KINDS[subFxMode[s]]);
+            }
+            case 1 -> {
+                subPrio[s] = subPriority(s) % 10 + 1;
+                subPrio[s] = subPrio[s] == 4 ? 0 : subPrio[s];
+                message = "Sub " + (s + 1) + " priority " + subPriority(s);
+            }
+            case 2 -> {
+                subLtp[s] = !subLtp[s];
+                message = "Sub " + (s + 1) + ": " + (subLtp[s] ? "LTP" : "HTP");
+            }
+            default -> {
+                subExcl[s] = !subExcl[s];
+                message = "Sub " + (s + 1) + " exclusive " + (subExcl[s] ? "on" : "off");
+            }
+        }
+    }
     /** Fader selection wheel, five positions: channels 1-40, 41-80, 81-120, then fader pages 1-40 and 41-80. */
     public int faderMode = 3;
     public static final String[] FADER_MODES = {"Channels 1-40", "Channels 41-80", "Channels 81-120", "Faders 1-40", "Faders 41-80"};
@@ -2017,6 +2099,15 @@ public final class DeskEngine {
                     }
                 }));
                 l.add("Referenced in cues: " + (used.isEmpty() ? "none" : used));
+                if (kind < 4) {
+                    StringBuilder pu = new StringBuilder();
+                    presetNest.forEach((pn, a) -> {
+                        if (Arrays.stream(a).anyMatch(x -> x == ref)) {
+                            pu.append(pu.isEmpty() ? "" : ", ").append(tname(pn));
+                        }
+                    });
+                    l.add("Nested in presets: " + (pu.isEmpty() ? "none" : pu));
+                }
             }
             case "LIST" -> {
                 int n = Integer.parseInt(k[1]);
@@ -2061,6 +2152,8 @@ public final class DeskEngine {
                 }
                 l.add("Label: " + subLabel(s));
                 l.add("Channels: " + on + "    Level: " + subEff(s) + "%    " + (subInhibit[s] ? "Inhibitive" : "Additive"));
+                l.add("Kind: " + SUB_KINDS[subFxMode[s]] + "    Master: " + (subInhibit[s] ? "Inhibitive" : "Additive") + "    "
+                        + (subLtp[s] ? "LTP" : "HTP") + "    Priority " + subPriority(s) + (subExcl[s] ? "    Exclusive" : ""));
                 l.add("Bump: " + new String[] {"Bump", "Solo", "Off"}[Math.max(0, Math.min(2, subBumpMode[s]))]
                         + (subTimed(s) ? "    Up " + subUp[s] / 10F + "  Dwell " + (subDwell[s] < 0 ? "Hold" : subDwell[s] / 10F) + "  Down " + subDown[s] / 10F : ""));
             }
@@ -2424,6 +2517,17 @@ public final class DeskEngine {
     public final int[] userCurve = {0, 25, 50, 75, 100};
     /** Colour path 2 (user): fades pass through this colour (R G B, 0-100), set from the Color Picker. */
     public final int[] pathVia = {100, 100, 100};
+    /** User colour paths recorded from the picker's via colour ([Record] [Color Path] n, n above the built-in eight). */
+    public final TreeMap<Integer, int[]> userPaths = new TreeMap<>();
+
+    public int clampPath(int v) {
+        return userPaths.containsKey(v) ? v : Math.max(0, Math.min(PATHS.length - 1, v));
+    }
+
+    public String pathName(int v) {
+        return v < PATHS.length ? PATHS[v] : userPaths.containsKey(v) ? "User " + v : "?";
+    }
+
     public static final String[] PATHS = {"Linear", "Hue", "User (via colour)", "Hue (other way)", "Via White", "Via Black", "Via Grey", "Via Saturation"};
     /** Layout Sheet and Pixel Map: the cell each channel sits in; edit mode moves channels between cells. */
     public final int[] sheetCell = new int[CHANNELS], pixCell = new int[CHANNELS];
@@ -2542,11 +2646,11 @@ public final class DeskEngine {
                 message = "Type " + (type[chans[0]] + 1) + ": " + fixture(chans[0]).full() + " (" + channelRange(chans) + ")";
             }
             case "PATH" -> {
-                int v = hasNum ? (int) Math.max(0, Math.min(PATHS.length - 1, number(t, ai + 1))) : 0;
+                int v = hasNum ? clampPath((int) number(t, ai + 1)) : 0;
                 for (int ch : chans) {
                     defPath[ch] = v;
                 }
-                message = "Color Path " + (hasNum ? PATHS[v] : "removed") + ": " + channelRange(chans);
+                message = "Color Path " + (hasNum ? pathName(v) : "removed") + ": " + channelRange(chans);
             }
             case "PROPORTION" -> {
                 int v = hasNum ? (int) Math.max(0, Math.min(200, number(t, ai + 1))) : 100;
@@ -2973,7 +3077,11 @@ public final class DeskEngine {
             directChannel(Integer.parseInt(k[1]) - 1);
             return;
         }
-        tokens.clear();
+        // T3: [Record] {palette direct select} records to that button
+        boolean rec = tokens.size() == 1 && (tokens.get(0).equals("REC") || tokens.get(0).equals("RECONLY")) && (palKind(k[0]) >= 0 || k[0].equals("GROUP"));
+        if (!rec) {
+            tokens.clear();
+        }
         for (String t : k) {
             if (isNumber(t)) {
                 for (char c : t.toCharArray()) {
@@ -2982,6 +3090,9 @@ public final class DeskEngine {
             } else {
                 key(t);
             }
+        }
+        if (rec) {
+            key("ENTER");
         }
     }
 
@@ -3373,6 +3484,13 @@ public final class DeskEngine {
      * another list (a higher priority, or a later move).
      */
     private void tickFxMasters() {
+        for (int s = 0; s < SUBS; s++) {
+            // S1: a sub in Effect Rate / Effect Size mode masters the effects it started (50 % = as recorded)
+            fx.sizeOf(-(s + 1), subFxMode[s] == 2 ? subEff(s) * 2 : 100);
+            if (subFxMode[s] == 1) {
+                fx.rate(-(s + 1), subEff(s) * 2);
+            }
+        }
         for (Playback p : others) {
             int t = pbType(p);
             fx.sizeOf(p.list, t == FT_FXSIZE ? subLevel[p.slot] * 2 : 100);
@@ -3408,12 +3526,30 @@ public final class DeskEngine {
                 return 0; // a soloed sub keeps only its own channels
             }
         }
+        // S2: an Exclusive sub that is up holds its channels: no other sub counts there
+        boolean excl = false;
+        for (int s = 0; s < SUBS && !excl; s++) {
+            excl = subExcl[s] && subFxMode[s] == 0 && !subInhibit[s] && subContent[s][ch] != 0 && subEff(s) > 0;
+        }
+        // LTP subs: the highest priority (the later fader on a tie) beats HTP subs of a lower priority
+        int ltp = -1;
         for (int s = 0; s < SUBS; s++) {
-            if (subInhibit[s]) {
+            if (subLtp[s] && subFxMode[s] == 0 && !subInhibit[s] && subContent[s][ch] != 0 && subEff(s) > 0 && (!excl || subExcl[s])
+                    && (ltp < 0 || subPriority(s) >= subPriority(ltp))) {
+                ltp = s;
+            }
+        }
+        for (int s = 0; s < SUBS; s++) {
+            if (subInhibit[s] || subFxMode[s] != 0 || excl && !subExcl[s] || subLtp[s] && s != ltp) {
                 continue;
             }
-            int f = subEff(s);
-            v = Math.max(v, subContent[s][ch] * f / 100F);
+            if (ltp >= 0 && !subLtp[s] && subPriority(s) < subPriority(ltp)) {
+                continue;
+            }
+            v = Math.max(v, subContent[s][ch] * subEff(s) / 100F);
+        }
+        if (ltp >= 0 && v == 0) {
+            v = subContent[ltp][ch] * subEff(ltp) / 100F;
         }
         return v;
     }
@@ -4877,6 +5013,9 @@ public final class DeskEngine {
 
     /** A bump press: a timed sub runs its envelope; otherwise the bump flashes / latches as before. */
     public void bump(int s) {
+        if (subMacro[s] > 0 && macros.containsKey(subMacro[s])) {
+            startMacro(subMacro[s]); // M4: a sub's button can fire a macro
+        }
         if (subTimed(s)) {
             subEnvAt[s] = subTicks;
             subBump[s] = true;
@@ -6848,6 +6987,14 @@ public final class DeskEngine {
                         blindKind = t.get(0);
                         blindKey = n;
                         message = "Blind: " + blindTitle();
+                    } else if (t.size() >= 4 && t.get(2).equals("AT") && t.get(0).equals("IP")) {
+                        // T4: [Intensity Palette] 5 [At] 50 recalls in proportion and breaks the link
+                        palScale = Math.max(0, Math.min(100, level(t.subList(3, t.size()))));
+                        try {
+                            recallPalette(0, tnum(t, 1));
+                        } finally {
+                            palScale = 100;
+                        }
                     } else {
                         recallPalette(palKind(t.get(0)), tnum(t, 1));
                     }
@@ -6858,6 +7005,12 @@ public final class DeskEngine {
                         blindKind = "SUB";
                         blindKey = s;
                         message = "Blind: " + blindTitle();
+                        return;
+                    }
+                    if (t.size() == 4 && t.get(2).equals("MACRO") && isNumber(t.get(3))) {
+                        // M4: [Sub] n [Macro] m: the sub's button fires the macro (Macro 0 unlinks)
+                        subMacro[s] = (int) number(t, 3);
+                        message = "Sub " + (s + 1) + (subMacro[s] > 0 ? " button runs Macro " + subMacro[s] : " macro cleared");
                         return;
                     }
                     if (t.size() > 2 && t.get(2).equals("TIME")) {
@@ -7692,7 +7845,7 @@ public final class DeskEngine {
             message = what + "patch of " + channelRange(from) + " to " + channelRange(to);
             return;
         }
-        if (channelSrc ? false : !dt.equals(st)) {
+        if (channelSrc ? false : !dt.equals(st) && !(palKind(st) >= 0 && palKind(dt) >= 0)) {
             throw new IllegalArgumentException("can't copy " + typeName(st) + " to " + typeName(dt));
         }
         if (channelSrc && !dt.equals("GROUP") && !dt.equals("CHAN") && !dt.equals("CUE") && !dt.equals("SUB") && palKind(dt) < 0) {
@@ -7739,18 +7892,52 @@ public final class DeskEngine {
             message = what + "Cue " + cueName(from) + " to " + cueName(to);
             return;
         }
-        if (src.size() == 2 && palKind(src.get(0)) >= 0) {
-            TreeMap<Integer, int[]> map = palettes.get(src.get(0));
-            int from = tnum(src, 1), to = tnum(dst, dst.size() > 1 ? 1 : 0);
-            int[] v = map.get(from);
-            if (v == null) {
-                throw new IllegalArgumentException("no " + label(src.get(0)) + " " + from);
+        if ((src.size() == 2 || src.size() == 4 && src.get(2).equals("THRU")) && palKind(src.get(0)) >= 0) {
+            // T8: [CP] 1 [Thru] 5 [Move To] 9 (a range keeps its spacing); the destination may be another type, which keeps
+            // only the parameters of that type ([Preset] 1 Move To [CP] 3 keeps colour only)
+            int sk = palKind(src.get(0));
+            int dk = !dst.isEmpty() && palKind(dst.get(0)) >= 0 ? palKind(dst.get(0)) : sk;
+            TreeMap<Integer, int[]> map = palettes.get(PAL_KINDS[sk]);
+            TreeMap<Integer, int[]> dmap = palettes.get(PAL_KINDS[dk]);
+            int from0 = tnum(src, 1), from1 = src.size() == 4 ? tnum(src, 3) : from0;
+            int to0 = tnum(dst, !dst.isEmpty() && palKind(dst.get(0)) >= 0 ? 1 : 0);
+            int moved = 0;
+            for (int from = from0; from <= from1; from++) {
+                int[] v = map.get(from);
+                if (v == null) {
+                    continue;
+                }
+                int to = to0 + (from - from0);
+                int[] nv = v.clone();
+                if (sk != dk) {
+                    int[] keep = dk == 4 ? ALL_PARAMS : PAL_PARAMS[dk];
+                    for (int ch = 0; ch < CHANNELS; ch++) {
+                        for (int q : ALL_PARAMS) {
+                            boolean ok = false;
+                            for (int kq : keep) {
+                                ok |= kq == q;
+                            }
+                            if (!ok) {
+                                nv[palSlot(ch, q)] = -1;
+                            }
+                        }
+                    }
+                }
+                dmap.put(to, nv);
+                String lb = labels.get(PAL_KINDS[sk] + " " + from);
+                if (lb != null) {
+                    labels.put(PAL_KINDS[dk] + " " + to, lb);
+                }
+                if (move && !(sk == dk && from == to)) {
+                    map.remove(from);
+                    labels.remove(PAL_KINDS[sk] + " " + from);
+                }
+                moved++;
             }
-            map.put(to, v.clone());
-            if (move && from != to) {
-                map.remove(from);
+            if (moved == 0) {
+                throw new IllegalArgumentException("no " + label(src.get(0)) + " " + from0);
             }
-            message = what + label(src.get(0)) + " " + from + " to " + to;
+            message = what + label(src.get(0)) + " " + from0 + (from1 > from0 ? " thru " + from1 : "") + " to " + (sk != dk ? PAL_KINDS[dk] + " " : "") + to0;
             return;
         }
         if (src.size() == 2 && src.get(0).equals("SUB")) {
@@ -7760,6 +7947,10 @@ public final class DeskEngine {
             System.arraycopy(subParams[from], 0, subParams[to], 0, subParams[to].length);
             subBumpMode[to] = subBumpMode[from];
             subInhibit[to] = subInhibit[from];
+            subFxMode[to] = subFxMode[from];
+            subPrio[to] = subPrio[from];
+            subLtp[to] = subLtp[from];
+            subExcl[to] = subExcl[from];
             labels.put("SUB " + (to + 1), labels.getOrDefault("SUB " + (from + 1), ""));
             if (move && from != to) {
                 Arrays.fill(subContent[from], (byte) 0);
@@ -8185,6 +8376,16 @@ public final class DeskEngine {
     private void record(List<String> t) {
         boolean only = !t.isEmpty() && t.get(0).equals("RECONLY");
         List<String> tt = only ? t.subList(1, t.size()) : t;
+        if (tt.size() >= 2 && tt.get(0).equals("PATH") && isNumber(tt.get(1))) {
+            // [Record] [Color Path] n: the picker's via colour becomes user path n (above the eight built-in ones)
+            int pn = (int) number(tt, 1);
+            if (pn < PATHS.length || pn > 1000) {
+                throw new IllegalArgumentException("user colour path " + PATHS.length + "-1000");
+            }
+            userPaths.put(pn, pathVia.clone());
+            message = "Color Path " + pn + " recorded: via " + pathVia[0] + " " + pathVia[1] + " " + pathVia[2];
+            return;
+        }
         if (!tt.isEmpty() && tt.get(0).equals("SNAPSHOT")) {
             // [Record] [Snapshot] n: stores the displays as they are now
             int sn = tt.size() > 1 && tt.get(1).equals("NEXT") ? (snapshots.isEmpty() ? 1 : snapshots.lastKey() + 1) : (int) number(tt, 1);
@@ -8201,6 +8402,9 @@ public final class DeskEngine {
             int k = palKind(tt.get(0));
             int n = tt.size() > 1 && tt.get(1).equals("NEXT") ? nextFree(palettes.get(tt.get(0))) : tnum(tt, 1);
             recordPalette(k, n, only, false);
+            if (tt.size() > 2 && tt.get(2).equals("LABEL") && confirmLine == null) {
+                startLabel(List.of(tt.get(0), Integer.toString(n)));
+            }
             return;
         }
         if (!tt.isEmpty() && tt.get(0).equals("GROUP")) {
@@ -8252,6 +8456,9 @@ public final class DeskEngine {
             subFxOn[s] = false;
             releaseLevels();
             releaseParams(null);
+            if (tt.size() > 2 && tt.get(2).equals("LABEL")) {
+                startLabel(List.of("SUB", Integer.toString(s + 1)));
+            }
             message = "Recorded Sub " + (s + 1) + " (" + chs.length + " ch" + (runs.isEmpty() ? "" : ", " + runs.size() + " effect" + (runs.size() == 1 ? "" : "s")) + ")";
             return;
         }
@@ -8893,7 +9100,7 @@ public final class DeskEngine {
                     i++;
                 }
                 case "PATH" -> {
-                    c.path = Math.max(0, Math.min(PATHS.length - 1, (int) number(t, i + 1)));
+                    c.path = clampPath((int) number(t, i + 1));
                     i += 2;
                 }
                 case "TRACE" -> {
@@ -9541,6 +9748,11 @@ public final class DeskEngine {
                 subFx.get(s).clear();
                 subBumpMode[s] = 0;
                 subInhibit[s] = false;
+                subFxMode[s] = 0;
+                subMacro[s] = 0;
+                subPrio[s] = 0;
+                subLtp[s] = false;
+                subExcl[s] = false;
                 subFxOn[s] = false;
             }
             message = "Deleted Sub " + names(ns, false);
@@ -9630,6 +9842,11 @@ public final class DeskEngine {
         tag.putInt("master", master);
         tag.putInt("masterB", masterB);
         tag.putByteArray("subInhibit", bits(subInhibit));
+        tag.putIntArray("subFxMode", subFxMode);
+        tag.putIntArray("subMacro", subMacro);
+        tag.putIntArray("subPrio", subPrio);
+        tag.putByteArray("subLtp", bits(subLtp));
+        tag.putByteArray("subExcl", bits(subExcl));
         tag.putInt("universe", universe);
         tag.putBoolean("patchMode", patchMode);
         tag.putInt("groupEdit", groupEdit);
@@ -9755,6 +9972,9 @@ public final class DeskEngine {
         tag.putByteArray("ldFlags", bits(ldFlags));
         tag.putIntArray("userCurve", userCurve);
         tag.putIntArray("pathVia", pathVia);
+        CompoundTag up = new CompoundTag();
+        userPaths.forEach((n, v) -> up.putIntArray(Integer.toString(n), v));
+        tag.put("userPaths", up);
         tag.putIntArray("sheetCell", sheetCell);
         CompoundTag pf = new CompoundTag();
         palFlags.forEach(pf::putInt);
@@ -9873,6 +10093,9 @@ public final class DeskEngine {
             pals.put(k, c);
         });
         tag.put("palettes", pals);
+        CompoundTag pn = new CompoundTag();
+        presetNest.forEach((n, a) -> putSparse(pn, Integer.toString(n), a, -1));
+        tag.put("presetNest", pn);
     }
 
     /** Saved shows count cues in tenths (cueFmt absent); now they count in thousandths: every cue number and cue reference
@@ -9964,6 +10187,11 @@ public final class DeskEngine {
         master = tag.contains("master") ? tag.getInt("master") : 100;
         masterB = tag.contains("masterB") ? tag.getInt("masterB") : 100;
         unbits(tag.getByteArray("subInhibit"), subInhibit);
+        copy(tag.getIntArray("subFxMode"), subFxMode);
+        copy(tag.getIntArray("subMacro"), subMacro);
+        copy(tag.getIntArray("subPrio"), subPrio);
+        unbits(tag.getByteArray("subLtp"), subLtp);
+        unbits(tag.getByteArray("subExcl"), subExcl);
         universe = tag.getInt("universe");
         patchMode = tag.getBoolean("patchMode");
         groupEdit = tag.contains("groupEdit") ? tag.getInt("groupEdit") : -1;
@@ -10137,6 +10365,11 @@ public final class DeskEngine {
         viewList = -1;
         copy(tag.getIntArray("userCurve"), userCurve);
         copy(tag.getIntArray("pathVia"), pathVia);
+        userPaths.clear();
+        CompoundTag upt = tag.getCompound("userPaths");
+        for (String n : upt.getAllKeys()) {
+            userPaths.put(Integer.parseInt(n), upt.getIntArray(n));
+        }
         copy(tag.getIntArray("sheetCell"), sheetCell);
         palFlags.clear();
         CompoundTag pf = tag.getCompound("palFlags");
@@ -10240,6 +10473,16 @@ public final class DeskEngine {
                     getSparse(c, key, v, -1);
                     pm.put(Integer.parseInt(key), v);
                 }
+            }
+        }
+        presetNest.clear();
+        if (tag.contains("presetNest", Tag.TAG_COMPOUND)) {
+            CompoundTag pn = tag.getCompound("presetNest");
+            for (String n : pn.getAllKeys()) {
+                String key = n.endsWith("S") ? n.substring(0, n.length() - 1) : n;
+                int[] v = new int[CHANNELS * (NP + 1)];
+                getSparse(pn, key, v, -1);
+                presetNest.put(Integer.parseInt(key), v);
             }
         }
         if (tag.contains("groups", Tag.TAG_COMPOUND)) {

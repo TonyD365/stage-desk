@@ -181,8 +181,8 @@ final class DisplayRenderer {
                     new String[] {"List", "Cues", "Playback", "Current", "Pending", "Pri", "Bkg", "Asrt", "Mode", "Back From First", "Go From Last", "Stomp", "Master"},
                     DeskLayout.CUES_COLS, cueListIndexRows(e));
             case Displays.GROUPS -> groupList(e, m);
-            case Displays.SUBS -> list(e, m, "Submaster List", new String[] {"Sub", "Label", "Level", "Mode", "Chans", "Button", "Up", "Dwell", "Down"},
-                    new double[] {1, 4.5, 13, 17, 23, 27, 32, 36, 40.5}, subRows(e));
+            case Displays.SUBS -> list(e, m, "Submaster List", new String[] {"Sub", "Label", "Level", "Mode", "Chans", "Button", "Up", "Dwell", "Down", "Pri", "HTP", "Ex"},
+                    new double[] {1, 3.5, 10.5, 14, 19.5, 22.5, 27, 30.5, 34.5, 38.5, 41.5, 44.5}, subRows(e));
             case Displays.HISTORY -> list(e, m, "Command History", new String[] {"#", "Command"}, new double[] {1, 5}, historyRows(e));
             case Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> {
                 int k = Displays.paletteKind(tab);
@@ -191,8 +191,8 @@ final class DisplayRenderer {
             }
             case Displays.EFFECTS -> list(e, m, "Effect List", new String[] {"Fx", "Label", "Type", "Pattern",
                 "Param", "Scale", "Cycle", "Entry", "Exit", "Grp", "Trail", "Attributes", "Dur"}, DeskLayout.FX_COLS, effectRows(e));
-            case Displays.FXSTATUS -> list(e, m, "Effect Status", new String[] {"Effect", "Type", "Chans", "Running"},
-                    new double[] {1, 9, 18, 30}, fxStatusRows(e));
+            case Displays.FXSTATUS -> list(e, m, "Effect Status", new String[] {"Effect", "Type", "Source", "Chans", "Rate", "Size", "Shape", "Running"},
+                    new double[] {1, 7, 14, 22, 27, 33, 39, 46}, fxStatusRows(e));
             case Displays.FXCHANS -> list(e, m, "Effect Channels", new String[] {"Chan", "Effect", "Type", "Param", "Now"},
                     new double[] {1, 8, 15, 24, 33}, fxChanRows(e));
             case Displays.PARK -> list(e, m, "Park", new String[] {"Chan / Address", "Parked at", "Scaled", "Channels"},
@@ -1628,9 +1628,10 @@ final class DisplayRenderer {
                 on += b != 0 ? 1 : 0;
             }
             String btn = new String[] {"Bump", "Solo", "Off"}[Math.max(0, Math.min(2, e.subBumpMode[s]))];
-            r.add(new String[] {Integer.toString(s + 1), e.subLabel(s), e.subEff(s) + "%", e.subInhibit[s] ? "Inhibitive" : "Additive",
+            r.add(new String[] {Integer.toString(s + 1), e.subLabel(s), e.subEff(s) + "%", e.subInhibit[s] ? "Inhibitive" : e.subFxMode[s] == 1 ? "Fx Rate" : e.subFxMode[s] == 2 ? "Fx Size" : "Additive",
                 Integer.toString(on), btn + (e.subBump[s] ? " *" : ""), e.subTimed(s) ? time(e.subUp[s]) : "",
-                e.subTimed(s) ? (e.subDwell[s] < 0 ? "Hold" : time(e.subDwell[s])) : "", e.subTimed(s) ? time(e.subDown[s]) : ""});
+                e.subTimed(s) ? (e.subDwell[s] < 0 ? "Hold" : time(e.subDwell[s])) : "", e.subTimed(s) ? time(e.subDown[s]) : "",
+                Integer.toString(e.subPriority(s)), e.subLtp[s] ? "LTP" : "HTP", e.subExcl[s] ? "Ex" : ""});
         }
         return r;
     }
@@ -2217,7 +2218,9 @@ final class DisplayRenderer {
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.REVERSE) != 0 ? "Rev " : "")
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.POSITIVE) != 0 ? "Pos " : "")
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.NEGATIVE) != 0 ? "Neg " : "")
-                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.RANDOM_GROUP) != 0 ? "RndGrp" : "");
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.RANDOM_GROUP) != 0 ? "RndGrp " : "")
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.RANDOM_RATE) != 0 ? "RndRate " : "")
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.CONTINUOUS) != 0 ? "Cont" : "");
             r.add(new String[] {Integer.toString(n), f.label, dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
                 f.type == dev.tonyd365.stagedesk.desk.Effects.RELATIVE ? dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern] : f.steps + " steps",
                 dev.tonyd365.stagedesk.desk.Effects.PARAMS[f.param], f.size + "%", time(f.cycle), ent[f.entry], ent[f.exit],
@@ -2241,8 +2244,12 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         for (var run : e.fx.running) {
             var f = e.fx.effects.get(run.effect());
-            r.add(new String[] {Integer.toString(run.effect()), f == null ? "?" : dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
-                Integer.toString(run.chans().length), (e.fx.ticks - run.start()) / 20 + "s"});
+            // F10: source (Man / cue list / sub), rate as the cycle time and BPM, size, shape
+            String src = run.src() == 0 ? "Man" : run.src() > 0 ? "Cue " + run.src() : "Sub " + (-run.src());
+            r.add(new String[] {Integer.toString(run.effect()), f == null ? "?" : dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type], src,
+                Integer.toString(run.chans().length), f == null ? "" : time(f.cycle) + "s " + Math.round(600F / Math.max(1, f.cycle)) + "bpm",
+                f == null ? "" : f.size + "%", f == null || f.type != dev.tonyd365.stagedesk.desk.Effects.RELATIVE ? ""
+                : dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern], (e.fx.ticks - run.start()) / 20 + "s"});
         }
         return r;
     }
