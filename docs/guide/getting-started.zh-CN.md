@@ -15,7 +15,7 @@
 
 ## 获取并放置控台
 
-共有两台控台,都在创造模式的 **StageDesk** 物品栏页:**StageDesk SD-1 灯光控台**
+共有两台控台,都在创造模式的 **Theatrical: StageDesk** 物品栏页:**StageDesk SD-1 灯光控台**
 (`/give @s stagedesk:sd1`)和更大的 **StageDesk SD-X 大型灯光控台**(`/give @s stagedesk:sdx`)。
 它们没有合成配方。两台运行同一套软件,SD-X 的面板见 [SD-X](sdx.zh-CN.md)。
 

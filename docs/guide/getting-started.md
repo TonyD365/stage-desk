@@ -15,7 +15,7 @@ Put all of them and the StageDesk jar from the
 
 ## Get and place the desk
 
-There are two desks, both in the **StageDesk** creative tab: **StageDesk SD-1 Lighting Console**
+There are two desks, both in the **Theatrical: StageDesk** creative tab: **StageDesk SD-1 Lighting Console**
 (`/give @s stagedesk:sd1`) and the larger **StageDesk SD-X Lighting Console** (`/give @s stagedesk:sdx`).
 They have no crafting recipe. Both run the same software; the SD-X's surface is described in
 [The SD-X](sdx.md).

@@ -1,6 +1,6 @@
-# StageDesk 百科
+# Theatrical: StageDesk 百科
 
-StageDesk 为 Minecraft 1.20.1(Fabric)添加了 **SD-1**,一台全尺寸触控 DMX 灯光控台。
+Theatrical: StageDesk（Theatrical 的附属模组）为 Minecraft 1.20.1(Fabric)添加了 **SD-1**,一台全尺寸触控 DMX 灯光控台。
 它通过 DMX 驱动 [Theatrical](https://modrinth.com/mod/theatrical) 灯具。本百科涵盖控台上的每一个控件和每一个显示页面。
 
 ![The SD-1](../images/sd1.png)

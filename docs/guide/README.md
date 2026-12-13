@@ -1,6 +1,6 @@
-# StageDesk wiki
+# Theatrical: StageDesk wiki
 
-StageDesk adds the **SD-1**, a full-size touch DMX lighting console, to Minecraft 1.20.1 (Fabric).
+Theatrical: StageDesk, an add-on for Theatrical, adds the **SD-1**, a full-size touch DMX lighting console, to Minecraft 1.20.1 (Fabric).
 It drives [Theatrical](https://modrinth.com/mod/theatrical) fixtures over DMX. This wiki covers
 every control and display on the desk.
 
