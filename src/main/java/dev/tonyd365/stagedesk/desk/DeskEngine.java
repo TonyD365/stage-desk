@@ -1537,7 +1537,7 @@ public final class DeskEngine {
                 l.add("Referenced in cues: " + (used.isEmpty() ? "none" : used));
             }
             case "CUE" -> {
-                Cue c = viewCues().get((int) Math.round(Double.parseDouble(k[1]) * 10));
+                Cue c = viewCues().get((int) Math.round(Double.parseDouble(k[1]) * 1000));
                 if (c == null) {
                     l.add("Not recorded");
                     break;
@@ -3665,8 +3665,22 @@ public final class DeskEngine {
         }
     }
 
-    public static String cueName(int tenths) {
-        return tenths % 10 == 0 ? Integer.toString(tenths / 10) : (tenths / 10) + "." + (tenths % 10);
+    /** Cue numbers are kept in thousandths (0.001 - 9999.999); printed without trailing zeros: 5, 5.5, 5.05, 5.001. */
+    public static String cueName(int thousandths) {
+        int f = thousandths % 1000;
+        if (f == 0) {
+            return Integer.toString(thousandths / 1000);
+        }
+        String fs = String.format("%03d", f);
+        while (fs.endsWith("0")) {
+            fs = fs.substring(0, fs.length() - 1);
+        }
+        return thousandths / 1000 + "." + fs;
+    }
+
+    /** One step of a cue number: 1 for a whole number, .1, .01 or .001 for the last decimal it has, in thousandths. */
+    public static int cueStep(int thousandths) {
+        return thousandths % 1000 == 0 ? 1000 : thousandths % 100 == 0 ? 100 : thousandths % 10 == 0 ? 10 : 1;
     }
 
     /** Fader select button: selects the submaster's channels and puts "Sub n" on the command line. */
@@ -4564,7 +4578,7 @@ public final class DeskEngine {
                 if (k.length() == 1 && (Character.isDigit(k.charAt(0)) || k.equals("."))) {
                     if (!tokens.isEmpty() && isNumber(tokens.get(tokens.size() - 1))) {
                         String last = tokens.remove(tokens.size() - 1);
-                        if (last.length() < 5 && !(k.equals(".") && last.contains("."))) {
+                        if (last.length() < (last.contains(".") || k.equals(".") ? 9 : 5) && !(k.equals(".") && last.contains("."))) {
                             last += k;
                         }
                         tokens.add(last);
@@ -5286,8 +5300,8 @@ public final class DeskEngine {
     }
 
     private static int cueKey(List<String> t, int i) {
-        int k = (int) Math.round(number(t, i) * 10);
-        if (k <= 0 || k > 99990) {
+        int k = (int) Math.round(number(t, i) * 1000);
+        if (k <= 0 || k > 9_999_999) {
             throw new IllegalArgumentException("bad cue number");
         }
         return k;
@@ -6212,9 +6226,10 @@ public final class DeskEngine {
             int key = fgiven;
             if (key < 0) {
                 int last = current >= 0 ? current : (cues.isEmpty() ? 0 : cues.lastKey());
-                key = (last / 10 + 1) * 10;
+                int step = cueStep(last);
+                key = (last / step + 1) * step;
                 while (cues.containsKey(key)) {
-                    key += 10;
+                    key += step;
                 }
             }
             store(key, t.subList(fi, t.size()), fro, update);
@@ -7077,6 +7092,7 @@ public final class DeskEngine {
         }
         tag.putByteArray("prog", p);
         tag.putInt("np", NP);
+        tag.putInt("cueFmt", 2);
         tag.putIntArray("patch", patch);
         tag.putIntArray("type", type);
         tag.putInt("encPage", encPage);
@@ -7323,7 +7339,62 @@ public final class DeskEngine {
         tag.put("palettes", pals);
     }
 
+    /** Saved shows count cues in tenths (cueFmt absent); now they count in thousandths: every cue number and cue reference
+     * (links, the current / pending / selected / blind cue, the cue a fader playback stands at) is multiplied by 100. */
+    static void migrateCueKeys(CompoundTag tag) {
+        for (String k : new String[] {"current", "blindKey"}) {
+            if (tag.contains(k) && tag.getInt(k) > 0) {
+                tag.putInt(k, tag.getInt(k) * 100);
+            }
+        }
+        int[] cs = tag.getIntArray("cueSel").clone();
+        for (int i = 0; i < cs.length; i++) {
+            cs[i] = cs[i] > 0 ? cs[i] * 100 : cs[i];
+        }
+        tag.putIntArray("cueSel", cs);
+        int[] ps = tag.getIntArray("playSrc").clone();
+        if (ps.length == 2 && ps[1] > 0) {
+            ps[1] *= 100;
+            tag.putIntArray("playSrc", ps);
+        }
+        CompoundTag rt = tag.getCompound("rtc"), rt2 = new CompoundTag();
+        for (String k : rt.getAllKeys()) {
+            rt2.putInt(Integer.toString(Integer.parseInt(k) * 100), rt.getInt(k));
+        }
+        tag.put("rtc", rt2);
+        CompoundTag pbs = tag.getCompound("faderPlaybacks");
+        for (String k : pbs.getAllKeys()) {
+            CompoundTag pt = pbs.getCompound(k);
+            int[] st = pt.getIntArray("state").clone();
+            for (int i = 0; i < st.length; i++) {
+                st[i] = st[i] > 0 ? st[i] * 100 : st[i];
+            }
+            pt.putIntArray("state", st);
+        }
+        CompoundTag ls = tag.getCompound("lists");
+        for (String ln : ls.getAllKeys()) {
+            for (Tag e : ls.getList(ln, Tag.TAG_COMPOUND)) {
+                CompoundTag c = (CompoundTag) e;
+                c.putInt("n", c.getInt("n") * 100);
+                int[] ea = c.getIntArray("eosAttr").clone();
+                if (ea.length == 8 && ea[3] > 0) {
+                    ea[3] *= 100;
+                    c.putIntArray("eosAttr", ea);
+                }
+            }
+        }
+        if (tag.contains("cues", Tag.TAG_LIST)) {
+            for (Tag e : tag.getList("cues", Tag.TAG_COMPOUND)) {
+                ((CompoundTag) e).putInt("n", ((CompoundTag) e).getInt("n") * 100);
+            }
+        }
+    }
+
     public void load(CompoundTag tag) {
+        if (tag.contains("prog") && !tag.contains("cueFmt")) {
+            tag = tag.copy();
+            migrateCueKeys(tag);
+        }
         if (tag.contains("prog") && tag.getInt("np") != NP) {
             tag = tag.copy();
             migrate(tag, tag.contains("np") ? tag.getInt("np") : OLD_NP);

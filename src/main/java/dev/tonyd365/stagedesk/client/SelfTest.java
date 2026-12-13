@@ -733,7 +733,7 @@ public final class SelfTest {
         keys(d, "ENTER");
         expect("Undo", e.prog[5] == -1 && e.prog[0] == 20);
         keys(d, "CUE 2 MOVE 5 ENTER");
-        expect("Cue 2 Move To 5", e.cues.containsKey(50) && !e.cues.containsKey(20));
+        expect("Cue 2 Move To 5", e.cues.containsKey(5000) && !e.cues.containsKey(2000));
         keys(d, "SNEAK 0 ENTER");
         expect("Sneak", e.prog[0] == -1);
         keys(d, "CHAN 9 ENTER");
@@ -789,7 +789,7 @@ public final class SelfTest {
         d.serverTick();
         expect("Color encoder: green 0 -> fixture green 0, red 255", fixture(level).getGreen() == 0 && fixture(level).getRed() == 255);
         keys(d, "REC CUE 9 ENTER");
-        expect("Cue 9 keeps the colour", e.cues.get(90).params[dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 0);
+        expect("Cue 9 keeps the colour", e.cues.get(9000).params[dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 0);
         keys(d, "CHAN 1 ENTER");
         keys(d, "HOME ENTER");
         d.serverTick();
@@ -859,25 +859,25 @@ public final class SelfTest {
         keys(d, "REC CUE 3 SLASH 2 ENTER");
         expect("Record Cue 3/n leaves the master on its list", e.list != 3 && e.lists.get(3).size() == 2);
         e.useList(3);
-        expect("Tracking: cue 3/2 does not move chan 5 but it tracks at 50", e.list == 3 && !e.cues.get(20).expl[4] && e.trackedLevel(e.cues, 20, 4) == 50 && e.cues.get(20).expl[5]);
+        expect("Tracking: cue 3/2 does not move chan 5 but it tracks at 50", e.list == 3 && !e.cues.get(2000).expl[4] && e.trackedLevel(e.cues, 2000, 4) == 50 && e.cues.get(2000).expl[5]);
         keys(d, "GOTOCUE 3 SLASH 1 TIME ENTER");
         keys(d, "CHAN 5 AT 3 0 ENTER");
         keys(d, "UPDATE ENTER");
-        expect("Update tracks forward: 3/2 chan 5 at 30", e.trackedLevel(e.cues, 10, 4) == 30 && e.trackedLevel(e.cues, 20, 4) == 30);
+        expect("Update tracks forward: 3/2 chan 5 at 30", e.trackedLevel(e.cues, 1000, 4) == 30 && e.trackedLevel(e.cues, 2000, 4) == 30);
         keys(d, "CHAN 5 AT 9 0 ENTER");
         keys(d, "UPDATE QONLY ENTER");
-        expect("Cue only: 3/1 at 90, 3/2 stays 30", e.trackedLevel(e.cues, 10, 4) == 90 && e.trackedLevel(e.cues, 20, 4) == 30);
+        expect("Cue only: 3/1 at 90, 3/2 stays 30", e.trackedLevel(e.cues, 1000, 4) == 90 && e.trackedLevel(e.cues, 2000, 4) == 30);
         keys(d, "CUE 3 SLASH 2 TIME 4 SLASH 2 DELAY 1 ENTER");
-        var c2 = e.cues.get(20);
+        var c2 = e.cues.get(2000);
         expect("Split times: up 4 down 2 delay 1", c2.up == 40 && c2.down == 20 && c2.delay == 10);
         keys(d, "CUE 3 SLASH 2 MARK ENTER");
-        expect("Mark on cue 3/2", e.cues.get(20).mark);
+        expect("Mark on cue 3/2", e.cues.get(2000).mark);
         keys(d, "CUE 3 SLASH 1 FOLLOW 0 ENTER");
         keys(d, "GOTOCUE 3 SLASH 1 TIME ENTER");
         for (int k = 0; k < 3; k++) {
             e.tick();
         }
-        expect("Follow 0: cue 3/1 goes on to 3/2", e.current == 20);
+        expect("Follow 0: cue 3/1 goes on to 3/2", e.current == 2000);
         keys(d, "GOTOCUE OUT ENTER");
         for (int k = 0; k < 110; k++) {
             e.tick();
@@ -900,7 +900,7 @@ public final class SelfTest {
         expect("Master B at 50: chan 7 halfway down", Math.round(e.play[6]) == 50);
         e.setMaster(0, 100);
         e.setMaster(1, 100);
-        expect("Both handles up: cue 4/2 complete", !e.manual && e.current == 20 && Math.round(e.play[6]) == 0 && Math.round(e.play[7]) == 100);
+        expect("Both handles up: cue 4/2 complete", !e.manual && e.current == 2000 && Math.round(e.play[6]) == 0 && Math.round(e.play[7]) == 100);
         keys(d, "CHAN 8 AT FULL ENTER");
         keys(d, "REC SUB 3 ENTER");
         e.subInhibit[2] = true;
@@ -948,13 +948,13 @@ public final class SelfTest {
             e.tick();
         }
         keys(d, "BLIND");
-        expect("Blind opens the selected (active) cue 4/1", e.blind && e.blindKind.equals("CUE") && e.blindKey == 10);
+        expect("Blind opens the selected (active) cue 4/1", e.blind && e.blindKind.equals("CUE") && e.blindKey == 1000);
         keys(d, "NEXT");
-        expect("Next in Blind (empty line) steps to cue 4/2", e.blindKey == 20);
+        expect("Next in Blind (empty line) steps to cue 4/2", e.blindKey == 2000);
         keys(d, "CHAN 9 AT 6 0 ENTER");
-        expect("Blind edits cue 4/2, stage unchanged", e.blind && e.blindKey == 20 && e.trackedLevel(e.cues, 20, 8) == 60 && Math.round(e.output(8)) == 0);
+        expect("Blind edits cue 4/2, stage unchanged", e.blind && e.blindKey == 2000 && e.trackedLevel(e.cues, 2000, 8) == 60 && Math.round(e.output(8)) == 0);
         keys(d, "CHAN 9 AT ENTER");
-        expect("At Enter in Blind removes the move", !e.cues.get(20).expl[8]);
+        expect("At Enter in Blind removes the move", !e.cues.get(2000).expl[8]);
         e.palettes.get("CP").put(4, new int[dev.tonyd365.stagedesk.desk.DeskEngine.CHANNELS * (dev.tonyd365.stagedesk.desk.DeskEngine.NP + 1)]);
         java.util.Arrays.fill(e.palettes.get("CP").get(4), -1);
         keys(d, "CP 4 ENTER");
@@ -1107,10 +1107,10 @@ public final class SelfTest {
         keys(d, "REC CUE 5 SLASH 1 TIME 2 ENTER");
         keys(d, "CHAN 3 1 THRU 3 2 AT OUT ENTER");
         keys(d, "CHAN 3 1 THRU 3 2 REC CUE 5 SLASH 2 PART 1 TIME 8 ENTER");
-        var p52 = e.cues.get(20);
+        var p52 = e.cues.get(2000);
         expect("Part 1 of cue 5/2: chans 31-32, time 8", p52.part[30] == 1 && p52.part[32] == 0 && p52.parts.get(1)[0] == 80);
         keys(d, "CUE 5 SLASH 2 CP TIME 6 ENTER");
-        expect("Color time 6 on cue 5/2", e.cues.get(20).ctime == 60);
+        expect("Color time 6 on cue 5/2", e.cues.get(2000).ctime == 60);
         keys(d, "QUERY FULL ENTER");
         expect("Query Full finds chans 33-34", e.selection.length >= 2 && contains(e.selection, 32) && contains(e.selection, 33));
         keys(d, "CHAN 3 1 RECALL CUE 5 SLASH 1 ENTER");
@@ -1146,7 +1146,7 @@ public final class SelfTest {
         for (String k : new String[] {"O", "P", "E", "N", "ENTER"}) {
             e.key(k);
         }
-        expect("Label typed on the keyboard", "OPEN".equals(e.cues.get(10).label));
+        expect("Label typed on the keyboard", "OPEN".equals(e.cues.get(1000).label));
         // palette reference: record chan 1 into a cue from CP 3, change CP 3, the cue follows
         keys(d, "SNEAK 0 ENTER");
         keys(d, "CHAN 1 ENTER");
@@ -1158,13 +1158,13 @@ public final class SelfTest {
         e.encoder(1, -100);
         keys(d, "CHAN 1 REC CP 3 ENTER");
         e.useList(5);
-        expect("Cue 5/3 follows the edited palette", e.trackedParam(e.cues, 30, 0, dev.tonyd365.stagedesk.desk.DeskEngine.GREEN) == 0);
+        expect("Cue 5/3 follows the edited palette", e.trackedParam(e.cues, 3000, 0, dev.tonyd365.stagedesk.desk.DeskEngine.GREEN) == 0);
         keys(d, "CHAN 2 1 ENTER");
         e.encPage = 1;
         expect("Encoders follow the fixture: a dimmer has no pan", e.encParams().length == 0);
         e.encPage = 0;
         keys(d, "CUE 5 SLASH 2 BLOCK ENTER");
-        expect("Block: cue 5/2 moves every channel", e.cues.get(20).expl[33]);
+        expect("Block: cue 5/2 moves every channel", e.cues.get(2000).expl[33]);
         keys(d, "SNEAK 0 ENTER");
         // school workflow: a 3-channel RGB light on one channel, level and colour, Record + fader select stores it on the fader
         e.tokens.clear();
@@ -1347,7 +1347,7 @@ public final class SelfTest {
             keys(d, "6 1 AT 5 ENTER");
             keys(d, "6 1 MAKENULL ENTER");
             keys(d, "REC CUE 8 8 ENTER");
-            expect("Make Null: Record ignores the channel", e.cues.containsKey(880) && !e.cues.get(880).expl[60]);
+            expect("Make Null: Record ignores the channel", e.cues.containsKey(88000) && !e.cues.get(88000).expl[60]);
             keys(d, "DEL CUE 8 8 ENTER ENTER");
             keys(d, "6 1 MAKENULL ENTER");
             expect("Make Null again removes it", !e.nulled[60]);
@@ -1402,33 +1402,33 @@ public final class SelfTest {
             keys(d, "ESC");
             keys(d, "GOTOCUE 1 TIME ENTER");
             e.tick();
-            expect("Go To Cue 1 Time: the cue's own time", e.current == 10);
+            expect("Go To Cue 1 Time: the cue's own time", e.current == 1000);
             keys(d, "CUE 3 ENTER");
-            expect("Cue n Enter selects, it does not play", e.selCue == 30 && e.current == 10);
+            expect("Cue n Enter selects, it does not play", e.selCue == 3000 && e.current == 1000);
             keys(d, "CUE 3");
             e.key("MASTERBTN");
-            expect("Cue 3 Load: pending", e.pendingKey == 30);
+            expect("Cue 3 Load: pending", e.pendingKey == 3000);
             e.go();
             e.tick();
-            expect("Go runs the pending cue", e.current == 30);
+            expect("Go runs the pending cue", e.current == 3000);
             keys(d, "CUE 3 LINK 1 LINK 2 ENTER");
-            expect("Link/Loop: cue 3 links to 1, loops 2", e.cues.get(30).linkKey == 10 && e.cues.get(30).loop == 2);
+            expect("Link/Loop: cue 3 links to 1, loops 2", e.cues.get(3000).linkKey == 1000 && e.cues.get(3000).loop == 2);
             keys(d, "CUE 2 RATE 5 0 ENTER");
-            expect("Cue Rate 50 %", e.cues.get(20).rate == 50);
+            expect("Cue Rate 50 %", e.cues.get(2000).rate == 50);
             keys(d, "CUE 2 TIME 3 TIME 9 ENTER");
-            expect("Time 3 Time 9: up 3, down 9", e.cues.get(20).up == 30 && e.cues.get(20).down == 90);
+            expect("Time 3 Time 9: up 3, down 9", e.cues.get(2000).up == 30 && e.cues.get(2000).down == 90);
             keys(d, "CUE 2 DELAY SLASH 2 ENTER");
-            expect("Delay / 2: down delay", e.cues.get(20).ddelay == 20);
+            expect("Delay / 2: down delay", e.cues.get(2000).ddelay == 20);
             keys(d, "CUE 2 HANG MINUS 1 ENTER");
-            expect("Negative hang", e.cues.get(20).hang == -10);
+            expect("Negative hang", e.cues.get(2000).hang == -10);
             keys(d, "CUE 3 BLOCK ENTER");
-            expect("Block is a flag: B, values held", e.cues.get(30).blocked && e.cues.get(30).blockedCh[70]);
+            expect("Block is a flag: B, values held", e.cues.get(3000).blocked && e.cues.get(3000).blockedCh[70]);
             keys(d, "CUE 3 BLOCK ENTER");
-            expect("Block again removes it and the held values", !e.cues.get(30).blocked && !e.cues.get(30).expl[70]);
+            expect("Block again removes it and the held values", !e.cues.get(3000).blocked && !e.cues.get(3000).expl[70]);
             keys(d, "8 1 AT 5 ENTER");
             keys(d, "8 2 AT 5 ENTER");
             keys(d, "8 1 REC CUE 4 ENTER");
-            expect("Selective store: only chan 81 goes into cue 4", e.cues.get(40).expl[80] && !e.cues.get(40).expl[81]);
+            expect("Selective store: only chan 81 goes into cue 4", e.cues.get(4000).expl[80] && !e.cues.get(4000).expl[81]);
             keys(d, "SNEAK 0 ENTER");
             keys(d, "7 1 AT 4 ENTER");
             keys(d, "7 1 TIME 7 ENTER");
@@ -1437,16 +1437,16 @@ public final class SelfTest {
             expect("Discrete time and channel assert wait (red) for the record", e.progTime[70 * 4] == 70 && e.progAssert[71]);
             keys(d, "7 3 AT 4 ENTER");
             keys(d, "MINUS 7 3 REC CUE 5 ENTER");
-            var c5 = e.cues.get(50);
+            var c5 = e.cues.get(5000);
             expect("Negative store leaves chan 73 out; discrete time and assert go into cue 5",
                     c5 != null && !c5.expl[72] && c5.chTime[70 * 4] == 70 && c5.assertCh[71] && e.progTime[70 * 4] == -1);
             keys(d, "CUE 5 TIME 1 1 5 ENTER");
-            expect("Time 115 is 1:15", e.cues.get(50).up == 750);
+            expect("Time 115 is 1:15", e.cues.get(5000).up == 750);
             keys(d, "CUE 5 CP DELAY 4 ENTER");
-            expect("Color Delay 4", e.cues.get(50).cdelay == 40);
+            expect("Color Delay 4", e.cues.get(5000).cdelay == 40);
             keys(d, "CUE 5 SCENE ENTER");
             keys(d, "CUE 5 EXECUTE MACRO 9 ENTER");
-            expect("Scene and Execute Macro 9 on cue 5", !e.cues.get(50).scene.isEmpty() && e.cues.get(50).execMacro == 9);
+            expect("Scene and Execute Macro 9 on cue 5", !e.cues.get(5000).scene.isEmpty() && e.cues.get(5000).execMacro == 9);
             keys(d, "SNEAK 0 ENTER");
             keys(d, "GOTOCUE OUT ENTER");
             e.useList(1);
@@ -1671,7 +1671,7 @@ public final class SelfTest {
             expect("Setup: Default Cue Time steps 3 s -> 5 s", e.cueTime == 50 && e.setupValue("cueTime").equals("5.0 s"));
             keys(d, "CHAN 3 3 3 AT FULL ENTER");
             keys(d, "REC CUE 8 7 ENTER");
-            expect("A new cue takes the Setup cue time", e.cues.get(870) != null && e.cues.get(870).up == 50);
+            expect("A new cue takes the Setup cue time", e.cues.get(87000) != null && e.cues.get(87000).up == 50);
             keys(d, "DEL CUE 8 7 ENTER ENTER");
             keys(d, "CHAN 3 3 3 OUT");
             e.cueTime = 30;
@@ -1880,9 +1880,9 @@ public final class SelfTest {
             keys(d, "CHAN 3 0 6 AT 5 0 ENTER");
             keys(d, "REC CUE 9 SLASH 1 ENTER");
             int curBefore = e.current;
-            expect("Record Cue 9/1: the master keeps list 1", e.list == 1 && e.current == curBefore && e.lists.get(9).containsKey(10));
+            expect("Record Cue 9/1: the master keeps list 1", e.list == 1 && e.current == curBefore && e.lists.get(9).containsKey(1000));
             keys(d, "CUE 9 SLASH 1 ENTER");
-            expect("Cue 9/1 Enter shows list 9 and selects its cue only", e.list == 1 && e.current == curBefore && e.viewList() == 9 && e.selCue == 10);
+            expect("Cue 9/1 Enter shows list 9 and selects its cue only", e.list == 1 && e.current == curBefore && e.viewList() == 9 && e.selCue == 1000);
             e.useList(1);
             expect("The view follows the master again", e.viewList() == 1);
             keys(d, "SNEAK 0 ENTER");
@@ -1895,7 +1895,7 @@ public final class SelfTest {
             for (int k = 0; k < 5; k++) {
                 e.tick();
             }
-            expect("Cue 1 is up", e.current == 10 && Math.round(e.play[306]) == 100);
+            expect("Cue 1 is up", e.current == 1000 && Math.round(e.play[306]) == 100);
             keys(d, "BACK");
             for (int k = 0; k < 40; k++) {
                 e.tick();
@@ -1903,14 +1903,14 @@ public final class SelfTest {
             expect("Back on the first cue: Cue Out", e.current == -1 && Math.round(e.play[306]) == 0 && e.message.contains("Cue Out"));
             // Intensity Block flag, saved
             keys(d, "CUE 1 IBLOCK ENTER");
-            expect("Cue 1 Intensity Block", e.cues.get(10).iblock);
+            expect("Cue 1 Intensity Block", e.cues.get(1000).iblock);
             var saved = new net.minecraft.nbt.CompoundTag();
             e.save(saved, true);
             var e2 = new dev.tonyd365.stagedesk.desk.DeskEngine();
             e2.load(saved);
-            expect("Intensity Block is saved", e2.lists.get(11).get(10).iblock);
+            expect("Intensity Block is saved", e2.lists.get(11).get(1000).iblock);
             keys(d, "CUE 1 IBLOCK ENTER");
-            expect("Intensity Block again removes it", !e.cues.get(10).iblock);
+            expect("Intensity Block again removes it", !e.cues.get(1000).iblock);
             e.useList(1);
             // double presses
             e.tokens.clear();
@@ -2330,15 +2330,15 @@ public final class SelfTest {
         DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + 1, null, 2));
         expect("ML Controls: Center", e.progP[69][dev.tonyd365.stagedesk.desk.DeskEngine.PAN] == 50);
         e.displays.close(1, e.displays.active[1]);
-        e.rtc.put(10, (int) ((level.getDayTime() + 2) % 24000));
+        e.rtc.put(1000, (int) ((level.getDayTime() + 2) % 24000));
         for (int k = 0; k < 4; k++) {
             e.dayTime(level.getDayTime() + k);
         }
-        expect("Show control fires cue 1 at its time", e.current == 10);
+        expect("Show control fires cue 1 at its time", e.current == 1000);
         e.rtc.clear();
         keys(d, "SNEAK 0 ENTER");
         e.useList(1);
-        expect("Back on list 1", e.list == 1 && e.cues.containsKey(10));
+        expect("Back on list 1", e.list == 1 && e.cues.containsKey(1000));
         // scroll wheel and hover readout
         DeskBlock.scroll(d, new DeskLayout.Hit("fader", 2, null, 0), 1);
         expect("Scroll fader 3 up", e.subLevel[2] == 5);
@@ -2459,17 +2459,17 @@ public final class SelfTest {
         // 3. effects track through cues
         var f = new dev.tonyd365.stagedesk.desk.DeskEngine();
         fk(f, "1 AT 5 0 ENTER 1 EFFECT 2 ENTER REC CUE 1 TIME 0 ENTER");
-        expect("Effects: cue 1 stores the effect it records", f.cues.get(10).fxRuns.size() == 1 && f.cues.get(10).fxRuns.get(0)[0] == 2);
+        expect("Effects: cue 1 stores the effect it records", f.cues.get(1000).fxRuns.size() == 1 && f.cues.get(1000).fxRuns.get(0)[0] == 2);
         fk(f, "2 AT 5 0 ENTER REC CUE 2 TIME 0 ENTER");
-        expect("Effects: cue 2 does not store the effect again (it tracks)", f.cues.get(20).fxRuns.isEmpty());
+        expect("Effects: cue 2 does not store the effect again (it tracks)", f.cues.get(2000).fxRuns.isEmpty());
         fk(f, "3 AT 5 0 ENTER REC CUE 3 TIME 0 ENTER");
         fk(f, "4 AT 5 0 ENTER REC CUE 4 TIME 0 ENTER");
         fk(f, "CUE 3 STOPFX 2 ENTER");
-        expect("Effects: Cue 3 Stop FX 2 adds a stop", f.cues.get(30).stopFx.equals(java.util.List.of(2)) && !f.cues.get(30).stopAllFx);
+        expect("Effects: Cue 3 Stop FX 2 adds a stop", f.cues.get(3000).stopFx.equals(java.util.List.of(2)) && !f.cues.get(3000).stopAllFx);
         fk(f, "CUE 3 STOPFX 2 ENTER");
-        expect("Effects: again removes it", f.cues.get(30).stopFx.isEmpty());
+        expect("Effects: again removes it", f.cues.get(3000).stopFx.isEmpty());
         fk(f, "CUE 3 STOPFX 2 ENTER CUE 4 STOPFX ENTER");
-        expect("Effects: Cue 4 Stop FX stops all", f.cues.get(40).stopAllFx && f.cues.get(30).fxText().equals("STOP 2") && f.cues.get(40).fxText().equals("STOP"));
+        expect("Effects: Cue 4 Stop FX stops all", f.cues.get(4000).stopAllFx && f.cues.get(3000).fxText().equals("STOP 2") && f.cues.get(4000).fxText().equals("STOP"));
         f.fx.stop(-1, null);
         f.fx.running.clear();
         f.fx.start(5, new int[] {20}); // a manual effect, never touched by cues
@@ -2483,7 +2483,7 @@ public final class SelfTest {
         expect("Effects: Go To Cue 2 (out of sequence) starts it again", f.fx.running.stream().anyMatch(r -> r.effect() == 2));
         fk(f, "BACK");
         ticks(f, 10);
-        expect("Effects: Back to cue 1 keeps it", f.current == 10 && f.fx.running.stream().anyMatch(r -> r.effect() == 2));
+        expect("Effects: Back to cue 1 keeps it", f.current == 1000 && f.fx.running.stream().anyMatch(r -> r.effect() == 2));
         f.go();
         f.go();
         f.go();
@@ -2503,27 +2503,27 @@ public final class SelfTest {
         fk(f, "GOTOCUE 2 TIME 0 ENTER");
         fk(f, "STOPFX");
         fk(f, "5 AT 5 0 ENTER REC CUE 2 . 5 ENTER");
-        expect("Effects: recording after Stop FX stores a stop", f.cues.get(25).stopAllFx);
+        expect("Effects: recording after Stop FX stores a stop", f.cues.get(2500).stopAllFx);
         fk(f, "GOTOCUE 1 TIME 0 ENTER");
         f.selection = new int[0];
         fk(f, "EFFECT 2 OUT ENTER");
         fk(f, "6 AT 5 0 ENTER REC CUE 1 . 5 ENTER");
-        expect("Effects: recording after Effect 2 Out stores a stop of effect 2", f.cues.get(15).stopFx.contains(2));
+        expect("Effects: recording after Effect 2 Out stores a stop of effect 2", f.cues.get(1500).stopFx.contains(2));
         var f2 = new dev.tonyd365.stagedesk.desk.DeskEngine();
         f2.lists.computeIfAbsent(1, k -> new java.util.TreeMap<>());
         var sv = new net.minecraft.nbt.CompoundTag();
         f.save(sv, true);
         f2.load(sv);
-        expect("Effects: stops are saved", f2.cues.get(30).stopFx.equals(java.util.List.of(2)) && f2.cues.get(40).stopAllFx);
+        expect("Effects: stops are saved", f2.cues.get(3000).stopFx.equals(java.util.List.of(2)) && f2.cues.get(4000).stopAllFx);
 
         // 4. Mark runs as a timed fade after the previous fade; AutoMark; the PSD flags
         var m = new dev.tonyd365.stagedesk.desk.DeskEngine();
         m.type[0] = 3;
         m.markTime = 40;
         var mc = m.cues;
-        var c1 = mk(mc, 10, 0);
+        var c1 = mk(mc, 1000, 0);
         lvl(c1, 1, 100);
-        var c2 = mk(mc, 20, 30);
+        var c2 = mk(mc, 2000, 30);
         lvl(c2, 0, 100);
         c2.explP[0 * dev.tonyd365.stagedesk.desk.DeskEngine.NP + PAN] = true;
         c2.params[0 * dev.tonyd365.stagedesk.desk.DeskEngine.NP + PAN] = 90;
@@ -2537,60 +2537,60 @@ public final class SelfTest {
         var m2 = new dev.tonyd365.stagedesk.desk.DeskEngine();
         m2.type[0] = 3;
         m2.autoMark = true;
-        var d1 = mk(m2.cues, 10, 0);
+        var d1 = mk(m2.cues, 1000, 0);
         lvl(d1, 1, 100);
-        var d2 = mk(m2.cues, 20, 30);
+        var d2 = mk(m2.cues, 2000, 30);
         lvl(d2, 0, 100);
         d2.explP[PAN] = true;
         d2.params[PAN] = 20;
-        expect("AutoMark: cue 2 is auto-marked (comes up from 0 and changes pan)", m2.autoMarked(m2.cues, 20));
+        expect("AutoMark: cue 2 is auto-marked (comes up from 0 and changes pan)", m2.autoMarked(m2.cues, 2000));
         m2.go();
         ticks(m2, 70);
         expect("AutoMark: pan was pre-moved in cue 1's dark while chan 1 was out, in cue 2's time", m2.play[0] == 0 && Math.round(m2.playP[0][PAN]) == 20);
         var m3 = new dev.tonyd365.stagedesk.desk.DeskEngine();
         m3.type[0] = 3;
-        var e1 = mk(m3.cues, 10, 0);
+        var e1 = mk(m3.cues, 1000, 0);
         lvl(e1, 1, 100);
-        var e2 = mk(m3.cues, 20, 30);
+        var e2 = mk(m3.cues, 2000, 30);
         lvl(e2, 0, 0);
         e2.explP[PAN] = true;
         e2.params[PAN] = 20;
-        expect("Dark move flag D: pan moves while chan 1 is at 0", m3.darkMoves(m3.cues, 20));
+        expect("Dark move flag D: pan moves while chan 1 is at 0", m3.darkMoves(m3.cues, 2000));
 
         // 5. fader playbacks run cues with the full feature set
         var p = new dev.tonyd365.stagedesk.desk.DeskEngine();
         p.type[0] = 3;
         var pc = p.lists.computeIfAbsent(7, k -> new java.util.TreeMap<>());
-        var q1 = mk(pc, 10, 20);
+        var q1 = mk(pc, 1000, 20);
         lvl(q1, 0, 100);
         q1.follow = 10;
-        var q2 = mk(pc, 20, 20);
+        var q2 = mk(pc, 2000, 20);
         lvl(q2, 1, 100);
-        var q3 = mk(pc, 30, 20);
+        var q3 = mk(pc, 3000, 20);
         lvl(q3, 2, 100);
-        q3.linkKey = 30;
+        q3.linkKey = 3000;
         q3.loop = 2;
         p.loadFader(5, 7);
         var pb = p.fpb[5];
         p.setSub(5, 100);
         p.faderGo(5);
         ticks(p, 12);
-        expect("Fader: the first cue runs", pb.current == 10 && pb.play[0] > 20 && pb.play[0] < 100);
+        expect("Fader: the first cue runs", pb.current == 1000 && pb.play[0] > 20 && pb.play[0] < 100);
         ticks(p, 12);
-        expect("Fader: follow 1 s goes to cue 2 by itself", pb.current == 20);
+        expect("Fader: follow 1 s goes to cue 2 by itself", pb.current == 2000);
         p.faderGo(5);
-        expect("Fader: cue 3 loops on itself: pending is cue 3", pb.current == 30 && pb.pending(p) == 30);
+        expect("Fader: cue 3 loops on itself: pending is cue 3", pb.current == 3000 && pb.pending(p) == 3000);
         p.faderGo(5);
         p.faderGo(5);
-        expect("Fader: the loop count runs out (3 passes)", pb.pending(p) == null || pb.pending(p) != 30 && pb.current == 30);
+        expect("Fader: the loop count runs out (3 passes)", pb.pending(p) == null || pb.pending(p) != 3000 && pb.current == 3000);
         // per-channel fades on a fader
         var r = new dev.tonyd365.stagedesk.desk.DeskEngine();
         var rc = r.lists.computeIfAbsent(7, k -> new java.util.TreeMap<>());
-        var r1 = mk(rc, 10, 0);
+        var r1 = mk(rc, 1000, 0);
         lvl(r1, 2, 50);
-        var r2 = mk(rc, 20, 100);
+        var r2 = mk(rc, 2000, 100);
         lvl(r2, 0, 100);
-        var r3 = mk(rc, 30, 20);
+        var r3 = mk(rc, 3000, 20);
         lvl(r3, 1, 100);
         r3.rate = 200;
         r.loadFader(2, 7);
@@ -2607,12 +2607,12 @@ public final class SelfTest {
         r.faderBack(2); // holds the running fade
         r.faderBack(2);
         ticks(r, 40);
-        expect("Fader: Back takes the Back time (2 s), not the cue's", Math.round(rb.play[1]) == 0 && rb.current == 20);
+        expect("Fader: Back takes the Back time (2 s), not the cue's", Math.round(rb.play[1]) == 0 && rb.current == 2000);
         // category times on a fader
         var t = new dev.tonyd365.stagedesk.desk.DeskEngine();
         t.type[0] = 3;
         var tc = t.lists.computeIfAbsent(7, k -> new java.util.TreeMap<>());
-        var t1 = mk(tc, 10, 10);
+        var t1 = mk(tc, 1000, 10);
         lvl(t1, 0, 100);
         t1.explP[PAN] = true;
         t1.params[PAN] = 100;
@@ -2626,17 +2626,17 @@ public final class SelfTest {
         var u = new dev.tonyd365.stagedesk.desk.DeskEngine();
         u.type[0] = 3;
         var uc = u.lists.computeIfAbsent(7, k -> new java.util.TreeMap<>());
-        var u1 = mk(uc, 10, 0);
+        var u1 = mk(uc, 1000, 0);
         lvl(u1, 3, 100);
         u1.execMacro = 5;
         u1.fxRuns.add(new int[] {2, 30});
-        var u2 = mk(uc, 20, 20);
+        var u2 = mk(uc, 2000, 20);
         lvl(u2, 0, 100);
         u2.explP[PAN] = true;
         u2.params[PAN] = 80;
         u2.mark = true;
         u2.stopFx.add(2);
-        var u3 = mk(uc, 30, 20);
+        var u3 = mk(uc, 3000, 20);
         lvl(u3, 4, 100);
         u3.asserted = true;
         u.macros.put(5, new java.util.ArrayList<>(java.util.List.of("5", "AT", "4", "0", "ENTER")));
