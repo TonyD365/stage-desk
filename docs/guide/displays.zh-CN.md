@@ -236,9 +236,9 @@
 
 ![Virtual Keyboard, tab 7](../images/wiki/doc-tab7.jpg)
 
-**布局:** 8 列 6 行的大按键网格:`Record`、`Cue`、`Group`、`Sub`、`Time`、`Delete`、`Copy To`、`Move To`;`Chan`、`At`、`Thru`、`+`、`-`、`Full`、`Out`、`Sneak`;数字键以及 `+%`/`-%`、`Last`、`Next`、`.`、`<-`(退格);`Undo`、`High`、`Home`、`Data`、`Patch`、`Univ-`、`Univ+`、`Escape`;`Go`、`Stop/Back`、`B.O.`、`GM -`、`GM +`、`Follow`、`Hang`、`Stop FX`。它是弹出式标签(洋红色)。
+**布局:** 按 Eos 的虚拟键盘原样复制,整体按比例缩放以适应显示器(两个显示器都放得下)。左边是主推子一对(A 和 B,带百分比和 `CL 1` 框),下方有加载、停止、Go 按钮;`Release`、`Load`、`Assert`、`Spread`、`Off`、`Filter`、`Freeze`、`Timing Disable`;然后是 Eos 面板的各个键块(`Snapshot`、`Fader`、`Macro`、`Delete`、`Path`、`Effect`、`Part`、`Cue`、`Record`、各种 Palette、`Preset`、`Sub`、`Group`、`Shift`、`Delay`、`Time`;softkey `Hold`、`Execute`、`Manual`、`Properties`、`Query`;带 `Thru`、`+`、`-`、`Clear` 的数字区;`Label Note`、`Offset`、`Mark`、`Sneak`、`Rem Dim`、`+%`、`-%`、`Home`、`Out`、`Trace`、`Full`、`Level`、`QOnly Track`、`At` 和双宽的 `Enter`;`More SK`、`Park`、`Capture`、`Select Last/Manual/Active`、`Last`、`Next`;`Live`、`Blind`、`Stage`、`Displays`、`System`、`Undo`、`Scroll Lock`、`Escape`、翻页键、`Tab`、`Flexi`、`Time`、`Format`、`Expand`、`Data`)。每个键显示名称,右下角有小号快捷键。空白键保持空白,和真实键盘一样。它是弹出式标签(洋红色)。右下角的 `Keyboard Shortcuts` 只是标签。
 
-**点击:** 相当于在台面上按下那个键。只有这里才有 `Chan`、`Move To`、`GM -`、`GM +`、`Follow` 和 `Hang` 按钮。
+**点击:** 相当于在台面上按下那个键。停止框发送 `Stop/Back`,播放框发送 `Go`;拖动主推子可设置电平。StageDesk 尚未实现的键(例如 `Fader`、`Stage`、`System`、`Load`、`Spread`、`Off`、`Filter`、`Freeze`)会提示 "not in this version yet"。
 
 ## Effect Channels(Tab 8)
 

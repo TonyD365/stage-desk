@@ -1390,14 +1390,85 @@ final class DisplayRenderer {
             }
         });
         PAINTERS.put("vkey", (e, b) -> {
-            String k = (String) b.data;
-            double x0 = b.x0 + 0.2, x1 = b.x1 - 0.2, s1 = b.s1, h = b.s1 - b.s0;
-            frame(x0, x1, s1 - h + 0.3, s1, 0x4A4B4E, 0x1C1D20);
-            String l = k.equals("GO") ? "Go" : k.equals("BACK") ? "Stop/Back" : DeskLayout.keyLabel(k);
-            String[] ls = l.split("\n");
-            for (int j = 0; j < ls.length; j++) {
-                // two-line key names (Copy To, Address Patch) stack, centred
-                textC(ls[j], x0, x1, s1 - h / 2 + 0.2 + (ls.length - 1) * 0.45 - j * 0.9, ls.length > 1 ? 0.65 : 0.75, TXT);
+            Object[] d = (Object[]) b.data;
+            String l = (String) d[0], c = (String) d[1];
+            double f = (Double) d[2], x0 = b.x0, x1 = b.x1, s0 = b.s0, s1 = b.s1;
+            frame(x0, x1, s0, s1, 0x6A6C70, 0x000000);
+            if (!l.isEmpty()) {
+                double w = x1 - x0, sz = Math.min(0.5, 0.9 * w / Math.max(0.01, PanelDraw.width(l, 1))), mid = (s0 + s1) / 2;
+                int sp = l.indexOf(' ');
+                if (sp > 0 && sz < 0.45) {
+                    // a long name goes on two lines when that lets the text be bigger
+                    String a = l.substring(0, sp), q = l.substring(sp + 1);
+                    double s2 = Math.min(0.5, 0.9 * w / Math.max(0.01, Math.max(PanelDraw.width(a, 1), PanelDraw.width(q, 1))));
+                    if (s2 > sz * 1.1) {
+                        textC(a, x0, x1, mid + s2 * 0.95 + 0.02, s2, TXT);
+                        textC(q, x0, x1, mid - 0.13, s2, TXT);
+                        sz = 0;
+                    }
+                }
+                if (sz > 0) {
+                    textC(l, x0, x1, mid + sz * 0.45, sz, TXT);
+                }
+            }
+            if (!c.isEmpty()) {
+                textR(c, x1 - 0.1, s0 + 0.42, 0.3, DIM);
+            }
+        });
+        PAINTERS.put("vkBg", (e, b) -> face(b.x0, b.x1, ms(b.s0), ms(b.s1), Z - 0.004, 0x0F1A2A));
+        PAINTERS.put("vkDrop", (e, b) -> {
+            double f = (Double) b.data;
+            frame(b.x0, b.x1, b.s0, b.s1, 0x3A4A66, 0x2A3A56);
+            double sz = Math.min(0.42, 0.9 * (b.x1 - b.x0) / PanelDraw.width("Keyboard Shortcuts v", 1));
+            textC("Keyboard Shortcuts v", b.x0, b.x1, (b.s0 + b.s1) / 2 + sz * 0.45, sz, TXT);
+        });
+        PAINTERS.put("vkLeft", (e, b) -> {
+            Object[] d = (Object[]) b.data;
+            double f = (Double) d[0], ox = (Double) d[1], top = (Double) d[2];
+            // reference pixel -> display units
+            java.util.function.DoubleUnaryOperator X = px -> ox + px * f, S = py -> top - py * f;
+            int grey = 0x555C66, blk = 0x000000, org = 0xDC8A00;
+            frame(X.applyAsDouble(13), X.applyAsDouble(296), S.applyAsDouble(94), S.applyAsDouble(13), 0x1F5A2A, blk);
+            rectOver(X.applyAsDouble(16), X.applyAsDouble(22), S.applyAsDouble(91), S.applyAsDouble(16), 0x0F5A1F);
+            rectOver(X.applyAsDouble(27), X.applyAsDouble(34), S.applyAsDouble(91), S.applyAsDouble(16), 0x0F5A1F);
+            textR("CL 1", X.applyAsDouble(293), S.applyAsDouble(19), 0.42, GREY);
+            // load button with a down triangle, stop and go
+            for (double[] bt : new double[][] {{108, 170}, {560, 620}, {625, 685}}) {
+                frame(X.applyAsDouble(13), X.applyAsDouble(296), S.applyAsDouble(bt[1]), S.applyAsDouble(bt[0]), grey, 0x10161F);
+            }
+            textR("caL", X.applyAsDouble(290), S.applyAsDouble(166) + 0.5, 0.3, DIM);
+            // outlines: down triangle, square, play triangle
+            double cx = X.applyAsDouble(154), w = 18 * f;
+            for (int i = 0; i < 20; i++) {
+                double y = 121 + i * 1.6, half = w * (1 - i / 22.0);
+                rectOver(cx - half, cx - half + 0.12, S.applyAsDouble(y + 2), S.applyAsDouble(y), 0xC0C4CC);
+                rectOver(cx + half - 0.12, cx + half, S.applyAsDouble(y + 2), S.applyAsDouble(y), 0xC0C4CC);
+            }
+            rectOver(cx - w, cx + w, S.applyAsDouble(122), S.applyAsDouble(120), 0xC0C4CC);
+            rectOver(X.applyAsDouble(140), X.applyAsDouble(170), S.applyAsDouble(606), S.applyAsDouble(576), 0xC0C4CC);
+            rectOver(X.applyAsDouble(145), X.applyAsDouble(165), S.applyAsDouble(601), S.applyAsDouble(581), 0x10161F);
+            for (int i = 0; i < 30; i++) {
+                double y = 640 + i, half = 14 * (1 - Math.abs(i - 15) / 15.0) * 1.05;
+                rectOver(X.applyAsDouble(140), X.applyAsDouble(140) + 0.12, S.applyAsDouble(640 + i + 1), S.applyAsDouble(y), 0xC0C4CC);
+                double ex = X.applyAsDouble(140 + 30 * (1 - Math.abs(i - 15) / 15.0));
+                rectOver(ex - 0.12, ex, S.applyAsDouble(y + 1), S.applyAsDouble(y), 0xC0C4CC);
+            }
+            for (int i = 0; i < 2; i++) {
+                double c = i == 0 ? 83 : 225, lvl = (i == 0 ? e.master : e.masterB) / 100.0;
+                for (double ty : new double[] {261, 322, 383, 445, 505}) {
+                    rectOver(X.applyAsDouble(i == 0 ? 13 : 155), X.applyAsDouble(i == 0 ? 150 : 295), S.applyAsDouble(ty + 1), S.applyAsDouble(ty), 0x2C3340);
+                }
+                textC((int) Math.round(lvl * 100) + "%", X.applyAsDouble(c - 60), X.applyAsDouble(c + 60), S.applyAsDouble(180), 0.75, TXT);
+                double kc = 263 + (1 - lvl) * 242;
+                // orange up / down arrows and the bar from the knob to the bottom
+                for (int j = 0; j < 22; j++) {
+                    double half = (j + 1) / 22.0 * 60;
+                    rect(X.applyAsDouble(c - half), X.applyAsDouble(c + half), S.applyAsDouble(215 + j + 1), S.applyAsDouble(215 + j), org);
+                    double hd = (22 - j) / 22.0 * 60;
+                    rect(X.applyAsDouble(c - hd), X.applyAsDouble(c + hd), S.applyAsDouble(531 + j + 1), S.applyAsDouble(531 + j), org);
+                }
+                rect(X.applyAsDouble(c - 12), X.applyAsDouble(c + 12), S.applyAsDouble(525), S.applyAsDouble(kc), org);
+                frame(X.applyAsDouble(c - 24), X.applyAsDouble(c + 24), S.applyAsDouble(kc + 22), S.applyAsDouble(kc - 22), 0xE0A040, 0xC89040);
             }
         });
         PAINTERS.put("videoFrame", (e, b) -> {

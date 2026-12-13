@@ -162,6 +162,14 @@ public final class DeskLayout {
             case "ASSERT" -> "Assert";
             case "LABEL" -> "Label";
             case "BLANK" -> "";
+            case "FADER" -> "Fader";
+            case "STAGE" -> "Stage";
+            case "SYSTEM" -> "System";
+            case "LOAD" -> "Load";
+            case "SPREAD" -> "Spread";
+            case "OFF" -> "Off";
+            case "FILTER" -> "Filter";
+            case "FREEZE" -> "Freeze";
             case "ABOUT" -> "About";
             case "UNDO" -> "Undo";
             case "HILITE" -> "High";
@@ -663,15 +671,6 @@ public final class DeskLayout {
     }
 
     // Virtual keyboard
-    public static final String[] VKEYS = {
-        // commands on the left, the numeric keypad on the right (7 8 9 / 4 5 6 / 1 2 3 / 0 . Enter), as on the Eos face panel
-        "REC", "CUE", "GROUP", "SUB", "7", "8", "9", "+%",
-        "TIME", "DEL", "COPY", "MOVE", "4", "5", "6", "-%",
-        "CHAN", "AT", "THRU", "FULL", "1", "2", "3", "OUT",
-        "PLUS", "MINUS", "SNEAK", "BKSP", "0", ".", "ENTER", "ENTER",
-        "UNDO", "HILITE", "HOME", "DATA", "LAST", "NEXT", "PATCH", "ESC",
-        "GO", "BACK", "BO", "GM-", "GM+", "FOLLOW", "HANG", "STOPFX"};
-    public static final int VK_COLS = 8;
     /** Label keyboard (shown on monitor 1 while a label is typed). */
     public static final String[][] LABEL_KEYS = {
         {"ESC", "`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "BKSP", "BKSP"},
@@ -683,7 +682,7 @@ public final class DeskLayout {
     // Layout sheet
     public static final int SHEET_COLS = 15;
     public static final double SHEET_TOP = 23.2, SHEET_ROW = 2.3, SHEET_W = 2.85, PIX_ROW = 2.2, PIX_W = 2.93;
-    public static final double VK_TOP = 23.2, VK_ROW_H = 3.0;
+    public static final double VK_TOP = 23.2;
 
     public static double monitorU0(int m) {
         return m == 0 ? S1_U0 : S2_U0;

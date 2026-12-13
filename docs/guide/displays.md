@@ -282,14 +282,9 @@ it itself: Strobe flashes the intensity (1-10 a second), Iris narrows the zoom. 
 
 ![Virtual Keyboard, tab 7](../images/wiki/doc-tab7.jpg)
 
-**Layout:** a grid of 8 columns by 6 rows of big keys: `Record`, `Cue`, `Group`, `Sub`, `Time`, `Delete`,
-`Copy To`, `Move To`; `Chan`, `At`, `Thru`, `+`, `-`, `Full`, `Out`, `Sneak`; the digits with `+%`/`-%`,
-`Last`, `Next`, `.`, `<-` (back space); `Undo`, `High`, `Home`, `Data`, `Patch`, `Univ-`, `Univ+`,
-`Escape`; `Go`, `Stop/Back`, `B.O.`, `GM -`, `GM +`, `Follow`,
-`Hang`, `Stop FX`. A pop-up tab (magenta).
+**Layout:** a copy of the Eos virtual keyboard, scaled to fit the display (it fits both monitors). From the left: the master fader pair (A and B, with their percentages, a `CL 1` box) with the load, stop and go buttons under it; `Release`, `Load`, `Assert`, `Spread`, `Off`, `Filter`, `Freeze` and `Timing Disable`; then the key blocks of the Eos face panel (`Snapshot`, `Fader`, `Macro`, `Delete`, `Path`, `Effect`, `Part`, `Cue`, `Record`, the palettes, `Preset`, `Sub`, `Group`, `Shift`, `Delay`, `Time`; the softkeys `Hold`, `Execute`, `Manual`, `Properties`, `Query`; the digit pad with `Thru`, `+`, `-`, `Clear`; `Label Note`, `Offset`, `Mark`, `Sneak`, `Rem Dim`, `+%`, `-%`, `Home`, `Out`, `Trace`, `Full`, `Level`, `QOnly Track`, `At` and a wide `Enter`; `More SK`, `Park`, `Capture`, `Select Last/Manual/Active`, `Last`, `Next`; `Live`, `Blind`, `Stage`, `Displays`, `System`, `Undo`, `Scroll Lock`, `Escape`, the page keys, `Tab`, `Flexi`, `Time`, `Format`, `Expand`, `Data`). Each key shows its name with the small keyboard shortcut in its lower right corner. Blank keys stay blank, as on the real keyboard. A pop-up tab (magenta). `Keyboard Shortcuts` bottom right is a label only.
 
-**Tap:** presses that key as if on the deck. It is the only place with `Chan`, `Move To`, `GM -`, `GM +`,
-`Follow` and `Hang` buttons.
+**Tap:** presses that key as if on the deck. The stop box sends `Stop/Back`, the play box `Go`; drag a master fader to set it. Keys StageDesk does not run yet (for example `Fader`, `Stage`, `System`, `Load`, `Spread`, `Off`, `Filter`, `Freeze`) answer "not in this version yet".
 
 ## Effect Channels (Tab 8)
 

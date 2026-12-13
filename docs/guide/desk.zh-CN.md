@@ -341,7 +341,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 
 ## Grand Master 与 Blackout
 
-它们不在台面上。Blackout 是第 2 页的 softkey(印作 `B.O.`)和 Virtual Keyboard 上的 `BO` 键;Grand Master 在 Virtual Keyboard 上有 `GM +` 和 `GM -`。
+它们不在台面上。Blackout 是第 2 页的 softkey(印作 `B.O.`)(Virtual Keyboard 照搬 Eos,没有 `BO` 键);Grand Master 是台面上的推子。
 
 | 控件 | 作用 |
 | --- | --- |

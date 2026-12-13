@@ -374,8 +374,7 @@ Watch the readout and the Live Table change.
 
 ## Grand Master and Blackout
 
-These are not on the deck itself. Blackout is the softkey on page 2 (printed `B.O.`) and the `BO` key
-of the Virtual Keyboard; the Grand Master has `GM +` and `GM -` on the Virtual Keyboard.
+These are not on the deck itself. Blackout is the softkey on page 2 (printed `B.O.`) (the Virtual Keyboard copies the Eos one and has no `BO` key); the Grand Master is the fader on the deck.
 
 | Control | Does |
 | --- | --- |

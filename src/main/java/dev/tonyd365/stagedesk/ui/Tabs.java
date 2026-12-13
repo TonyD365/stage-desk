@@ -414,36 +414,92 @@ public final class Tabs {
 
     // ---- Virtual Keyboard and Video ----
 
+    /** One virtual key in reference pixels (the Eos tab 7 picture is 2000 x 700): code, printed name and shortcut in its corner. */
+    private record VK(double x, double y, double w, double h, String code, String label, String corner) {
+    }
+
+    private static final java.util.List<VK> VK_LIST = new java.util.ArrayList<>();
+
+    /** A block of keys: rows (top y of each) by columns, left x, pitch; cell = "CODE|Label|corner" ("" = blank key). */
+    private static void vkBlock(double x, double pitch, double w, double h, double[] ys, String[][] rows) {
+        for (int r = 0; r < rows.length; r++) {
+            for (int c = 0; c < rows[r].length; c++) {
+                String[] p = rows[r][c].split("\\|", -1);
+                if (rows[r][c].isEmpty()) {
+                    VK_LIST.add(new VK(x + c * pitch, ys[r], w, h, null, "", ""));
+                } else {
+                    VK_LIST.add(new VK(x + c * pitch, ys[r], w, h, p[0], p.length > 1 ? p[1] : DeskLayout.keyLabel(p[0]).replace('\n', ' '), p.length > 2 ? p[2] : ""));
+                }
+            }
+        }
+    }
+
+    static {
+        double[] ya = {13, 77, 157, 233, 295, 372, 437, 501, 565, 629}, yb = {151, 229, 291, 370, 433, 499, 564, 629}, ye = {13, 77, 157, 233, 295, 372, 437};
+        vkBlock(537, 108, 102, 57, ya, new String[][] {
+            {"SNAPSHOT|Snapshot|cS", "", "HELP|Help|a/"}, {"FADER|Fader|", "", "PATCH|Address Patch|aA"},
+            {"MACRO|Macro|M", "", "LEARN|Learn|aL"}, {"", "", ""},
+            {"DEL|Delete|Del", "PATH|Path|caW", "EFFECT|Effect|aE"}, {"PART|Part|P", "CUE|Cue|Q", "REC|Record|R"},
+            {"IP|Int Palette|aI", "FP|Focus Palette|aF", "RECONLY|Record Only|cR"}, {"CP|Color Palette|aC", "BP|Beam Palette|aB", "UPDATE|Update|U"},
+            {"PRESET|Preset|aP", "SUB|Sub|S", "GROUP|Group|G"}, {"SHIFT|Shift|Z", "DELAY|Delay|D", "TIME|Time|I"}});
+        vkBlock(878, 106, 102, 57, yb, new String[][] {
+            {"SK1|Hold|a1", "SK2|Execute|a2", "SK3|Manual|a3"}, {"QUERY|Query|cQ", "COPY|CopyTo|C", "RECALL|Recall From|E"},
+            {"GOTOCUE|GoTo Cue|cG", "BLOCK|Block|B", "ASSERT|Assert|cW"}, {"PLUS|+|=", "THRU|Thru|T", "MINUS|-|-"},
+            {"7|7|7", "8|8|8", "9|9|9"}, {"4|4|4", "5|5|5", "6|6|6"}, {"1|1|1", "2|2|2", "3|3|3"}, {"CLR|Clear|Back", "0|0|0", ".|.|."}});
+        vkBlock(1213, 106, 102, 57, yb, new String[][] {
+            {"SK4||a4", "SK5|Properties|a5", "SK6|Query|a6"}, {"LABEL|Label Note|L", "", "ABOUT|About|Y"},
+            {"OFFSET|Offset|cO", "HILITE|High|\\", "FAN|Fan|W"}, {"SLASH|/|/", "MARK|Mark|K", "SNEAK|Sneak|N"},
+            {"REMDIM|Rem Dim|H", "PLUSP|+%|ca=", "HOME|Home|Home"}, {"OUT|Out|O", "MINUSP|-%|ca-", "TRACE|Trace|J"},
+            {"FULL|Full|F", "LEVEL|Level|cV", "QONLY|QOnly Track|X"}, {"AT|At|A"}});
+        VK_LIST.add(new VK(1319, 629, 206, 57, "ENTER", "Enter", "Enter"));
+        vkBlock(1548, 0, 98, 57, yb, new String[][] {
+            {"MORESK|More SK|a7"}, {"PARK|Park|aK"}, {"CAPTURE|Capture|caP"}, {"SELLAST|Select Last|cL"},
+            {"SELMAN|Select Manual|cM"}, {"SELACT|Select Active|cA"}, {"LAST|Last|PgUp"}, {"NEXT|Next|PgDn"}});
+        vkBlock(1669, 106, 100, 57, ye, new String[][] {
+            {"LIVE|Live|F1", "BLIND|Blind|F2", "STAGE|Stage|F6"}, {"DISPLAYS|Displays|F9", "", "SYSTEM|System|aS"},
+            {"UNDO|Undo|cX", "", "SCROLLLOCK|Scroll Lock|c6"}, {"ESC|Escape|Esc", "UP|Page Up|Up", "SELECT|Select|cEnter"},
+            {"PGLEFT|Page Left|Lt", "PGDOWN|Page Down|Dn", "PGRIGHT|Page Right|Rt"},
+            {"TAB|Tab|Tab", "FLEXI|Flexi|F3", "TIME2|Time|caI"}, {"FORMAT|Format|F4", "EXPAND|Expand|F5", "DATA|Data|cD"}});
+        vkBlock(314, 105, 100, 86, new double[] {171, 263, 355, 447}, new String[][] {
+            {"REL|Release|caS", "LOAD|Load|"}, {"ASSERT|Assert|caA", "SPREAD|Spread|"}, {"OFF|Off|caO", "FILTER|Filter|"}, {"FREEZE|Freeze|caF", "TIMEDIS|Timing Disable|caT"}});
+    }
+
+    /** Reference picture size in pixels (Eos tab 7). */
+    private static final double VK_W = 2000, VK_H = 700;
+
     /**
-     * The virtual keyboard as real layout: five rows of eight key cells (a key that is repeated across cells is one wide key).
-     * The rows are 3 high on monitor 1 and share the height that is left on monitor 2; text keeps its size.
+     * The virtual keyboard, copied from the Eos face panel picture: master fader pair and Go / Stop on the left, then the key blocks.
+     * Everything is scaled by one factor to fit the width of the display and the height that is free on the monitor.
      */
     public static Box vkeys(DeskEngine e, int m) {
         Box root = rootBox(new Hit("none", 0, null, 0));
         root.add(text(0.5, 45, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Virtual Keyboard"));
-        int rowsN = (VKEYS.length + VK_COLS - 1) / VK_COLS;
-        double rowH = Math.min(VK_ROW_H, (VK_TOP - (area(m)[2] + 0.1)) / rowsN);
-        Box keys = Box.col().noClip();
-        keys.x0 = 0;
-        keys.x1 = 46;
-        keys.s1 = VK_TOP;
-        keys.s0 = VK_TOP - rowsN * rowH;
-        for (int r = 0; r < rowsN; r++) {
-            Box row = Box.row().fixed(rowH).noClip();
-            for (int i = r * VK_COLS; i < Math.min(VKEYS.length, (r + 1) * VK_COLS); i++) {
-                String k = VKEYS[i];
-                if (i % VK_COLS > 0 && VKEYS[i - 1].equals(k)) {
-                    // a wide key: the cell to its left grows instead
-                    row.kids.get(row.kids.size() - 1).grow++;
-                    continue;
-                }
-                Box c = Box.at(0, 0, 0, 0).noClip().paint("vkey", k).hit(new Hit("key", 0, k.equals("+%") ? "PLUSP" : k.equals("-%") ? "MINUSP" : k, 0));
-                c.grow = 1;
-                row.add(c);
+        double bottom = area(m)[2] + 0.1, f = Math.min(45.6 / VK_W, (VK_TOP - bottom) / VK_H);
+        double ox = (46 - VK_W * f) / 2, top = VK_TOP;
+        Box bg = Box.at(0, 46, bottom - 0.1, top + 0.15).noClip();
+        bg.paint("vkBg", null);
+        root.add(bg);
+        for (VK k : VK_LIST) {
+            double x0 = ox + k.x() * f, x1 = x0 + k.w() * f, s1 = top - k.y() * f, s0 = s1 - k.h() * f;
+            Box c = Box.at(x0, x1, s0, s1).noClip().paint("vkey", new Object[] {k.label(), k.corner(), f});
+            if (k.code() != null) {
+                c.hit(new Hit("key", 0, k.code(), 0));
             }
-            keys.add(row);
+            root.add(c);
         }
-        root.add(keys);
+        // left column: cue list box, load button, two master faders (A and B), stop and go
+        Box left = Box.at(ox + 13 * f, ox + 296 * f, top - 686 * f, top - 13 * f).noClip().paint("vkLeft", new Object[] {f, ox, top});
+        root.add(left);
+        for (int i = 0; i < 2; i++) {
+            double cx = (i == 0 ? 83 : 225), t0 = top - 263 * f, t1 = top - 505 * f;
+            final int idx = i;
+            Box fd = Box.at(ox + (cx - 62) * f, ox + (cx + 62) * f, top - 553 * f, top - 215 * f).noClip().flags(Box.DRAG);
+            fd.hit((x, s) -> new Hit(idx == 0 ? "master" : "rate", 0, null, Math.max(0, Math.min(100, (s - t1) / (t0 - t1) * 100))));
+            root.add(fd);
+        }
+        root.add(Box.at(ox + 13 * f, ox + 296 * f, top - 620 * f, top - 560 * f).noClip().hit(new Hit("key", 0, "BACK", 0)));
+        root.add(Box.at(ox + 13 * f, ox + 296 * f, top - 685 * f, top - 625 * f).noClip().hit(new Hit("key", 0, "GO", 0)));
+        root.add(Box.at(ox + 1797 * f, ox + 1985 * f, top - 690 * f, top - 662 * f).noClip().paint("vkDrop", f));
         return root;
     }
 
