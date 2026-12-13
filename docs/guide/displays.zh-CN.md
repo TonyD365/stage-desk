@@ -84,7 +84,7 @@
 | Fader List Display [35] | Snapshots [19] | |
 | Focus Palettes [23] | Submasters [15] | |
 
-(没有 34 号标签。)瞄准一个条目会读出 `<名称> [Tab n]`。
+(没有 34 号标签。)瞄准一个条目会读出 `<名称> [Tab n]`。Displays 浏览器可以用鼠标滚轮滚动,并带有滚动条。
 
 大多数列表显示页一次显示 13 行。点击某一行会做什么取决于显示页;下面各节分别说明。
 
@@ -206,6 +206,8 @@
 | Image | Gobo, Gobo Rot, Prism |
 | Shutter | Strobe |
 
+在 Shift + 右键的屏幕视图中,Pan/Tilt 网格和推子条都可以拖动(见[操作控件](desk.zh-CN.md#working-the-controls))。
+
 和 Eos 一样,*Focus* 指 pan 和 tilt;光束大小叫 *Zoom*。有亮度的灯都有 **Strobe**,有 Zoom 的灯都有 **Iris**:灯本身没有这个 DMX 通道时(Theatrical 的灯),控台自己做:Strobe 让亮度闪(每秒 1-10 次),Iris 把 Zoom 收窄。灯库里的 **Spot 14ch** 和 **Wash 9ch** 把所有参数都从 DMX 发出去。
 
 **点击:**
@@ -226,7 +228,7 @@
 
 ![Effect Status, tab 6](../images/wiki/doc-tab6.jpg)
 
-**标题:** `Effect Status (tap to stop)`。**列:** Effect、Type、Chans、Running(秒)。每个正在运行的效果一行。
+**标题:** `Effect Status (tap to stop)`。**列:** Effect、Type、Source、Chans、Rate、Size、Shape、Running(秒)。每个正在运行的效果一行。
 
 **点击:** 点某一行会停止该效果的这次运行(`Effect n stopped`)。`Stop FX`(第 2 页 softkey)会停止所有效果。
 
@@ -326,7 +328,7 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 ![Submasters, tab 15](../images/wiki/doc-tab15.jpg)
 
-**列:** `Sub`、`Level`、`Mode`、`Chans`(它包含的通道数)、`Bump`(bump 时为 `On`)、`Label`;共 80 行。
+**列:** `Sub`、`Label`、`Level`、`Mode`、`Chans`(它包含的通道数)、`Button`、`Up`、`Dwell`、`Down`(bump 时间)、`Pri`(优先级)、`HTP`(HTP 或 LTP)、`Ex`(Exclusive);共 80 行。点 `Pri` 改优先级,点 `HTP` 在 HTP 和 LTP 之间切换,点 `Ex` 开关 Exclusive。
 
 **Label:** 和 Eos 一样,`Sub 3 Label` `Enter`,在键盘显示页上输入名字,再 `Enter`。名字显示在这里、Fader List、Direct Selects,以及 Faders 显示页的推子上方。
 

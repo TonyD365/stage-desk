@@ -98,7 +98,8 @@ The browser is tab 0. It has three columns of entries. Each entry is a coloured 
 | Fader List Display [35] | Snapshots [19] | |
 | Focus Palettes [23] | Submasters [15] | |
 
-(There is no tab 34.) Aiming at an entry reads `<name> [Tab n]`.
+(There is no tab 34.) Aiming at an entry reads `<name> [Tab n]`. The browser scrolls with the mouse wheel and
+has a scroll bar.
 
 Most list displays show 13 rows at a time. What a tap on a row does depends on the display; each
 section below says.
@@ -247,6 +248,8 @@ keys** `Intens`, `Focus`, `Color`, `Form`, `Image`, `Shutter` (grey when the sel
 | Image | Gobo, Gobo Rot, Prism |
 | Shutter | Strobe |
 
+In the Shift + right-click screen view, the Pan/Tilt grid and the fader strips can be dragged (see [Working the controls](desk.md#working-the-controls)).
+
 As on Eos, *Focus* is pan and tilt; the beam size is *Zoom*. Every fixture with intensity has a **Strobe**, and
 every fixture with a zoom an **Iris**: when the fixture has no such DMX channel (Theatrical's lights), the desk makes
 it itself: Strobe flashes the intensity (1-10 a second), Iris narrows the zoom. The library's **Spot 14ch** and
@@ -270,8 +273,8 @@ it itself: Strobe flashes the intensity (1-10 a second), Iris narrows the zoom. 
 
 ![Effect Status, tab 6](../images/wiki/doc-tab6.jpg)
 
-**Title:** `Effect Status (tap to stop)`. **Columns:** Effect, Type, Chans, Running (seconds).
-One row per running effect.
+**Title:** `Effect Status (tap to stop)`. **Columns:** Effect, Type, Source, Chans, Rate, Size, Shape, Running
+(seconds). One row per running effect.
 
 **Tap:** a row stops that effect run (`Effect n stopped`). `Stop FX` (softkey, page 2) stops every effect.
 
@@ -391,7 +394,9 @@ on the same monitor.
 
 ![Submasters, tab 15](../images/wiki/doc-tab15.jpg)
 
-**Columns:** `Sub`, `Level`, `Mode`, `Chans` (channels it holds), `Bump` (`On` while bumped), `Label`; 80 rows.
+**Columns:** `Sub`, `Label`, `Level`, `Mode`, `Chans` (channels it holds), `Button`, `Up`, `Dwell`, `Down` (bump
+times), `Pri` (priority), `HTP` (HTP or LTP), `Ex` (Exclusive); 80 rows. Tap `Pri` to change the priority, `HTP` to
+switch between HTP and LTP, and `Ex` to turn Exclusive on or off.
 
 **Label:** as on Eos, `Sub 3 Label` `Enter`, type the name on the keyboard display, `Enter`. The name shows here, in
 the Fader List, on Direct Selects and above the fader on the Faders display.

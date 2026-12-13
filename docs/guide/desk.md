@@ -29,11 +29,13 @@ Everything is operated with **right-click** while aiming at the control.
   | Control | While right-click is held |
   | --- | --- |
   | Faders (deck and Faders display), Master A and B, level wheel, encoders | Every repeat is applied, so you can hold and sweep the crosshair along the fader to drag it. On the level wheel and the encoders a repeat steps again each time. |
+  | Pan/Tilt pad, colour chart and ML sliders (in the Shift + right-click screen view) | Drag: hold right-click and move across the control; its value follows the pointer. |
   | Keys, Select, Bump, Go, Stop/Back, fader selection wheel, network dropdown, tabs, list rows, softkeys | Not repeated. A repeat on the same control within 6 ticks (0.3 s at 20 ticks per second) of the previous try is ignored, so holding the button presses once. Press again after releasing, or move to another control. |
   | Channel tiles (Live Table, Pixel Map Preview, Layout Sheet) | If you hold right-click and move across tiles (each repeat within 6 ticks of the last), the tiles from where you started to where you are form a range: the command line becomes `Chan a Thru b`. |
 
 - **Mouse wheel.** Scrolling while aiming at certain controls changes them (see each control below).
-  Only the controls named below react to the wheel.
+  Only the controls named below react to the wheel. Lists on the monitors scroll with the wheel too
+  (see [The displays](displays.md)).
 - **Zoom.** Hold the middle mouse button while looking at the desk to zoom the view in; it eases back
   when you release.
 - **Click sound.** Each accepted press plays a soft button click.
