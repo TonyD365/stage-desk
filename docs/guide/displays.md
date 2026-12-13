@@ -9,6 +9,8 @@ same command line; monitor 2 also has the softkey row under it.
 
 At first, monitor 1 shows the Live Table (tab 1) and monitor 2 shows the PSD (tab 2).
 
+Monitor 2 is shorter than monitor 1 (its softkeys and encoders take the space), so its displays show fewer rows and the text keeps the same size. A list that does not all fit scrolls with the wheel and draws a scroll bar at its right edge (the Cue List follows the current cue; the Layout Sheet, Pixel Preview, Custom Direct Select, Output Viewer and About scroll by rows).
+
 ## Anatomy of a monitor
 
 From the top of the glass to the bottom:

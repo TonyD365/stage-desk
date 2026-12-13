@@ -6,6 +6,8 @@
 
 初始时,1 号显示器显示 Live Table(1 号标签),2 号显示器显示 PSD(2 号标签)。
 
+2 号显示器比 1 号矮(softkey 和编码器占去了空间),所以它的显示页显示的行数更少,文字大小不变。放不下的列表可用滚轮滚动,右边缘会出现滚动条(Cue List 跟随当前 cue;Layout Sheet、Pixel Preview、Custom Direct Select、Output Viewer 和 About 按行滚动)。
+
 ## 显示器的组成
 
 从玻璃屏顶部到底部:
