@@ -37,6 +37,9 @@ public final class Tabs {
             case Displays.OUTPUT -> output(e, m);
             case Displays.ABOUT -> about(e, m);
             case Displays.VIEW3D -> view3d(e, m);
+            case Displays.SHEET -> sheet(e, m);
+            case Displays.PIXPREVIEW -> pixelPreview(e, m);
+            case Displays.CHANNELS -> e.format ? table(e, m, tab, null) : channels(e, m);
             default -> isTable(e, tab) ? table(e, m, tab, null) : null;
         };
         if (r == null) {
@@ -709,6 +712,105 @@ public final class Tabs {
         Box root = rootBox(new Hit("none", 0, null, 0));
         root.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Augment3d"));
         root.add(Box.at(1, 45, area(m)[2] + 0.45, 24.0).noClip().paint("view3d", null));
+        return root;
+    }
+
+    // ---- Layout Sheet and Pixel Preview: rows of cells, the rows that fit scroll with the wheel ----
+
+    /** The head band of a layout display: title (gold in edit mode), the rows shown, and a tap on it switches edit mode. */
+    private static Box layoutHead(DeskEngine e, int m, int tab, String title, int first, int rows, int all) {
+        Box band = Box.at(0, 46, SHEET_TOP + 0.4, CONTENT_S1 + 0.05).noClip().hit(new Hit("ledit", 0, null, 0));
+        band.add(text(0.5, 30, CONTENT_S1 - 0.05, 0.7, 0, e.layoutEdit ? 0xF0D060 : ORANGE, title + (e.layoutEdit ? " [Edit]" : "")));
+        band.add(text(30, 45.5, CONTENT_S1 - 0.05, 0.55, 2, DIM, "Rows " + (first + 1) + "-" + (first + rows) + " of " + all));
+        return band;
+    }
+
+    public static Box sheet(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("none", 0, null, 0));
+        int top = DeskLayout.gridTop(e, m), vis = DeskLayout.layoutRows(Displays.SHEET, m);
+        int rowsAll = (SHEET_CELLS + SHEET_COLS - 1) / SHEET_COLS;
+        Box head = layoutHead(e, m, Displays.SHEET, "Magic Sheet 1", top, vis, rowsAll);
+        head.add(Box.at(1, 45, SHEET_TOP + 0.4, SHEET_TOP + 0.9).noClip().paint("sheetStage", null));
+        root.add(head);
+        Box grid = Box.at(0, 46, SHEET_TOP - vis * SHEET_ROW, SHEET_TOP).noClip().flags(Box.WHEEL);
+        for (int vr = 0; vr < vis; vr++) {
+            int abs = top + vr;
+            for (int col = 0; col < SHEET_COLS; col++) {
+                int cell = abs * SHEET_COLS + col;
+                if (cell >= SHEET_CELLS) {
+                    break;
+                }
+                double x = 1 + col * SHEET_W + (abs % 2) * SHEET_W / 2, t = SHEET_TOP - vr * SHEET_ROW;
+                int ch = DeskEngine.inCell(e.sheetCell, cell);
+                Hit h = e.layoutEdit ? new Hit("msedit", cell, null, m) : e.msObj.containsKey(cell) ? new Hit("msobj", cell, null, m)
+                        : ch < 0 ? new Hit("dlist", m, null, 0) : new Hit("grid", ch, Integer.toString(m), 0);
+                grid.add(Box.at(x, x + SHEET_W, t - SHEET_ROW, t).noClip().paint("sheetCell", new int[] {cell, ch, col}).hit(h));
+            }
+        }
+        root.add(grid);
+        return root;
+    }
+
+    public static Box pixelPreview(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("none", 0, null, 0));
+        int top = DeskLayout.gridTop(e, m), vis = DeskLayout.layoutRows(Displays.PIXPREVIEW, m);
+        int rowsAll = (LAYOUT_CELLS + SHEET_COLS - 1) / SHEET_COLS;
+        root.add(layoutHead(e, m, Displays.PIXPREVIEW, "Pixel Preview", top, vis, rowsAll));
+        Box grid = Box.at(0, 46, SHEET_TOP - vis * PIX_ROW, SHEET_TOP).noClip().flags(Box.WHEEL);
+        for (int vr = 0; vr < vis; vr++) {
+            for (int col = 0; col < SHEET_COLS; col++) {
+                int cell = (top + vr) * SHEET_COLS + col;
+                if (cell >= LAYOUT_CELLS) {
+                    break;
+                }
+                double x = 1 + col * PIX_W, t = SHEET_TOP - vr * PIX_ROW;
+                int ch = DeskEngine.inCell(e.pixCell, cell);
+                Hit h = e.layoutEdit ? new Hit("lmove", cell, "pix", m) : ch < 0 ? new Hit("dlist", m, null, 0) : new Hit("grid", ch, Integer.toString(m), 0);
+                grid.add(Box.at(x, x + PIX_W, t - PIX_ROW, t).noClip().paint("pixCell", ch).hit(h));
+            }
+        }
+        root.add(grid);
+        return root;
+    }
+
+    // ---- Live channels: the summary tiles (Table view: tiles and per-fixture tables) over the target status bar ----
+
+    public static Box channels(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("none", 0, null, 0));
+        root.add(Box.at(0, 46, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05).noClip().paint("chanHead", null));
+        Box grid = Box.at(0, 46, DeskLayout.gridBottom(e, m), GRID_TOP).noClip().flags(Box.WHEEL).hit(new Hit("dlist", m, null, 0));
+        int[] shown = e.flexiChans();
+        if (e.tableView) {
+            for (DeskLayout.TItem t : DeskLayout.tableItems(e, m)) {
+                Box b = Box.at(t.x0(), t.x1(), t.s0(), t.s1()).noClip().paint("tvItem", t);
+                if (t.ch() >= 0) {
+                    b.hit(new Hit("grid", t.ch(), Integer.toString(m), 0));
+                }
+                grid.add(b);
+            }
+        } else {
+            int cols = DeskLayout.cols(e, m), first = DeskLayout.gridTop(e, m) * cols;
+            double[] tops = DeskLayout.rowTops(e, m);
+            double tw = DeskLayout.tileW(e, m);
+            for (int row = 0; row + 1 < tops.length; row++) {
+                for (int col = 0; col < cols; col++) {
+                    int idx = first + row * cols + col;
+                    if (idx >= shown.length) {
+                        break;
+                    }
+                    int ch = shown[idx];
+                    double x0 = DeskLayout.colX(e, m, col) + 0.05;
+                    boolean gap = idx > 0 && col > 0 && shown[idx - 1] != ch - 1;
+                    grid.add(Box.at(x0, x0 + tw - 0.1, tops[row + 1] + 0.3, tops[row]).noClip().paint("chTile", new int[] {ch, gap ? 1 : 0})
+                            .hit(new Hit("grid", ch, Integer.toString(m), 0)));
+                }
+            }
+        }
+        root.add(grid);
+        if (!e.suppressStatus) {
+            double so = off(m);
+            root.add(Box.at(0.3, 45.7, STRIP_S0 + so, STRIP_S1 + so - 0.4).noClip().paint("chanStrip", null));
+        }
         return root;
     }
 }

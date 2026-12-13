@@ -659,16 +659,6 @@ public final class DeskLayout {
     // Displays browser
     public static final double BR_TOP = 23.2, BR_ROW_H = 1.3, BR_COL_W = 14.8;
 
-    /** Vertical fit {k, b} (s' = k * s + b) of the fixed-layout Color Picker into the area above the tab bar of monitor {@code m}. */
-    public static double[] fit(int m) {
-        double lo = TAB_S1 + off(m) + 0.2, k = Math.min(1, (CONTENT_S1 - lo) / (CONTENT_S1 - CONTENT_S0));
-        return new double[] {k, CONTENT_S1 - k * CONTENT_S1};
-    }
-    /** Tabs drawn in a fixed layout that is squeezed by {@link #fit} on monitor 2 (the other tabs adapt their row counts). */
-    public static boolean fitted(int tab) {
-        return tab == Displays.PIXPREVIEW || tab == Displays.SHEET;
-    }
-
     // Virtual keyboard
     /** Label keyboard (shown on monitor 1 while a label is typed). */
     public static final String[][] LABEL_KEYS = {
@@ -901,7 +891,7 @@ public final class DeskLayout {
         }
         int n = d == Displays.SHEET ? SHEET_COLS : layout ? GRID_COLS : cols(e, m);
         int rows = ((d == Displays.SHEET ? SHEET_CELLS : layout ? LAYOUT_CELLS : e.flexiChans().length) + n - 1) / n;
-        int vis = layout ? LAYOUT_ROWS : e.hundredMode == 1 ? 5 : e.hundredMode == 2 ? 4
+        int vis = layout ? layoutRows(d, m) : e.hundredMode == 1 ? 5 : e.hundredMode == 2 ? 4
                 : Math.max(1, (int) ((GRID_TOP - gridBottom(e, m)) / (TILE_SHORT * scale(e, m) + 0.3)));
         return Math.max(0, Math.min(e.displays.scroll[m], rows - vis));
     }
@@ -1173,68 +1163,13 @@ public final class DeskLayout {
             Hit h = tree.hit(x, s);
             return h != null ? h : new Hit("none", 0, null, 0);
         }
-        if (fitted(tab)) {
-            double[] f = fit(m);
-            s = (s - f[1]) / f[0]; // the picker is drawn squeezed into its area: back to its own coordinates
-        }
-        switch (tab) {
-            case Displays.CHANNELS -> {
-                if (e.tableView) {
-                    for (TItem t : tableItems(e, m)) {
-                        if (t.ch() >= 0 && x >= t.x0() && x < t.x1() && s >= t.s0() && s < t.s1()) {
-                            return new Hit("grid", t.ch(), Integer.toString(m), 0);
-                        }
-                    }
-                    return new Hit("dlist", m, null, 0);
-                }
-                int col = colAt(e, m, x);
-                double[] tops = rowTops(e, m);
-                int row = -1;
-                for (int i = 0; i + 1 < tops.length; i++) {
-                    row = s <= tops[i] && s > tops[i + 1] ? i : row;
-                }
-                if (col >= 0 && row >= 0) {
-                    int[] shown = e.flexiChans();
-                    int slot = (gridTop(e, m) + row) * cols(e, m) + col;
-                    // the key names the display, so the wheel scrolls the grid
-                    return slot < shown.length ? new Hit("grid", shown[slot], Integer.toString(m), 0) : new Hit("dlist", m, null, 0);
-                }
-            }
-            case Displays.PIXPREVIEW -> {
-                if (s > SHEET_TOP + 0.4) {
-                    return new Hit("ledit", 0, null, 0);
-                }
-                int vr = (int) Math.floor((SHEET_TOP - s) / PIX_ROW), row = vr + gridTop(e, m);
-                int col = (int) Math.floor((x - 1) / PIX_W);
-                int cell = row * SHEET_COLS + col;
-                if (vr >= 0 && vr < LAYOUT_ROWS && col >= 0 && col < SHEET_COLS && cell < LAYOUT_CELLS) {
-                    int ch = DeskEngine.inCell(e.pixCell, cell);
-                    // the display index rides along so the wheel can scroll the map
-                    return e.layoutEdit ? new Hit("lmove", cell, "pix", m) : ch < 0 ? new Hit("dlist", m, null, 0) : new Hit("grid", ch, Integer.toString(m), 0);
-                }
-            }
-            case Displays.SHEET -> {
-                if (s > SHEET_TOP + 0.4) {
-                    return new Hit("ledit", 0, null, 0);
-                }
-                int vr = (int) Math.floor((SHEET_TOP - s) / SHEET_ROW), row = vr + gridTop(e, m);
-                if (vr >= 0 && vr < LAYOUT_ROWS) {
-                    int col = (int) Math.floor((x - 1 - (row % 2) * SHEET_W / 2) / SHEET_W);
-                    int cell = row * SHEET_COLS + col;
-                    if (col >= 0 && col < SHEET_COLS && cell < SHEET_CELLS) {
-                        int ch = DeskEngine.inCell(e.sheetCell, cell);
-                        if (e.layoutEdit) {
-                            return new Hit("msedit", cell, null, m);
-                        }
-                        return e.msObj.containsKey(cell) ? new Hit("msobj", cell, null, 0) : ch < 0 ? new Hit("dlist", m, null, 0)
-                                : new Hit("grid", ch, Integer.toString(m), 0);
-                    }
-                }
-            }
-            default -> {
-            }
-        }
         return new Hit("none", 0, null, 0);
+    }
+
+    /** Rows of the Layout Sheet or Pixel Preview that fit above the tab bar of monitor {@code m} (at most {@link #LAYOUT_ROWS}). */
+    public static int layoutRows(int tab, int m) {
+        double row = tab == Displays.SHEET ? SHEET_ROW : PIX_ROW;
+        return Math.max(1, Math.min(LAYOUT_ROWS, (int) Math.floor((SHEET_TOP - (TAB_S1 + off(m) + 0.15)) / row)));
     }
 
     /** Cue rows that fit above the tab bar of monitor {@code m} (at most {@link #CUE_ROWS}). */

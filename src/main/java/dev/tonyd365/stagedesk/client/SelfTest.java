@@ -1141,8 +1141,7 @@ public final class SelfTest {
         expect("Square curve: 50% -> DMX 64", Byte.toUnsignedInt(e.dmx()[29]) == Math.round(25 * 255 / 100F));
         e.curve[29] = 0;
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.SHEET);
-        DeskLayout.Hit sh = DeskLayout.screen(DeskLayout.S2_U0 + 1 + 4.5 * DeskLayout.SHEET_W,
-                DeskLayout.fit(1)[0] * (DeskLayout.SHEET_TOP - 1) + DeskLayout.fit(1)[1], e); // the sheet is squeezed on monitor 2
+        DeskLayout.Hit sh = DeskLayout.screen(DeskLayout.S2_U0 + 1 + 4.5 * DeskLayout.SHEET_W, DeskLayout.SHEET_TOP - 1, e);
         expect("Layout sheet hit -> chan 5", sh != null && sh.kind().equals("grid") && sh.index() == 4);
         e.displays.close(1, e.displays.active[1]);
         e.displays.close(1, e.displays.active[1]);
