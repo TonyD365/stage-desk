@@ -81,5 +81,71 @@ final class EngineTests3 {
         expect("Next keeps Rem Dim", on && e.remDim);
         fk(e, "1");
         expect("another key ends Rem Dim", !e.remDim);
+
+        // masks saved with the show
+        e = new DeskEngine();
+        fk(e, "1 CATFOCUS CAPTURE ENTER CLR CLR 2 CATCOLOR MAKENULL ENTER");
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        e.save(tag, true);
+        DeskEngine e2 = new DeskEngine();
+        e2.load(tag);
+        expect("Per-parameter Capture / Null masks are saved and loaded", e2.capP[0] == e.capP[0] && e2.nullP[1] == e.nullP[1] && e2.capP[0] != 0);
+        net.minecraft.nbt.CompoundTag old = new net.minecraft.nbt.CompoundTag();
+        old.merge(tag);
+        old.remove("capP");
+        old.remove("nullP");
+        e2 = new DeskEngine();
+        e2.load(old);
+        expect("A show without the masks loads", e2.capP[0] == 0);
+
+        // units
+        expect("Pan unit range -270..270 (0 deg is the middle)", DeskEngine.unitToPct(DeskEngine.PAN, 0) == 50 && DeskEngine.unitToPct(DeskEngine.PAN, -270) == 0);
+        expect("Tilt degrees", Math.round(DeskEngine.pctToUnit(DeskEngine.TILT, 100)) == 135);
+
+        // Select Manual forms
+        e = new DeskEngine();
+        fk(e, "1 AT 5 0 ENTER 2 AT 5 0 ENTER 3 AT 5 0 ENTER 1 THRU 3 SELMAN ENTER");
+        expect("1 Thru 3 Select Manual", e.selection.length == 3);
+        fk(e, "MINUS 2 SELMAN");
+        expect("- Select Manual takes the manual channels out", e.selection.length == 0 || e.selection.length < 3);
+        fk(e, "CLR CLR SELMAN");
+        e.key("SHIFT");
+        e.key("SELACT");
+        expect("Shift+Select Active works", e.selection.length >= 0 && e.message.startsWith("Select Active"));
+
+        // Query by Sub / Park, Recall From Park
+        e = new DeskEngine();
+        fk(e, "4 AT 5 0 ENTER 4 PARK ENTER CLR CLR QUERY PARK ENTER");
+        expect("Query Park selects the parked channels", Arrays.equals(e.selection, new int[] {3}));
+        fk(e, "CLR CLR 4 AT OUT ENTER CLR CLR RECALL PARK ENTER");
+        expect("Recall From Park with no channels takes the parked ones", e.prog[3] == 50);
+
+        // Chan Check
+        e = new DeskEngine();
+        fk(e, "1 AT 7 0 CHCHECK ENTER");
+        expect("Chan Check lights the channel", e.checkMode() == 1 && e.prog[0] == 70);
+        fk(e, "NEXT");
+        expect("Next steps Chan Check", e.prog[0] < 0 && e.prog[1] == 70);
+        fk(e, "CLR");
+        expect("Another key ends Chan Check", e.checkMode() == 0 && e.prog[1] < 0);
+        fk(e, "ADDRESS 5 AT FULL CHECK ENTER");
+        expect("Address Check", e.checkMode() == 2 && e.addrLive.containsKey(5));
+        fk(e, "NEXT");
+        expect("Address Check steps", e.addrLive.containsKey(6) && !e.addrLive.containsKey(5));
+        fk(e, "CLR");
+
+        // search
+        e = new DeskEngine();
+        e.key("SHIFT");
+        e.key("ABOUT");
+        expect("Shift+About opens command line search", e.searchOn);
+        fk(e, "ENTER");
+
+        // Offset sub-groups
+        e = new DeskEngine();
+        fk(e, "1 THRU 6 OFFSET CHPERGRP 2 INTERLEAVE ENTER");
+        expect("Offset Chan Per Group 2 Interleave", Arrays.equals(e.selection, new int[] {0, 2, 4, 1, 3, 5}));
+        expect("softkeys: no Univ / B.O. / Stop FX in the fixed set", java.util.Arrays.stream(dev.tonyd365.stagedesk.desk.DeskLayout.SOFT_PAGES)
+                .flatMap(java.util.Arrays::stream).noneMatch(x -> x.equals("UNIV-") || x.equals("BO") || x.equals("STOPFX")));
     }
 }

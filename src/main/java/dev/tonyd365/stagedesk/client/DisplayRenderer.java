@@ -1310,7 +1310,7 @@ final class DisplayRenderer {
         textC(n.length() > 9 ? n.substring(0, 9) : n, c.x0(), c.x1(), c.s1() - 0.12, 0.42, TXT);
         int v = ch0 < 0 || !(q == DeskEngine.INT || e.hasParam(ch0, q)) ? -1 : pval(e, ch0, q);
         boolean manual = v >= 0 && (q == DeskEngine.INT ? e.prog[ch0] >= 0 : e.progP[ch0][q] >= 0);
-        textC(v < 0 ? "" : Integer.toString(v), c.x0(), c.x1(), c.s1() - 0.62, 0.42, manual ? 0xFFFF4040 : GREY);
+        textC(v < 0 ? "" : q == DeskEngine.INT ? Integer.toString(v) : Long.toString(Math.round(DeskEngine.pctToUnit(q, v))), c.x0(), c.x1(), c.s1() - 0.62, 0.42, manual ? 0xFFFF4040 : GREY);
         double[] z = DeskLayout.stripZones(c);
         double bx0 = c.x0() + 0.2, bx1 = c.x1() - 0.2;
         fl(1, bx0, bx1, z[1] + 0.08, z[0], 0x55575C, 0x232427);
@@ -1635,6 +1635,9 @@ final class DisplayRenderer {
     private static List<String[]> historyRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
         for (int i = e.history.size() - 1; i >= 0; i--) {
+            if (!e.searchText.isEmpty() && !e.history.get(i).toLowerCase().contains(e.searchText.toLowerCase())) {
+                continue; // command-line search
+            }
             r.add(new String[] {Integer.toString(i + 1), e.history.get(i)});
         }
         return r;

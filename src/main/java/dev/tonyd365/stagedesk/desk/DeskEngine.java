@@ -815,6 +815,32 @@ public final class DeskEngine {
     /** The values of the parked parameters (parkP). */
     public final int[][] parkPV = new int[CHANNELS][NP];
 
+    /** The unit range {min, max} the parameter is entered and shown in (Eos: Pan / Tilt in degrees, Zoom in degrees, the rest percent). */
+    public static double[] unitRange(int q) {
+        return switch (q) {
+            case PAN -> new double[] {-270, 270};
+            case TILT -> new double[] {-135, 135};
+            case FOCUS -> new double[] {5, 50};
+            case GOBOROT -> new double[] {-180, 180};
+            default -> new double[] {0, 100};
+        };
+    }
+
+    /** A value in the parameter's unit as the engine's 0-100 position. */
+    public static int unitToPct(int q, double unit) {
+        double[] r = unitRange(q);
+        if (unit < r[0] || unit > r[1]) {
+            throw new IllegalArgumentException(PARAMS[q] + " range " + (int) r[0] + " to " + (int) r[1]);
+        }
+        return (int) Math.round((unit - r[0]) / (r[1] - r[0]) * 100);
+    }
+
+    /** The engine's 0-100 position in the parameter's unit. */
+    public static double pctToUnit(int q, float pct) {
+        double[] r = unitRange(q);
+        return r[0] + pct / 100.0 * (r[1] - r[0]);
+    }
+
     private static int bitOf(int q) {
         return 1 << (q + 1);
     }
@@ -911,6 +937,89 @@ public final class DeskEngine {
     private int[] remDimSaved;
     /** Rem Dim was set by a finished command: the next key other than Next / Last / Rem Dim ends the mode. */
     private boolean remDimLive;
+    /** Command-line search (Shift+About): the text typed so far; History shows only the lines holding it. */
+    public boolean searchOn;
+    public String searchText = "";
+    /** Chan Check (1), Address Check (2) and Flash (3): Next / Last step, any other key ends the mode. */
+    private int checkMode, checkIdx, checkLevel, checkAddr;
+    private int[] checkList = new int[0];
+
+    private boolean checkKey(List<String> t) {
+        return t.contains("CHCHECK") || t.contains("CHECK") || t.contains("FLASHSK");
+    }
+
+    /** {Chan Check}: 1 At 70 {Chan Check} Enter; {Address} 1 At Full {Check} Enter; {chans} {Flash} Enter. */
+    private void checkCommand(List<String> t) {
+        endCheck();
+        int ci = Math.max(t.indexOf("CHCHECK"), Math.max(t.indexOf("CHECK"), t.indexOf("FLASHSK")));
+        List<String> head = new ArrayList<>(t.subList(0, ci));
+        int at = head.indexOf("AT");
+        if (!head.isEmpty() && head.get(0).equals("ADDRESS")) {
+            int a = (int) number(head, 1);
+            if (a < 1 || a > 512) {
+                throw new IllegalArgumentException("address 1-512");
+            }
+            checkLevel = at >= 0 && at + 1 < head.size() ? dmxValue(head.subList(at + 1, head.size())) : 255;
+            checkAddr = a;
+            checkMode = 2;
+            addrLive.put(a, checkLevel);
+            message = "Address Check " + a + " (Next / Last to step)";
+            return;
+        }
+        int[] sel = at != 0 && !head.isEmpty() ? parseSelection(new ArrayList<>(head.subList(0, at < 0 ? head.size() : at))) : selection;
+        if (sel.length == 0) {
+            throw new IllegalArgumentException("no channels selected");
+        }
+        boolean flash = t.contains("FLASHSK");
+        checkLevel = at >= 0 && at + 1 < head.size() ? level(head.subList(at + 1, head.size())) : 100;
+        List<Integer> l = new ArrayList<>();
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            if (patch[ch] > 0 || ch == sel[0]) {
+                l.add(ch);
+            }
+        }
+        checkList = l.stream().mapToInt(Integer::intValue).toArray();
+        checkIdx = Math.max(0, l.indexOf(sel[0]));
+        checkMode = flash ? 3 : 1;
+        selection = new int[] {sel[0]};
+        if (!flash) {
+            prog[sel[0]] = checkLevel;
+        }
+        message = (flash ? "Flash " : "Chan Check ") + (sel[0] + 1) + " (Next / Last to step)";
+    }
+
+    private void stepCheck(int d) {
+        if (checkMode == 2) {
+            addrLive.remove(checkAddr);
+            checkAddr = Math.floorMod(checkAddr - 1 + d, 512) + 1;
+            addrLive.put(checkAddr, checkLevel);
+            message = "Address Check " + checkAddr;
+            return;
+        }
+        int cur = checkList[checkIdx];
+        prog[cur] = -1;
+        checkIdx = Math.floorMod(checkIdx + d, checkList.length);
+        cur = checkList[checkIdx];
+        selection = new int[] {cur};
+        if (checkMode == 1) {
+            prog[cur] = checkLevel;
+        }
+        message = (checkMode == 3 ? "Flash " : "Chan Check ") + (cur + 1);
+    }
+
+    private void endCheck() {
+        if (checkMode == 2) {
+            addrLive.remove(checkAddr);
+        } else if (checkMode != 0 && checkList.length > 0) {
+            prog[checkList[checkIdx]] = -1;
+        }
+        checkMode = 0;
+    }
+
+    /** Whether Chan Check, Address Check or Flash is running (for the tests). */
+    public int checkMode() {
+        return checkMode;
+    }
     /** Live RemDim level (Setup default 0). */
     public static final int REMDIM_LEVEL = 0;
     /** [Level] key level (Setup default 80). */
@@ -3415,6 +3524,9 @@ public final class DeskEngine {
 
     /** Advances effects, a running fade and follow / hang timers by one tick; true if the output changed. */
     public boolean tick() {
+        if (checkMode == 3 && checkList.length > 0) {
+            prog[checkList[checkIdx]] = System.currentTimeMillis() / 500 % 2 == 0 ? 100 : 15; // Flash blinks full / 15 %
+        }
         fx.ticks++;
         fx.cleanup();
         subTicks++;
@@ -4598,6 +4710,8 @@ public final class DeskEngine {
                 case "SNEAK" -> "UNMANUAL";
                 case "HILITE" -> "SHHILITE";
                 case "FULL" -> "FLASH";
+                case "SELACT" -> "SELNSUB";
+                case "ABOUT" -> "SEARCH";
                 case "ENTER" -> "REPOST";
                 case "LABEL" -> "NOTEKEY";
                 case "GO" -> "CUTGO";
@@ -4613,6 +4727,24 @@ public final class DeskEngine {
         lastKey = k;
         if (remDim && remDimLive && !k.equals("NEXT") && !k.equals("LAST") && !k.equals("REMDIM") && !k.equals("SHIFT")) {
             remDim = false; // any other key ends Rem Dim mode, leaving the levels as they are
+        }
+        if (searchOn) {
+            switch (k) {
+                case "ENTER", "ESC" -> {
+                    searchOn = false;
+                    message = "";
+                }
+                case "BKSP", "CLR" -> searchText = searchText.isEmpty() ? "" : searchText.substring(0, searchText.length() - 1);
+                case "SHIFT" -> { }
+                default -> searchText += k.length() == 1 ? k : label(k).toLowerCase().replace("\n", " ");
+            }
+            if (searchOn) {
+                message = "Search: " + searchText;
+            }
+            return;
+        }
+        if (checkMode != 0 && !k.equals("NEXT") && !k.equals("LAST") && !k.equals("SHIFT")) {
+            endCheck();
         }
         if (helpNext && !k.equals("HELP")) {
             // [Help] then a key: its name, what it does and how it is used (the key does not run)
@@ -5015,12 +5147,17 @@ public final class DeskEngine {
                 tokens.addAll(selectionTokens(selection));
                 message = "";
             }
-            case "SELMAN", "SELACT" -> {
+            case "SELMAN", "SELACT", "SELNSUB" -> {
                 // [chans] [Select Manual]: of those channels; a parameter key before it restricts to that parameter
                 // ([Color] [Select Manual]); [Select Active] twice: active, minus what a submaster contributes
                 List<String> head = new ArrayList<>(tokens);
+                boolean minus = !head.isEmpty() && head.get(0).equals("MINUS");
+                if (minus) {
+                    head.remove(0); // - Select Manual: takes those channels out of the selection
+                }
                 int mask = k.equals("SELMAN") ? paramMask(head) : 0;
-                boolean noSub = k.equals("SELACT") && prevKey.equals("SELACT") && tokens.isEmpty();
+                boolean noSub = k.equals("SELNSUB") || k.equals("SELACT") && prevKey.equals("SELACT") && tokens.isEmpty();
+                k = k.equals("SELNSUB") ? "SELACT" : k;
                 int[] within = head.isEmpty() ? null : parseSelection(head);
                 tokens.clear();
                 List<Integer> l = new ArrayList<>();
@@ -5046,7 +5183,8 @@ public final class DeskEngine {
                 }
                 lastSelection = selection;
                 rememberSelection(selection);
-                selection = l.stream().mapToInt(Integer::intValue).toArray();
+                int[] picked = l.stream().mapToInt(Integer::intValue).toArray();
+                selection = minus ? Arrays.stream(selection).filter(c -> !contains(picked, c)).toArray() : picked;
                 message = (k.equals("SELMAN") ? "Select Manual: " : "Select Active: ") + selection.length + " ch";
             }
             case "BKSP" -> {
@@ -5057,8 +5195,20 @@ public final class DeskEngine {
                     }
                 }
             }
+            case "SEARCH" -> {
+                searchOn = true;
+                searchText = "";
+                if (displays.current(1) != Displays.HISTORY) {
+                    displays.open(1, Displays.HISTORY);
+                }
+                message = "Search: type, [Enter] ends";
+            }
             case "NEXT", "LAST" -> {
                 int d = k.equals("NEXT") ? 1 : -1;
+                if (checkMode != 0) {
+                    stepCheck(d);
+                    return;
+                }
                 if (patchMode && !tokens.isEmpty() && (tokens.get(tokens.size() - 1).equals("AT") || tokens.get(tokens.size() - 1).equals("SLASH"))) {
                     tokens.add(k); // patch: [At] [Next] = the next free address range
                     return;
@@ -5482,7 +5632,8 @@ public final class DeskEngine {
             }
         } else if (t.stream().allMatch(x -> isNumber(x) || x.equals("CHAN") || x.equals("THRU") || x.equals("PLUS") || x.equals("MINUS")
                 || x.equals("ODD") || x.equals("EVEN") || x.equals("REVERSE") || x.equals("OFFSET")
-                || x.equals("SLASH") && t.contains("OFFSET"))) {
+                || x.equals("SLASH") && t.contains("OFFSET") || x.equals("CHPERGRP") || x.equals("NUMGRPS") || x.equals("INTERLEAVE")
+                || x.equals("JUMP") || x.equals("MIRRORIN") || x.equals("MIRROROUT") || x.equals("RANDOM"))) {
             int[] sel = parseSelection(t);
             int[] a = typedOrder.clone(), b = sel.clone();
             Arrays.sort(a);
@@ -5639,7 +5790,9 @@ public final class DeskEngine {
             int copy = Math.max(t.indexOf("COPY"), t.indexOf("MOVE"));
             int park = t.indexOf("PARK"), recall = t.indexOf("RECALL");
             int remdim = t.indexOf("REMDIM");
-            if (t.get(t.size() - 1).equals("HILITE") && (t.size() == 1 || selectionTokensOnly(t.subList(0, t.size() - 1)))) {
+            if (checkKey(t)) {
+                checkCommand(t);
+            } else if (t.get(t.size() - 1).equals("HILITE") && (t.size() == 1 || selectionTokensOnly(t.subList(0, t.size() - 1)))) {
                 // [Highlight] [Enter] toggles; [chans] [Highlight] [Enter] selects them and turns it on
                 if (t.size() > 1) {
                     int[] old = selection;
@@ -5893,8 +6046,54 @@ public final class DeskEngine {
                 query(t.subList(qi + 1, t.size()));
                 queryWithin = null;
             } else if (recall >= 0) {
-                int[] sel = recall > 0 ? parseSelection(t.subList(0, recall)) : selection;
-                List<String> src = t.subList(recall + 1, t.size());
+                // {chans} {Focus} [Recall From] source {Color}: only those parameters; no channels: the source's channels
+                List<String> rhead = new ArrayList<>(t.subList(0, recall));
+                List<String> src = new ArrayList<>(t.subList(recall + 1, t.size()));
+                int rmask = paramMask(rhead) | paramMask(src);
+                int[] sel = !rhead.isEmpty() ? parseSelection(rhead) : selection;
+                if (!src.isEmpty() && src.get(0).equals("PARK")) {
+                    if (sel.length == 0) {
+                        sel = java.util.stream.IntStream.range(0, CHANNELS).filter(c -> parked[c] >= 0 || parkP[c] != 0).toArray();
+                    }
+                    for (int ch : sel) {
+                        if (parked[ch] >= 0 && (rmask == 0 || (rmask & 1) != 0)) {
+                            prog[ch] = parked[ch];
+                        }
+                        for (int q = 0; q < NP; q++) {
+                            if ((parkP[ch] & bitOf(q)) != 0 && (rmask == 0 || (rmask & bitOf(q)) != 0)) {
+                                progP[ch][q] = parkPV[ch][q];
+                            }
+                        }
+                    }
+                    selection = sel;
+                    message = "Recalled " + sel.length + " ch from Park";
+                    return;
+                }
+                if (sel.length == 0 && !src.isEmpty() && (src.get(0).equals("CUE") || isNumber(src.get(0)))) {
+                    int ri0 = cueRef(src, src.get(0).equals("CUE") ? 1 : 0);
+                    Cue c0 = lists.get(refList).get(refKey);
+                    sel = c0 == null ? new int[0] : java.util.stream.IntStream.range(0, CHANNELS).filter(c -> c0.expl[c]).toArray();
+                }
+                if (rmask != 0 && !src.isEmpty() && (src.get(0).equals("CUE") || isNumber(src.get(0)))) {
+                    int ri1 = cueRef(src, src.get(0).equals("CUE") ? 1 : 0);
+                    TreeMap<Integer, Cue> rc1 = lists.get(refList);
+                    if (rc1.get(refKey) == null) {
+                        throw new IllegalArgumentException("no such cue");
+                    }
+                    for (int ch : sel) {
+                        if ((rmask & 1) != 0) {
+                            prog[ch] = trackedLevel(rc1, refKey, ch);
+                        }
+                        for (int q = 0; q < NP; q++) {
+                            if ((rmask & bitOf(q)) != 0) {
+                                progP[ch][q] = trackedParam(rc1, refKey, ch, q);
+                            }
+                        }
+                    }
+                    selection = sel;
+                    message = "Recalled " + sel.length + " ch from Cue " + refList + "/" + cueName(refKey);
+                    return;
+                }
                 if (!src.isEmpty() && palKind(src.get(0)) >= 0) {
                     // Recall From a palette or preset: its values, as plain (absolute) values
                     int[] keepSel = selection;
@@ -6545,9 +6744,25 @@ public final class DeskEngine {
                 message = (paramQ == INT ? "Intensity" : PARAMS[paramQ]) + " released: " + chans.length + " ch";
                 return;
             }
-            // Pan + 10 adds to the value, Pan + - 10 subtracts; a plain number sets it
-            int sign = !pv.isEmpty() && pv.get(0).equals("PLUS") ? (pv.size() > 1 && pv.get(1).equals("MINUS") ? -1 : 1) : 0;
-            int v = level(sign == 0 ? pv : pv.subList(sign < 0 ? 2 : 1, pv.size()));
+            // Pan + 10 adds to the value, Pan + - 10 subtracts, Pan - 10 sets -10; values are in the parameter's own unit
+            int sign = 0;
+            List<String> nums = pv;
+            if (!pv.isEmpty() && pv.get(0).equals("PLUS")) {
+                sign = pv.size() > 1 && pv.get(1).equals("MINUS") ? -1 : 1;
+                nums = pv.subList(sign < 0 ? 2 : 1, pv.size());
+            }
+            boolean neg = sign == 0 && !pv.isEmpty() && pv.get(0).equals("MINUS");
+            if (neg) {
+                nums = pv.subList(1, pv.size());
+            }
+            double[] ur = unitRange(paramQ);
+            if (neg && ur[0] >= 0) {
+                throw new IllegalArgumentException(PARAMS[Math.max(0, paramQ)] + " does not go below 0");
+            }
+            boolean word = nums.size() == 1 && (nums.get(0).equals("FULL") || nums.get(0).equals("OUT"));
+            double unit = word ? 0 : paramQ == INT ? level(nums) : number(nums, 0) * (neg ? -1 : 1);
+            int v = word ? level(nums) : paramQ == INT ? (int) unit : sign != 0 ? (int) Math.round(unit / (ur[1] - ur[0]) * 100)
+                    : unitToPct(paramQ, unit);
             int n = 0;
             for (int ch : chans) {
                 int nv = v;
@@ -6999,12 +7214,56 @@ public final class DeskEngine {
                         }
                     }
                 }
-                case "MIRRORIN", "MIRROROUT" -> mods.add(t.get(i));
+                case "MIRRORIN", "MIRROROUT", "INTERLEAVE" -> mods.add(t.get(i));
+                case "CHPERGRP", "NUMGRPS", "JUMP" -> {
+                    // {Chan Per Group} n, {Num Groups} n, {Jump} n: Offset's sub-group model
+                    if (i + 1 < t.size() && isNumber(t.get(i + 1))) {
+                        mods.add(t.get(i) + (int) number(t, i + 1));
+                        i++;
+                    }
+                }
                 default -> plain.add(t.get(i));
             }
         }
         int[] sel = plain.isEmpty() ? selection : parseChannels(plain);
+        List<List<Integer>> grp = null;
         for (String m : mods) {
+            if (m.startsWith("CHPERGRP") || m.startsWith("NUMGRPS") || m.startsWith("JUMP") || m.equals("INTERLEAVE")) {
+                if (m.startsWith("CHPERGRP") || m.startsWith("NUMGRPS")) {
+                    int n = Math.max(1, Integer.parseInt(m.substring(8)));
+                    int per = m.startsWith("CHPERGRP") ? n : (int) Math.ceil(sel.length / (double) n);
+                    grp = new ArrayList<>();
+                    for (int i = 0; i < sel.length; i += Math.max(1, per)) {
+                        List<Integer> g = new ArrayList<>();
+                        for (int j = i; j < Math.min(sel.length, i + Math.max(1, per)); j++) {
+                            g.add(sel[j]);
+                        }
+                        grp.add(g);
+                    }
+                } else if (grp != null && m.startsWith("JUMP")) {
+                    int n = Math.max(1, Integer.parseInt(m.substring(4)));
+                    List<List<Integer>> kept = new ArrayList<>();
+                    for (int i = 0; i < grp.size(); i += n) {
+                        kept.add(grp.get(i));
+                    }
+                    grp = kept;
+                } else if (grp != null) {
+                    List<Integer> out = new ArrayList<>();
+                    for (int j = 0; j < grp.stream().mapToInt(List::size).max().orElse(0); j++) {
+                        for (List<Integer> g : grp) {
+                            if (j < g.size()) {
+                                out.add(g.get(j));
+                            }
+                        }
+                    }
+                    grp = new ArrayList<>(List.of(out));
+                }
+                List<Integer> flat = new ArrayList<>();
+                grp = grp == null ? new ArrayList<>(List.of(new ArrayList<>(Arrays.stream(sel).boxed().toList()))) : grp;
+                grp.forEach(flat::addAll);
+                sel = flat.stream().mapToInt(Integer::intValue).toArray();
+                continue;
+            }
             List<Integer> out = new ArrayList<>();
             for (int i = 0; i < sel.length; i++) {
                 boolean keep = switch (m) {
@@ -8665,6 +8924,14 @@ public final class DeskEngine {
             nb[ch] = (byte) (nulled[ch] ? 1 : 0);
         }
         tag.putByteArray("nulled", nb);
+        tag.putIntArray("capP", capP);
+        tag.putIntArray("nullP", nullP);
+        tag.putIntArray("parkP", parkP);
+        int[] pv = new int[CHANNELS * NP];
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            System.arraycopy(parkPV[ch], 0, pv, ch * NP, NP);
+        }
+        tag.putIntArray("parkPV", pv);
         tag.putInt("undoCount", undoPending ? undoCount : 0);
         tag.putIntArray("playSrc", new int[] {playList, playKey});
         tag.putBoolean("groupMode", groupMode);
@@ -8989,6 +9256,15 @@ public final class DeskEngine {
         byte[] nb = tag.getByteArray("nulled");
         for (int ch = 0; ch < CHANNELS; ch++) {
             nulled[ch] = ch < nb.length && nb[ch] != 0;
+        }
+        int[] lcap = tag.getIntArray("capP"), lnul = tag.getIntArray("nullP"), lpar = tag.getIntArray("parkP"), lpv = tag.getIntArray("parkPV");
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            capP[ch] = ch < lcap.length ? lcap[ch] : 0;
+            nullP[ch] = ch < lnul.length ? lnul[ch] : 0;
+            parkP[ch] = ch < lpar.length ? lpar[ch] : 0;
+            for (int q = 0; q < NP; q++) {
+                parkPV[ch][q] = ch * NP + q < lpv.length ? lpv[ch * NP + q] : 0;
+            }
         }
         undoCount = tag.getInt("undoCount");
         undoPending = undoCount > 0;
@@ -9483,6 +9759,7 @@ public final class DeskEngine {
         int n = t.size() > 1 && isNumber(t.get(1)) ? (what.equals("GROUP") || palKind(what) >= 0 ? tnum(t, 1) : (int) number(t, 1)) : -1;
         int pk = palKind(what);
         int[] g = what.equals("GROUP") ? groups.get(n) : null;
+        int qsub = what.equals("SUB") ? subIndex(t, 1) : -1;
         Cue qc = null;
         if (what.equals("CUE")) {
             cueRef(t, 1);
@@ -9496,6 +9773,11 @@ public final class DeskEngine {
                 case "OUT" -> patch[ch] > 0 && Math.round(output(ch)) == 0;
                 case "CUE" -> qc != null && qc.expl[ch];
                 case "GROUP" -> g != null && contains(g, ch);
+                case "SUB" -> subContent[qsub][ch] != 0 || java.util.stream.IntStream.range(0, NP).anyMatch(q -> subParams[qsub][c * NP + q] >= 0);
+                case "PARK" -> parked[ch] >= 0 || parkScale[ch] >= 0 || parkP[ch] != 0;
+                case "CAPTURE" -> anyCaptured(ch);
+                case "MARK" -> progMark[ch];
+                case "ASSERT" -> progAssert[ch];
                 case "EFFECT" -> fx.running.stream().anyMatch(r -> r.effect() == c ? false : r.effect() == c) || fx.running.stream().anyMatch(r -> (n < 0 || r.effect() == n) && contains(r.chans(), c));
                 default -> pk >= 0 && palettes.get(what).containsKey(n) && java.util.Arrays.stream(PAL_PARAMS[pk]).anyMatch(q -> palettes.get(what).get(n)[palSlot(c, q)] >= 0);
             };

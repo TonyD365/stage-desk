@@ -135,7 +135,7 @@ public final class DeskLayout {
         "UNIV+", "UNIV-", "REL", "HILITE", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
         "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
         "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
-        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
+        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "SEARCH", "CHCHECK", "CHECK", "FLASHSK", "CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "SELNSUB", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
 
     /** The printed name of a key ("\n" splits a two-line name). */
     public static String keyLabel(String k) {
@@ -264,6 +264,15 @@ public final class DeskLayout {
             case "CUTGO" -> "Cut Go";
             case "CUTBACK" -> "Cut Back";
             case "MAKENULL" -> "Make\nNull";
+            case "CHCHECK" -> "Chan\nCheck";
+            case "CHECK" -> "Check";
+            case "FLASHSK" -> "Flash";
+            case "CHPERGRP" -> "Chan Per\nGroup";
+            case "NUMGRPS" -> "Num\nGroups";
+            case "INTERLEAVE" -> "Inter\nLeave";
+            case "JUMP" -> "Jump";
+            case "SEARCH" -> "Search";
+            case "SELNSUB" -> "Select\nNon-Sub";
             case "MIRRORIN" -> "Mirror\nIn";
             case "MIRROROUT" -> "Mirror\nOut";
             case "MIRROR" -> "Mirror";
@@ -443,14 +452,14 @@ public final class DeskLayout {
     public static final double CUE_TOP = 22.4, CUE_ROW_H = 1.3, SOFT_S0 = 0.8, SOFT_S1 = 2.1;
     /** Softkey pages (More SK steps through them). */
     public static final String[][] SOFT_PAGES = {
-        {"PATCH", "HILITE", "HOME", "SELMAN", "UNIV-", "UNIV+"},
-        {"FORMAT", "BLIND", "LIVE", "STOPFX", "BO", "CAPTURE"},
+        {"PATCH", "HILITE", "HOME", "SELMAN", "SELACT", "QUERY"},
+        {"FORMAT", "BLIND", "LIVE", "CAPTURE", "ADDRESS", "RECALL"},
         {"ODD", "EVEN", "REVERSE", "OFFSET", "REMDIM", "TRACE"},
-        {"MAKEMAN", "MAKEABS", "MAKENULL", "QUERY", "RECALL", "ADDRESS"},
+        {"MAKEMAN", "MAKEABS", "MAKENULL", "CHCHECK", "PARK", "FLASHSK"},
         {"CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "QONLY", "TRACE"}};
     /** Blind softkey pages: {Release} takes the selected channels' data out of the Blind cue or target. */
     public static final String[][] BLIND_PAGES = {
-        {"PATCH", "HILITE", "REL", "HOME", "UNIV-", "UNIV+"},
+        {"PATCH", "HILITE", "REL", "HOME", "SELMAN", "SELACT"},
         SOFT_PAGES[1], SOFT_PAGES[2], SOFT_PAGES[3], SOFT_PAGES[4]};
     /** Patch softkeys: the channel attributes (page 1) and the rest (page 2, More SK). */
     public static final String[][] PATCH_PAGES = {
@@ -474,6 +483,15 @@ public final class DeskLayout {
         }
         if (!tk.isEmpty() && (tk.get(0).equals("CUE") || tk.size() > 1 && tk.get(0).equals("REC") && tk.get(1).equals("CUE"))) {
             return CUE_PAGES;
+        }
+        if (tk.contains("QUERY")) {
+            return QUERY_PAGES;
+        }
+        if (tk.contains("RECALL")) {
+            return RECALL_PAGES;
+        }
+        if (!tk.isEmpty() && tk.get(0).equals("ADDRESS")) {
+            return ADDRESS_PAGES;
         }
         if (tk.contains("UPDATE") || tk.contains("QUICKUPDATE")) {
             return UPDATE_PAGES;
@@ -500,7 +518,12 @@ public final class DeskLayout {
     /** In the Cue List Index: Autoblock Clean and friends. */
     public static final String[][] CUES_PAGES = {{"ABCLEAN", "BLIND", "SELMAN", "STOPFX", "PATCH", "HILITE"}};
     /** {Offset} softkeys, while Offset is on the command line. */
-    public static final String[] OFFSET_SOFT = {"ODD", "EVEN", "REVERSE", "RANDOM", "MIRRORIN", "MIRROROUT"};
+    public static final String[][] OFFSET_PAGES = {{"ODD", "EVEN", "REVERSE", "RANDOM", "MIRRORIN", "MIRROROUT"},
+        {"CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "MIRRORIN", "MIRROROUT"}};
+    /** While Query / Recall From / Address is on the line: the conditions, the sources, the check modes. */
+    public static final String[][] QUERY_PAGES = {{"FULL", "OUT", "CUE", "GROUP", "SUB", "PARK"}, {"CAPTURE", "MARK", "EFFECT", "ASSERT", "AT", "SELMAN"}};
+    public static final String[][] RECALL_PAGES = {{"CUE", "SUB", "PARK", "IP", "FP", "CP"}, {"BP", "PRESET", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM"}};
+    public static final String[][] ADDRESS_PAGES = {{"CHECK", "FLASHSK", "FULL", "OUT", "NEXT", "LAST"}};
     /** {Fan} styles, while a fan (At a Thru b) is on the command line. */
     public static final String[] FAN_SOFT = {"MIRROR", "REVERSE", "RANDOM", "FAN", "HILITE", "SNEAK"};
     /** Command History softkeys. */
@@ -531,7 +554,7 @@ public final class DeskLayout {
             return ctx[Math.max(0, Math.min(ctx.length - 1, e.softPage))];
         }
         if (!tk.isEmpty() && tk.contains("OFFSET") && !tk.contains("AT")) {
-            return OFFSET_SOFT;
+            return OFFSET_PAGES[Math.min(1, Math.max(0, e.softPage))];
         }
         int at = tk.indexOf("AT");
         if (at >= 0 && tk.subList(at, tk.size()).contains("THRU")) {
