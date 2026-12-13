@@ -1394,7 +1394,11 @@ final class DisplayRenderer {
             double x0 = b.x0 + 0.2, x1 = b.x1 - 0.2, s1 = b.s1, h = b.s1 - b.s0;
             frame(x0, x1, s1 - h + 0.3, s1, 0x4A4B4E, 0x1C1D20);
             String l = k.equals("GO") ? "Go" : k.equals("BACK") ? "Stop/Back" : DeskLayout.keyLabel(k);
-            textC(l, x0, x1, s1 - h / 2 + 0.2, 0.75, TXT);
+            String[] ls = l.split("\n");
+            for (int j = 0; j < ls.length; j++) {
+                // two-line key names (Copy To, Address Patch) stack, centred
+                textC(ls[j], x0, x1, s1 - h / 2 + 0.2 + (ls.length - 1) * 0.45 - j * 0.9, ls.length > 1 ? 0.65 : 0.75, TXT);
+            }
         });
         PAINTERS.put("videoFrame", (e, b) -> {
             frame(b.x0, b.x1, b.s0, b.s1, 0x3A3B3E, 0x050506);
