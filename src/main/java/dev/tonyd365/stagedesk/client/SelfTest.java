@@ -738,9 +738,6 @@ public final class SelfTest {
         keys(d, "CHAN 9 ENTER");
         keys(d, "HILITE ENTER");
         expect("Highlight", e.output(8) == 100 && e.highlight);
-        keys(d, "LOWLT");
-        expect("Lowlight", Math.round(e.output(0)) == Math.round(50 * dev.tonyd365.stagedesk.desk.DeskEngine.LOWLIGHT / 100F));
-        keys(d, "LOWLT");
         keys(d, "HILITE ENTER");
         expect("Highlight Enter again leaves Highlight", !e.highlight);
         keys(d, "CHAN 2 AT 2 0 ENTER");
@@ -793,7 +790,7 @@ public final class SelfTest {
         keys(d, "REC CUE 9 ENTER");
         expect("Cue 9 keeps the colour", e.cues.get(90).params[dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 0);
         keys(d, "CHAN 1 ENTER");
-        keys(d, "HOME");
+        keys(d, "HOME ENTER");
         d.serverTick();
         expect("Home: green back to full", fixture(level).getGreen() == 255);
         keys(d, "DEL CUE 9 ENTER ENTER");
@@ -833,12 +830,12 @@ public final class SelfTest {
         e.faderMode = 3;
         // milestone 4: palettes and presets
         keys(d, "CHAN 1 ENTER");
-        keys(d, "HOME");
+        keys(d, "HOME ENTER");
         e.encPage = 2;
         e.encoder(0, -100);
         keys(d, "CHAN 1 REC CP 1 ENTER");
         keys(d, "CHAN 1 ENTER");
-        keys(d, "HOME");
+        keys(d, "HOME ENTER");
         keys(d, "CHAN 1 AT CP 1 ENTER");
         d.serverTick();
         expect("Color Palette 1 recalled: red 0", fixture(level).getRed() == 0 && fixture(level).getGreen() == 255);
@@ -859,6 +856,8 @@ public final class SelfTest {
         keys(d, "REC CUE 3 SLASH 1 ENTER");
         keys(d, "CHAN 6 AT 8 0 ENTER");
         keys(d, "REC CUE 3 SLASH 2 ENTER");
+        expect("Record Cue 3/n leaves the master on its list", e.list != 3 && e.lists.get(3).size() == 2);
+        e.useList(3);
         expect("Tracking: cue 3/2 does not move chan 5 but it tracks at 50", e.list == 3 && !e.cues.get(20).expl[4] && e.trackedLevel(e.cues, 20, 4) == 50 && e.cues.get(20).expl[5]);
         keys(d, "GOTOCUE 3 SLASH 1 TIME ENTER");
         keys(d, "CHAN 5 AT 3 0 ENTER");
@@ -967,7 +966,9 @@ public final class SelfTest {
         e.palettes.get("CP").remove(4);
         keys(d, "LIVE");
         keys(d, "DATA");
-        expect("Data latches", e.dataLatched);
+        expect("Data once: shown until the next key", e.dataShown() && !e.dataLatched);
+        keys(d, "DATA");
+        expect("Data twice latches", e.dataLatched);
         keys(d, "DATA");
         keys(d, "CHAN 1 ENTER");
         keys(d, "ABOUT");
@@ -1008,7 +1009,7 @@ public final class SelfTest {
         keys(d, "LIVE");
         expect("Back to Live Summary", !e.format && !e.tableView && !e.blind);
         // show files (Eos Browser > File, the world's Show File Archive)
-        int cuesBefore = e.cues.size();
+        int cuesBefore = e.lists.get(4).size();
         d.saveShow("Selftest Show");
         expect("Save: the show is in the archive, no unsaved changes", d.archive.containsKey("Selftest Show") && !d.dirty()
                 && d.showName.equals("Selftest Show"));
@@ -1019,13 +1020,13 @@ public final class SelfTest {
         expect("Every save adds a version", d.archive.get("Selftest Show").size() == versBefore + 1);
         java.util.Arrays.fill(d.parts, true);
         d.takeShow("Selftest Show", 1, false);
-        expect("Open the older version: the deleted cue is back", e.cues.size() == cuesBefore && !d.dirty());
+        expect("Open the older version: the deleted cue is back", e.lists.get(4).size() == cuesBefore && !d.dirty());
         java.util.Arrays.fill(d.parts, false);
         d.parts[1] = true;
         int groupsBefore = e.groups.size();
         e.groups.clear();
         d.takeShow("Selftest Show", 0, true);
-        expect("Merge only Groups: groups back, cues kept", e.groups.size() == groupsBefore && e.cues.size() == cuesBefore);
+        expect("Merge only Groups: groups back, cues kept", e.groups.size() == groupsBefore && e.lists.get(4).size() == cuesBefore);
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
         int newRow = 0;
         while (!d.fileRows().get(newRow).kind().equals("new")) {
@@ -1148,13 +1149,14 @@ public final class SelfTest {
         // palette reference: record chan 1 into a cue from CP 3, change CP 3, the cue follows
         keys(d, "SNEAK 0 ENTER");
         keys(d, "CHAN 1 ENTER");
-        keys(d, "HOME");
+        keys(d, "HOME ENTER");
         keys(d, "CHAN 1 AT CP 3 ENTER");
         keys(d, "REC CUE 5 SLASH 3 ENTER");
         keys(d, "CHAN 1 ENTER");
         e.encPage = 2;
         e.encoder(1, -100);
         keys(d, "CHAN 1 REC CP 3 ENTER");
+        e.useList(5);
         expect("Cue 5/3 follows the edited palette", e.trackedParam(e.cues, 30, 0, dev.tonyd365.stagedesk.desk.DeskEngine.GREEN) == 0);
         keys(d, "CHAN 2 1 ENTER");
         e.encPage = 1;
@@ -1196,8 +1198,8 @@ public final class SelfTest {
         keys(d, "DEL SUB 5 ENTER ENTER");
         keys(d, "SNEAK 0 ENTER");
         // milestone 12: the look of the reference: softkeys under monitor 2's command line, encoders in ML Controls
-        DeskLayout.Hit skh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 6.5, 1.4 + DeskLayout.FB_H, e);
-        expect("Monitor 2 bottom row: More SK", skh != null && "MORESK".equals(skh.key()));
+        DeskLayout.Hit skh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 6 * 5.5, 1.4 + DeskLayout.FB_H, e);
+        expect("Monitor 2 bottom row: six softkeys across the full width, no More SK cell", skh != null && skh.kind().equals("soft") && skh.index() == 5);
         DeskLayout.Hit skh1 = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 0.5, 1.4 + DeskLayout.FB_H, e);
         expect("Monitor 2 bottom row: S1 softkey", skh1 != null && skh1.kind().equals("soft"));
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
@@ -1630,7 +1632,7 @@ public final class SelfTest {
             e.syncMode();
             dsp.focus = 0;
             // phase 5 part 2: address park, scaled park, Park Enter confirm, Park Park, patch Offset, Label Label, Help, Clear
-            keys(d, "ADDRESS 4 0 0 AT 5 0 PARK ENTER");
+            keys(d, "ADDRESS 4 0 0 AT 1 2 8 PARK ENTER");
             expect("Address 400 parked at 50", Integer.valueOf(50).equals(e.parkedAddr.get(400)) && Byte.toUnsignedInt(e.dmx()[399]) == 128);
             keys(d, "ADDRESS PARK ENTER");
             expect("Address Park Enter unparks the addresses", e.parkedAddr.isEmpty());
@@ -1824,6 +1826,359 @@ public final class SelfTest {
             expect("Part removed", !e.chParts.containsKey(4));
             e.displays.close(0, e.displays.tabs.get(0).indexOf(dev.tonyd365.stagedesk.desk.Displays.PATCH));
             e.syncMode();
+            // ---- Eos audit 2, batch 1 ----
+            final int xPAN = dev.tonyd365.stagedesk.desk.DeskEngine.PAN, xTILT = dev.tonyd365.stagedesk.desk.DeskEngine.TILT,
+                    xRED = dev.tonyd365.stagedesk.desk.DeskEngine.RED, xINT = dev.tonyd365.stagedesk.desk.DeskEngine.INT;
+            e.useList(1);
+            e.tokens.clear();
+            // Copy To: the destination type is the word after Copy To
+            keys(d, "CHAN 3 0 1 THRU 3 0 3 AT 4 0 ENTER");
+            keys(d, "CHAN 3 0 1 THRU 3 0 3 REC GROUP 8 8 ENTER");
+            expect("Record ends with no channel selection", e.selection.length == 0);
+            keys(d, "GROUP 8 8 COPY PRESET 6 ENTER");
+            expect("Group 88 Copy To Preset 6 stores the channels in the preset, not a group", e.palettes.get("PRESET").containsKey(6)
+                    && e.palettes.get("PRESET").get(6)[300 * (dev.tonyd365.stagedesk.desk.DeskEngine.NP + 1)] == 40 && !e.groups.containsKey(6));
+            keys(d, "CHAN 3 0 1 THRU 3 0 2 COPY CP 7 ENTER");
+            expect("Channels Copy To CP 7 record them there", e.palettes.get("CP").containsKey(7));
+            keys(d, "GROUP 8 8 COPY COPY 7 7 ENTER");
+            expect("Copy To Copy To is Move To", e.groups.containsKey(77) && !e.groups.containsKey(88));
+            keys(d, "CUE 1 COPY GROUP 5 ENTER");
+            expect("Cue Copy To Group is an error", e.message.startsWith("Error: can't copy Cue to Group"));
+            keys(d, "CP 7 COPY PRESET 5 ENTER");
+            expect("Palette Copy To another kind is an error", e.message.startsWith("Error: can't copy"));
+            // tab bar: every tab and the "+" stay on the monitor; names as Eos
+            expect("Six tabs and the + fit the monitor", DeskLayout.TAB_X0 + 6 * DeskLayout.tabW(6) + DeskLayout.PLUS_W <= 46.0
+                    && DeskLayout.tabW(2) == DeskLayout.TAB_W);
+            e.blind = false;
+            boolean keepTable = e.tableView;
+            e.tableView = false;
+            expect("Tab names as Eos", dev.tonyd365.stagedesk.desk.Displays.tabLabel(e, 1).equals("Live Summary")
+                    && dev.tonyd365.stagedesk.desk.Displays.tabLabel(e, 2).equals("Playback Status Display")
+                    && dev.tonyd365.stagedesk.desk.Displays.tabLabel(e, 16).equals("Cue List")
+                    && dev.tonyd365.stagedesk.desk.Displays.tabLabel(e, 28).equals("Virtual Faders")
+                    && dev.tonyd365.stagedesk.desk.Displays.tabLabel(e, 33).equals("Color Path")
+                    && dev.tonyd365.stagedesk.desk.Displays.tabLabel(e, 100).equals("User Manual"));
+            e.tableView = true;
+            expect("Tab 1 follows the table view", dev.tonyd365.stagedesk.desk.Displays.tabLabel(e, 1).equals("Live Table"));
+            e.tableView = keepTable;
+            // target status bar
+            var stc = new dev.tonyd365.stagedesk.desk.DeskEngine.Cue();
+            stc.up = 30;
+            stc.down = 50;
+            stc.delay = 20;
+            stc.label = "Hello";
+            expect("Status bar: Dur is the total time, Focus / Mv / Label filled", DisplayRenderer.statusValue(e, stc, "Dur").equals("7")
+                    && DisplayRenderer.statusValue(e, stc, "Focus").equals("3") && DisplayRenderer.statusValue(e, stc, "Mv").equals("0")
+                    && DisplayRenderer.statusValue(e, stc, "Label").equals("Hello"));
+            // Clear deselects
+            keys(d, "CHAN 3 0 5 ENTER");
+            expect("A selection", e.selection.length == 1);
+            keys(d, "CLR");
+            expect("Clear on a terminated line deselects", e.selection.length == 0);
+            // selecting another list does not move the master
+            keys(d, "CHAN 3 0 6 AT 5 0 ENTER");
+            keys(d, "REC CUE 9 SLASH 1 ENTER");
+            int curBefore = e.current;
+            expect("Record Cue 9/1: the master keeps list 1", e.list == 1 && e.current == curBefore && e.lists.get(9).containsKey(10));
+            keys(d, "CUE 9 SLASH 1 ENTER");
+            expect("Cue 9/1 Enter shows list 9 and selects its cue only", e.list == 1 && e.current == curBefore && e.viewList() == 9 && e.selCue == 10);
+            e.useList(1);
+            expect("The view follows the master again", e.viewList() == 1);
+            keys(d, "SNEAK 0 ENTER");
+            // Back on the first cue fades to Cue Out
+            e.useList(11);
+            keys(d, "CHAN 3 0 7 AT FULL ENTER");
+            keys(d, "REC CUE 1 TIME 0 ENTER");
+            keys(d, "SNEAK 0 ENTER");
+            keys(d, "GOTOCUE 1 TIME ENTER");
+            for (int k = 0; k < 5; k++) {
+                e.tick();
+            }
+            expect("Cue 1 is up", e.current == 10 && Math.round(e.play[306]) == 100);
+            keys(d, "BACK");
+            for (int k = 0; k < 40; k++) {
+                e.tick();
+            }
+            expect("Back on the first cue: Cue Out", e.current == -1 && Math.round(e.play[306]) == 0 && e.message.contains("Cue Out"));
+            // Intensity Block flag, saved
+            keys(d, "CUE 1 IBLOCK ENTER");
+            expect("Cue 1 Intensity Block", e.cues.get(10).iblock);
+            var saved = new net.minecraft.nbt.CompoundTag();
+            e.save(saved, true);
+            var e2 = new dev.tonyd365.stagedesk.desk.DeskEngine();
+            e2.load(saved);
+            expect("Intensity Block is saved", e2.lists.get(11).get(10).iblock);
+            keys(d, "CUE 1 IBLOCK ENTER");
+            expect("Intensity Block again removes it", !e.cues.get(10).iblock);
+            e.useList(1);
+            // double presses
+            e.tokens.clear();
+            keys(d, "REC REC");
+            expect("Record Record = Record Only", e.tokens.equals(java.util.List.of("RECONLY")));
+            e.tokens.clear();
+            keys(d, "COPY COPY");
+            expect("Copy To Copy To = Move To", e.tokens.equals(java.util.List.of("MOVE")));
+            e.tokens.clear();
+            keys(d, "RECALL RECALL");
+            expect("Recall From Recall From = Recall From Cue", e.tokens.equals(java.util.List.of("RECALL", "CUE")));
+            e.tokens.clear();
+            // Shift map
+            keys(d, "SHIFT DELAY");
+            expect("Shift Delay = Follow", e.tokens.equals(java.util.List.of("FOLLOW")));
+            keys(d, "SHIFT DELAY");
+            expect("Shift Delay twice = Hang", e.tokens.equals(java.util.List.of("HANG")));
+            e.tokens.clear();
+            keys(d, "SHIFT BLOCK");
+            expect("Shift Block = Intensity Block", e.tokens.equals(java.util.List.of("IBLOCK")));
+            e.tokens.clear();
+            keys(d, "CHAN 3 0 9 AT 5 0 ENTER");
+            keys(d, "SHIFT SNEAK");
+            expect("Shift Sneak makes manual data unmanual (value stays)", e.prog[308] == -1 && Math.round(e.play[308]) == 50);
+            e.play[308] = 0;
+            keys(d, "CHAN 3 1 0 ENTER");
+            keys(d, "SHIFT HILITE");
+            expect("Shift Highlight: highlight with the selection, no Enter", e.highlight && e.tokens.isEmpty());
+            keys(d, "SHIFT HILITE");
+            expect("Shift Highlight again leaves it", !e.highlight);
+            keys(d, "CHAN 3 1 1 SHIFT FULL");
+            expect("Shift Full: full, Flash", e.prog[310] == 100 && e.message.equals("Flash"));
+            keys(d, "SNEAK 0 ENTER");
+            // +% / -% on typed channels
+            keys(d, "CHAN 3 1 2 AT 5 0 ENTER");
+            keys(d, "CHAN 3 1 2 PLUSP");
+            expect("1 +% selects and raises by the Plus % step", e.prog[311] == 60 && e.tokens.isEmpty());
+            e.setupTap("minusPct");
+            keys(d, "CHAN 3 1 2 MINUSP");
+            expect("Minus % reads Setup (15)", e.prog[311] == 45);
+            e.resetSetup();
+            // Home is a command
+            e.prog[313] = 70;
+            e.progP[313][xPAN] = 10;
+            e.progP[313][xRED] = 3;
+            keys(d, "CHAN 3 1 4 HOME");
+            expect("Home waits for Enter", e.progP[313][xPAN] == 10);
+            keys(d, "ENTER");
+            expect("Chan Home Enter: parameters home, intensity untouched", e.progP[313][xPAN] == dev.tonyd365.stagedesk.desk.DeskEngine.HOME[xPAN] && e.prog[313] == 70);
+            e.progP[313][xPAN] = 10;
+            keys(d, "CHAN 3 1 4 CP HOME ENTER");
+            expect("Chan Color Home homes only the colour", e.progP[313][xRED] == dev.tonyd365.stagedesk.desk.DeskEngine.HOME[xRED] && e.progP[313][xPAN] == 10);
+            keys(d, "SNEAK 0 ENTER");
+            // Sneak Sneak ends itself
+            keys(d, "CHAN 3 1 5 AT 6 0 ENTER");
+            keys(d, "SNEAK SNEAK");
+            expect("Sneak Sneak is self-terminating", e.tokens.isEmpty() && e.message.contains("Sneak"));
+            for (int k = 0; k < 120; k++) {
+                e.tick();
+            }
+            // Address: DMX value 0-255, universe, Full
+            keys(d, "ADDRESS 4 5 0 AT 2 3 0 ENTER");
+            expect("Address 450 At 230 is a DMX value", e.addrLive.get(450) == 230 && Byte.toUnsignedInt(e.dmx()[449]) == 230);
+            keys(d, "ADDRESS 4 5 1 FULL ENTER");
+            expect("Address 451 Full = 255", Byte.toUnsignedInt(e.dmx()[450]) == 255);
+            keys(d, "ADDRESS 9 SLASH 1 AT 5 ENTER");
+            expect("Address in another universe is an error", e.message.startsWith("Error"));
+            keys(d, "ADDRESS 1 SLASH 4 5 2 AT 1 0 0 ENTER");
+            expect("Address 1/452 At 100", Byte.toUnsignedInt(e.dmx()[451]) == 100);
+            e.addrLive.clear();
+            // Release is a Blind function; no Lowlight key
+            keys(d, "REL");
+            expect("Release in Live is an error", e.message.startsWith("Error: Release is a Blind function"));
+            expect("No Release or Lowlight softkey in Live", java.util.Arrays.stream(DeskLayout.pages(e)).flatMap(java.util.Arrays::stream)
+                    .noneMatch(k -> k.equals("REL") || k.equals("LOWLT")));
+            e.useList(12);
+            keys(d, "CHAN 3 1 6 AT FULL ENTER");
+            keys(d, "REC CUE 1 ENTER");
+            keys(d, "SNEAK 0 ENTER");
+            keys(d, "BLIND");
+            keys(d, "CHAN 3 1 6 ENTER");
+            expect("Blind: the cue holds chan 316", e.blindHas(315, xINT));
+            keys(d, "REL");
+            expect("Blind {Release} takes the channel's data out of the cue", !e.blindHas(315, xINT));
+            keys(d, "LIVE");
+            e.useList(1);
+            // Highlight level, Lowlight preset
+            keys(d, "CHAN 3 1 7 ENTER");
+            keys(d, "HILITE AT 5 0 ENTER");
+            expect("Highlight At 50: a temporary highlight level", e.highlight && Math.round(e.output(316)) == 50);
+            keys(d, "HILITE ENTER");
+            expect("Highlight Enter leaves it", !e.highlight && e.hiTemp == -1);
+            keys(d, "CHAN 3 2 0 THRU 3 2 2 ENTER");
+            keys(d, "NEXT");
+            e.tokens.clear();
+            keys(d, "HILITE ENTER");
+            expect("Highlight in a Next walk: the list sits at the lowlight preset", Math.round(e.output(319)) == 100 && Math.round(e.output(320)) == e.lowlightLevel);
+            e.setupTap("lowlightLevel");
+            expect("Lowlight Preset is a Setup value", Math.round(e.output(320)) == e.lowlightLevel && e.lowlightLevel != 15);
+            keys(d, "HILITE ENTER");
+            e.resetSetup();
+            keys(d, "CLR");
+            // Data: once = until the next key
+            keys(d, "DATA");
+            expect("Data once shows data", e.dataShown());
+            keys(d, "CLR");
+            expect("The next key ends Data", !e.dataShown());
+            // a collapsed category keeps a summary column
+            var xft = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().filter(f -> f.has(xRED)).findFirst().get();
+            int[] xcols = DeskLayout.tableParams(xft, 2);
+            expect("Collapsed Color keeps one summary column", java.util.Arrays.stream(xcols).filter(q -> q == DeskLayout.SUM - 1).count() == 1
+                    && java.util.Arrays.stream(xcols).noneMatch(q -> q == xRED));
+            // Delete Chan, Unpatch
+            e.type[324] = 1;
+            e.labels.put("CHAN 325", "Spot");
+            keys(d, "CHAN 3 2 5 AT 5 0 ENTER");
+            keys(d, "CHAN 3 2 5 REC GROUP 9 9 ENTER");
+            keys(d, "DEL CHAN 3 2 5 ENTER");
+            expect("Delete Chan 325 waits for a second Enter", e.patch[324] == 325);
+            keys(d, "ENTER");
+            expect("Delete Chan 325: unpatched, type and label reset, out of the group", e.patch[324] == 0 && e.type[324] == 0
+                    && !e.labels.containsKey("CHAN 325") && !e.groups.get(99).equals(new int[] {324}) && e.groups.get(99).length == 0);
+            e.patch[324] = 325;
+            e.patch[325] = 326;
+            e.type[325] = 2;
+            e.softPage = 0;
+            keys(d, "PATCH");
+            expect("Patch mode", e.patchMode);
+            expect("Patch softkeys: Proportion, Curve, GM Exempt ...", DeskLayout.softkeys(e)[0].equals("PROPORTION"));
+            keys(d, "3 2 6 UNPATCH ENTER ENTER");
+            expect("Unpatch Enter Enter resets patch and type", e.patch[325] == 0 && e.type[325] == 0);
+            // patch attributes
+            e.patch[327] = 328;
+            e.type[327] = 0;
+            keys(d, "3 2 8 PROPORTION 1 2 5 ENTER");
+            expect("Proportion 125", e.proportion[327] == 125);
+            keys(d, "3 2 8 CURVE 2 ENTER");
+            expect("Curve 2", e.curve[327] == 2);
+            keys(d, "3 2 8 CURVE ENTER");
+            expect("Curve removed", e.curve[327] == 0);
+            e.prog[327] = 80;
+            expect("Proportion 125 of 80 % is full", Byte.toUnsignedInt(e.dmx()[327]) == 255);
+            keys(d, "3 2 8 PROPORTION 5 0 ENTER");
+            expect("Proportion 50", Byte.toUnsignedInt(e.dmx()[327]) == 102);
+            keys(d, "3 2 8 PROPORTION ENTER");
+            e.grandMaster = 50;
+            expect("Grand Master halves it", Byte.toUnsignedInt(e.dmx()[327]) == 102);
+            keys(d, "3 2 8 GMEXEMPT ENTER");
+            expect("GM Exempt ignores the Grand Master", e.gmExempt[327] && Byte.toUnsignedInt(e.dmx()[327]) == 204);
+            e.grandMaster = 100;
+            keys(d, "3 2 8 GMEXEMPT ENTER");
+            keys(d, "3 2 8 LDFLAGS ENTER");
+            expect("LD Flags stored", e.ldFlags[327] && e.attrTags(327).contains("LD"));
+            keys(d, "3 2 8 LDFLAGS ENTER");
+            e.prog[327] = -1;
+            int xp = -1;
+            for (int i = 0; i < dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.size(); i++) {
+                var f = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.get(i);
+                if (f.has(xPAN) && f.has(xTILT) && xp < 0) {
+                    xp = i;
+                }
+            }
+            int panSlot = 0;
+            while (dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.get(xp).slots()[panSlot] != xPAN) {
+                panSlot++;
+            }
+            int tiltSlot = 0;
+            while (dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.get(xp).slots()[tiltSlot] != xTILT) {
+                tiltSlot++;
+            }
+            e.type[329] = xp;
+            e.patch[329] = 1;
+            e.progP[329][xPAN] = 20;
+            e.progP[329][xTILT] = 70;
+            expect("Pan and tilt as set", Byte.toUnsignedInt(e.dmx()[panSlot]) == Math.round(20 * 255 / 100F));
+            keys(d, "3 3 0 INVPAN ENTER");
+            expect("Invert Pan", Byte.toUnsignedInt(e.dmx()[panSlot]) == Math.round(80 * 255 / 100F));
+            keys(d, "3 3 0 INVPAN ENTER");
+            keys(d, "3 3 0 SWAPPT ENTER");
+            expect("Swap P/T", Byte.toUnsignedInt(e.dmx()[panSlot]) == Math.round(70 * 255 / 100F) && Byte.toUnsignedInt(e.dmx()[tiltSlot]) == Math.round(20 * 255 / 100F));
+            keys(d, "3 3 0 SWAPPT ENTER");
+            keys(d, "3 3 0 INVTILT ENTER");
+            expect("Invert Tilt", Byte.toUnsignedInt(e.dmx()[tiltSlot]) == Math.round(30 * 255 / 100F));
+            keys(d, "3 3 0 INVTILT ENTER");
+            e.type[329] = 0;
+            e.patch[329] = 330;
+            e.progP[329][xPAN] = -1;
+            e.progP[329][xTILT] = -1;
+            // Delete 3 in Patch deletes the channel
+            e.patch[330] = 331;
+            keys(d, "DEL 3 3 1 ENTER ENTER");
+            expect("Patch: Delete 331 Enter Enter", e.patch[330] == 0);
+            e.patch[330] = 331;
+            keys(d, "PATCH");
+            expect("Patch mode off", !e.patchMode);
+            // Delete forms
+            e.groups.put(41, new int[] {1});
+            e.groups.put(42, new int[] {2});
+            keys(d, "DEL GROUP 4 1 PLUS GROUP 4 2 ENTER ENTER");
+            expect("Delete Group 41 + Group 42", !e.groups.containsKey(41) && !e.groups.containsKey(42));
+            e.groups.put(51, new int[] {1});
+            e.groups.put(53, new int[] {2});
+            keys(d, "DEL GROUP 5 1 THRU 5 3 ENTER ENTER");
+            expect("Delete Group 51 Thru 53", !e.groups.containsKey(51) && !e.groups.containsKey(53));
+            for (int n : new int[] {61, 62, 63}) {
+                int[] pv = new int[dev.tonyd365.stagedesk.desk.DeskEngine.CHANNELS * (dev.tonyd365.stagedesk.desk.DeskEngine.NP + 1)];
+                java.util.Arrays.fill(pv, -1);
+                e.palettes.get("CP").put(n, pv);
+            }
+            keys(d, "DEL CP 6 1 THRU 6 3 ENTER ENTER");
+            expect("Delete CP 61 Thru 63", !e.palettes.get("CP").containsKey(61) && !e.palettes.get("CP").containsKey(63));
+            e.subContent[69][1] = 50;
+            e.subParams[69][5] = 30;
+            e.subUp[69] = 5;
+            e.labels.put("SUB 70", "Warm");
+            keys(d, "DEL SUB 7 0 ENTER ENTER");
+            expect("Delete Sub 70 clears contents, params, label and timing", e.subContent[69][1] == 0 && e.subParams[69][5] == -1
+                    && e.subUp[69] == 0 && !e.labels.containsKey("SUB 70"));
+            e.macros.put(77, new java.util.ArrayList<>(java.util.List.of("1")));
+            keys(d, "DEL MACRO 7 7 ENTER ENTER");
+            expect("Delete Macro 77", !e.macros.containsKey(77));
+            e.fx.effects.put(77, e.fx.effects.firstEntry().getValue());
+            keys(d, "DEL EFFECT 7 7 ENTER ENTER");
+            expect("Delete Effect 77", !e.fx.effects.containsKey(77));
+            e.snapshots.put(77, new net.minecraft.nbt.CompoundTag());
+            keys(d, "DEL SNAPSHOT 7 7 ENTER ENTER");
+            expect("Delete Snapshot 77", !e.snapshots.containsKey(77));
+            // Setup: Level, Delete Confirm, Record Confirm, Reset
+            e.setupTap("levelKey");
+            keys(d, "CHAN 3 3 2 LEVEL");
+            expect("Level reads Setup (90)", e.prog[331] == 90);
+            e.deleteConfirm = false;
+            e.groups.put(43, new int[] {3});
+            keys(d, "DEL GROUP 4 3 ENTER");
+            expect("Delete Confirm off: no second Enter", !e.groups.containsKey(43));
+            e.recordConfirm = false;
+            keys(d, "CHAN 3 3 2 REC GROUP 4 4 ENTER");
+            keys(d, "CHAN 3 3 2 REC GROUP 4 4 ENTER");
+            expect("Record Confirm off: overwrites at once", e.groups.containsKey(44) && !e.message.contains("exists"));
+            e.cueTime = 50;
+            e.autoMark = true;
+            e.resetSetup();
+            expect("Reset System setup values", e.cueTime == 30 && !e.autoMark && e.recordConfirm && e.deleteConfirm && e.levelKey == 80);
+            keys(d, "SNEAK 0 ENTER");
+            e.groups.remove(44);
+            e.groups.remove(77);
+            e.groups.remove(99);
+            e.palettes.get("PRESET").remove(6);
+            e.palettes.get("CP").remove(7);
+            // Help text for every key on the deck
+            java.util.Set<String> helpKeys = new java.util.TreeSet<>(DeskLayout.WORKING);
+            for (DeskLayout.Key hk : DeskLayout.KEYS) {
+                helpKeys.add(hk.key());
+            }
+            java.util.List<String> noHelp = new java.util.ArrayList<>();
+            for (String hk : helpKeys) {
+                e.tokens.clear();
+                e.key("HELP");
+                e.key(hk);
+                if (e.aboutTargetLines().contains("No help text for this key yet.")) {
+                    noHelp.add(hk);
+                }
+            }
+            e.helpNext = false;
+            e.aboutTarget = "";
+            e.tokens.clear();
+            e.displays.close(1, e.displays.active[1]);
+            expect("Every key has a help text (" + noHelp + ")", noHelp.isEmpty());
+            e.tokens.clear();
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

@@ -132,10 +132,10 @@ public final class DeskLayout {
     /** Keys the SD-1 software runs today; the rest say so when pressed. */
     public static final java.util.Set<String> WORKING = java.util.Set.of(
         "REC", "CUE", "SUB", "GROUP", "IP", "FP", "CP", "BP", "PRESET", "COPY", "MOVE", "DEL", "TIME", "TIME2", "PATCH", "UNDO",
-        "UNIV+", "UNIV-", "REL", "HILITE", "LOWLT", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
+        "UNIV+", "UNIV-", "REL", "HILITE", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
         "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
         "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
-        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
+        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
 
     /** The printed name of a key ("\n" splits a two-line name). */
     public static String keyLabel(String k) {
@@ -220,7 +220,15 @@ public final class DeskLayout {
             // keys only on the virtual keyboard and softkeys
             case "CHAN" -> "Chan";
             case "MOVE" -> "Move To";
-            case "LOWLT" -> "Lowlight";
+            case "SNAPSHOT" -> "Snapshot";
+            case "PROPORTION" -> "Proportion";
+            case "GMEXEMPT" -> "GM\nExempt";
+            case "INVPAN" -> "Invert\nPan";
+            case "INVTILT" -> "Invert\nTilt";
+            case "SWAPPT" -> "Swap\nP/T";
+            case "LDFLAGS" -> "LD\nFlags";
+            case "UNPATCH" -> "Unpatch";
+            case "IBLOCK" -> "Intensity\nBlock";
             case "REL" -> "Release";
             case "UNIV+" -> "Univ+";
             case "UNIV-" -> "Univ-";
@@ -271,6 +279,11 @@ public final class DeskLayout {
     // monitor regions, in s (up the glass)
     public static final double TOP_S0 = 25.2, CONTENT_S0 = 3.9, CONTENT_S1 = 25.0, TAB_S0 = 2.3, TAB_S1 = 3.6, CMD_S0 = 0.8, CMD_S1 = 2.1;
     public static final double TAB_X0 = 1.4, TAB_W = 8, PLUS_W = 1.6;
+
+    /** Width of one tab when {@code n} tabs share the bar: shrinks so every tab and the "+" stay on the monitor. */
+    public static double tabW(int n) {
+        return Math.min(TAB_W, (46 - TAB_X0 - PLUS_W - 0.2) / Math.max(1, n));
+    }
     // Channels (Table): tiles, and the cue strip under them
     public static final int GRID_COLS = 20, GRID_ROWS = 4;
     /** Cells on the Layout Sheet and the Pixel Map, one per channel; 15 x 8 show at a time and the wheel scrolls. */
@@ -414,10 +427,24 @@ public final class DeskLayout {
     public static final double CUE_TOP = 22.4, CUE_ROW_H = 1.3, SOFT_S0 = 0.8, SOFT_S1 = 2.1;
     /** Softkey pages (More SK steps through them). */
     public static final String[][] SOFT_PAGES = {
-        {"PATCH", "HILITE", "LOWLT", "REL", "UNIV-", "UNIV+"},
+        {"PATCH", "HILITE", "HOME", "SELMAN", "UNIV-", "UNIV+"},
         {"FORMAT", "BLIND", "LIVE", "STOPFX", "BO", "CAPTURE"},
         {"ODD", "EVEN", "REVERSE", "OFFSET", "REMDIM", "TRACE"},
         {"MAKEMAN", "MAKEABS", "MAKENULL", "QUERY", "RECALL", "ADDRESS"}};
+    /** Blind softkey pages: {Release} takes the selected channels' data out of the Blind cue or target. */
+    public static final String[][] BLIND_PAGES = {
+        {"PATCH", "HILITE", "REL", "HOME", "UNIV-", "UNIV+"},
+        SOFT_PAGES[1], SOFT_PAGES[2], SOFT_PAGES[3]};
+    /** Patch softkeys: the channel attributes (page 1) and the rest (page 2, More SK). */
+    public static final String[][] PATCH_PAGES = {
+        {"PROPORTION", "CURVE", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT"},
+        {"LDFLAGS", "UNPATCH", "PREHEAT", "PART", "LABEL", "OFFSET"}};
+
+    /** The softkey pages in force (More SK steps through them). */
+    public static String[][] pages(DeskEngine e) {
+        return e.patchMode ? PATCH_PAGES : e.blind ? BLIND_PAGES : SOFT_PAGES;
+    }
+
     /** Cue {Attributes} softkeys, while a cue is on the command line (as Eos after [Cue] n). */
     /** Effect List column starts (Eos effect editor fields). */
     public static final double[] FX_COLS = {0.8, 3, 7.6, 12.4, 16.6, 21.6, 24.2, 27, 30, 33, 35.3, 38.3, 43.2};
@@ -462,7 +489,8 @@ public final class DeskLayout {
         if (e.undoPending) {
             return HISTORY_SOFT;
         }
-        return SOFT_PAGES[Math.max(0, Math.min(SOFT_PAGES.length - 1, e.softPage))];
+        String[][] pg = pages(e);
+        return pg[Math.max(0, Math.min(pg.length - 1, e.softPage))];
     }
     // list displays
     public static final int LIST_ROWS = 13;
@@ -491,7 +519,7 @@ public final class DeskLayout {
         "CHAN", "AT", "THRU", "PLUS", "MINUS", "FULL", "OUT", "SNEAK",
         "7", "8", "9", "+%", "4", "5", "6", "-%",
         "1", "2", "3", "LAST", "0", ".", "BKSP", "NEXT",
-        "UNDO", "HILITE", "LOWLT", "REL", "PATCH", "UNIV-", "UNIV+", "ESC",
+        "UNDO", "HILITE", "HOME", "DATA", "PATCH", "UNIV-", "UNIV+", "ESC",
         "GO", "BACK", "BO", "GM-", "GM+", "FOLLOW", "HANG", "STOPFX"};
     public static final int VK_COLS = 8;
     /** Label keyboard (shown on monitor 1 while a label is typed). */
@@ -614,7 +642,30 @@ public final class DeskLayout {
 
     /** As above, without the categories collapsed in {@code collapsed} (bit per category: Focus 1, Color 2, Beam 4). */
     public static int[] tableParams(DeskEngine.FixtureType ft, int collapsed) {
-        return java.util.Arrays.stream(TB_ORDER).filter(ft::has).filter(q -> (collapsed & (1 << DeskEngine.categoryOf(q))) == 0).toArray();
+        // a collapsed category keeps one summary column (marker SUM - category) in place of its parameters
+        List<Integer> r = new ArrayList<>();
+        boolean[] done = new boolean[3];
+        for (int q : TB_ORDER) {
+            if (!ft.has(q)) {
+                continue;
+            }
+            int c = DeskEngine.categoryOf(q);
+            if ((collapsed & (1 << c)) == 0) {
+                r.add(q);
+            } else if (!done[c]) {
+                done[c] = true;
+                r.add(SUM - c);
+            }
+        }
+        return r.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** Marker of a collapsed category's summary column in {@link #tableParams}: SUM - category. */
+    public static final int SUM = -10;
+
+    /** The category (0 Focus, 1 Color, 2 Beam) of a table column parameter or summary marker. */
+    public static int colCategory(int q) {
+        return q <= SUM ? SUM - q : DeskEngine.categoryOf(q);
     }
 
     /** x of each column of a fixture-type table: [Ch, Intens, params...] starts, then the right edge. */
@@ -765,7 +816,7 @@ public final class DeskLayout {
     /** The menu box above its tab: {x0, bottom, top}. */
     public static double[] menuBox(DeskEngine e) {
         int n = menuRows(e).size();
-        double x0 = Math.max(0.2, Math.min(TAB_X0 + e.menuTab * TAB_W - 0.5, 46 - MENU_W - (e.menuSub ? SUB_W + 0.3 : 0) - 0.2));
+        double x0 = Math.max(0.2, Math.min(TAB_X0 + e.menuTab * tabW(e.displays.tabs.get(e.menuMon).size()) - 0.5, 46 - MENU_W - (e.menuSub ? SUB_W + 0.3 : 0) - 0.2));
         double bot = TAB_S1 + off(e.menuMon) + 0.35;
         return new double[] {x0, bot, bot + n * MENU_ROW};
     }
@@ -1004,17 +1055,17 @@ public final class DeskLayout {
             return new Hit("dlist", m, null, 0);
         }
         if (m == 1 && s < SOFT_S1 + FB_H) {
-            // softkey row under the command line: six softkeys and More SK
+            // softkey row under the command line: six softkeys across the full width (More SK is a deck key)
             String[] sk = softkeys(e);
-            int i = (int) (x / (46.0 / (sk.length + 1)));
-            return i >= sk.length ? new Hit("key", 0, "MORESK", 0) : new Hit("soft", i, sk[i], 0);
+            int i = Math.min(sk.length - 1, Math.max(0, (int) (x / (46.0 / sk.length))));
+            return new Hit("soft", i, sk[i], 0);
         }
         if (m == 1 && s >= CIA_S0 && s < CIA_S1) {
             // CIA: category keys and parameter tiles on the left, the four encoders on the right
             if (x < CIA_ENC_X0) {
                 if (s >= CIA_S1 - CIA_CAT_H) {
                     int c = (int) (x / (CIA_ENC_X0 / DeskEngine.ENC_PAGES.length));
-                    return new Hit(e.dataLatched ? "catfold" : "encpage", Math.min(DeskEngine.ENC_PAGES.length - 1, c), null, 0);
+                    return new Hit(e.dataShown() ? "catfold" : "encpage", Math.min(DeskEngine.ENC_PAGES.length - 1, c), null, 0);
                 }
                 int[] ps = e.encParams();
                 int i = (int) (x / (CIA_ENC_X0 / 4));
@@ -1037,13 +1088,14 @@ public final class DeskLayout {
                 return new Hit("dgear", m, null, 0);
             }
             int n = ds.tabs.get(m).size();
+            double tw = tabW(n);
             for (int i = 0; i < n; i++) {
-                double t0 = TAB_X0 + i * TAB_W;
-                if (x >= t0 && x < t0 + TAB_W - 0.2) {
-                    return new Hit(x >= t0 + TAB_W - 1.4 ? "dclose" : "dtab", m * 32 + i, null, 0);
+                double t0 = TAB_X0 + i * tw;
+                if (x >= t0 && x < t0 + tw - 0.2) {
+                    return new Hit(x >= t0 + tw - 1.4 ? "dclose" : "dtab", m * 32 + i, null, 0);
                 }
             }
-            double p0 = TAB_X0 + n * TAB_W;
+            double p0 = TAB_X0 + n * tw;
             if (x >= p0 && x < p0 + PLUS_W) {
                 return new Hit("dplus", m, null, 0);
             }
@@ -1218,8 +1270,8 @@ public final class DeskLayout {
 
     /** Cues shown in the cue list (keeps the current cue in view). */
     public static List<Integer> visibleCues(DeskEngine e) {
-        List<Integer> all = new ArrayList<>(e.cues.keySet());
-        int idx = Math.max(0, all.indexOf(e.current));
+        List<Integer> all = new ArrayList<>(e.viewCues().keySet());
+        int idx = Math.max(0, all.indexOf(e.viewCurrent()));
         int start = Math.max(0, Math.min(idx - 2, all.size() - CUE_ROWS));
         return all.subList(start, Math.min(all.size(), start + CUE_ROWS));
     }

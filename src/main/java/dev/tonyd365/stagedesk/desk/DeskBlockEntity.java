@@ -161,6 +161,7 @@ public class DeskBlockEntity extends BlockEntity {
             r.add(new FileRow("clrshow", "Clear Show", 1, false, false, false, "", 0));
             r.add(new FileRow("clrpatch", "Clear Patch", 1, false, false, false, "", 0));
             r.add(new FileRow("patch1to1", "Patch 1 to 1", 1, false, false, false, "", 0));
+            r.add(new FileRow("clrreset", "Reset System", 1, false, false, false, "", 0));
         }
         return r;
     }
@@ -238,6 +239,12 @@ public class DeskBlockEntity extends BlockEntity {
             case "clrshow" -> {
                 newShow();
                 engine.message = "Show cleared";
+            }
+            case "clrreset" -> {
+                // Reset System: a new show and every Setup value back to its default
+                newShow();
+                engine.resetSetup();
+                engine.message = "System reset";
             }
             case "clrpatch" -> {
                 java.util.Arrays.fill(engine.patch, 0);
@@ -346,7 +353,7 @@ public class DeskBlockEntity extends BlockEntity {
                 java.util.Arrays.fill(parts, false);
                 fileDialog = "parts";
             }
-            case "clrshow", "clrpatch", "patch1to1" -> {
+            case "clrshow", "clrpatch", "patch1to1", "clrreset" -> {
                 dialogFor = fr.kind();
                 fileDialog = "confirm";
             }

@@ -36,20 +36,20 @@ public final class Displays {
     public static final int BROWSER = 0;
 
     public static final List<Def> ALL = List.of(
-        new Def(38, "3D View", 0, true), new Def(BP, "Beam Palettes", 0, true), new Def(CHANNELS, "Channels (Table)", 0, true),
-        new Def(INUSE, "Channels In Use", 0, true), new Def(CP, "Color Palettes", 0, true), new Def(33, "Color Paths", 0, true),
-        new Def(CUES, "Cues", 0, true), new Def(CURVES, "Curves", 0, true), new Def(39, "Custom Direct Selects", 0, true),
+        new Def(38, "Augment3d", 0, true), new Def(BP, "Beam Palettes", 0, true), new Def(CHANNELS, "Channels (Table)", 0, true),
+        new Def(INUSE, "Channels In Use", 0, true), new Def(CP, "Color Palettes", 0, true), new Def(33, "Color Path", 0, true),
+        new Def(CUES, "Cue List", 0, true), new Def(CURVES, "Curves", 0, true), new Def(39, "Custom Direct Select", 0, true),
         new Def(99, "Diagnostics", 0, true), new Def(FXCHANS, "Effect Channels", 0, true), new Def(EFFECTS, "Effects", 0, true),
-        new Def(40, "Encoder Maps", 0, true), new Def(35, "Fader List Display", 0, true), new Def(FP, "Focus Palettes", 0, true),
+        new Def(40, "Encoder Mapping", 0, true), new Def(35, "Fader List Display", 0, true), new Def(FP, "Focus Palettes", 0, true),
         new Def(GROUPS, "Groups", 1, true), new Def(IP, "Intensity Palettes", 1, true), new Def(MACROS, "Macros", 1, true),
-        new Def(SHEET, "Magic Sheet", 1, true), new Def(14, "Magic Sheet List", 1, true), new Def(100, "Manual", 1, true),
+        new Def(SHEET, "Magic Sheet", 1, true), new Def(14, "Magic Sheet List", 1, true), new Def(100, "User Manual", 1, true),
         new Def(PARK, "Park", 1, true), new Def(PATCH, "Patch", 1, true), new Def(9, "Pixel Maps", 1, true),
-        new Def(PRESETS, "Presets", 1, true), new Def(PSD, "PSD", 1, true), new Def(OUTPUT, "sACN Output Viewer", 1, true),
+        new Def(PRESETS, "Presets", 1, true), new Def(PSD, "Playback Status Display", 1, true), new Def(OUTPUT, "sACN Output Viewer", 1, true),
         new Def(11, "Show Control", 1, true), new Def(SNAPSHOTS, "Snapshots", 1, true), new Def(SUBS, "Submaster List", 1, true),
         new Def(ABOUT, "About", 2, true), new Def(COLOR, "Color Picker", 2, true), new Def(HISTORY, "Command History", 2, true),
-        new Def(DIRECT, "Direct Selects", 2, true), new Def(FXSTATUS, "Effect Status", 2, true), new Def(36, "Fader Config", 2, true),
-        new Def(FADERS, "Faders", 2, true), new Def(31, "Lamp Controls", 2, true), new Def(5, "ML Controls", 2, true),
-        new Def(10, "Pixel Map Preview", 2, true), new Def(VKEY, "Virtual Keyboard", 2, true), new Def(41, "Video Stream", 2, true), new Def(FILE, "File", 2, true));
+        new Def(DIRECT, "Direct Selects", 2, true), new Def(FXSTATUS, "Effect Status", 2, true), new Def(36, "Fader Configuration", 2, true),
+        new Def(FADERS, "Virtual Faders", 2, true), new Def(31, "Lamp Controls", 2, true), new Def(5, "ML Controls", 2, true),
+        new Def(10, "Pixel Preview", 2, true), new Def(VKEY, "Virtual Keyboard", 2, true), new Def(41, "Video Stream", 2, true), new Def(FILE, "File", 2, true));
 
     /** A second (third ...) instance of a display is stored as tab + 1000 * (instance - 1): Tab 1.2 = 1001. */
     public static int base(int raw) {
@@ -87,6 +87,15 @@ public final class Displays {
             case BROWSER -> "Displays";
             default -> def(tab).name();
         };
+    }
+
+    /** The tab-bar text after the number: Tab 1 follows the live/blind mode and the view format. */
+    public static String tabLabel(DeskEngine e, int tab) {
+        if (base(tab) == CHANNELS) {
+            String view = e.blind ? (e.format ? "Spreadsheet" : e.tableView ? "Table" : "Summary") : e.tableView ? "Table" : "Summary";
+            return (e.blind ? "Blind " : "Live ") + view;
+        }
+        return tabName(tab);
     }
 
     public static final int MONITORS = 2, MAX_TABS = 6;

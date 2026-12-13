@@ -145,7 +145,7 @@ final class DisplayRenderer {
                     blindSpreadsheet(e, m);
                 } else if (e.format) {
                     String[] head = {"Chan", "Int", "Pan", "Tilt", "Red", "Grn", "Blue", "Focus", "Gobo", "Type"};
-                    list(e, m, "Live: Channels (Spreadsheet)", head, new double[] {1, 5, 9, 13, 17, 21, 25, 29, 33, 37},
+                    list(e, m, "Live Spreadsheet", head, new double[] {1, 5, 9, 13, 17, 21, 25, 29, 33, 37},
                             sheetRows(e));
                 } else {
                     channels(e, m);
@@ -155,11 +155,11 @@ final class DisplayRenderer {
             case Displays.MLCTRL -> mlControls(e);
             case Displays.PATCH -> {
                 if (e.patchByAddress) {
-                    list(e, m, "Patch by Address (Format: by Channel)", new String[] {"Address", "Chan", "Type (tap)", "Label", "Output"},
+                    list(e, m, "Patch", new String[] {"Address", "Chan", "Type", "Label", "Output"},
                             new double[] {1, 4.4, TYPE_X0, TYPE_X1 + 0.5, 31}, patchAddrRows(e));
                 } else {
-                    list(e, m, "Patch by Channel (Format: by Address)", new String[] {"Chan", "Address", "Type (tap)", "Label", "Footprint"},
-                            new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 31}, patchRows(e));
+                    list(e, m, "Patch", new String[] {"Chan", "Address", "Type", "Label", "Footprint", "Attributes"},
+                            new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 31, 38.5}, patchRows(e));
                 }
                 frame(AP_X0, AP_X1, AP_S0, AP_S1, 0xF0A030, 0x2A2010);
                 textC("Auto Patch", AP_X0, AP_X1, AP_S1 - 0.25, 0.6, ORANGE);
@@ -175,13 +175,13 @@ final class DisplayRenderer {
                 list(e, m, Displays.def(tab).name(), new String[] {"#", "Chans", "Abs", "Lock", "Type", "Label / Values"},
                         new double[] {1, 4.5, 8, 11, 14, 17.5}, paletteRows(e, k));
             }
-            case Displays.EFFECTS -> list(e, m, "Effect List (tap a field to change it)", new String[] {"Fx", "Label", "Type", "Pattern",
+            case Displays.EFFECTS -> list(e, m, "Effect List", new String[] {"Fx", "Label", "Type", "Pattern",
                 "Param", "Scale", "Cycle", "Entry", "Exit", "Grp", "Trail", "Attributes", "Dur"}, DeskLayout.FX_COLS, effectRows(e));
-            case Displays.FXSTATUS -> list(e, m, "Effect Status (tap to stop)", new String[] {"Effect", "Type", "Chans", "Running"},
+            case Displays.FXSTATUS -> list(e, m, "Effect Status", new String[] {"Effect", "Type", "Chans", "Running"},
                     new double[] {1, 9, 18, 30}, fxStatusRows(e));
-            case Displays.FXCHANS -> list(e, m, "Effect Channels (tap to stop the effect on that channel)", new String[] {"Chan", "Effect", "Type", "Param", "Now"},
+            case Displays.FXCHANS -> list(e, m, "Effect Channels", new String[] {"Chan", "Effect", "Type", "Param", "Now"},
                     new double[] {1, 8, 15, 24, 33}, fxChanRows(e));
-            case Displays.PARK -> list(e, m, "Park (tap to unpark)", new String[] {"Chan / Address", "Parked at", "Scaled", "Channels"},
+            case Displays.PARK -> list(e, m, "Park", new String[] {"Chan / Address", "Parked at", "Scaled", "Channels"},
                     new double[] {1, 9, 16, 22}, parkRows(e));
             case Displays.INUSE -> list(e, m, "Channels In Use", new String[] {"Chan", "Level", "Type"}, new double[] {1, 8, 15}, inUseRows(e));
             case Displays.SNAPSHOTS -> list(e, m, "Snapshots", new String[] {"#", "Monitor 1", "Monitor 2"}, new double[] {1, 6, 26}, snapRows(e));
@@ -195,11 +195,11 @@ final class DisplayRenderer {
                             i == e.macroCursor ? "< cursor" : ""});
                     }
                     cellColor = (row, col) -> row == e.macroCursor ? 0xFFF0B030 : TXT;
-                    list(e, m, "Macro Editor: Macro " + e.macroEdit + " (keys go in at the cursor)", new String[] {"Step", "Key", ""},
+                    list(e, m, "Macro Editor: Macro " + e.macroEdit, new String[] {"Step", "Key", ""},
                             new double[] {1, 6, 20}, rows);
                     cellColor = null;
                 } else {
-                    list(e, m, "Macro List (Learn n Enter ... Learn; tap Contents to edit)", new String[] {"Macro", "Label", "Contents"},
+                    list(e, m, "Macro List", new String[] {"Macro", "Label", "Contents"},
                             new double[] {1, 6, 15}, macroRows(e));
                 }
             }
@@ -210,33 +210,33 @@ final class DisplayRenderer {
                     case -1 -> DIM;
                     default -> TXT;
                 };
-                list(e, m, "Direct Selects (tap a bank's top button to change what it shows)", new String[] {"Bank 1", "Bank 2", "Bank 3"},
+                list(e, m, "Direct Selects", new String[] {"Bank 1", "Bank 2", "Bank 3"},
                         new double[] {1, 16.3, 31.5}, directRows(e));
                 cellColor = null;
             }
             case Displays.FILE -> fileBrowser(be, m);
             case Displays.COLOR -> colorPicker(e);
-            case Displays.CURVES -> list(e, m, "Curves (tap to apply to the selected channels)", new String[] {"#", "Curve", "Shape", "Chans"},
+            case Displays.CURVES -> list(e, m, "Curves", new String[] {"#", "Curve", "Shape", "Chans"},
                     new double[] {1, 5, 18, 38}, curveRows(e));
             case Displays.SHEET -> sheet(e, m);
             case Displays.VIEW3D -> view3d(be);
             case Displays.PIXPREVIEW -> pixelPreview(e, m);
-            case Displays.PIXMAPS -> list(e, m, "Pixel Maps (tap to preview)", new String[] {"#", "Map", "Channels", "Size"}, new double[] {1, 5, 20, 34},
+            case Displays.PIXMAPS -> list(e, m, "Pixel Maps", new String[] {"#", "Map", "Channels", "Size"}, new double[] {1, 5, 20, 34},
                     List.<String[]>of(new String[] {"1", "Desk map", "1-" + LAYOUT_CELLS, SHEET_COLS + " x " + ((LAYOUT_CELLS + SHEET_COLS - 1) / SHEET_COLS)}));
-            case Displays.SHOWCTRL -> list(e, m, "Show Control: real time clock (tap to change the trigger time)", new String[] {"Cue", "Trigger", "Label"},
+            case Displays.SHOWCTRL -> list(e, m, "Show Control", new String[] {"Cue", "Trigger", "Label"},
                     new double[] {1, 9, 24}, rtcRows(e));
             case Displays.DIAG -> list(e, m, "Diagnostics", new String[] {"Item", "Value"}, new double[] {1, 18}, diagRows(be));
-            case Displays.MANUAL -> list(e, m, "Manual (scroll)", new String[] {"Command", "Does"}, new double[] {1, 21}, MANUAL_ROWS);
-            case Displays.ENCMAPS -> list(e, m, "Encoder Maps", new String[] {"Page", "Encoders"}, new double[] {1, 10}, encMapRows());
-            case Displays.FADERCFG, Displays.FADERLIST -> list(e, m, tab == Displays.FADERCFG ? "Fader Config (tap Mode / Bump to change, Chans to assign the selection)" : "Fader List",
-                    new String[] {"Fader", "Level", "Mode (tap)", "Chans", "Bank", "Bump (tap)"}, new double[] {1, 7, 14, 22, 29, 36}, faderRows(e));
-            case Displays.PATHS -> list(e, m, "Color Paths (tap to use: Cue n Path p)", new String[] {"#", "Path"}, new double[] {1, 5},
+            case Displays.MANUAL -> list(e, m, "User Manual", new String[] {"Command", "Does"}, new double[] {1, 21}, MANUAL_ROWS);
+            case Displays.ENCMAPS -> list(e, m, "Encoder Mapping", new String[] {"Page", "Encoders"}, new double[] {1, 10}, encMapRows());
+            case Displays.FADERCFG, Displays.FADERLIST -> list(e, m, tab == Displays.FADERCFG ? "Fader Configuration" : "Fader List",
+                    new String[] {"Fader", "Level", "Mode", "Chans", "Bank", "Bump"}, new double[] {1, 7, 14, 22, 29, 36}, faderRows(e));
+            case Displays.PATHS -> list(e, m, "Color Path", new String[] {"#", "Path"}, new double[] {1, 5},
                     List.<String[]>of(new String[] {"0", "Linear (straight through RGB)"}, new String[] {"1", "Hue (around the colour circle)"},
                             new String[] {"2", "User: via " + e.pathVia[0] + " " + e.pathVia[1] + " " + e.pathVia[2] + "   [Set from picker]"}));
             case Displays.CUSTOMDS -> customDirect(e);
-            case Displays.SHEETLIST -> list(e, m, "Layout Sheet List (tap to open)", new String[] {"#", "Sheet"}, new double[] {1, 5},
+            case Displays.SHEETLIST -> list(e, m, "Layout Sheet List", new String[] {"#", "Sheet"}, new double[] {1, 5},
                     List.<String[]>of(new String[] {"1", "Layout Sheet: all channels, stage plan"}));
-            case Displays.LAMP -> list(e, m, "Lamp Controls (selected fixtures)",
+            case Displays.LAMP -> list(e, m, "Lamp Controls",
                     new String[] {"Action", "Does"}, new double[] {1, 12}, List.<String[]>of(new String[] {"Home", "every parameter to home"},
                             new String[] {"Center", "pan and tilt to 50"}, new String[] {"Open White", "full white, open gobo"},
                             new String[] {"Flip", "pan half a turn, tilt mirrored"}));
@@ -260,19 +260,20 @@ final class DisplayRenderer {
         // the tab tools gear in the lower left corner of the frame
         gear(0.7, (TAB_S0 + TAB_S1) / 2 + o, e.menuMon == m ? 0xF0A030 : 0x9A9CA3);
         List<Integer> tabs = ds.tabs.get(m);
+        double tw = DeskLayout.tabW(tabs.size());
         for (int i = 0; i < tabs.size(); i++) {
-            double x0 = TAB_X0 + i * TAB_W, x1 = x0 + TAB_W - 0.2;
+            double x0 = TAB_X0 + i * tw, x1 = x0 + tw - 0.2;
             boolean front = i == Math.min(ds.active[m], tabs.size() - 1);
             // Eos: one focused tab (gold) across the monitors; the other front tab is lit but grey-edged
             boolean act = front && m == ds.focus;
             int tb = tabs.get(i);
             boolean popup = CONTROL_TABS.contains(tb);
             frame(x0, x1, TAB_S0 + o, TAB_S1 + o, act ? 0xF0A030 : front ? 0x8A8C90 : 0x3A3B3E, act ? 0x2A2010 : front ? 0x1E1F22 : 0x101012);
-            String name = (m + 1) + "." + (i + 1) + " " + Displays.number(tb) + " " + Displays.tabName(tb);
-            text(fit(name, 0.6, TAB_W - 1.8), x0 + 0.3, TAB_S1 + o - 0.35, 0.6, act ? ORANGE : popup ? 0xFFC040A0 : front ? TXT : GREY);
+            String name = Displays.number(tb) + " " + Displays.tabLabel(e, tb);
+            text(fit(name, 0.6, tw - 1.8), x0 + 0.3, TAB_S1 + o - 0.35, 0.6, act ? ORANGE : popup ? 0xFFC040A0 : front ? TXT : GREY);
             text("x", x1 - 1.0, TAB_S1 + o - 0.35, 0.6, DIM);
         }
-        double px = TAB_X0 + tabs.size() * TAB_W;
+        double px = TAB_X0 + tabs.size() * tw;
         textC("+", px, px + PLUS_W, TAB_S1 + o - 0.2, 1.0, TXT);
         // command line (blue in Blind and Patch)
         boolean blueCmd = e.blind || e.patchMode || e.groupMode;
@@ -291,21 +292,21 @@ final class DisplayRenderer {
         // softkeys under the command line of monitor 2
         if (m == 1) {
             String[] sk = DeskLayout.softkeys(e);
-            double w = 46.0 / (sk.length + 1);
-            for (int i = 0; i <= sk.length; i++) {
-                String k = i < sk.length ? sk[i] : "MORESK";
-                boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight || k.equals("LOWLT") && e.lowlight
+            double w = 46.0 / sk.length;
+            for (int i = 0; i < sk.length; i++) {
+                String k = sk[i];
+                boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight
                         || k.equals("BLIND") && e.blind || k.equals("FORMAT") && e.format;
                 double sb = SOFT_S0 + DeskLayout.FB_H;
                 frame(i * w + 0.15, (i + 1) * w - 0.15, sb, sb + SOFT_S1 - SOFT_S0 - 0.1, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x141518);
                 // Eos two-row softkey window: the active page white below, the other page grey above
-                boolean paged = sk == DeskLayout.SOFT_PAGES[Math.max(0, Math.min(DeskLayout.SOFT_PAGES.length - 1, e.softPage))];
-                if (paged && i < sk.length) {
-                    String[] nx = DeskLayout.SOFT_PAGES[(e.softPage + 1) % DeskLayout.SOFT_PAGES.length];
+                String[][] pgs = DeskLayout.pages(e);
+                boolean paged = sk == pgs[Math.max(0, Math.min(pgs.length - 1, e.softPage))];
+                if (paged) {
+                    String[] nx = pgs[(e.softPage + 1) % pgs.length];
                     textC(i < nx.length ? DeskLayout.keyLabel(nx[i]).replace("\n", " ") : "", i * w, (i + 1) * w, sb + 1.12, 0.36, DIM);
                 }
                 textC(DeskLayout.keyLabel(k).replace("\n", " "), i * w, (i + 1) * w, sb + (paged ? 0.66 : 0.75), 0.5, on ? ORANGE : TXT);
-                textR(i < sk.length ? "S" + (i + 1) : "", (i + 1) * w - 0.3, sb + 0.45, 0.3, DIM);
             }
             faderStatusBar(e);
             cia(e);
@@ -382,7 +383,8 @@ final class DisplayRenderer {
         double x0 = b[0], x1 = x0 + DeskLayout.MENU_W;
         fl(6, x0 - 0.1, x1 + 0.1, b[1] - 0.1, b[2] + 0.1, 0x6A6C72, 0x1A1B1F);
         // the pointer down to the tab
-        double tx = TAB_X0 + e.menuTab * TAB_W + TAB_W / 2;
+        double mtw = DeskLayout.tabW(e.displays.tabs.get(e.menuMon).size());
+        double tx = TAB_X0 + e.menuTab * mtw + mtw / 2;
         if (tx > x0 && tx < x1) {
             rl(7, tx - 0.25, tx + 0.25, b[1] - 0.3, b[1] - 0.1, 0x6A6C72);
         }
@@ -649,17 +651,6 @@ final class DisplayRenderer {
                 case "title" -> {
                     text(DeskEngine.LIBRARY.get(Math.max(0, Math.min(DeskEngine.LIBRARY.size() - 1, t.type()))).name(),
                             t.x0() + 0.1, t.s1() - 0.2, 0.5, TXT);
-                    if (e.collapsedCats != 0) {
-                        // collapsed categories ([Data] & category key): named on the title, their columns hidden
-                        String[] cn = {"Focus", "Color", "Beam"};
-                        StringBuilder sb = new StringBuilder();
-                        for (int c = 0; c < 3; c++) {
-                            if ((e.collapsedCats & (1 << c)) != 0) {
-                                sb.append(sb.isEmpty() ? "" : ", ").append(cn[c]);
-                            }
-                        }
-                        textR("collapsed: " + sb + " >", t.x1() - 0.1, t.s1() - 0.25, 0.4, GREY);
-                    }
                 }
                 case "head" -> {
                     var ft = DeskEngine.LIBRARY.get(Math.max(0, Math.min(DeskEngine.LIBRARY.size() - 1, t.type())));
@@ -669,8 +660,8 @@ final class DisplayRenderer {
                     // category names over their columns, then the parameter names
                     String[] cat = {"Focus", "Color", "Beam"};
                     for (int i = 0; i < ps.length; i++) {
-                        int c = DeskEngine.categoryOf(ps[i]);
-                        if (i == 0 || DeskEngine.categoryOf(ps[i - 1]) != c) {
+                        int c = DeskLayout.colCategory(ps[i]);
+                        if (i == 0 || DeskLayout.colCategory(ps[i - 1]) != c) {
                             text(cat[c], cols[2 + i] + 0.1, t.s1() - 0.12, 0.38, GREY);
                         }
                     }
@@ -678,7 +669,7 @@ final class DisplayRenderer {
                     h[0] = "Ch";
                     h[1] = "Intens";
                     for (int i = 0; i < ps.length; i++) {
-                        h[2 + i] = ps[i] == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[ps[i]];
+                        h[2 + i] = ps[i] <= DeskLayout.SUM ? cat[DeskLayout.SUM - ps[i]] : ps[i] == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[ps[i]];
                     }
                     for (int i = 0; i < h.length; i++) {
                         textC(fit(h[i], 0.4, cols[i + 1] - cols[i] - 0.1), cols[i], cols[i + 1], t.s1() - 0.72, 0.4, GREY);
@@ -700,13 +691,36 @@ final class DisplayRenderer {
                     boolean data = out > 0 || e.prog[ch] >= 0;
                     if (data) {
                         int ref = e.prog[ch] >= 0 ? e.progRef[ch][0] : -1;
-                        textC(ref >= 0 && !e.dataLatched ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out), cols[1], cols[2], t.s1() - 0.3, 0.45,
+                        textC(ref >= 0 && !e.dataShown() ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out), cols[1], cols[2], t.s1() - 0.3, 0.45,
                                 intColor(e, ch, out));
                     }
                     for (int i = 0; i < ps.length; i++) {
                         int q = ps[i];
                         double x0 = cols[2 + i] + 0.05, x1 = cols[3 + i] - 0.05;
                         fl(0, x0, x1, t.s0() + 0.06, t.s1() - 0.06, edge, 0x000000);
+                        if (q <= DeskLayout.SUM) {
+                            // a collapsed category: one "*" when any of its parameters is not at default, in the strongest state's colour
+                            int sc = DeskLayout.SUM - q, best = -1, bestColor = C_DEFAULT;
+                            for (int pq = 0; pq < DeskEngine.NP; pq++) {
+                                if (DeskEngine.categoryOf(pq) != sc || !ft.has(pq)) {
+                                    continue;
+                                }
+                                boolean man = !e.blind && e.progP[ch][pq] >= 0;
+                                boolean nonDef = e.blind ? e.blindHas(ch, pq) : man || Math.round(e.paramLive(ch, pq)) != DeskEngine.HOME[pq];
+                                if (!nonDef) {
+                                    continue;
+                                }
+                                int rank = man ? 2 : 1;
+                                if (rank > best) {
+                                    best = rank;
+                                    bestColor = man ? C_MANUAL : e.blind ? C_UP : paramColor(e, ch, pq);
+                                }
+                            }
+                            if (best >= 0) {
+                                textC("*", x0, x1, t.s1() - 0.3, 0.5, bestColor);
+                            }
+                            continue;
+                        }
                         boolean man = !e.blind && e.progP[ch][q] >= 0;
                         int ref = man ? e.progRef[ch][1 + q] : -1;
                         int color = man ? C_MANUAL : C_DEFAULT;
@@ -716,7 +730,7 @@ final class DisplayRenderer {
                             color = paramColor(e, ch, q);
                         }
                         int bv = e.blind ? e.blindValue(ch, q) : 0;
-                        String v = e.blind ? (bv < 0 ? "" : Integer.toString(bv)) : ref >= 0 && !e.dataLatched ? refText(ref) : Integer.toString(Math.round(e.paramLive(ch, q)));
+                        String v = e.blind ? (bv < 0 ? "" : Integer.toString(bv)) : ref >= 0 && !e.dataShown() ? refText(ref) : Integer.toString(Math.round(e.paramLive(ch, q)));
                         textC(v, x0, x1, t.s1() - 0.3, 0.42, color);
                     }
                     if (e.parked[ch] >= 0) {
@@ -744,7 +758,7 @@ final class DisplayRenderer {
         boolean data = out > 0 || e.prog[ch] >= 0 || e.playCue() != null && e.playCue().expl[ch];
         if (data) {
             int ref = e.prog[ch] >= 0 ? e.progRef[ch][0] : -1;
-            String v = ref >= 0 && !e.dataLatched ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out);
+            String v = ref >= 0 && !e.dataShown() ? refText(ref) : out >= 100 ? "FL" : Integer.toString(out);
             int ic = intColor(e, ch, out);
             if (!e.blind && e.fadingCh(ch)) {
                 ic = lighter(ic); // data in transition: a lighter shade
@@ -823,7 +837,7 @@ final class DisplayRenderer {
             if (first == Integer.MIN_VALUE) {
                 continue;
             }
-            v = ref >= 0 && !e.dataLatched ? refText(ref) : differ ? "+" : Integer.toString(first);
+            v = ref >= 0 && !e.dataShown() ? refText(ref) : differ ? "+" : Integer.toString(first);
             textC(v, x0, x1, s1 - (1.32 + k * 0.5) * ts, 0.36 * ts, color);
         }
     }
@@ -940,7 +954,7 @@ final class DisplayRenderer {
             text(" | ", hx, top, 0.6, DIM);
             text("Manual Channels", hx + PanelDraw.width(" | ", 0.6), top, 0.6, C_MANUAL);
         }
-        if (e.dataLatched) {
+        if (e.dataShown()) {
             text("Data Latched", 30, top, 0.55, ORANGE);
         }
         if (e.blind) {
@@ -963,7 +977,7 @@ final class DisplayRenderer {
                 + (e.flexi == 7 ? e.viewGroupName() : "");
         textR(label, 45.5, top, 0.6, TXT);
         if (e.highlight) {
-            textR((e.lowlight ? "Highlight / Lowlight" : "Highlight") + "   ", 45.5 - PanelDraw.width(label, 0.6), top, 0.6, ORANGE);
+            textR("Highlight   ", 45.5 - PanelDraw.width(label, 0.6), top, 0.6, ORANGE);
         }
         if (e.tableView) {
             tableView(e, m);
@@ -977,8 +991,8 @@ final class DisplayRenderer {
         double so = stripOff;
         frame(0.3, 45.7, STRIP_S0 + so, STRIP_S1 + so - 0.4, 0xB08A40, 0x1C1C20);
         // the selected cue detail line (Eos): the selected cue, else the active one
-        int shownKey = e.selCue >= 0 && e.cues.containsKey(e.selCue) ? e.selCue : e.current;
-        DeskEngine.Cue c = shownKey >= 0 ? e.cues.get(shownKey) : null;
+        int shownKey = e.selCue >= 0 && e.viewCues().containsKey(e.selCue) ? e.selCue : e.viewCurrent();
+        DeskEngine.Cue c = shownKey >= 0 ? e.viewCues().get(shownKey) : null;
         Object[][] groups = {
             {3.2, new String[] {"Cue"}},
             {15.0, new String[] {"Int Up", "Int Down", "Focus", "Color", "Beam"}},
@@ -1008,14 +1022,22 @@ final class DisplayRenderer {
         }
     }
 
-    private static String statusValue(DeskEngine e, DeskEngine.Cue c, String col) {
+    static String statusValue(DeskEngine e, DeskEngine.Cue c, String col) {
         return switch (col) {
-            case "Cue" -> e.cueLabel(e.selCue >= 0 && e.cues.containsKey(e.selCue) ? e.selCue : e.current);
+            case "Cue" -> (e.viewList() == 1 ? "" : e.viewList() + "/") + DeskEngine.cueName(e.selCue >= 0 && e.viewCues().containsKey(e.selCue) ? e.selCue : e.viewCurrent());
             case "Int Up" -> time(c.up);
             case "Int Down" -> time(c.down);
-            case "Dur" -> c.delay > 0 ? time(c.delay) : "";
+            case "Dur" -> time(c.delay + Math.max(Math.max(c.up, c.down), Math.max(c.ftime, Math.max(c.ctime, c.btime))));
+            case "Focus" -> time(c.ftime >= 0 ? c.ftime : c.up);
+            case "Color" -> time(c.ctime >= 0 ? c.ctime : c.up);
+            case "Beam" -> time(c.btime >= 0 ? c.btime : c.up);
+            case "P" -> c.parts.isEmpty() ? "" : Integer.toString(c.parts.size());
+            case "Mv" -> Integer.toString(c.moves());
+            case "R" -> c.rate == 100 ? "" : c.rate + "%";
+            case "Label" -> c.label;
+            case "FX" -> c.fxRuns.isEmpty() ? "" : Integer.toString(c.fxRuns.get(0)[0]) + (c.fxRuns.size() > 1 ? "+" : "");
             case "M" -> c.mark ? "M" : "";
-            case "B" -> c.blocked ? "B" : "";
+            case "B" -> c.blocked ? "B" : anyBlock(c) ? "b" : c.iblock ? "I" : "";
             case "A" -> c.asserted ? "A" : "";
             case "Fw/Hg" -> c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "";
             case "Rate" -> c.rate == 100 ? "" : c.rate + "%";
@@ -1051,7 +1073,9 @@ final class DisplayRenderer {
     /** PSD (Tab 2) as Eos: the cue list with Eos's columns; the current cue gold, red while its fade runs, the selected cue
      * with a gold outline, ">" before a cue a follow / hang will fire. */
     private static void psd(DeskEngine e, int m) {
-        text("Cue List " + e.list, 0.5, CONTENT_S1 - 0.05, 0.6, TXT);
+        var vc = e.viewCues();
+        int vcur = e.viewCurrent(), vl = e.viewList();
+        text("Cue List " + vl, 0.5, CONTENT_S1 - 0.05, 0.6, TXT);
         textC(e.trackMode ? "Tracking" : "Cue Only", 0, 46, CONTENT_S1 - 0.05, 0.55, GREY);
         textR("Proportional", 45.5, CONTENT_S1 - 0.05, 0.55, GREY);
         String[] head = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "Flags", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Ext Links"};
@@ -1067,11 +1091,11 @@ final class DisplayRenderer {
             x += w[i];
         }
         List<Integer> vis = DeskLayout.visibleCues(e);
-        Integer pend = e.pending();
+        Integer pend = vl == e.list ? e.pending() : null;
         for (int r = 0; r < vis.size(); r++) {
             int k = vis.get(r);
-            DeskEngine.Cue c = e.cues.get(k);
-            boolean isCur = k == e.current, running = isCur && e.fading() && !e.fadePaused;
+            DeskEngine.Cue c = vc.get(k);
+            boolean isCur = k == vcur, running = isCur && e.fading() && !e.fadePaused;
             double s = CUE_TOP - r * CUE_ROW_H;
             if (isCur) {
                 rect(0.3, 45.7, s - CUE_ROW_H + 0.06, s, running ? 0x3A1010 : 0x2E2410);
@@ -1080,8 +1104,8 @@ final class DisplayRenderer {
                 fl(1, 0.3, 45.7, s - CUE_ROW_H + 0.04, s - 0.02, 0xD8A020, isCur ? (running ? 0x3A1010 : 0x2E2410) : 0x0A0A0B);
             }
             int color = running ? 0xFFFF5050 : isCur ? 0xFFF0B030 : TXT;
-            Integer prev = e.cues.lowerKey(k);
-            DeskEngine.Cue pc = prev == null ? null : e.cues.get(prev);
+            Integer prev = vc.lowerKey(k);
+            DeskEngine.Cue pc = prev == null ? null : vc.get(prev);
             boolean fired = pc != null && (pc.follow >= 0 || pc.hang != -1);
             int dur = c.delay + Math.max(Math.max(c.up, c.down), Math.max(c.ftime, Math.max(c.ctime, c.btime)));
             boolean partAssert = false, partMark = false;
@@ -1093,10 +1117,10 @@ final class DisplayRenderer {
                     disc[kk] |= c.chTime[ch * 4 + kk] >= 0;
                 }
             }
-            String flags = (c.mark || partMark ? "M" : "") + (c.blocked ? "B" : "") + (c.asserted ? "A" : partAssert ? "a" : "")
+            String flags = (c.mark || partMark ? "M" : "") + (c.blocked ? "B" : anyBlock(c) ? "b" : "") + (c.iblock ? "I" : "") + (c.asserted ? "A" : partAssert ? "a" : "")
                     + (c.allFade ? "*" : "") + (c.preheat ? "P" : "");
-            String link = c.linkKey < 0 ? "" : e.cues.containsKey(c.linkKey) || c.linkList != e.list
-                    ? (c.linkList == e.list || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
+            String link = c.linkKey < 0 ? "" : vc.containsKey(c.linkKey) || c.linkList != vl
+                    ? (c.linkList == vl || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
             Integer rt = e.rtc.get(k);
             String[] cells = {(fired ? ">" : "") + DeskEngine.cueName(k), time(c.up) + (disc[0] ? "+" : ""), time(c.down),
                 time(c.ftime >= 0 ? c.ftime : c.up) + (disc[1] ? "+" : ""), time(c.ctime >= 0 ? c.ctime : c.up) + (disc[2] ? "+" : ""),
@@ -1105,7 +1129,7 @@ final class DisplayRenderer {
                 c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
                 c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve),
                 c.rate == 100 ? "" : c.rate + "%", c.label, c.fxRuns.isEmpty() ? "" : Integer.toString(c.fxRuns.get(0)[0]) + (c.fxRuns.size() > 1 ? "+" : ""),
-                (c.execMacro >= 0 ? "Mac " + c.execMacro + " " : "")
+                (c.execMacro >= 0 ? "M" + c.execMacro + " " : "")
                 + (rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24))};
             if (!c.scene.isEmpty()) {
                 // a scene starts here: a green bar above the cue, with its name
@@ -1376,7 +1400,7 @@ final class DisplayRenderer {
             }
         }
         if (rows.size() > DeskLayout.listRows(m)) {
-            textR((off + 1) + "-" + Math.min(rows.size(), off + DeskLayout.listRows(m)) + " of " + rows.size() + " (scroll)", 33, CONTENT_S1 - 0.05, 0.55, DIM);
+            textR((off + 1) + "-" + Math.min(rows.size(), off + DeskLayout.listRows(m)) + " of " + rows.size(), 33, CONTENT_S1 - 0.05, 0.55, DIM);
         }
     }
 
@@ -1393,7 +1417,7 @@ final class DisplayRenderer {
                 }
             }
             r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), e.chanLabel(ch), len + " ch" + (e.preheat[ch] > 0 ? "  Preheat " + e.preheat[ch] + "%" : "")
-                + (e.overlaps(ch) ? "  OVERLAP" : "")});
+                + (e.overlaps(ch) ? "  OVERLAP" : ""), e.attrTags(ch)});
         }
         return r;
     }
@@ -1427,7 +1451,7 @@ final class DisplayRenderer {
             DeskEngine.Cue q = c.getValue();
             r.add(new String[] {e.cueLabel(c.getKey()), time(q.up), time(q.down), q.delay > 0 ? time(q.delay) : "",
                 q.follow >= 0 ? "F" + time(q.follow) : q.hang != -1 ? "H" + time(q.hang) : "",
-                (q.mark ? "M" : "") + (q.blocked ? "B" : "") + (q.asserted ? "A" : "") + (q.allFade ? "*" : ""), Integer.toString(q.moves()), q.label});
+                (q.mark ? "M" : "") + (q.blocked ? "B" : anyBlock(q) ? "b" : "") + (q.iblock ? "I" : "") + (q.asserted ? "A" : "") + (q.allFade ? "*" : ""), Integer.toString(q.moves()), q.label});
         }
         return r;
     }
@@ -1697,7 +1721,7 @@ final class DisplayRenderer {
     /** Top view of the fixtures on the universe, around the desk, lit by their output. */
     private static void view3d(DeskBlockEntity be) {
         DeskEngine e = be.engine;
-        text("3D View (plan)", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        text("Augment3d", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
         frame(1, 45, 4.2, 24.0, 0x2A2B2E, 0x08090A);
         double cx = 23, cs = 13, sc = 0.9;
         // the desk
@@ -1725,12 +1749,13 @@ final class DisplayRenderer {
     /** "Rows a-b of n (scroll)" for a layout display scrolled to grid row {@code top}. */
     private static String layoutRange(int top) {
         int rows = (LAYOUT_CELLS + SHEET_COLS - 1) / SHEET_COLS;
-        return "  Rows " + (top + 1) + "-" + (top + LAYOUT_ROWS) + " of " + rows + " (scroll)";
+        return "Rows " + (top + 1) + "-" + (top + LAYOUT_ROWS) + " of " + rows;
     }
 
     private static void pixelPreview(DeskEngine e, int m) {
         int top = gridTop(e, m);
-        text("Pixel Map Preview: Map 1" + (e.layoutEdit ? "  [EDIT: select, tap a cell]" : "  [tap here to edit]") + layoutRange(top), 0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
+        text("Pixel Preview" + (e.layoutEdit ? " [Edit]" : ""), 0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
+        textR(layoutRange(top).trim(), 45.5, CONTENT_S1 - 0.05, 0.55, DIM);
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
             int col = e.pixCell[ch] % SHEET_COLS, row = e.pixCell[ch] / SHEET_COLS - top;
             if (row < 0 || row >= LAYOUT_ROWS) {
@@ -1746,7 +1771,7 @@ final class DisplayRenderer {
     }
 
     private static void customDirect(DeskEngine e) {
-        text("Custom Direct Selects: channels", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        text("Custom Direct Select", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
         int shown = Math.min(DeskEngine.CHANNELS, LIST_ROWS * 10);
         for (int ch = 0; ch < shown; ch++) {
             int row = ch / 10, col = ch % 10;
@@ -1780,12 +1805,22 @@ final class DisplayRenderer {
         return r;
     }
 
+    /** Some channels are blocked in the cue, but not the whole cue. */
+    private static boolean anyBlock(DeskEngine.Cue c) {
+        for (boolean b : c.blockedCh) {
+            if (b) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Layout sheet: each patched channel as a lamp icon in rows, coloured by what it outputs; tap to select. */
     private static void sheet(DeskEngine e, int m) {
         int top = gridTop(e, m);
         int rowsAll = (DeskLayout.SHEET_CELLS + SHEET_COLS - 1) / SHEET_COLS;
-        text("Magic Sheet 1" + (e.layoutEdit ? "  [EDIT]" : "  [tap here to edit]") + "  Rows " + (top + 1) + "-" + (top + LAYOUT_ROWS) + " of " + rowsAll,
-                0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
+        text("Magic Sheet 1" + (e.layoutEdit ? " [Edit]" : ""), 0.5, CONTENT_S1 - 0.05, 0.7, e.layoutEdit ? 0xFFF0D060 : ORANGE);
+        textR("Rows " + (top + 1) + "-" + (top + LAYOUT_ROWS) + " of " + rowsAll, 45.5, CONTENT_S1 - 0.05, 0.55, DIM);
         if (e.layoutEdit) {
             // edit grid: dotted cell corners, like the Eos magic sheet editor's grid
             for (int r = 0; r < LAYOUT_ROWS; r++) {
@@ -2040,6 +2075,7 @@ final class DisplayRenderer {
                 String what = switch (be.dialogFor) {
                     case "clrshow" -> "clear the show";
                     case "clrpatch" -> "clear the patch";
+                    case "clrreset" -> "reset the system (a new show and every Setup value back to its default)";
                     default -> "patch every channel 1 to 1";
                 };
                 text("Do you really want to " + what + "?", 2, r1 - 0.3, 0.75, 0xFFE03030);
@@ -2146,7 +2182,7 @@ final class DisplayRenderer {
 
     private static void faders(DeskEngine e, int m) {
         double fdh = DeskLayout.fdH(m);
-        text("Faders", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
+        text("Virtual Faders", 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
         double w = 46.0 / PER_ROW;
         int page = Math.max(0, e.faderMode - 3);
         textR("Page " + (page + 1) + " (faders " + (page * 40 + 1) + "-" + (page * 40 + 40) + ")", 45.5, CONTENT_S1 - 0.05, 0.6, GREY);

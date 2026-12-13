@@ -118,7 +118,24 @@ public final class Playback {
         TreeMap<Integer, DeskEngine.Cue> cues = e.lists.get(list);
         Integer prev = cues == null || current < 0 ? null : cues.lowerKey(current);
         if (prev == null) {
-            return "List " + list + ": no previous cue";
+            // Eos: Back with nothing before the cue fades to Cue Out (every intensity to 0 in the back time)
+            up = down = e.backTime * 2;
+            delay = 0;
+            for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+                from[ch] = play[ch];
+                to[ch] = 0;
+                fromP[ch] = playP[ch].clone();
+                toP[ch] = playP[ch].clone();
+                if (play[ch] > 0) {
+                    moved[ch] = stamp;
+                }
+            }
+            ticks = Math.max(1, up);
+            elapsed = 0;
+            paused = false;
+            current = -1;
+            pending = -1;
+            return "Back " + list + ": Cue Out";
         }
         fadeTo(e, prev, stamp);
         return "Back " + list + "/" + DeskEngine.cueName(prev);
