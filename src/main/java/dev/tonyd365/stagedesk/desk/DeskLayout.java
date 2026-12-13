@@ -332,12 +332,12 @@ public final class DeskLayout {
         return Math.min(TAB_W, (46 - TAB_X0 - PLUS_W - 0.2) / Math.max(1, n));
     }
     // Channels (Table): tiles, and the cue strip under them
-    public static final int GRID_COLS = 20, GRID_ROWS = 4;
+    public static final int GRID_COLS = 20;
     /** Cells on the Layout Sheet and the Pixel Map, one per channel; 15 x 8 show at a time and the wheel scrolls. */
     public static final int LAYOUT_CELLS = DeskEngine.CHANNELS, LAYOUT_ROWS = 8;
     /** The Magic Sheet has room past the channels for its objects (8 more rows). */
     public static final int SHEET_CELLS = LAYOUT_CELLS + 15 * 8;
-    public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, GRID_ROW_H = 1.75, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
+    public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
     // PSD cue rows and the softkey row
     public static final int CUE_ROWS = 11;
     /** Monitor 2 has the softkey row under its command line; its bottom bars sit this much higher. */
@@ -715,16 +715,6 @@ public final class DeskLayout {
         return e.groupBy5 ? (GRID_X1 - GRID_X0 - (n / 5 - 1) * GRID_GAP) / n : (GRID_X1 - GRID_X0) / n;
     }
 
-    /** Column under x, -1 in a gap between groups of five. */
-    public static int colAt(DeskEngine e, int m, double x) {
-        for (int c = 0; c < cols(e, m); c++) {
-            if (x >= colX(e, m, c) && x < colX(e, m, c) + tileW(e, m)) {
-                return c;
-            }
-        }
-        return -1;
-    }
-
     /** A channel whose fixture has more than intensity: its tile shows the Focus, Color and Beam rows. */
     public static boolean tall(DeskEngine e, int ch) {
         for (int q = 0; q < DeskEngine.NP; q++) {
@@ -908,11 +898,6 @@ public final class DeskLayout {
     /** One row of the tab tools menu or of the display's configuration submenu. kind: row, zoom (two halves), sub (the
      * display's name and an arrow), check, radio, btn2 (two buttons), btn (one). */
     public record MenuRow(String kind, String key, String text, boolean on, boolean enabled, String key2, String text2) {
-    }
-
-    private static boolean hasColumns(int tab) {
-        return tab != Displays.CHANNELS && tab != Displays.BROWSER && tab != Displays.VKEY && tab != Displays.MLCTRL
-                && tab != Displays.COLOR && tab != Displays.FADERS;
     }
 
     public static List<MenuRow> menuRows(DeskEngine e) {

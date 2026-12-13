@@ -341,7 +341,7 @@ public class DeskBlock extends BaseEntityBlock {
                 }
                 e.displays.scroll[m] = Math.max(0, Math.min(list.maxScroll(), list.first - dir));
             }
-            case "grid", "lmove" -> {
+            case "grid", "lmove", "msedit", "msobj" -> {
                 if (h.kind().equals("grid") && h.key() == null) {
                     return false;
                 }

@@ -293,6 +293,10 @@ public final class Tabs {
         public double countX = 33, countS = CONTENT_S1 - 0.05;
         /** A tab that draws its own rows: called with the row's box and the index of its data. */
         public java.util.function.BiConsumer<Box, Integer> rowDraw;
+        /** Boxes of the tab's own (instead of or besides the title and heads): drawn first, under the rows. */
+        public final java.util.List<Box> extra = new java.util.ArrayList<>();
+        /** Whether the "first-last of total" note shows. */
+        public boolean count = true;
 
         public Table(String title, String[] head, double[] col, java.util.List<String[]> rows) {
             this.title = title;
@@ -329,6 +333,7 @@ public final class Tabs {
         }
         root.data = d;
         if (d != null) {
+            d.extra.forEach(root::add);
             root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, d.title));
             for (int i = 0; i < d.head.length; i++) {
                 root.add(text(d.col[i], 45.7, LIST_HEAD, 0.6, 0, GREY, d.head[i]));

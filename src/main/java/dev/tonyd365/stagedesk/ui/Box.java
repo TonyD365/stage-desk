@@ -17,7 +17,7 @@ public final class Box {
     /** A held left button keeps sending the control under the pointer (pads, charts, faders). */
     public static final int DRAG = 2;
 
-    /** What a tap at (x, s) gives, in the coordinates of the box (inside a {@link Kind#SCALE} box: its design coordinates). */
+    /** What a tap at (x, s) gives, in the coordinates of the box. */
     public interface Hitter {
         DeskLayout.Hit at(double x, double s);
     }
@@ -31,8 +31,6 @@ public final class Box {
         COL,
         /** Children fill a cols by rows grid in reading order. */
         GRID,
-        /** Children are laid out in design coordinates and fitted (vertically, top aligned) into this box. */
-        SCALE,
         /** Children carry a {@link #row} and {@link #col}; only the rows from {@link #first} that fit are shown. */
         LIST
     }
@@ -59,8 +57,6 @@ public final class Box {
 
     // grid
     public int cols = 1, rows = 1;
-    // scale: the design height and the resulting s' = k * s + b
-    public double dS0, dS1, k = 1, b = 0;
     // list
     public double rowH = 1, colW;
     public int total, first, row, col;
@@ -95,15 +91,6 @@ public final class Box {
         b.kind = Kind.GRID;
         b.cols = Math.max(1, cols);
         b.rows = Math.max(1, rows);
-        return b;
-    }
-
-    /** Design space s from {@code dS0} to {@code dS1}, squeezed to fit (never enlarged) and aligned to the top of the box. */
-    public static Box scale(double dS0, double dS1) {
-        Box b = new Box();
-        b.kind = Kind.SCALE;
-        b.dS0 = dS0;
-        b.dS1 = dS1;
         return b;
     }
 
@@ -254,13 +241,6 @@ public final class Box {
                     kids.get(i).place(x0 + c * cw, x0 + (c + 1) * cw, s1 - (r + 1) * ch, s1 - r * ch);
                 }
             }
-            case SCALE -> {
-                k = Math.min(1, (s1 - s0) / (dS1 - dS0));
-                b = s1 - k * dS1;
-                for (Box c : kids) {
-                    c.layoutKids();
-                }
-            }
             case LIST -> {
                 int vis = visibleRows();
                 first = Math.max(0, Math.min(first, Math.max(0, total - vis)));
@@ -304,15 +284,14 @@ public final class Box {
             return null;
         }
         int f = inherited | flags;
-        double cs = kind == Kind.SCALE ? (s - b) / k : s;
         for (int i = kids.size() - 1; i >= 0; i--) {
-            DeskLayout.Hit h = kids.get(i).hit0(x, cs, f);
+            DeskLayout.Hit h = kids.get(i).hit0(x, s, f);
             if (h != null) {
                 return h;
             }
         }
         if (inside && hit != null) {
-            DeskLayout.Hit h = hit.at(x, cs);
+            DeskLayout.Hit h = hit.at(x, s);
             return h == null ? null : h.withFlags(f);
         }
         return null;

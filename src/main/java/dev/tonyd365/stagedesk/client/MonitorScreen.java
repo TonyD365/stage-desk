@@ -43,7 +43,7 @@ public class MonitorScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        if (button == 0 && (dragFlag || dragKind.equals("mltool") || dragKind.equals("cpick") || dragKind.equals("mlslide"))) {
+        if (button == 0 && dragFlag) {
             long now = System.currentTimeMillis();
             if (now - lastDrag >= 40 && MonitorView.kind(nx(x), ny(y)).equals(dragKind)) {
                 lastDrag = now;

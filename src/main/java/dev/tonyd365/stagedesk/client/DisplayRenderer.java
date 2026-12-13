@@ -38,13 +38,6 @@ final class DisplayRenderer {
     private static Tabs.Table curTable;
     private static double u0;
 
-    /** Vertical fit of a fixed-layout tab into a shorter area (monitor 2): s' = sk * s + sb; text size shrinks with it. */
-    private static double sk = 1, sb = 0;
-
-    private static double ms(double s) {
-        return sk * s + sb;
-    }
-
     /** Clip rectangle {x0, x1, s0, s1} in final panel coordinates (null: none): every primitive below intersects with it, so
      * a tab can never draw over the tab bar, command line, softkeys or CIA. */
     private static double[] cr;
@@ -64,17 +57,15 @@ final class DisplayRenderer {
     }
 
     private static void rect(double x0, double x1, double s0, double s1, int rgb) {
-        face(x0, x1, ms(s0), ms(s1), Z - 0.01, rgb);
+        face(x0, x1, s0, s1, Z - 0.01, rgb);
     }
 
     /** A rectangle drawn in front of a frame's fill (e.g. a fader knob inside its frame). */
     private static void rectOver(double x0, double x1, double s0, double s1, int rgb) {
-        face(x0, x1, ms(s0), ms(s1), Z - 0.016, rgb);
+        face(x0, x1, s0, s1, Z - 0.016, rgb);
     }
 
     private static void frame(double x0, double x1, double s0, double s1, int edge, int fill) {
-        s0 = ms(s0);
-        s1 = ms(s1);
         face(x0, x1, s0, s1, Z - 0.008, edge);
         face(x0 + 0.1, x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.012, fill);
     }
@@ -91,7 +82,7 @@ final class DisplayRenderer {
         if (under(clip, t, x, sTop, size) || under(clip2, t, x, sTop, size)) {
             return;
         }
-        double top = ms(sTop), fs = size * sk;
+        double top = sTop, fs = size;
         if (cr != null) {
             // outside the clip rectangle: skipped; running over its right edge: trimmed
             if (top > cr[3] + 0.05 || top - fs < cr[2] - 0.2 * fs || x < cr[0] - 0.01 || x > cr[1]) {
@@ -105,11 +96,11 @@ final class DisplayRenderer {
     }
 
     private static void textC(String t, double x0, double x1, double sTop, double size, int argb) {
-        text(t, (x0 + x1) / 2 - PanelDraw.width(t, size * sk) / 2, sTop, size, argb);
+        text(t, (x0 + x1) / 2 - PanelDraw.width(t, size) / 2, sTop, size, argb);
     }
 
     private static void textR(String t, double x1, double sTop, double size, int argb) {
-        text(t, x1 - PanelDraw.width(t, size * sk), sTop, size, argb);
+        text(t, x1 - PanelDraw.width(t, size), sTop, size, argb);
     }
 
     static void draw(PanelDraw draw, DeskBlockEntity be, int m) {
@@ -285,8 +276,6 @@ final class DisplayRenderer {
                 textC("Not in this version yet", 0, 46, 14, 0.8, DIM);
             }
         }
-        sk = 1;
-        sb = 0;
         cr = null;
         // tab bar, command line and (monitor 2) softkeys, fader status and CIA: one box tree, also hit-tested by DeskLayout.screen
         curBe = be;
@@ -294,54 +283,6 @@ final class DisplayRenderer {
         drawBox(e, Tabs.layoutChrome(Tabs.chrome(e, m)));
         if (e.menuMon == m) {
             tabMenu(e);
-        }
-    }
-
-    /** The CIA band of monitor 2: encoder category keys (the current one gold) and the selected fixture's parameters on the
-     * left, the four encoders with their parameter, value and [-] [+] on the right. */
-    private static void cia(DeskEngine e) {
-        double s0 = DeskLayout.CIA_S0, s1 = DeskLayout.CIA_S1, cat = DeskLayout.CIA_CAT_H, x1 = DeskLayout.CIA_ENC_X0;
-        rect(0, 46, s0, s1, 0x0A0B0E);
-        int n = DeskEngine.ENC_PAGES.length;
-        double cw = x1 / n;
-        for (int i = 0; i < n; i++) {
-            boolean on = i == e.encPage;
-            frame(i * cw + 0.1, (i + 1) * cw - 0.1, s1 - cat + 0.05, s1 - 0.05, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x141518);
-            textC(DeskEngine.ENC_PAGES[i], i * cw, (i + 1) * cw, s1 - 0.4, 0.45, on ? ORANGE : TXT);
-        }
-        int[] ps = e.encParams();
-        int ch = e.selection.length > 0 ? e.selection[0] : -1;
-        double pw = x1 / 4;
-        for (int i = 0; i < 4; i++) {
-            double x = i * pw;
-            boolean has = i < ps.length;
-            frame(x + 0.1, x + pw - 0.1, s0 + 0.1, s1 - cat - 0.08, 0x2A2B2E, has ? 0x16171A : 0x0A0B0E);
-            if (has) {
-                int q = ps[i];
-                String name = q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q];
-                textC(name, x, x + pw, s1 - cat - 0.4, 0.45, GREY);
-                String v = ch < 0 ? "--" : Math.round(q == DeskEngine.INT ? e.output(ch) : e.paramLive(ch, q)) + "";
-                textC(v, x, x + pw, s0 + 0.75, 0.6, ch < 0 ? DIM : TXT);
-            }
-        }
-        // the encoders
-        double ew = (46 - x1) / 4;
-        for (int i = 0; i < 4; i++) {
-            double x = x1 + i * ew;
-            frame(x + 0.1, x + ew - 0.1, s0 + 0.1, s1 - 0.05, 0x4A4B50, 0x101114);
-            if (i < ps.length) {
-                int q = ps[i];
-                textC(q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q], x, x + ew, s1 - 0.4, 0.45, ORANGE);
-                String v = ch < 0 ? "" : Math.round(q == DeskEngine.INT ? e.output(ch) : e.paramLive(ch, q)) + "%";
-                textC(v, x, x + ew, s1 - 1.05, 0.5, TXT);
-                double mid = s0 + DeskLayout.CIA_H / 2;
-                frame(x + 0.3, x + ew / 2 - 0.15, s0 + 0.25, mid - 0.1, 0x5A5B60, 0x1C1D21);
-                frame(x + ew / 2 + 0.15, x + ew - 0.3, s0 + 0.25, mid - 0.1, 0x5A5B60, 0x1C1D21);
-                textC("-", x + 0.3, x + ew / 2 - 0.15, mid - 0.45, 0.6, TXT);
-                textC("+", x + ew / 2 + 0.15, x + ew - 0.3, mid - 0.45, 0.6, TXT);
-            } else {
-                textC("Encoder " + (i + 1), x, x + ew, s1 - 0.4, 0.4, DIM);
-            }
         }
     }
 
@@ -1337,6 +1278,36 @@ final class DisplayRenderer {
         });
     }
 
+    static {
+        PAINTERS.put("groupHead", (e, b) -> {
+            rect(b.x0, b.x1, b.s0, b.s1, 0x10283C);
+            text("Group List", 0.6, CONTENT_S1 - 0.1, 0.7, 0xFF4AA8FF);
+            textR(e.groupNumeric ? "Numeric" : "Ordered", 45.4, CONTENT_S1 - 0.1, 0.6, TXT);
+        });
+        PAINTERS.put("blindHead", (e, b) -> {
+            Object[] d = (Object[]) b.data;
+            int[] shown = (int[]) d[0];
+            int first = (Integer) d[1], cols = (Integer) d[2];
+            double cw = 2.6, x0 = 4.2;
+            rect(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05, 0x10283C);
+            text("Blind Spreadsheet: " + e.blindTitle(), 0.6, CONTENT_S1 - 0.1, 0.65, 0xFF4AA8FF);
+            text("Cue", 0.8, LIST_HEAD, 0.55, GREY);
+            for (int i = 0; i < cols && first + i < shown.length; i++) {
+                textC(Integer.toString(shown[first + i] + 1), x0 + i * cw, x0 + (i + 1) * cw, LIST_HEAD, 0.5, GREY);
+            }
+            rect(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8, 0x3A3B3E);
+        });
+        PAINTERS.put("fileHead", (e, b) -> {
+            fl(0, b.x0, b.x1, b.s0, b.s1, 0xF0A030, 0x101012);
+            text("Browser: File" + (curBe.fileOpen ? " Open" : ""), 0.6, CONTENT_S1 - 0.12, 0.55, 0xFFE03030);
+        });
+        PAINTERS.put("fileDialog", (e, b) -> {
+            dlgOff = e.displays.scroll[curM] * LIST_ROW_H;
+            fileDialog(curBe);
+            dlgOff = 0;
+        });
+    }
+
     /** Draws the migrated tab {@code tab} of monitor {@code m} from its box tree. */
     private static void tree(DeskEngine e, int m, int tab) {
         Box root = Tabs.root(e, m, tab);
@@ -1351,9 +1322,8 @@ final class DisplayRenderer {
             return;
         }
         double[] saveCr = cr;
-        double saveK = sk, saveB = sb;
         if (b.clip) {
-            double[] r = {b.x0, b.x1, ms(b.s0), ms(b.s1)};
+            double[] r = {b.x0, b.x1, b.s0, b.s1};
             if (cr != null) {
                 r = new double[] {Math.max(r[0], cr[0]), Math.min(r[1], cr[1]), Math.max(r[2], cr[2]), Math.min(r[3], cr[3])};
             }
@@ -1370,16 +1340,9 @@ final class DisplayRenderer {
         if (b.paint != null && PAINTERS.containsKey(b.paint)) {
             PAINTERS.get(b.paint).paint(e, b);
         }
-        if (b.kind == Box.Kind.SCALE) {
-            // children are in design coordinates: s' = k * s + b, inside the fit of the parent
-            sb = sk * b.b + sb;
-            sk = sk * b.k;
-        }
         for (Box k : b.kids) {
             drawBox(e, k);
         }
-        sk = saveK;
-        sb = saveB;
         cr = saveCr;
         if ((b.bar || b.barInside) && b.kind == Box.Kind.LIST && b.total > b.visibleRows()) {
             // scroll bar at the right: the visible part of the list
@@ -1563,7 +1526,7 @@ final class DisplayRenderer {
                 textR(c, x1 - 0.1, s0 + 0.42, 0.3, DIM);
             }
         });
-        PAINTERS.put("vkBg", (e, b) -> face(b.x0, b.x1, ms(b.s0), ms(b.s1), Z - 0.004, 0x0F1A2A));
+        PAINTERS.put("vkBg", (e, b) -> face(b.x0, b.x1, b.s0, b.s1, Z - 0.004, 0x0F1A2A));
         PAINTERS.put("vkDrop", (e, b) -> {
             double f = (Double) b.data;
             frame(b.x0, b.x1, b.s0, b.s1, 0x3A4A66, 0x2A3A56);
@@ -1626,7 +1589,7 @@ final class DisplayRenderer {
         PAINTERS.put("tblCount", (e, b) -> {
             Tabs.Table d = curTable;
             int vis = DeskLayout.listRows(curM), off = e.displays.scroll[curM];
-            if (d != null && d.total > vis) {
+            if (d != null && d.count && d.total > vis) {
                 textR((off + 1) + "-" + Math.min(d.total, off + vis) + " of " + d.total, d.countX, d.countS, 0.55, DIM);
             }
         });
@@ -1780,7 +1743,7 @@ final class DisplayRenderer {
 
     /** A thin line / dot in front of a chart, cut to the clip rectangle. */
     private static void dot(double x0, double x1, double s0, double s1, int rgb) {
-        face(x0, x1, ms(s0), ms(s1), Z - 0.02, rgb);
+        face(x0, x1, s0, s1, Z - 0.02, rgb);
     }
 
     private static void homeIcon(double cx, double cy) {
@@ -1878,12 +1841,10 @@ final class DisplayRenderer {
 
     /** Layered drawing inside a frame: higher layers lie on top. */
     private static void rl(int layer, double x0, double x1, double s0, double s1, int rgb) {
-        face(x0, x1, ms(s0), ms(s1), Z - 0.014 - layer * 0.004, rgb);
+        face(x0, x1, s0, s1, Z - 0.014 - layer * 0.004, rgb);
     }
 
     private static void fl(int layer, double x0, double x1, double s0, double s1, int edge, int fill) {
-        s0 = ms(s0);
-        s1 = ms(s1);
         face(x0, x1, s0, s1, Z - 0.014 - layer * 0.004, edge);
         face(x0 + 0.1, x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.016 - layer * 0.004, fill);
     }
@@ -2007,9 +1968,6 @@ final class DisplayRenderer {
     /** Group List [Tab 17] after Eos: blind-blue header, one row per group (number, label, channels in stored or numeric order),
      * the group being edited in gold, Group List softkeys below. */
     private static void groupList(DeskEngine e, int m) {
-        rect(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05, 0x10283C);
-        text("Group List", 0.6, CONTENT_S1 - 0.1, 0.7, 0xFF4AA8FF);
-        textR(e.groupNumeric ? "Numeric" : "Ordered", 45.4, CONTENT_S1 - 0.1, 0.6, TXT);
         String[] head = {"Group", "Label", "Count", "Channels"};
         double[] col = {0.8, 4.2, 13.2, 16.2};
         List<Integer> keys = new ArrayList<>(e.groups.keySet());
@@ -2018,6 +1976,7 @@ final class DisplayRenderer {
             java.util.Collections.sort(keys);
         }
         Tabs.Table d = new Tabs.Table("", head, col, null);
+        d.extra.add(Box.at(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05).noClip().paint("groupHead", null));
         d.total = keys.size();
         d.countX = 40;
         d.countS = CONTENT_S1 - 0.1;
@@ -2226,27 +2185,25 @@ final class DisplayRenderer {
         return false;
     }
 
-    /** Blind spreadsheet (Eos): one row per target (the cues of the list), the channels across, intensity in the Eos colours;
-     * the Blind target's row in gold. */
     private static void blindSpreadsheet(DeskEngine e, int m) {
-        rect(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05, 0x10283C);
-        text("Blind Spreadsheet: " + e.blindTitle(), 0.6, CONTENT_S1 - 0.1, 0.65, 0xFF4AA8FF);
+        var bcs = e.blindCues();
+        List<Integer> keys = new ArrayList<>(bcs.keySet());
         int[] shown = e.flexiChans();
         int first = Math.min(e.displays.scroll[m] * 5, Math.max(0, shown.length - 1));
         double cw = 2.6, x0 = 4.2;
         int cols = (int) ((45.4 - x0) / cw);
-        text("Cue", 0.8, LIST_HEAD, 0.55, GREY);
-        for (int i = 0; i < cols && first + i < shown.length; i++) {
-            textC(Integer.toString(shown[first + i] + 1), x0 + i * cw, x0 + (i + 1) * cw, LIST_HEAD, 0.5, GREY);
-        }
-        rect(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8, 0x3A3B3E);
-        var bcs = e.blindCues();
-        List<Integer> keys = new ArrayList<>(bcs.keySet());
-        for (int r = 0; r < DeskLayout.listRows(m) && r < keys.size(); r++) {
-            int k = keys.get(r);
+        Tabs.Table d = new Tabs.Table("", new String[0], new double[0], null);
+        d.total = Integer.MAX_VALUE;
+        d.count = false;
+        d.extra.add(Box.at(0.3, 45.7, LIST_HEAD - 0.85, CONTENT_S1 + 0.05).noClip().paint("blindHead", new Object[] {shown, first, cols}));
+        d.rowDraw = (b, idx) -> {
+            if (b.row >= keys.size()) {
+                return;
+            }
+            int k = keys.get(b.row);
             DeskEngine.Cue c = bcs.get(k);
             Integer pk = bcs.lowerKey(k);
-            double s = LIST_TOP - r * LIST_ROW_H;
+            double s = b.s1;
             if (e.blindKind.equals("CUE") && k == e.blindKey) {
                 fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
             }
@@ -2260,7 +2217,8 @@ final class DisplayRenderer {
                 int col = c.blockedCh[ch] || c.autoBlk[ch * (DeskEngine.NP + 1)] && c.expl[ch] ? C_BLOCK : !c.expl[ch] ? C_TRACK : v > prev ? C_UP : v < prev ? C_DOWN : C_TRACK;
                 textC(v >= 100 ? "FL" : Integer.toString(v), x0 + i * cw, x0 + (i + 1) * cw, s - 0.3, 0.55, col);
             }
-        }
+        };
+        drawTable(e, m, d);
     }
 
     private static List<String[]> sheetRows(DeskEngine e) {
@@ -2358,22 +2316,25 @@ final class DisplayRenderer {
         return r;
     }
 
-    /** Eos Browser > File: a tree (Save, Save As..., Open > Show File Archive > shows and their versions, Merge, New) with a
-     * red title bar; the newest version of a show in bold, older ones under its arrow; the selected row dark red. */
     private static void fileBrowser(DeskBlockEntity be, int m) {
         DeskEngine e = be.engine;
-        fl(0, 0.3, 45.7, LIST_TOP + 0.2, CONTENT_S1 + 0.05, 0xF0A030, 0x101012);
-        text("Browser: File" + (be.fileOpen ? " Open" : ""), 0.6, CONTENT_S1 - 0.12, 0.55, 0xFFE03030);
-        if (!be.fileDialog.isEmpty()) {
-            fileDialog(be);
-            return;
-        }
         var rows = be.fileRows();
-        int off = e.displays.scroll[m];
-        for (int r = 0; r < DeskLayout.listRows(m) && r + off < rows.size(); r++) {
-            var fr = rows.get(r + off);
-            double s = LIST_TOP - r * LIST_ROW_H, x = 0.6 + fr.depth() * 1.4;
-            if (r + off == be.fileSel) {
+        boolean dialog = !be.fileDialog.isEmpty();
+        Tabs.Table d = new Tabs.Table("", new String[0], new double[0], null);
+        d.total = dialog ? 10 : rows.size();
+        d.count = DeskLayout.listRows(m) < LIST_ROWS; // the shorter monitor says which rows it shows
+        d.extra.add(Box.at(0.3, 45.7, LIST_TOP + 0.2, CONTENT_S1 + 0.05).noClip().paint("fileHead", null));
+        if (dialog) {
+            // the dialog is rows of the browser (its buttons sit on them): they scroll with it when the monitor is short
+            d.extra.add(Box.at(0, 46, LIST_TOP - DeskLayout.listRows(m) * LIST_ROW_H, LIST_TOP).paint("fileDialog", null));
+        }
+        d.rowDraw = (b, idx) -> {
+            if (dialog || idx >= rows.size()) {
+                return;
+            }
+            var fr = rows.get(idx);
+            double s = b.s1, x = 0.6 + fr.depth() * 1.4;
+            if (idx == be.fileSel) {
                 rect(0.4, 45.6, s - LIST_ROW_H + 0.08, s - 0.04, 0x5A0A0A);
             }
             if (fr.expandable()) {
@@ -2397,12 +2358,13 @@ final class DisplayRenderer {
             if (fr.bold()) {
                 text(fit(t, 0.6, 45 - tx), tx + 0.04, s - 0.3, 0.6, col); // bold: the newest of several versions
             }
-        }
+        };
+        drawTable(e, m, d);
     }
 
     /** The dialogs over the browser, worded as Eos's. Buttons sit on browser rows (DeskBlockEntity.dialogTap). */
     private static void fileDialog(DeskBlockEntity be) {
-        double r1 = LIST_TOP;
+        double r1 = LIST_TOP + dlgOff;
         switch (be.fileDialog) {
             case "new" -> {
                 text("Do you really want to create a new show?", 2, r1 - 1.3 - 0.3, 0.75, 0xFFE03030);
@@ -2440,13 +2402,13 @@ final class DisplayRenderer {
                 for (int i = 0; i < be.parts.length; i++) {
                     int row = 3 + i / 2;
                     double x = i % 2 == 0 ? 2 : 16;
-                    double s = LIST_TOP - row * LIST_ROW_H;
+                    double s = LIST_TOP - row * LIST_ROW_H + dlgOff;
                     fl(1, x, x + 12, s - LIST_ROW_H + 0.12, s - 0.06, 0x6A6C72, be.parts[i] ? 0x5A5C62 : 0x101012);
                     textC(DeskEngine.SHOW_PARTS[i], x, x + 12, s - 0.32, 0.55, be.parts[i] ? TXT : GREY);
                 }
                 String[] b = {"Reset", "Deselect All", "OK", "Cancel"};
                 for (int i = 0; i < 4; i++) {
-                    double s = LIST_TOP - 9 * LIST_ROW_H, x = 2 + i * 10;
+                    double s = LIST_TOP - 9 * LIST_ROW_H + dlgOff, x = 2 + i * 10;
                     fl(1, x, x + 8, s - LIST_ROW_H + 0.12, s - 0.06, 0x6A6C72, 0x2A2B30);
                     textC(b[i], x, x + 8, s - 0.32, 0.55, TXT);
                 }
@@ -2455,8 +2417,11 @@ final class DisplayRenderer {
         }
     }
 
+    /** How far the dialog rows are scrolled up (in s). */
+    private static double dlgOff;
+
     private static void dlgBtn(String t, int row, double x) {
-        double s = LIST_TOP - row * LIST_ROW_H;
+        double s = LIST_TOP - row * LIST_ROW_H + dlgOff;
         fl(1, x, x + 12, s - LIST_ROW_H * 2 + 0.2, s - 0.06, 0x8A8C92, 0x1E1F23);
         textC(t, x, x + 12, s - LIST_ROW_H + 0.3, 0.6, TXT);
     }
