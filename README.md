@@ -32,6 +32,12 @@ wheel and the touch screens, just like the consoles in
 
 > ✅ **1.0.0 is out.** Every display and control works; see the [changelog](CHANGELOG.md).
 
+## For Eos programmers
+
+The desk works like an ETC Eos console: the same command line syntax, keys, softkeys, displays and
+tab numbers. A professional Eos programmer can sit down and run a show on it straight away, with no
+training. (StageDesk is a fan-made mod and is not affiliated with or endorsed by ETC.)
+
 ## Two desks
 
 | | |
