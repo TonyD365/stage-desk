@@ -100,8 +100,18 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
     private static final java.util.Map<DeskBlockEntity, MeshCache> CACHES = new java.util.WeakHashMap<>();
 
     private void draw(DeskBlockEntity be, PoseStack pose, MultiBufferSource buf, int light, int tier) {
+        draw(be, PanelDraw.begin(pose, buf, be.getBlockState().getValue(DeskBlock.FACING)), light, tier);
+    }
+
+    /** The desk's deck seen from above as shapes, for the web mirror (without the monitors). */
+    static String record(DeskBlockEntity be) {
+        PanelDraw.Rec rec = new PanelDraw.Rec(false, 0);
+        new DeskRenderer().draw(be, PanelDraw.recording(rec), FB, 2);
+        return rec.json();
+    }
+
+    private void draw(DeskBlockEntity be, PanelDraw p, int light, int tier) {
         DeskEngine e = be.engine;
-        PanelDraw p = PanelDraw.begin(pose, buf, be.getBlockState().getValue(DeskBlock.FACING));
         if (be.sdx()) {
             SdxRenderer.draw(p, be, light, tier);
             p.end();

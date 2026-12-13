@@ -53,6 +53,7 @@ turns faders, encoders and the level wheel; a readout under the crosshair names 
 value; hold the middle mouse button to zoom in on the desk. Clicks work up to 8 blocks away in any
 game mode, but never through walls.
 
+- **Web mirror:** both monitors and the keys live in a browser on your computer, each in its own window if you like; click a desk in game to bind it. See the [Web mirror guide](docs/guide/web.md).
 - **Faders:** 40 faders in two rows, each with a select and a bump button. The five-position fader
   selection wheel switches them between channels 1-40, 41-80, 81-120 and fader pages 1-40, 41-80.
 - **Playback:** the master fader pair (a split crossfader: take a handle down and back up to fade by

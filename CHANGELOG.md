@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Web mirror
+- Each client runs a web page of the desk on `127.0.0.1` only (port 7711, the next free one when taken; `config/stagedesk-web.properties`), with a random per-session token in its address, which is printed in chat on joining a world. The page shows both monitors and the keys, faders and wheel exactly as in game and follows them live, and every part pops out into its own browser window (`/monitor/1`, `/monitor/2`, `/surface`) for an extended display.
+- Click any desk in game to bind the page to it (normal reach and sight, as when using the desk); clicking another desk rebinds. Once bound there is no distance limit: clicks, right-clicks, drags, the wheel and typing on the command line work from anywhere. The page draws from the same renderers and box trees as the desk and sends its clicks through the same server code as in-game clicks.
+
 ### Eos audit 2, batch 2b: cue lists, recording, fader playbacks
 - Cue numbers go from 0.001 to 9999.999 (`Cue 5.05`, `Cue 5.001`, printed without trailing zeros). A show saved with cues in tenths converts when it is opened: every cue number and reference (links, current, pending, selected, Blind and playback cues, show control times) is multiplied by 100.
 - Cue lists have properties, kept in the show: Priority 1-10 (4), Background, Back From First and Go From Last (Do Nothing, Cue Out, Wrap, Restore Background), Stomp (Disabled, Off, Release) and Master type (Proportional, Intensity Master, Manual Master). Tap them in the Cue List Index list half, or in About on a list (`Cue 2 / About`). A higher priority owns a channel whatever the order, equal priority is LTP / HTP, a Background list sits under the rest and comes back when the list above lets go. The PSD header shows the master type of the list.

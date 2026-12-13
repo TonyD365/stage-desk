@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -180,6 +181,9 @@ public class DeskBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(main) instanceof DeskBlockEntity be)) {
             return InteractionResult.PASS;
         }
+        if (!level.isClientSide && player instanceof ServerPlayer sp) {
+            bindWeb(sp, be);
+        }
         DeskLayout.Hit h = hitFor(be, player);
         if (h == null || h.kind().equals("none")) {
             return InteractionResult.PASS;
@@ -255,6 +259,14 @@ public class DeskBlock extends BaseEntityBlock {
         if (h == null || h.kind().equals("none") || player.distanceToSqr(be.getBlockPos().getCenter()) > (REACH + 4) * (REACH + 4)) {
             return;
         }
+        if (player instanceof ServerPlayer sp) {
+            bindWeb(sp, be);
+        }
+        activate(be, player, h, mon, right);
+    }
+
+    /** Runs a hit as a click of {@code player} (on monitor {@code mon}, -1 for the deck): focus, context menu, press, sound. */
+    public static void activate(DeskBlockEntity be, Player player, DeskLayout.Hit h, int mon, boolean right) {
         if (mon >= 0 && !be.engine.displays.tabs.get(mon).isEmpty()) {
             be.engine.displays.focus = mon; // a click on a monitor gives its front tab the focus
         }
@@ -265,6 +277,52 @@ public class DeskBlock extends BaseEntityBlock {
         if (press(player, be.getLevel().getGameTime(), h)) {
             apply(be, h, player);
             be.getLevel().playSound(null, be.getBlockPos(), SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.25F, 1.8F);
+        }
+    }
+
+    // ---- web mirror: the desk each player's web page is bound to ----
+
+    private static final Map<UUID, BlockPos> WEB = new HashMap<>();
+
+    /** A normal in-game click on a desk (reach and sight as always) binds that player's web page to it. */
+    public static void bindWeb(ServerPlayer sp, DeskBlockEntity be) {
+        BlockPos pos = be.getBlockPos();
+        if (!pos.equals(WEB.put(sp.getUUID(), pos))) {
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            buf.writeBlockPos(pos);
+            dev.architectury.networking.NetworkManager.sendToPlayer(sp, StageDesk.WEB_BIND, buf);
+        }
+    }
+
+    public static void unbindWeb(UUID who) {
+        WEB.remove(who);
+    }
+
+    /** The desk the player's web page is bound to if it is {@code pos} (no distance or sight needed once bound). */
+    public static boolean webBound(Player player, BlockPos pos) {
+        return pos.equals(WEB.get(player.getUUID()));
+    }
+
+    /** The control at a point of a part of the desk: part 0 / 1 the monitors (x across, s up), 2 the deck (u across, depth). */
+    public static DeskLayout.Hit webHit(DeskBlockEntity be, int part, double x, double y) {
+        if (part < 2) {
+            return DeskLayout.screen(DeskLayout.monitorU0(part) + x, y, be.engine);
+        }
+        int nets = be.netOpen ? be.netNames.size() : 0;
+        return be.sdx() ? sdxFaders(be, SdxLayout.deck(x, y, nets)) : DeskLayout.deck(x, y, nets);
+    }
+
+    /** A click of the player's web page on a part of the desk it is bound to (the same action as an in-game click). */
+    public static void webClick(DeskBlockEntity be, Player player, int part, double x, double y, int action) {
+        DeskLayout.lastMonitor = -1;
+        DeskLayout.Hit h = webHit(be, part, x, y);
+        if (h == null || h.kind().equals("none")) {
+            return;
+        }
+        if (action >= 2) {
+            scroll(be, h, action == 2 ? 1 : -1);
+        } else {
+            activate(be, player, h, part < 2 ? part : -1, action == 1);
         }
     }
 
@@ -282,7 +340,10 @@ public class DeskBlock extends BaseEntityBlock {
         if (!be.sdx()) {
             return DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, nets);
         }
-        DeskLayout.Hit h = SdxLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, nets);
+        return sdxFaders(be, SdxLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, nets));
+    }
+
+    private static DeskLayout.Hit sdxFaders(DeskBlockEntity be, DeskLayout.Hit h) {
         // the wing's ten faders stand for the engine faders on the current page
         return h != null && java.util.Set.of("fader", "select", "bump", "fscroll").contains(h.kind())
                 ? new DeskLayout.Hit(h.kind(), SdxLayout.engineFader(be.xPage, h.index()), h.key(), h.value()) : h;

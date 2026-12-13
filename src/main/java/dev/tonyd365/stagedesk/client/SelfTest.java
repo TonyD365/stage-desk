@@ -145,6 +145,17 @@ public final class SelfTest {
                 mc.setScreen(null);
                 expect("Esc (closing the screen) leaves the screen view", !MonitorView.active());
             }
+        } else if (stage == 2 && tick == 205) {
+            // a normal in-game click binds the web page; done here as the server does it on a click
+            server.execute(() -> DeskBlock.bindWeb(server.getPlayerList().getPlayers().get(0), desk(server.overworld())));
+        } else if (stage == 2 && tick == 208) {
+            webTest(server);
+        } else if (stage == 2 && tick == 210 && !webDone) {
+            tick--; // wait for the web page test (it runs on its own thread: its requests need this one)
+            if (++webWait > 400) {
+                expect("Web mirror test finished", false);
+                webDone = true;
+            }
         } else if (stage == 2 && tick == 210) {
             log("desk render (with SD-X): {} ms per frame", String.format("%.2f", DeskRenderer.RENDER_NS / 1e6 / Math.max(1, DeskRenderer.RENDERS)));
             fadeModelTests();
@@ -161,6 +172,100 @@ public final class SelfTest {
         } else if (stage == 3) {
             docShots(mc, server);
         }
+    }
+
+    private static volatile boolean webDone;
+    private static int webWait;
+
+    /**
+     * The web mirror: fetches the page (and is refused without the token), reads the live frames of the bound desk over
+     * the event stream, posts a key press as the page does and checks the engine and the frames reacted.
+     */
+    private static void webTest(net.minecraft.server.MinecraftServer server) {
+        var be = (DeskBlockEntity) Minecraft.getInstance().level.getBlockEntity(DESK.atY(y)); // the client's copy: the change has to come back
+        var key = DeskLayout.KEYS.stream().filter(k -> k.key().equals("1")).findFirst().orElseThrow();
+        String before = be.engine.commandLine();
+        expect("Web mirror runs and the page is bound to the desk after a click", WebMirror.running() && WebMirror.bound() != null);
+        String base = WebMirror.url();
+        if (base.isEmpty()) {
+            webDone = true;
+            return;
+        }
+        Thread t = new Thread(() -> {
+            try {
+                var http = java.net.http.HttpClient.newHttpClient();
+                java.util.function.Function<String, java.net.http.HttpRequest.Builder> req = u -> java.net.http.HttpRequest.newBuilder(java.net.URI.create(u));
+                var page = http.send(req.apply(base).GET().build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+                expect("Web mirror serves the page", page.statusCode() == 200 && page.body().contains("<canvas"));
+                var denied = http.send(req.apply(base.substring(0, base.indexOf("?t="))).GET().build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+                expect("Web mirror refuses a request without the token", denied.statusCode() == 403);
+                String root = base.substring(0, base.indexOf("/?t="));
+                String tk = base.substring(base.indexOf("?t="));
+                var events = http.send(req.apply(root + "/events" + tk).GET().build(), java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+                var in = new java.io.BufferedReader(new java.io.InputStreamReader(events.body(), java.nio.charset.StandardCharsets.UTF_8));
+                var got = new java.util.concurrent.ConcurrentHashMap<String, String>();
+                var reader = new Thread(() -> {
+                    try {
+                        String line;
+                        while ((line = in.readLine()) != null) {
+                            if (line.startsWith("data: ")) {
+                                String k = line.substring(12, line.indexOf('"', 12));
+                                got.put(k, line);
+                            }
+                        }
+                    } catch (java.io.IOException done) {
+                        // closed
+                    }
+                });
+                reader.setDaemon(true);
+                reader.start();
+                for (int i = 0; i < 100 && !(got.containsKey("m0") && got.containsKey("m1") && got.containsKey("deck") && got.containsKey("info")); i++) {
+                    Thread.sleep(100);
+                }
+                log("web frames: {}", got.keySet());
+                expect("Web mirror state frame: info says bound", got.getOrDefault("info", "").contains("\"bound\":true") && got.getOrDefault("info", "").contains("\"here\":true"));
+                expect("Web mirror state frame: both monitors and the deck are drawn", got.getOrDefault("m0", "").length() > 500 && got.getOrDefault("m1", "").length() > 500
+                        && got.getOrDefault("deck", "").contains("[3,\"") && got.getOrDefault("deck", "").contains("[2,"));
+                String m0Before = got.getOrDefault("m0", "");
+                got.remove("m0");
+                double u = (key.u0() + key.u1()) / 2, d = (key.d0() + key.d1()) / 2;
+                var post = http.send(req.apply(root + "/hit" + tk).header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(java.net.http.HttpRequest.BodyPublishers.ofString("p=2&a=0&x=" + u + "&y=" + d)).build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+                log("web hit answer: {}", post.body());
+                expect("Web mirror hit-test finds the key", post.body().contains("\"kind\":\"key\""));
+                String after = before;
+                for (int i = 0; i < 50 && after.equals(before); i++) {
+                    Thread.sleep(100);
+                    after = be.engine.commandLine();
+                }
+                log("web key press: command line '{}' -> '{}'", before, after);
+                expect("Web mirror key press reached the engine", !after.equals(before));
+                for (int i = 0; i < 50 && !got.containsKey("m0"); i++) {
+                    Thread.sleep(100);
+                }
+                expect("Web mirror monitor frame follows the change live", got.containsKey("m0") && !got.get("m0").equals(m0Before));
+                events.body().close();
+                String shot = System.getenv("STAGEDESK_WEBSHOT");
+                if (shot != null && !shot.isEmpty()) {
+                    // a picture of the page in headless Chrome (only when asked for: STAGEDESK_WEBSHOT=<png path>)
+                    var pr = new ProcessBuilder("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "--headless=new", "--disable-gpu",
+                            "--window-size=1500,1150", "--virtual-time-budget=4000", "--screenshot=" + shot, base + "&shot=1")
+                            .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+                    if (!pr.waitFor(40, java.util.concurrent.TimeUnit.SECONDS)) {
+                        pr.destroyForcibly();
+                    }
+                    log("web screenshot taken: {}", new java.io.File(shot).length() > 0);
+                }
+            } catch (Throwable ex) {
+                log("web test error: {} cause {} (server {})", ex.toString(), ex.getCause(), base);
+                StageDesk.LOGGER.warn("web test", ex);
+                expect("Web mirror test ran without error", false);
+            } finally {
+                webDone = true;
+            }
+        }, "selftest web");
+        t.setDaemon(true);
+        t.start();
     }
 
     /** Deck views for the wiki: name, x, height above the desk, z, yaw, pitch. */

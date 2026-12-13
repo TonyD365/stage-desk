@@ -103,6 +103,13 @@ final class DisplayRenderer {
         text(t, x1 - PanelDraw.width(t, size), sTop, size, argb);
     }
 
+    /** One monitor's glass as shapes for the web mirror (x across from its left edge, s up): what {@link #draw} draws. */
+    static String record(DeskBlockEntity be, int m) {
+        PanelDraw.Rec rec = new PanelDraw.Rec(true, monitorU0(m));
+        draw(PanelDraw.recording(rec), be, m);
+        return rec.json();
+    }
+
     static void draw(PanelDraw draw, DeskBlockEntity be, int m) {
         p = draw;
         u0 = monitorU0(m);
