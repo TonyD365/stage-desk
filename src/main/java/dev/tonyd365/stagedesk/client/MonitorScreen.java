@@ -66,6 +66,12 @@ public class MonitorScreen extends Screen {
     }
 
     @Override
+    public void resize(net.minecraft.client.Minecraft mc, int w, int h) {
+        super.resize(mc, w, h);
+        MonitorView.refit();
+    }
+
+    @Override
     public boolean isPauseScreen() {
         return false;
     }

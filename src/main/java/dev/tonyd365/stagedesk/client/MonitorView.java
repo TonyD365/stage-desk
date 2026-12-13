@@ -65,7 +65,16 @@ public final class MonitorView {
         pitch = (float) Math.toDegrees(-Math.asin(look.y));
         desk = be;
         active = true;
-        mc.setScreen(new MonitorScreen());
+        if (!(mc.screen instanceof MonitorScreen)) {
+            mc.setScreen(new MonitorScreen());
+        }
+    }
+
+    /** Frames both monitors again, after the window changed size. */
+    public static void refit() {
+        if (active && desk != null) {
+            enter(desk);
+        }
     }
 
     public static void exit() {

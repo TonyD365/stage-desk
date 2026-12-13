@@ -15,6 +15,11 @@ public class GameRendererMixin {
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void stagedesk$zoom(Camera camera, float partial, boolean useFovSetting, CallbackInfoReturnable<Double> cir) {
+        if (useFovSetting && dev.tonyd365.stagedesk.client.MonitorView.active()) {
+            // the screen view is framed for the plain FOV setting: no sprint, speed or zoom change
+            cir.setReturnValue((double) net.minecraft.client.Minecraft.getInstance().options.fov().get());
+            return;
+        }
         float z = DeskHud.zoomFactor(partial);
         if (z < 0.999F) {
             cir.setReturnValue(cir.getReturnValue() * z);
