@@ -2,6 +2,7 @@
 
 StageDesk 的命令语法与 ETC Eos 完全一致。完整的命令参考请见 ETC 官方的
 [Eos Family 在线帮助](https://www.etcconnect.com/WebDocs/Controls/EosFamilyOnlineHelp/en/Default.htm)。
+PDF 版的操作手册可以在 [ETC 手册下载页](https://www.etcconnect.com/Products/Consoles/Eos-Consoles/All-Eos-Downloads/Manuals.aspx) 免费下载。
 本页只给出快速入门,并列出 StageDesk 增加或有所不同的地方。
 
 按键会在命令行(显示在两块显示器上)里拼出命令。空命令行上按数字会自动加 `Chan`。**Enter** 执行。

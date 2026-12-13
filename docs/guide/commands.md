@@ -3,6 +3,7 @@
 StageDesk follows ETC Eos command syntax exactly. For the full command reference, see the official
 [ETC Eos Family online help](https://www.etcconnect.com/WebDocs/Controls/EosFamilyOnlineHelp/en/Default.htm).
 This page gives a quick start and lists what StageDesk adds or changes.
+The PDF Operations Manual is a free download on [ETC's manuals page](https://www.etcconnect.com/Products/Consoles/Eos-Consoles/All-Eos-Downloads/Manuals.aspx).
 
 Keys build a command on the command line (shown on both monitors). A number on an empty line posts `Chan`.
 **Enter** runs it. **Clear** takes back the last key and never touches the stage (`Clear Sneak Enter` releases);
