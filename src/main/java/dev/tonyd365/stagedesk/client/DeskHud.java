@@ -207,6 +207,11 @@ public final class DeskHud {
         buf.writeBlockPos(t.be().getBlockPos());
         buf.writeByte(dir);
         NetworkManager.sendToServer(StageDesk.SCROLL, buf);
+        if (t.hit().kind().equals("drow") || t.hit().kind().equals("dlist") || t.hit().kind().equals("dopen")) {
+            // move the list on this screen at once; the server's copy follows and agrees
+            dev.tonyd365.stagedesk.desk.DeskBlock.scroll(t.be(), t.hit(), dir);
+            t.be().version++;
+        }
         return true;
     }
 
