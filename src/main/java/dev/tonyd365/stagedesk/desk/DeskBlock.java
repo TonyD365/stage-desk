@@ -758,7 +758,15 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case Displays.MACROS -> {
                 var keys = new java.util.ArrayList<>(e.macros.keySet());
-                if (row < keys.size()) {
+                if (e.macroEdit >= 0) {
+                    // the macro editor: a tap puts the cursor on that step
+                    e.macroCursor = Math.min(row, e.macros.getOrDefault(e.macroEdit, java.util.List.of()).size());
+                } else if (row < keys.size() && col >= 15) {
+                    // a tap on the contents opens the Macro Editor
+                    e.macroEdit = keys.get(row);
+                    e.macroCursor = e.macros.get(e.macroEdit).size();
+                    e.message = "Macro Editor: keys go in at the cursor; Done to finish";
+                } else if (row < keys.size()) {
                     e.tokens.clear();
                     e.tokens.add("MACRO");
                     e.tokens.add(Integer.toString(keys.get(row)));
@@ -806,7 +814,10 @@ public class DeskBlock extends BaseEntityBlock {
                 // Cue List Index: a list row posts "Cue n /" (ready for a fader's Load); a cue row posts the cue
                 var lists = new java.util.ArrayList<>(e.lists.keySet());
                 var keys = new java.util.ArrayList<>(e.cues.keySet());
-                if (row < lists.size()) {
+                if (row < lists.size() && col >= 30) {
+                    // the Assert / Wrap / HTP columns toggle the list's properties
+                    e.toggleListProp(lists.get(row), col < 34 ? DeskEngine.L_ASSERT : col < 38 ? DeskEngine.L_WRAP : DeskEngine.L_HTP);
+                } else if (row < lists.size()) {
                     e.tokens.clear();
                     e.tokens.add("CUE");
                     e.tokens.add(Integer.toString(lists.get(row)));

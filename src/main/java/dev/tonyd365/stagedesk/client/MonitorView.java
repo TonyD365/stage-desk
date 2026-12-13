@@ -117,6 +117,19 @@ public final class MonitorView {
         NetworkManager.sendToServer(StageDesk.CLICK_AT, buf);
     }
 
+    /** True (and typing starts) when window point (nx, ny) is on a command line box. */
+    public static boolean onCommandLine(double nx, double ny) {
+        if (!active()) {
+            return false;
+        }
+        DeskLayout.Hit h = DeskBlock.hitFor(desk, eye, ray(nx, ny));
+        if (h != null && h.kind().equals("cmdline")) {
+            CommandTyping.start(desk);
+            return true;
+        }
+        return false;
+    }
+
     /** What the pointer is over (for the readout at the bottom). */
     public static String hover(double nx, double ny) {
         if (!active()) {

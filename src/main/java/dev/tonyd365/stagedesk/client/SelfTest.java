@@ -247,7 +247,11 @@ public final class SelfTest {
             {"setup", "2", "CLR"},
             {"tab-inst", "1", "CLR"},
             {"m2-psd", "2", "CLR"},
-            {"m2-faders", "2", "CLR"}};
+            {"m2-faders", "2", "CLR"},
+            {"typing", "2", "CLR"},
+            {"type-error", "2", "CLR"},
+            {"macro-edit", "2", "CLR"},
+            {"list-props", "2", "CLR"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -408,6 +412,44 @@ public final class SelfTest {
                     if (c[0].startsWith("m2-")) {
                         d.engine.displays.open(1, c[0].equals("m2-psd") ? dev.tonyd365.stagedesk.desk.Displays.PSD : dev.tonyd365.stagedesk.desk.Displays.FADERS);
                         keys(d, "CHAN 1 THRU 4 ENTER");
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("typing") || c[0].equals("type-error")) {
+                        var en = d.engine;
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.PSD);
+                        en.tokens.clear();
+                        en.typeWord("chan");
+                        en.typeWord("12");
+                        if (c[0].equals("type-error")) {
+                            en.typeWord("thruu");
+                        }
+                        var pos = d.getBlockPos();
+                        net.minecraft.client.Minecraft.getInstance().execute(() -> {
+                            var mcc = net.minecraft.client.Minecraft.getInstance();
+                            if (mcc.level != null && mcc.level.getBlockEntity(pos) instanceof DeskBlockEntity cb) {
+                                CommandTyping.start(cb);
+                                if (c[0].equals("typing")) {
+                                    for (char ch : "Thru".toCharArray()) {
+                                        CommandTyping.charTyped(ch);
+                                    }
+                                }
+                            }
+                        });
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("macro-edit")) {
+                        net.minecraft.client.Minecraft.getInstance().execute(CommandTyping::stop);
+                        d.engine.macros.put(5, new java.util.ArrayList<>(java.util.List.of("CHAN", "1", "THRU", "1", "0", "AT", "FULL", "ENTER", "GO")));
+                        d.engine.macroEdit = 5;
+                        d.engine.macroCursor = 6;
+                        d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MACROS);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("list-props")) {
+                        d.engine.macroEdit = -1;
+                        d.engine.listProps.put(7, dev.tonyd365.stagedesk.desk.DeskEngine.L_ASSERT | dev.tonyd365.stagedesk.desk.DeskEngine.L_WRAP);
+                        d.engine.listProps.put(1, dev.tonyd365.stagedesk.desk.DeskEngine.L_HTP);
+                        d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.CUES);
                         faceMonitor2(server);
                     }
                     if (c[0].equals("help-key")) {
@@ -1662,6 +1704,79 @@ public final class SelfTest {
             DeskBlock.apply(d, plus);
             expect("Encoder + raises Red", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 30);
             keys(d, "SNEAK 0 ENTER");
+            // leftovers: keyboard words, effects in subs / presets, channel block, list properties, macro editor, preheat
+            e.tokens.clear();
+            e.typeWord("chan");
+            e.typeWord("12");
+            e.typeWord("Thru");
+            e.typeWord("14");
+            e.typeWord("at");
+            e.typeWord("5");
+            e.key("ENTER");
+            expect("Typed words: chan 12 Thru 14 at 5", e.prog[11] == 50 && e.prog[13] == 50);
+            expect("A typed word that is no command is an error", !e.typeWord("thruu") && e.message.contains("is not a command") && e.message.contains("Do you mean \"Thru\"?"));
+            keys(d, "SNEAK 0 ENTER");
+            keys(d, "CHAN 2 1 0 THRU 2 1 2 EFFECT 1 ENTER");
+            keys(d, "REC SUB 6 4 ENTER");
+            expect("Record Sub keeps the running effect", e.subFx.get(63).size() == 1 && e.fx.running.stream().noneMatch(r -> r.chans()[0] == 209));
+            e.subLevel[63] = 100;
+            e.tick();
+            expect("Sub up: its effect runs", e.fx.running.stream().anyMatch(r -> r.effect() == 1 && r.chans()[0] == 209));
+            e.subLevel[63] = 0;
+            e.tick();
+            expect("Sub down: its effect stops", e.fx.running.stream().noneMatch(r -> r.chans().length > 0 && r.chans()[0] == 209));
+            e.subFx.get(63).clear();
+            java.util.Arrays.fill(e.subContent[63], (byte) 0);
+            keys(d, "CHAN 2 2 0 THRU 2 2 1 EFFECT 2 ENTER");
+            keys(d, "REC PRESET 7 7 ENTER ENTER");
+            expect("Record Preset keeps the effect on its channels", e.presetFx.containsKey(77));
+            e.fx.stop(-1, null);
+            e.fx.running.clear();
+            keys(d, "CHAN 2 2 0 THRU 2 2 1 PRESET 7 7 ENTER");
+            expect("Recalling the preset starts its effect", e.fx.running.stream().anyMatch(r -> r.effect() == 2));
+            e.fx.running.clear();
+            e.palettes.get("PRESET").remove(77);
+            e.presetFx.remove(77);
+            keys(d, "SNEAK 0 ENTER");
+            e.useList(1);
+            keys(d, "GOTOCUE 1 ENTER");
+            for (int k = 0; k < 120; k++) {
+                e.tick();
+            }
+            int cur = e.current;
+            keys(d, "CHAN 3 9 0 BLOCK ENTER");
+            expect("Channel block in the current cue", e.cues.get(cur).blockedCh[389]);
+            keys(d, "CHAN 3 9 0 BLOCK ENTER");
+            expect("Again removes it", !e.cues.get(cur).blockedCh[389]);
+            e.toggleListProp(1, dev.tonyd365.stagedesk.desk.DeskEngine.L_WRAP);
+            e.current = e.cues.lastKey();
+            e.pendingKey = -1;
+            expect("Wrap: after the last cue the first is pending", e.pending() != null && e.pending().equals(e.cues.firstKey()));
+            e.toggleListProp(1, dev.tonyd365.stagedesk.desk.DeskEngine.L_WRAP);
+            e.current = cur;
+            e.macros.put(41, new java.util.ArrayList<>(java.util.List.of("CHAN", "1", "ENTER")));
+            e.macroEdit = 41;
+            e.macroCursor = 2;
+            e.key("FULL");
+            e.key("MEDEL");
+            e.key("MEDONE");
+            expect("Macro Editor: insert at the cursor, delete the step there", e.macros.get(41).equals(java.util.List.of("CHAN", "1", "FULL")) && e.macroEdit < 0);
+            e.macros.remove(41);
+            e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.PATCH);
+            e.syncMode();
+            keys(d, "CHAN 3 9 1 PREHEAT 1 5 ENTER");
+            expect("Patch: Preheat 15", e.preheat[390] == 15);
+            e.displays.close(0, e.displays.tabs.get(0).indexOf(dev.tonyd365.stagedesk.desk.Displays.PATCH));
+            e.syncMode();
+            Integer pk = e.pending();
+            if (pk != null) {
+                e.cues.get(pk).levels[390] = 80;
+                e.cues.get(pk).preheat = true;
+                expect("Preheat cue pending: the channel waits at 15", Math.round(e.base(390)) == 15);
+                e.cues.get(pk).preheat = false;
+                e.cues.get(pk).levels[390] = 0;
+            }
+            e.preheat[390] = 0;
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

@@ -94,6 +94,8 @@ public final class DeskEngine {
         public int up = 30, down = 30, delay, follow = -1, hang = -1;
         /** Mark: moves parameters of dark channels in the cue before (move in black). */
         public boolean mark, asserted;
+        /** Eos {Preheat}: while this cue is pending, the channels it brings up sit at their patch preheat level. */
+        public boolean preheat;
         /** Times by parameter category in tenths (-1 = the up time): focus, color, beam. */
         public int ftime = -1, ctime = -1, btime = -1;
         /** Colour path: 0 straight RGB, 1 around the hue circle. */
@@ -139,6 +141,7 @@ public final class DeskEngine {
             hang = o.hang;
             mark = o.mark;
             asserted = o.asserted;
+            preheat = o.preheat;
             ftime = o.ftime;
             ctime = o.ctime;
             btime = o.btime;
@@ -347,6 +350,15 @@ public final class DeskEngine {
             }
         }
         palettes.get(key).put(n, v);
+        if (key.equals("PRESET") && !update) {
+            // presets hold the effects running on their channels
+            List<int[]> runs = runsOn(recChans);
+            if (!runs.isEmpty()) {
+                presetFx.put(n, runs);
+            } else if (recChans == null && !only) {
+                presetFx.remove(n);
+            }
+        }
         message = (update ? "Updated " : only ? "Recorded (only) " : "Recorded ") + PAL_NAMES[kind] + " " + n + " (" + chs.length + " ch)";
     }
 
@@ -394,6 +406,19 @@ public final class DeskEngine {
                 }
             }
             applied += any ? 1 : 0;
+        }
+        if (PAL_KINDS[kind].equals("PRESET") && presetFx.containsKey(n)) {
+            for (int[] r : presetFx.get(n)) {
+                List<Integer> cs = new ArrayList<>();
+                for (int i = 1; i < r.length; i++) {
+                    if (contains(chans, r[i])) {
+                        cs.add(r[i]);
+                    }
+                }
+                if (!cs.isEmpty()) {
+                    fx.start(r[0], cs.stream().mapToInt(Integer::intValue).toArray());
+                }
+            }
         }
         message = PAL_NAMES[kind] + " " + n + ": " + applied + " ch";
     }
@@ -918,6 +943,179 @@ public final class DeskEngine {
             }
         }
         return TIME_STEPS[0];
+    }
+
+    /** Effects recorded into subs ({effect, chans...}), run while the sub is up; and into presets, run when recalled. */
+    public final List<List<int[]>> subFx = newSubFx();
+    private final boolean[] subFxOn = new boolean[SUBS];
+    public final java.util.TreeMap<Integer, List<int[]>> presetFx = new java.util.TreeMap<>();
+
+    static List<List<int[]>> newSubFx() {
+        List<List<int[]>> l = new ArrayList<>();
+        for (int s = 0; s < SUBS; s++) {
+            l.add(new ArrayList<>());
+        }
+        return l;
+    }
+
+    /** The manual effects on the given channels (null: all), as {effect, chans...}. */
+    private List<int[]> runsOn(int[] chs) {
+        List<int[]> out = new ArrayList<>();
+        for (Effects.Run r : fx.running) {
+            if (r.stopAt() >= 0) {
+                continue;
+            }
+            List<Integer> cs = new ArrayList<>();
+            for (int c : r.chans()) {
+                if (chs == null || contains(chs, c)) {
+                    cs.add(c);
+                }
+            }
+            if (!cs.isEmpty()) {
+                int[] a = new int[cs.size() + 1];
+                a[0] = r.effect();
+                for (int i = 0; i < cs.size(); i++) {
+                    a[i + 1] = cs.get(i);
+                }
+                out.add(a);
+            }
+        }
+        return out;
+    }
+
+    /** Cue list properties (Eos): list -> bits ASSERT (every cue asserts), WRAP (Go after the last cue runs the first), HTP
+     * (the list's intensity combines highest-takes-precedence instead of latest-takes-precedence). */
+    public final java.util.TreeMap<Integer, Integer> listProps = new java.util.TreeMap<>();
+    public static final int L_ASSERT = 1, L_WRAP = 2, L_HTP = 4;
+
+    public boolean listProp(int l, int bit) {
+        return (listProps.getOrDefault(l, 0) & bit) != 0;
+    }
+
+    public void toggleListProp(int l, int bit) {
+        int f = listProps.getOrDefault(l, 0) ^ bit;
+        if (f == 0) {
+            listProps.remove(l);
+        } else {
+            listProps.put(l, f);
+        }
+        message = "Cue List " + l + ": " + (bit == L_ASSERT ? "Assert" : bit == L_WRAP ? "Wrap" : "HTP") + ((f & bit) != 0 ? " on" : " off");
+    }
+
+    /** Macro editor (Eos: the Macro Editor display): the macro being edited (-1 none) and the cursor step. Keys typed go in
+     * at the cursor; {Delete Step} removes the step there; [Last] / [Next] move the cursor; {Done} ends. */
+    public int macroEdit = -1, macroCursor;
+
+    /** [chans] [Block] [Enter]: those channels are blocked in the cue (Blind: the Blind cue; Live: the current cue); again
+     * removes the block. */
+    private void blockChannels(int[] chans) {
+        int key = blind && blindKind.equals("CUE") ? blindKey : current;
+        Cue c = cues.get(key);
+        if (c == null) {
+            throw new IllegalArgumentException("no cue to block in");
+        }
+        boolean on = Arrays.stream(chans).anyMatch(ch -> !c.blockedCh[ch]);
+        for (int ch : chans) {
+            if (on && !c.blockedCh[ch]) {
+                if (!c.expl[ch]) {
+                    c.levels[ch] = (byte) trackedLevel(cues, key, ch);
+                    c.expl[ch] = true;
+                    c.blockedCh[ch] = true;
+                }
+            } else if (!on && c.blockedCh[ch]) {
+                c.blockedCh[ch] = false;
+                c.expl[ch] = false;
+            }
+        }
+        message = (on ? "Blocked " : "Unblocked ") + channelRange(chans) + " in Cue " + cueLabel(key);
+    }
+
+    /** Patch attribute {Preheat} (0-100, 0 none): the level a channel waits at while a preheat cue that brings it up is
+     * pending. */
+    public final int[] preheat = new int[CHANNELS];
+
+    /** Words typed with the keyboard and the keys they stand for (built from the desk's keys and their names). */
+    private static java.util.Map<String, String> wordKeys;
+
+    private static String norm(String w) {
+        return w.toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s\n_]", "");
+    }
+
+    private static java.util.Map<String, String> wordKeys() {
+        if (wordKeys == null) {
+            java.util.Map<String, String> m = new java.util.HashMap<>();
+            java.util.Set<String> keys = new java.util.HashSet<>(DeskLayout.WORKING);
+            for (DeskLayout.Key k : DeskLayout.KEYS) {
+                keys.add(k.key());
+            }
+            for (String k : keys) {
+                if (k.length() == 1 && (Character.isDigit(k.charAt(0)) || k.equals("."))) {
+                    continue;
+                }
+                m.putIfAbsent(norm(k), k);
+                m.putIfAbsent(norm(label(k)), k);
+                m.putIfAbsent(norm(DeskLayout.keyLabel(k)), k);
+            }
+            // common spellings
+            String[][] alias = {{"record", "REC"}, {"delete", "DEL"}, {"clear", "CLR"}, {"channel", "CHAN"}, {"ch", "CHAN"}, {"@", "AT"},
+                {"+", "PLUS"}, {"-", "MINUS"}, {"/", "SLASH"}, {"*", "FULL"}, {"goto", "GOTOCUE"}, {"highlight", "HILITE"}, {"escape", "ESC"},
+                {"stop", "BACK"}, {"back", "BACK"}, {"enter", "ENTER"}, {"go", "GO"}};
+            for (String[] a : alias) {
+                m.put(a[0], a[1]);
+            }
+            wordKeys = m;
+        }
+        return wordKeys;
+    }
+
+    /** A word typed with the keyboard: a number goes in digit by digit, a key's name presses that key; anything else is an
+     * error (nothing changes). True when it was taken. */
+    public boolean typeWord(String w) {
+        if (w.isEmpty()) {
+            return true;
+        }
+        if (w.matches("[0-9.]+")) {
+            for (char c : w.toCharArray()) {
+                key(String.valueOf(c));
+            }
+            return true;
+        }
+        String k = wordKeys().get(norm(w));
+        if (k == null) {
+            // the closest key name, if near enough: "Do you mean ...?"
+            String nw = norm(w), best = null;
+            int bd = Integer.MAX_VALUE;
+            for (var en : wordKeys().entrySet()) {
+                int dd = editDistance(nw, en.getKey());
+                if (dd < bd) {
+                    bd = dd;
+                    best = en.getValue();
+                }
+            }
+            String hint = best != null && bd <= Math.max(2, nw.length() / 3)
+                    ? " Do you mean \"" + DeskLayout.keyLabel(best).replace("\n", " ") + "\"?" : "";
+            message = "Error: \"" + w + "\" is not a command." + hint;
+            return false;
+        }
+        key(k);
+        return true;
+    }
+
+    private static int editDistance(String a, String b) {
+        int[] prev = new int[b.length() + 1], cur = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) {
+            prev[j] = j;
+        }
+        for (int i = 1; i <= a.length(); i++) {
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                cur[j] = Math.min(Math.min(cur[j - 1], prev[j]) + 1, prev[j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1));
+            }
+            int[] t = prev;
+            prev = cur;
+            cur = t;
+        }
+        return prev[b.length()];
     }
 
     /** The tab [Tab] n just opened without Enter (-1 none). */
@@ -1845,14 +2043,31 @@ public final class DeskEngine {
         if (prog[ch] >= 0) {
             return prog[ch];
         }
+        float v = play[ch];
         if (pbSlots.length > 0) {
             int o = owner(ch);
             if (o >= 0) {
                 // a cue list on a fader: its fader is a proportional master for the list's intensity
-                return fpb[o].play[ch] * subLevel[o] / 100F;
+                v = fpb[o].play[ch] * subLevel[o] / 100F;
+            }
+            // HTP lists: their intensity combines highest-takes-precedence with the rest
+            for (int s : pbSlots) {
+                if (fpb[s] != null && listProp(fpb[s].list, L_HTP)) {
+                    v = Math.max(v, fpb[s].play[ch] * subLevel[s] / 100F);
+                }
+            }
+            if (listProp(list, L_HTP)) {
+                v = Math.max(v, play[ch]);
             }
         }
-        return play[ch];
+        if (preheat[ch] > 0 && v < preheat[ch] && !fading()) {
+            Integer p = pending();
+            Cue pc = p == null ? null : cues.get(p);
+            if (pc != null && pc.preheat && pc.levels[ch] > 0) {
+                v = preheat[ch]; // the next cue is a preheat cue: the lamp warms up before it comes up
+            }
+        }
+        return v;
     }
 
     /** [Cue] n [/] then a fader's Load (select) button: cue list n goes on that fader, its first cue pending. */
@@ -2289,6 +2504,20 @@ public final class DeskEngine {
         fx.cleanup();
         subTicks++;
         for (int s = 0; s < SUBS; s++) {
+            boolean on = subEff(s) > 0;
+            if (on != subFxOn[s] && !subFx.get(s).isEmpty()) {
+                for (int[] r : subFx.get(s)) {
+                    int[] cs = Arrays.copyOfRange(r, 1, r.length);
+                    if (on) {
+                        fx.start(r[0], cs);
+                    } else {
+                        fx.stop(r[0], cs);
+                    }
+                }
+            }
+            subFxOn[s] = on;
+        }
+        for (int s = 0; s < SUBS; s++) {
             if (subEnvAt[s] >= 0) {
                 long t = subTicks - subEnvAt[s];
                 long end = (subUp[s] + Math.max(0, subDwell[s]) + subDown[s]) * 2L;
@@ -2697,7 +2926,7 @@ public final class DeskEngine {
         boolean inSeq = current >= 0 && cues.higherKey(current) != null && cues.higherKey(current) == cue;
         long stamp = ++moveStamp;
         for (int ch = 0; ch < CHANNELS; ch++) {
-            boolean mv = c.expl[ch] || c.asserted || c.assertCh[ch] || !inSeq && trackedLevel(cues, cue, ch) > 0;
+            boolean mv = c.expl[ch] || c.asserted || listProp(list, L_ASSERT) || c.assertCh[ch] || !inSeq && trackedLevel(cues, cue, ch) > 0;
             for (int q = 0; q < NP && !mv; q++) {
                 mv = c.explP[ch * NP + q];
             }
@@ -2790,6 +3019,9 @@ public final class DeskEngine {
         }
         Integer next = pendingKey >= 0 && cues.containsKey(pendingKey) ? Integer.valueOf(pendingKey)
                 : current < 0 ? (cues.isEmpty() ? null : cues.firstKey()) : cues.higherKey(current);
+        if (next == null && listProp(list, L_WRAP) && !cues.isEmpty()) {
+            next = cues.firstKey(); // Wrap: after the last cue, the first
+        }
         if (next == null) {
             message = "No pending cue";
             return;
@@ -2800,8 +3032,9 @@ public final class DeskEngine {
 
     /** The pending cue: what Go runs next. */
     public Integer pending() {
-        return pendingKey >= 0 && cues.containsKey(pendingKey) ? Integer.valueOf(pendingKey)
+        Integer p = pendingKey >= 0 && cues.containsKey(pendingKey) ? Integer.valueOf(pendingKey)
                 : current < 0 ? (cues.isEmpty() ? null : cues.firstKey()) : cues.higherKey(current);
+        return p == null && listProp(list, L_WRAP) && !cues.isEmpty() ? cues.firstKey() : p;
     }
 
     /** "5" in list 1, "2/5" in other lists, as Eos writes cue numbers. */
@@ -3103,6 +3336,9 @@ public final class DeskEngine {
             case "MIRROR" -> "Mirror";
             case "MAKEABS" -> "Make Absolute";
             case "ABSOLUTE" -> "Absolute";
+            case "MEDONE" -> "Done";
+            case "PREHEAT" -> "Preheat";
+            case "MEDEL" -> "Delete Step";
             case "LOCKED" -> "Locked";
             case "BYTYPE" -> "By Type";
             case "LEVEL" -> "Level";
@@ -3163,6 +3399,29 @@ public final class DeskEngine {
             aboutTarget = "HELP " + k;
             displays.open(1, Displays.ABOUT);
             message = "Help: " + DeskLayout.keyLabel(k).replace("\n", " ");
+            return;
+        }
+        if (macroEdit >= 0) {
+            List<String> steps = macros.computeIfAbsent(macroEdit, x -> new ArrayList<>());
+            macroCursor = Math.max(0, Math.min(macroCursor, steps.size()));
+            switch (k) {
+                case "MEDONE" -> {
+                    message = "Macro " + macroEdit + ": " + steps.size() + " steps";
+                    macroEdit = -1;
+                }
+                case "MEDEL" -> {
+                    if (macroCursor < steps.size()) {
+                        steps.remove(macroCursor);
+                    }
+                }
+                case "LAST" -> macroCursor = Math.max(0, macroCursor - 1);
+                case "NEXT" -> macroCursor = Math.min(steps.size(), macroCursor + 1);
+                case "MORESK", "SHIFT" -> { }
+                default -> {
+                    steps.add(macroCursor, k);
+                    macroCursor++;
+                }
+            }
             return;
         }
         if (k.equals(".") && autoTab >= 0 && tokens.isEmpty()) {
@@ -3995,6 +4254,20 @@ public final class DeskEngine {
                 }
                 selection = sel;
                 message = (on ? "Make Null: " : "Null removed: ") + sel.length + " ch";
+            } else if (patchMode && t.contains("PREHEAT") && t.indexOf("PREHEAT") > 0) {
+                // Patch: [chans] {Preheat} n [Enter]: the channels' preheat level ({Preheat} [Enter] alone clears it)
+                int pi = t.indexOf("PREHEAT");
+                int[] sel = parseSelection(new ArrayList<>(t.subList(0, pi)));
+                int v = pi + 1 < t.size() ? (int) Math.max(0, Math.min(100, number(t, pi + 1))) : 0;
+                for (int ch : sel) {
+                    preheat[ch] = v;
+                }
+                selection = sel;
+                message = "Preheat " + v + "%: " + channelRange(sel);
+            } else if (t.size() >= 2 && t.get(t.size() - 1).equals("BLOCK") && (t.get(0).equals("CHAN") || isNumber(t.get(0)))) {
+                int[] sel = parseSelection(new ArrayList<>(t.subList(0, t.size() - 1)));
+                selection = sel;
+                blockChannels(sel);
             } else if (t.size() >= 2 && (t.get(t.size() - 1).equals("MAKEMAN") || t.get(t.size() - 1).equals("MAKEABS"))) {
                 makeVerb(t);
             } else if (t.size() == 1 && t.get(0).equals("PARK")) {
@@ -4504,6 +4777,16 @@ public final class DeskEngine {
     }
 
     private void levels(List<String> t) {
+        if (!t.contains("AT")) {
+            // Eos: a palette or preset right after the channels applies it ([1] [Thru] [5] [Color Palette] [2] [Enter])
+            for (int i = 1; i < t.size(); i++) {
+                if (palKind(t.get(i)) >= 0) {
+                    t = new ArrayList<>(t);
+                    t.add(i, "AT");
+                    break;
+                }
+            }
+        }
         int at = t.indexOf("AT");
         List<String> sel = at < 0 ? t : t.subList(0, at);
         // a parameter before [At] (Eos: 1 {Pan} At 50): the value goes to that parameter
@@ -5124,9 +5407,19 @@ public final class DeskEngine {
                     }
                 }
             }
+            // manual effects on its channels go into the sub, and run while it is up
+            List<int[]> runs = runsOn(recChans);
+            if (recChans == null && !only) {
+                subFx.get(s).clear();
+            }
+            subFx.get(s).addAll(runs);
+            for (int[] r : runs) {
+                fx.stop(r[0], Arrays.copyOfRange(r, 1, r.length));
+            }
+            subFxOn[s] = false;
             releaseLevels();
             releaseParams(null);
-            message = "Recorded Sub " + (s + 1) + " (" + chs.length + " ch)";
+            message = "Recorded Sub " + (s + 1) + " (" + chs.length + " ch" + (runs.isEmpty() ? "" : ", " + runs.size() + " effect" + (runs.size() == 1 ? "" : "s")) + ")";
             return;
         }
         boolean recOnly = false, update = false;
@@ -5448,6 +5741,10 @@ public final class DeskEngine {
                 }
                 case "MARK" -> {
                     c.mark = !c.mark;
+                    i++;
+                }
+                case "PREHEAT" -> {
+                    c.preheat = !c.preheat;
                     i++;
                 }
                 case "QONLY" -> {
@@ -5826,6 +6123,31 @@ public final class DeskEngine {
         tag.putInt("aboutCh", aboutCh);
         tag.putString("aboutTarget", aboutTarget);
         tag.putIntArray("setupTimes", new int[] {cueTime, backTime, goToTime, sneakTime});
+        tag.putIntArray("preheat", preheat);
+        tag.putIntArray("macroEdit", new int[] {macroEdit, macroCursor});
+        CompoundTag sfx = new CompoundTag();
+        for (int s = 0; s < SUBS; s++) {
+            if (!subFx.get(s).isEmpty()) {
+                ListTag lt = new ListTag();
+                for (int[] r : subFx.get(s)) {
+                    lt.add(new net.minecraft.nbt.IntArrayTag(r));
+                }
+                sfx.put(Integer.toString(s), lt);
+            }
+        }
+        tag.put("subFx", sfx);
+        CompoundTag pfx = new CompoundTag();
+        presetFx.forEach((n, runs) -> {
+            ListTag lt = new ListTag();
+            for (int[] r : runs) {
+                lt.add(new net.minecraft.nbt.IntArrayTag(r));
+            }
+            pfx.put(Integer.toString(n), lt);
+        });
+        tag.put("presetFx", pfx);
+        CompoundTag lp = new CompoundTag();
+        listProps.forEach((l, f) -> lp.putInt(Integer.toString(l), f));
+        tag.put("listProps", lp);
         tag.putBoolean("patchByAddr", patchByAddress);
         tag.putInt("msPick", msPick);
         tag.putIntArray("subUp", subUp);
@@ -5921,6 +6243,7 @@ public final class DeskEngine {
                 c.putIntArray("eosAttr", new int[] {q.rate, q.curve, q.linkList, q.linkKey, q.loop, q.ddelay, q.allFade ? 1 : 0, q.blocked ? 1 : 0});
                 c.putByteArray("blockedCh", bits(q.blockedCh));
                 c.putIntArray("eosAttr2", new int[] {q.fdelay, q.cdelay, q.bdelay, q.execMacro});
+                c.putBoolean("preheat", q.preheat);
                 putSparse(c, "chTime", q.chTime, -1);
                 c.putByteArray("assertCh", bits(q.assertCh));
                 c.putByteArray("markCh", bits(q.markCh));
@@ -6051,6 +6374,34 @@ public final class DeskEngine {
         blindKind = tag.contains("blindKind") ? tag.getString("blindKind") : "CUE";
         aboutCh = tag.contains("aboutCh") ? tag.getInt("aboutCh") : -1;
         aboutTarget = tag.getString("aboutTarget");
+        for (List<int[]> l : subFx) {
+            l.clear();
+        }
+        CompoundTag sfx = tag.getCompound("subFx");
+        for (String k : sfx.getAllKeys()) {
+            for (Tag x : sfx.getList(k, Tag.TAG_INT_ARRAY)) {
+                subFx.get(Integer.parseInt(k)).add(((net.minecraft.nbt.IntArrayTag) x).getAsIntArray());
+            }
+        }
+        presetFx.clear();
+        CompoundTag pfx = tag.getCompound("presetFx");
+        for (String k : pfx.getAllKeys()) {
+            List<int[]> runs = new ArrayList<>();
+            for (Tag x : pfx.getList(k, Tag.TAG_INT_ARRAY)) {
+                runs.add(((net.minecraft.nbt.IntArrayTag) x).getAsIntArray());
+            }
+            presetFx.put(Integer.parseInt(k), runs);
+        }
+        listProps.clear();
+        CompoundTag lp = tag.getCompound("listProps");
+        for (String k : lp.getAllKeys()) {
+            listProps.put(Integer.parseInt(k), lp.getInt(k));
+        }
+        int[] me = tag.getIntArray("macroEdit");
+        macroEdit = me.length == 2 ? me[0] : -1;
+        macroCursor = me.length == 2 ? me[1] : 0;
+        Arrays.fill(preheat, 0);
+        copy(tag.getIntArray("preheat"), preheat);
         int[] st = tag.getIntArray("setupTimes");
         if (st.length == 4) {
             cueTime = st[0];
@@ -6246,6 +6597,7 @@ public final class DeskEngine {
                         cue.blocked = ea[7] != 0;
                         unbits(c.getByteArray("blockedCh"), cue.blockedCh);
                     }
+                    cue.preheat = c.getBoolean("preheat");
                     int[] ea2 = c.getIntArray("eosAttr2");
                     if (ea2.length == 4) {
                         cue.fdelay = ea2[0];

@@ -165,7 +165,7 @@ final class DisplayRenderer {
                 textC("Auto Patch", AP_X0, AP_X1, AP_S1 - 0.25, 0.6, ORANGE);
             }
             case Displays.CUES -> list(e, m, "Cue List Index",
-                    new String[] {"List", "Cues", "Playback", "Current", "Pending", "", "", ""}, new double[] {1, 6, 10.5, 18, 24, 30, 34, 38}, cueListIndexRows(e));
+                    new String[] {"List", "Cues", "Playback", "Current", "Pending", "Assert", "Wrap", "Mode"}, new double[] {1, 6, 10.5, 18, 24, 30, 34, 38}, cueListIndexRows(e));
             case Displays.GROUPS -> groupList(e, m);
             case Displays.SUBS -> list(e, m, "Submaster List", new String[] {"Sub", "Label", "Level", "Mode", "Chans", "Button", "Up", "Dwell", "Down"},
                     new double[] {1, 4.5, 13, 17, 23, 27, 32, 36, 40.5}, subRows(e));
@@ -185,8 +185,24 @@ final class DisplayRenderer {
                     new double[] {1, 9, 16, 22}, parkRows(e));
             case Displays.INUSE -> list(e, m, "Channels In Use", new String[] {"Chan", "Level", "Type"}, new double[] {1, 8, 15}, inUseRows(e));
             case Displays.SNAPSHOTS -> list(e, m, "Snapshots", new String[] {"#", "Monitor 1", "Monitor 2"}, new double[] {1, 6, 26}, snapRows(e));
-            case Displays.MACROS -> list(e, m, "Macro List (Learn n Enter ... Learn; Macro n Label; tap to run)", new String[] {"Macro", "Label", "Contents"},
-                    new double[] {1, 6, 15}, macroRows(e));
+            case Displays.MACROS -> {
+                if (e.macroEdit >= 0) {
+                    // Macro Editor: one row per keystroke, the cursor row gold (keys typed go in there)
+                    List<String> st = e.macros.getOrDefault(e.macroEdit, List.of());
+                    List<String[]> rows = new ArrayList<>();
+                    for (int i = 0; i <= st.size(); i++) {
+                        rows.add(new String[] {i < st.size() ? Integer.toString(i + 1) : "", i < st.size() ? (DeskEngine.label(st.get(i)).equals(st.get(i)) ? DeskLayout.keyLabel(st.get(i)).replace("\n", " ") : DeskEngine.label(st.get(i))) : "(end)",
+                            i == e.macroCursor ? "< cursor" : ""});
+                    }
+                    cellColor = (row, col) -> row == e.macroCursor ? 0xFFF0B030 : TXT;
+                    list(e, m, "Macro Editor: Macro " + e.macroEdit + " (keys go in at the cursor)", new String[] {"Step", "Key", ""},
+                            new double[] {1, 6, 20}, rows);
+                    cellColor = null;
+                } else {
+                    list(e, m, "Macro List (Learn n Enter ... Learn; tap Contents to edit)", new String[] {"Macro", "Label", "Contents"},
+                            new double[] {1, 6, 15}, macroRows(e));
+                }
+            }
             case Displays.DIRECT -> {
                 // Eos direct selects: gold when active for the selection, grey when not applicable
                 cellColor = (row, col) -> row == 0 ? TXT : switch (e.dsState(col, row - 1)) {
@@ -260,10 +276,14 @@ final class DisplayRenderer {
         textC("+", px, px + PLUS_W, TAB_S1 + o - 0.2, 1.0, TXT);
         // command line (blue in Blind and Patch)
         boolean blueCmd = e.blind || e.patchMode || e.groupMode;
-        frame(0, 46, CMD_S0 + o, CMD_S1 + o, blueCmd ? 0x2A6AB0 : 0xF0A030, 0x000000);
+        // keyboard typing on: the box edge is drawn bright
+        frame(0, 46, CMD_S0 + o, CMD_S1 + o, CommandTyping.active(be) ? 0xFFF0A0 : blueCmd ? 0x2A6AB0 : 0xF0A030, 0x000000);
         String mode = e.patchMode ? "Patch Channel: " : e.groupMode ? (e.groupEdit > 0 ? "BLIND: Group " + e.groupEdit + "  " : "BLIND: ") : e.blind ? "BLIND: " : "LIVE: ";
         text(mode, 0.4, CMD_S1 + o - 0.3, 0.75, blueCmd ? 0xFF4AA8FF : ORANGE);
-        text(e.commandLine() + "_", 0.4 + PanelDraw.width(mode, 0.75), CMD_S1 + o - 0.3, 0.75, blueCmd ? TXT : ORANGE);
+        String typed = CommandTyping.word(be);
+        text(e.commandLine() + (typed.isEmpty() ? "" : (e.commandLine().isEmpty() ? "" : " ") + typed) + "_", 0.4 + PanelDraw.width(mode, 0.75),
+                CMD_S1 + o - 0.3, 0.75, blueCmd ? TXT : ORANGE);
+
         if (!e.message.isEmpty()) {
             String msg = fit(e.message, 0.55, 20);
             textR(msg, 45.6, CMD_S1 + o - 0.4, 0.55, e.message.startsWith("Error") ? 0xFFFF5050 : DIM);
@@ -1061,7 +1081,7 @@ final class DisplayRenderer {
                 }
             }
             String flags = (c.mark || partMark ? "M" : "") + (c.blocked ? "B" : "") + (c.asserted ? "A" : partAssert ? "a" : "")
-                    + (c.allFade ? "*" : "");
+                    + (c.allFade ? "*" : "") + (c.preheat ? "P" : "");
             String link = c.linkKey < 0 ? "" : e.cues.containsKey(c.linkKey) || c.linkList != e.list
                     ? (c.linkList == e.list || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
             Integer rt = e.rtc.get(k);
@@ -1352,7 +1372,8 @@ final class DisplayRenderer {
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
             int len = e.fixture(ch).slots().length;
             String addr = e.patch[ch] == 0 ? "-" : (e.universe + 1) + "/" + e.patch[ch] + (len > 1 ? "-" + (e.patch[ch] + len - 1) : "");
-            r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), e.chanLabel(ch), len + " ch" + (e.overlaps(ch) ? "  OVERLAP" : "")});
+            r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), e.chanLabel(ch), len + " ch" + (e.preheat[ch] > 0 ? "  Preheat " + e.preheat[ch] + "%" : "")
+                + (e.overlaps(ch) ? "  OVERLAP" : "")});
         }
         return r;
     }
@@ -1464,7 +1485,8 @@ final class DisplayRenderer {
                     pend = p == null ? pend : DeskEngine.cueName(p);
                 }
             }
-            r.add(new String[] {Integer.toString(n), Integer.toString(en.getValue().size()), pb, cur, pend, "", "", ""});
+            r.add(new String[] {Integer.toString(n), Integer.toString(en.getValue().size()), pb, cur, pend,
+                e.listProp(n, DeskEngine.L_ASSERT) ? "Yes" : "-", e.listProp(n, DeskEngine.L_WRAP) ? "Yes" : "-", e.listProp(n, DeskEngine.L_HTP) ? "HTP" : "LTP"});
         }
         r.add(new String[] {"", "", "", "", "", "", "", ""});
         r.add(new String[] {"Cue", "Up", "Down", "Delay", "Fw/Hg", "M", "Moves", "Label"});

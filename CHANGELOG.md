@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Keyboard on the command line, and leftovers
+- Click the command line box (screen view or normal view) to type with the keyboard: a word and Space (or Enter) presses that key (`chan 12 thru 14 at 5`); a word that is no command is an error with "Do you mean ...?". Enter ends the command, Backspace on an empty word is Clear, Esc stops typing.
+- Effects recorded into Subs (run while the sub is up) and Presets (run when recalled). `1 Thru 5 Preset 2` applies without At, as Eos.
+- `1 Thru 5 Block Enter` blocks channels in the current cue (Blind: the Blind cue).
+- Cue List Index: Assert, Wrap and HTP / LTP per list (tap to toggle).
+- Macro Editor: tap a macro's contents; keys go in at the cursor; Delete Step, Last / Next, Done.
+- Preheat: `1 Preheat 15 Enter` in Patch, `Cue 5 Preheat Enter`; while a preheat cue is pending, the channels it brings up wait at their preheat level.
+
 ### Eos UI system, part 4: the CIA and encoders
 - Monitor 2 has a CIA band between its softkeys and command line: the encoder category keys (Intensity, Focus, Color, Shutter, Image, Form; the current one gold), the selected fixture's parameters in that category with their values, and four encoders (parameter, value, [-] / [+]; the mouse wheel turns them).
 - A parameter tile posts the parameter, as Eos: `1 {Red} At 25 Enter` sets only Red; `{Red} At Enter` releases it.

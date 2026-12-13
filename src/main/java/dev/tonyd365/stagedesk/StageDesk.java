@@ -36,6 +36,8 @@ public final class StageDesk {
     public static final ResourceLocation CLICK = id("click");
     /** Click (dir 0) or wheel (dir ±1) from the screen view: the camera position and the ray through the mouse pointer. */
     public static final ResourceLocation CLICK_AT = id("click_at");
+    /** A word typed on the command line with the keyboard (and whether Enter ended it, or Backspace on an empty word). */
+    public static final ResourceLocation TYPE = id("type");
 
     public static ResourceLocation id(String path) {
         return new ResourceLocation(MOD_ID, path);
@@ -107,6 +109,24 @@ public final class StageDesk {
                             DeskBlock.scroll(be, h, dir > 0 ? 1 : -1);
                         }
                     }
+                }
+            });
+        });
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S, TYPE, (buf, ctx) -> {
+            var pos = buf.readBlockPos();
+            String w = buf.readUtf(64);
+            int flags = buf.readByte();
+            var player = ctx.getPlayer();
+            ctx.queue(() -> {
+                if (player.distanceToSqr(pos.getCenter()) < (DeskBlock.REACH + 4) * (DeskBlock.REACH + 4)
+                        && player.level().getBlockEntity(pos) instanceof DeskBlockEntity be) {
+                    if ((flags & 2) != 0) {
+                        be.engine.key("CLR");
+                    } else if (be.engine.typeWord(w) && (flags & 1) != 0) {
+                        be.engine.key("ENTER");
+                    }
+                    be.engine.syncMode();
+                    be.changed();
                 }
             });
         });

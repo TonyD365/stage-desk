@@ -88,6 +88,12 @@ public final class DeskHud {
         if (t == null || !onMonitor(t.be(), mc)) {
             return false;
         }
+        if (t.hit().kind().equals("cmdline")) {
+            // a click on the command line box: type on it with the keyboard
+            CommandTyping.start(t.be());
+            mc.setScreen(new TypeScreen());
+            return true;
+        }
         FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         buf.writeBlockPos(t.be().getBlockPos());
         buf.writeFloat(mc.player.getYRot());

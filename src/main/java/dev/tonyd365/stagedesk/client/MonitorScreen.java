@@ -22,10 +22,29 @@ public class MonitorScreen extends Screen {
     @Override
     public boolean mouseClicked(double x, double y, int button) {
         if (button == 0 || button == 1) {
+            // a left click on the command line box starts keyboard typing there; any other click ends it
+            if (button == 0 && MonitorView.onCommandLine(nx(x), ny(y))) {
+                return true;
+            }
+            CommandTyping.stop();
             MonitorView.send(nx(x), ny(y), 0, button == 1);
             return true;
         }
         return super.mouseClicked(x, y, button);
+    }
+
+    @Override
+    public boolean charTyped(char c, int mods) {
+        return CommandTyping.charTyped(c) || super.charTyped(c, mods);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && CommandTyping.active()) {
+            CommandTyping.stop(); // the first Esc stops typing, the next leaves the view
+            return true;
+        }
+        return CommandTyping.keyPressed(key) || super.keyPressed(key, scan, mods);
     }
 
     @Override
@@ -39,7 +58,7 @@ public class MonitorScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
         String hover = MonitorView.hover(nx(mx), ny(my));
-        String hint = "Esc";
+        String hint = CommandTyping.active() ? "Typing: words + Space, Enter ends, Esc stops" : "Esc";
         g.drawString(font, hint, width - font.width(hint) - 6, 6, 0x80FFFFFF);
         if (!hover.isEmpty()) {
             g.drawString(font, hover, 6, height - 14, 0xFFF0A030);
