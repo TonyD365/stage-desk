@@ -1321,8 +1321,9 @@ public final class SelfTest {
             expect("At / / 255 is DMX full", e.prog[13] == 100);
             keys(d, "1 4 AT ENTER");
             expect("At Enter removes the move", e.prog[13] == -1);
+            e.flexi = 0; // a single Thru follows Flexi: show every channel here
             keys(d, "1 5 THRU 1 1 ENTER");
-            expect("Thru keeps the typed order", e.selection[0] == 14 && e.selection[4] == 10);
+            expect("Thru keeps the typed order", e.selection.length == 5 && e.selection[0] == 14 && e.selection[4] == 10);
             keys(d, "NEXT");
             expect("Next takes the first of the list", e.selection.length == 1 && e.selection[0] == 14);
             keys(d, "NEXT");
