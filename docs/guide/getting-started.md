@@ -11,7 +11,7 @@
 | [Architectury API](https://modrinth.com/mod/architectury-api) | needed by Theatrical |
 
 Put all of them and the StageDesk jar from the
-[latest release](https://github.com/TonyD365/stage-desk/releases/latest) in your `mods` folder.
+[latest release](https://github.com/TonyD365/theatrical-stagedesk/releases/latest) in your `mods` folder.
 
 ## Get and place the desk
 

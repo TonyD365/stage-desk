@@ -1,24 +1,24 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="StageDesk: a touch DMX lighting console for Minecraft" width="820">
+  <img src="docs/images/banner.svg" alt="Theatrical: StageDesk, a touch DMX lighting console add-on for Theatrical" width="820">
 </p>
 
 <p align="center">
-  <a href="https://github.com/TonyD365/stage-desk/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TonyD365/stage-desk?color=e8892b&include_prereleases"></a>
-  <a href="https://github.com/TonyD365/stage-desk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/TonyD365/stage-desk/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TonyD365/theatrical-stagedesk?color=e8892b&include_prereleases"></a>
+  <a href="https://github.com/TonyD365/theatrical-stagedesk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/TonyD365/theatrical-stagedesk/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Minecraft 1.20.1" src="https://img.shields.io/badge/Minecraft-1.20.1-62B47A">
   <img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric%20%7C%20Forge-DBD0B4">
   <img alt="Needs Theatrical" src="https://img.shields.io/badge/needs-Theatrical-e8892b">
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/TonyD365/stage-desk?color=22d3ee"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/TonyD365/theatrical-stagedesk?color=22d3ee"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/TonyD365/stage-desk/releases/latest"><b>⬇️ Download</b></a> ·
-  <a href="https://tonyd365.github.io/stage-desk/">Website</a> ·
+  <a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest"><b>⬇️ Download</b></a> ·
+  <a href="https://tonyd365.github.io/theatrical-stagedesk/">Website</a> ·
   <a href="#features">Features</a> ·
   <a href="#install">Install</a> ·
   <a href="CHANGELOG.md">What's new</a> ·
   <a href="README.zh-CN.md">中文</a> ·
-  <a href="https://github.com/TonyD365/stage-desk/issues/new/choose">Report a problem</a>
+  <a href="https://github.com/TonyD365/theatrical-stagedesk/issues/new/choose">Report a problem</a>
 </p>
 
 **StageDesk** puts a full-size theatre lighting console into Minecraft. Walk up to it and run
@@ -113,13 +113,13 @@ StageDesk runs on **Fabric** and on **Forge** (Minecraft 1.20.1).
 | [Theatrical](https://modrinth.com/mod/theatrical) | for 1.20.1 (Fabric) | for 1.20.1 (Forge) |
 | [Architectury API](https://modrinth.com/mod/architectury-api) | for 1.20.1 (Fabric) | for 1.20.1 (Forge) |
 
-Download the StageDesk jar for your loader from the [latest release](https://github.com/TonyD365/stage-desk/releases/latest)
+Download the StageDesk jar for your loader from the [latest release](https://github.com/TonyD365/theatrical-stagedesk/releases/latest)
 (`stagedesk-<version>+mc1.20.1.jar` for Fabric, `stagedesk-forge-<version>+mc1.20.1.jar` for Forge)
 and put it in your `mods` folder with the mods above.
 
 ## Help and feedback
 
-- Found a bug or have an idea? [Open an issue](https://github.com/TonyD365/stage-desk/issues/new/choose).
+- Found a bug or have an idea? [Open an issue](https://github.com/TonyD365/theatrical-stagedesk/issues/new/choose).
 - See [SUPPORT.md](SUPPORT.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License

@@ -1,24 +1,24 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="StageDesk：Minecraft 里的触控 DMX 灯光控制台" width="820">
+  <img src="docs/images/banner.svg" alt="Theatrical: StageDesk：Theatrical 的触控 DMX 灯光控制台附属模组" width="820">
 </p>
 
 <p align="center">
-  <a href="https://github.com/TonyD365/stage-desk/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TonyD365/stage-desk?color=e8892b&include_prereleases"></a>
-  <a href="https://github.com/TonyD365/stage-desk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/TonyD365/stage-desk/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TonyD365/theatrical-stagedesk?color=e8892b&include_prereleases"></a>
+  <a href="https://github.com/TonyD365/theatrical-stagedesk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/TonyD365/theatrical-stagedesk/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Minecraft 1.20.1" src="https://img.shields.io/badge/Minecraft-1.20.1-62B47A">
   <img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric%20%7C%20Forge-DBD0B4">
   <img alt="Needs Theatrical" src="https://img.shields.io/badge/needs-Theatrical-e8892b">
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/TonyD365/stage-desk?color=22d3ee"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/TonyD365/theatrical-stagedesk?color=22d3ee"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/TonyD365/stage-desk/releases/latest"><b>⬇️ 下载</b></a> ·
-  <a href="https://tonyd365.github.io/stage-desk/zh/">官网</a> ·
+  <a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest"><b>⬇️ 下载</b></a> ·
+  <a href="https://tonyd365.github.io/theatrical-stagedesk/zh/">官网</a> ·
   <a href="#功能">功能</a> ·
   <a href="#安装">安装</a> ·
   <a href="CHANGELOG.md">更新日志</a> ·
   <a href="README.md">English</a> ·
-  <a href="https://github.com/TonyD365/stage-desk/issues/new/choose">反馈问题</a>
+  <a href="https://github.com/TonyD365/theatrical-stagedesk/issues/new/choose">反馈问题</a>
 </p>
 
 **StageDesk** 把一台完整尺寸的剧场灯光控制台搬进 Minecraft。走到台前，像真正的灯光师一样操作：
@@ -106,11 +106,11 @@ StageDesk 支持 **Fabric** 和 **Forge**（Minecraft 1.20.1）。
 | [Theatrical](https://modrinth.com/mod/theatrical) | 1.20.1（Fabric）版 | 1.20.1（Forge）版 |
 | [Architectury API](https://modrinth.com/mod/architectury-api) | 1.20.1（Fabric）版 | 1.20.1（Forge）版 |
 
-从[最新发布](https://github.com/TonyD365/stage-desk/releases/latest)下载对应加载器的 StageDesk jar（Fabric 用 `stagedesk-<版本>+mc1.20.1.jar`，Forge 用 `stagedesk-forge-<版本>+mc1.20.1.jar`），和上面这些模组一起放进 `mods` 文件夹。
+从[最新发布](https://github.com/TonyD365/theatrical-stagedesk/releases/latest)下载对应加载器的 StageDesk jar（Fabric 用 `stagedesk-<版本>+mc1.20.1.jar`，Forge 用 `stagedesk-forge-<版本>+mc1.20.1.jar`），和上面这些模组一起放进 `mods` 文件夹。
 
 ## 帮助与反馈
 
-- 发现 bug 或有想法？[提交 issue](https://github.com/TonyD365/stage-desk/issues/new/choose)。
+- 发现 bug 或有想法？[提交 issue](https://github.com/TonyD365/theatrical-stagedesk/issues/new/choose)。
 - 另见 [SUPPORT.md](SUPPORT.md) 和 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 许可

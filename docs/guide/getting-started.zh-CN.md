@@ -11,7 +11,7 @@
 | [Architectury API](https://modrinth.com/mod/architectury-api) | Theatrical 的前置 |
 
 把以上所有模组和 StageDesk 的 jar(来自
-[最新发布版](https://github.com/TonyD365/stage-desk/releases/latest))一起放进 `mods` 文件夹。
+[最新发布版](https://github.com/TonyD365/theatrical-stagedesk/releases/latest))一起放进 `mods` 文件夹。
 
 ## 获取并放置控台
 

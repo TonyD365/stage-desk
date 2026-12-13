@@ -23,7 +23,7 @@ import markdown
 
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "docs" / "guide"
-REPO = "https://github.com/TonyD365/stage-desk"
+REPO = "https://github.com/TonyD365/theatrical-stagedesk"
 
 # Sidebar order: (English file, title, Chinese title). A Chinese page is docs/guide/<name>.zh-CN.md
 # when it exists; otherwise the Chinese sidebar links the English page.
@@ -118,9 +118,9 @@ TEMPLATE = """<!doctype html>
   <a class="brand" href="../">StageDesk</a>
   <nav>
     <a href="../">{home}</a>
-    <a href="https://github.com/TonyD365/stage-desk/releases/latest">{download}</a>
+    <a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest">{download}</a>
     <a class="on" href="{wiki_home}">Wiki</a>
-    <a href="https://github.com/TonyD365/stage-desk">GitHub</a>
+    <a href="https://github.com/TonyD365/theatrical-stagedesk">GitHub</a>
     <a class="lang" href="{switch}">{switch_label}</a>
   </nav>
 </header>

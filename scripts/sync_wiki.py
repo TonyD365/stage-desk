@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-REPO = "https://github.com/TonyD365/stage-desk"
+REPO = "https://github.com/TonyD365/theatrical-stagedesk"
 GUIDE = Path(__file__).resolve().parent.parent / "docs" / "guide"
 
 # Guide file -> wiki page, in sidebar order (README is the wiki's Home).
@@ -40,22 +40,22 @@ PAGES = {
 SIDEBAR_TAIL = """
 **Elsewhere**
 
-- [Website](https://tonyd365.github.io/stage-desk/)
-- [Download](https://github.com/TonyD365/stage-desk/releases/latest)
-- [FAQ](https://github.com/TonyD365/stage-desk/wiki/faq)
-- [Report a problem](https://github.com/TonyD365/stage-desk/issues/new/choose)
-- [中文说明](https://github.com/TonyD365/stage-desk/blob/main/README.zh-CN.md)
+- [Website](https://tonyd365.github.io/theatrical-stagedesk/)
+- [Download](https://github.com/TonyD365/theatrical-stagedesk/releases/latest)
+- [FAQ](https://github.com/TonyD365/theatrical-stagedesk/wiki/faq)
+- [Report a problem](https://github.com/TonyD365/theatrical-stagedesk/issues/new/choose)
+- [中文说明](https://github.com/TonyD365/theatrical-stagedesk/blob/main/README.zh-CN.md)
 """
 
 FOOTER = (
-    "[Website](https://tonyd365.github.io/stage-desk/) · [GitHub](https://github.com/TonyD365/stage-desk)"
+    "[Website](https://tonyd365.github.io/theatrical-stagedesk/) · [GitHub](https://github.com/TonyD365/theatrical-stagedesk)"
     ""
-    " · [Report a problem](https://github.com/TonyD365/stage-desk/issues/new/choose)\n"
+    " · [Report a problem](https://github.com/TonyD365/theatrical-stagedesk/issues/new/choose)\n"
 )
 
 NOTE = (
     "\n---\n\n<sub>This page is copied from"
-    " [`docs/guide`](https://github.com/TonyD365/stage-desk/tree/main/docs/guide) in the repository."
+    " [`docs/guide`](https://github.com/TonyD365/theatrical-stagedesk/tree/main/docs/guide) in the repository."
     " To change it, edit the file there (a pull request is welcome); edits made only here would"
     " be overwritten by the next copy.</sub>\n"
 )
@@ -63,7 +63,7 @@ NOTE = (
 _LINK = re.compile(r"\]\((?!https?://|mailto:|#)([^)\s]+)\)")
 _IMG_SRC = re.compile(r'src="(?!https?://)([^"]+)"')
 _IMG_MD = re.compile(r"!\[([^\]]*)\]\((?!https?://)([^)\s]+)\)")
-RAW = "https://raw.githubusercontent.com/TonyD365/stage-desk/main"
+RAW = "https://raw.githubusercontent.com/TonyD365/theatrical-stagedesk/main"
 
 
 def wiki_link(target: str) -> str:

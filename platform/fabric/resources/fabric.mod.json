@@ -2,14 +2,15 @@
   "schemaVersion": 1,
   "id": "stagedesk",
   "version": "${version}",
-  "name": "StageDesk",
+  "name": "Theatrical: StageDesk",
+  "icon": "icon.png",
   "description": "A touch-panel DMX lighting console for Theatrical.",
   "authors": [
     "TonyD365"
   ],
   "contact": {
-    "sources": "https://github.com/TonyD365/stage-desk",
-    "issues": "https://github.com/TonyD365/stage-desk/issues"
+    "sources": "https://github.com/TonyD365/theatrical-stagedesk",
+    "issues": "https://github.com/TonyD365/theatrical-stagedesk/issues"
   },
   "license": "MIT",
   "environment": "*",
