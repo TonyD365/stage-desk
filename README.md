@@ -83,7 +83,7 @@ Lights without a dimmer channel get virtual intensity.
 | `Record Sub 3`, or Record then a fader's select button | store the stage on a fader |
 | `Effect 3`, `Effect 3 Out` | step, absolute and relative effects |
 | `Query Full`, `Recall From Cue 5`, `Copy To`, `Move To`, `Delete` | editing |
-| Sneak, Park, Capture, Rem Dim, Highlight, Lowlight, Undo, Shift | manual control |
+| Sneak, Park, Capture, Rem Dim, Highlight, Undo, Shift | manual control |
 | `Learn Macro 5` ... Learn, `Macro 5` | macros |
 | Blind, Format, Live, `Tab 27` | displays |
 

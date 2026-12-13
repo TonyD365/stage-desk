@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Eos audit 2, batch 1
+- Command line: `Group 3 Copy To Preset 6` records the group's channels into the preset (the word after Copy To is the destination type; an incompatible one is an error); `Copy To Copy To` = Move To, `Record Record` = Record Only, `Recall From Recall From` = Recall From Cue.
+- Clear on an empty line deselects; Record and Update end the selection (a manual action brings it back). `Data` once shows data until the next key, twice latches. `+%` / `-%` select typed channels first.
+- `Home` is a command (`1 Color Home Enter`, never touches intensity). `Sneak Sneak` ends itself. `Address 2/1 At 230 Enter` takes a DMX value and a universe, `Address 5 Full`. `Highlight At 50 Enter` sets a temporary highlight level.
+- Shift keys: Next / Last = next / previous cue, Block = Intensity Block (PSD flag `I`, `b` for channel blocks), Delay = Follow (twice Hang), Sneak = make unmanual, Highlight, Full = Flash.
+- Release is a Blind softkey (takes the selected channels out of the Blind cue); the Live Release and Lowlight keys are gone. Lowlight is a Setup preset (15 %) used while Highlight steps through a Next / Last list.
+- Cue lists: selecting another list (`Cue 3 / Enter`, or `n / m` in Record, Update, Delete, Label, Link) does not move the master playback. Back on the first cue fades to Cue Out.
+- Setup: Default Up / Down / Focus / Color / Beam Time, Mark Time, AutoMark, Preheat Time, Level, Plus %, Minus %, Rem Dim Level, Highlight Level, Lowlight Preset, Record Confirm, Delete Confirm; Browser > Clear > Reset System.
+- Patch: `Proportion`, `Curve`, `GM Exempt`, `Invert Pan`, `Invert Tilt`, `Swap P/T`, `LD Flags`, `Unpatch` (own softkeys, Attributes column); `Delete Chan 3 Enter Enter`. More deletes: `Delete Group 3 + Group 5`, `Group 3 Thru 9`, `CP 1 Thru 4`, `Sub 5` (everything), `Macro`, `Effect`, `Snapshot`.
+- Displays: tab names and labels as Eos ("1 Live Summary", "2 Playback Status Display"), tabs shrink so all of them and the "+" stay visible, plain display titles, six softkeys across the full width (no More SK cell), PSD target status bar fills Dur, Focus, Color, Beam, P, Mv, R, Label and FX, Ext Links shows "M9", a collapsed category keeps a summary column ("*").
+- Help has a text for every key.
+
 ### Patch parts
 - `1 Part 2 At 101 Enter` (Patch) gives channel 1 a second part with its own address; `1 Part 2 At Enter` removes it. Every part outputs the channel's values. Patch by Channel lists the parts after the address ("+ P2 1/101"); Patch by Address shows "1 P2" on the part's addresses, and a tap on Type there changes the part's fixture type.
 

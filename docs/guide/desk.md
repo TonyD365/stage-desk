@@ -267,20 +267,24 @@ Six short keys sit above the level wheel; their names are printed on the plate a
 ### Softkeys and pages
 
 `S1` - `S6` press the softkey in that position on the **current page**. The row is on monitor 2 under
-its command line, and its right-hand cell is `More SK`. Tapping a softkey on the monitor does the
+its command line; the six cells span the full width (`More SK` is only the deck key). Tapping a softkey on the monitor does the
 same as the deck key.
 
 | Page | S1 | S2 | S3 | S4 | S5 | S6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Patch | High | Lowlight | Release | Univ- | Univ+ |
+| 1 | Patch | High | Home | Select Manual | Univ- | Univ+ |
+| 1 (Blind) | Patch | High | Release | Home | Univ- | Univ+ |
+| Patch | Proportion | Curve | GM Exempt | Invert Pan | Invert Tilt | Swap P/T |
+| Patch, 2 | LD Flags | Unpatch | Preheat | Part | Label | Offset |
 | 2 | Format | Blind | Live | Stop FX | B.O. | Capture |
 | 3 | Odd | Even | Reverse | Offset | Rem Dim | Trace |
 
 | Softkey | Does |
 | --- | --- |
 | Patch | Same as the `Address Patch` key. |
-| High, Lowlight | Toggle Highlight (selection at full) and Lowlight (with Highlight on, channels outside the selection drop to 15 % of their level). |
-| Release | Releases the programmer's levels and parameters (`Programmer released`). |
+| High | Toggles Highlight (selection at the Highlight level, Setup 100 %; the rest of a Next / Last list at the Lowlight preset, Setup 15 %). |
+| Release | Blind only: takes the selected channels' data out of the Blind cue or target (in Live: `Error: Release is a Blind function`). |
+| Home | `1 Home Enter` takes parameters to home (never the intensity). |
 | Univ-, Univ+ | Choose the DMX universe (1-64). The Patch and Output Viewer displays follow it. |
 | Format, Blind, Live | As the deck keys of the same names. |
 | Stop FX | Stops every running effect. |
@@ -291,7 +295,7 @@ same as the deck key.
 | Trace | Used with Record and Update (`Update Trace`). |
 
 Softkeys that are switched on are outlined in orange on the monitor: Patch (while Patch shows),
-High, Lowlight, Blind and Format.
+High, Blind and Format.
 
 ### Lower band
 

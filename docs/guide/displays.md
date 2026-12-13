@@ -20,20 +20,19 @@ From the top of the glass to the bottom:
 | **Tab bar** | One box per open tab, then a `+`. See [Tab bar](#tab-bar-and-displays-browser). |
 | **Command line** | An outlined box. It starts with `LIVE: `, `BLIND: ` or `Patch Channel: ` and then the line you are typing and a cursor. It is orange, and blue in Blind and Patch. |
 | **Message** | At the right end of the command line: the result of the last action, short enough to fit. Errors start with `Error` and are red; other messages are grey. |
-| **Softkey row** (monitor 2 only) | Six softkeys and `More SK`, under the command line. The tab bar on monitor 2 sits one row higher, above the softkey row. |
+| **Softkey row** (monitor 2 only) | Six softkeys across the full width, under the command line. The tab bar on monitor 2 sits one row higher, above the softkey row. |
 
 Tapping the top bar, the message area or empty space does nothing.
 
 ### Softkey row
 
-Each cell shows the softkey's name and its `S1` to `S6` number. Tap a cell to press it; the last cell
-is `More SK`, which steps through the three pages. A softkey that is switched on has an orange
-outline: `Patch` while the Patch display shows, `High` while Highlight is on, `Lowlight`, `Blind`
+Each cell shows the softkey's name. Tap a cell to press it; the deck's `More SK` key steps through the pages. A softkey that is switched on has an orange
+outline: `Patch` while the Patch display shows, `High` while Highlight is on, `Blind`
 and `Format`.
 
 | Page | S1 | S2 | S3 | S4 | S5 | S6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Patch | High | Lowlight | Release | Univ- | Univ+ |
+| 1 | Patch | High | Home | Select Manual | Univ- | Univ+ |
 | 2 | Format | Blind | Live | Stop FX | B.O. | Capture |
 | 3 | Odd | Even | Reverse | Offset | Rem Dim | Trace |
 
@@ -136,7 +135,7 @@ The level in the tile is the output, `Full` at 100, and nothing when the channel
 | Blue | Set by the current cue (also used when no cue is current). |
 
 Above the tiles, at left: `Tracking` or `Cue Only`; in the middle in Blind: `BLIND: Cue 1/2`; at right
-while Highlight is on: `Highlight` (`Highlight / Lowlight` when Lowlight is also on).
+while Highlight is on: `Highlight`.
 
 Under the tiles is the **cue strip**: `List n` and a row of 16 column heads (Cue, Int Up, Int Down,
 Focus, Color, Beam, Dur, M B A P, Fw/Hg, Link, Loop, Curve, Rate, Label, FX, Execute). For the current
@@ -158,7 +157,7 @@ Blue, Focus, Gobo, Type. In Blind, Int shows the blind cue's tracked level inste
 **Blind** opens this display on the next cue without changing the stage; `1 @ 50 Enter` in Blind
 edits that cue (`Blind: Cue 1/2 1 ch @ 50`). `Live` returns to the stage.
 
-**Related:** `Format`, `Blind`, `Live`, `High`, `Lowlight`, `Park`, `Capture`; see [Commands](commands.md).
+**Related:** `Format`, `Blind`, `Live`, `High`, `Park`, `Capture`; see [Commands](commands.md).
 
 ## PSD (Tab 2)
 
@@ -282,7 +281,7 @@ One row per running effect.
 
 **Layout:** a grid of 8 columns by 6 rows of big keys: `Record`, `Cue`, `Group`, `Sub`, `Time`, `Delete`,
 `Copy To`, `Move To`; `Chan`, `At`, `Thru`, `+`, `-`, `Full`, `Out`, `Sneak`; the digits with `+%`/`-%`,
-`Last`, `Next`, `.`, `<-` (back space); `Undo`, `High`, `Lowlight`, `Release`, `Patch`, `Univ-`, `Univ+`,
+`Last`, `Next`, `.`, `<-` (back space); `Undo`, `High`, `Home`, `Data`, `Patch`, `Univ-`, `Univ+`,
 `Escape`; `Go`, `Stop/Back`, `B.O.`, `GM -`, `GM +`, `Follow`,
 `Hang`, `Stop FX`. A pop-up tab (magenta).
 

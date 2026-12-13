@@ -1,7 +1,7 @@
 # 命令行
 
 按键在命令行(显示在显示器上)里拼出命令,语法同 Eos。空命令行上按数字会自动加 `Chan`;`At` 写成文字。**Enter** 执行。
-**Clear** 撤回上一个按键,不会动舞台(释放要用 `Clear Sneak Enter`);`Shift`+`Clear` 清空整行。出错显示为 `Error: ... (command)`。
+**Clear** 撤回上一个按键,不会动舞台(释放要用 `Clear Sneak Enter`);空命令行上按 Clear 取消通道选择(Record、Update 之后也会结束选择,再做手动操作时自动恢复);`Shift`+`Clear` 清空整行。出错显示为 `Error: ... (command)`。
 **Undo**:命令行有内容时先清空命令行;空命令行时显示上一条命令,按 **Enter** 才撤销(100 步)。`Shift`+`Undo` 重做。
 
 ## 选择通道
@@ -29,21 +29,29 @@
 | `1 At / 50 Enter`、`At / / 239 Enter` | 当前电平的 50 % / DMX 值 239 |
 | `1 At Enter` | 去掉手动值 |
 | `1 Thru 10 At 0 Thru 100 Enter` | 展开:按选择顺序从 0 到 100 |
-| `+%` / `-%`、电平轮 | ±10,或用滚轮 |
+| `+%` / `-%`、电平轮 | Setup 里的 Plus % / Minus % 步进(默认 10),或用滚轮;`1 Thru 5 +%` 先选中再执行并自动结束 |
 | `1 Rem Dim Enter`、`1 Rem Dim 2 Enter`、`1 Rem Dim / 50 Enter` | 其余已亮通道到 0(到 20、到一半);只降不升,跳过 park 和推子带的通道;再按 `Rem Dim` 恢复 |
-| `Highlight`、`Lowlight` | 选区全亮;其余 15 % |
+| `Highlight Enter`、`Highlight At 50 Enter` | 选区到 Highlight 电平(Setup,默认 100)或临时电平,直到再按 Highlight;配合 `Next` / `Last` 时列表其余通道在 Lowlight 预设(Setup,15 %);没有 Lowlight 键 |
 | `Sneak Enter`、`1 Sneak Enter` | 5 秒内把手动值放回 cue |
-| `Sneak 3 Enter`、`1 At 5 Sneak 2 Enter`、`Sneak Sneak Enter` | 3 秒;2 秒渐变到 50;只放参数 |
+| `Sneak 3 Enter`、`1 At 5 Sneak 2 Enter`、`Sneak Sneak` | 3 秒;2 秒渐变到 50;只放参数(`Sneak Sneak` 自动结束) |
 | `Park Enter` | 全部取消 park(`1 Park` park / 取消,`1 At Park` 按当前电平) |
 | `{Make Manual}`、`{Make Absolute}`(软键第 4 页) | 当前值变为手动 / 调色板引用变为数值 |
-| `Release` | 释放 programmer |
-| `Home` | 参数归位 |
+| `{Release}`(Blind 软键) | 把选中通道的数据从 Blind 的 cue 或目标里移除;Live 里是错误 |
+| `1 Home Enter`、`1 Thru 5 Color Home Enter`、`Group 1 Home Enter`、`Home Enter` | 参数(或某一类)归位,从不动强度;什么都不输入时作用于选区 |
 | `Capture` | 让这些手动值在 Sneak 和 Record 后保留 |
 | `1 Capture`、`Capture Capture Enter` | capture / 取消;Capture Enable(之后的手动改动都 capture) |
 | `Highlight Enter` | Highlight 模式:选中通道全亮,颜色和图案归位;用 `Next`/`Last` 时列表其余通道 15 %;再 `Highlight Enter` 退出 |
-| `{Address} 500 At Full Enter`(软键第 4 页) | Live 里直接控制输出地址,到下一条命令为止 |
+| `{Address} 500 At 230 Enter`、`Address 2/1 At Full Enter`、`Address 5 Full Enter`(软键第 4 页) | Live 里直接控制输出地址(DMX 值 0-255;universe 必须是本台的),到下一条命令为止 |
 | `Query At 4 Enter`、`1 Thru 40 Query At 4 Enter` | 选中电平为 40 % 的通道(在范围内);没有匹配时报错 |
 | `Shift`+`Enter`、`Shift`+`At` | 再次放上上一条命令 / 上次的通道加 At |
+| `Group 3 Copy To Preset 6 Enter`、`1 Thru 5 Copy To CP 7 Enter` | Copy To 后面的词是目标类型:通道的当前值录进该调色板、Preset 或 Sub;类型不兼容时报错(`can't copy Cue to Group`);`Copy To Copy To` = Move To |
+| `Record Record`、`Recall From Recall From` | Record Only;Recall From Cue |
+| `Cue 5 Intensity Block Enter`(`Shift`+`Block`) | 只锁定该 cue 的强度(PSD 标记 `I`;`b` = 部分通道被锁定) |
+| `Shift`+`Next` / `Shift`+`Last` | 下一个 / 上一个 cue,通道选择不变 |
+| `Shift`+`Delay`(两次) | Follow(Hang) |
+| `Shift`+`Sneak` | 让手动数据变为非手动(数值保留为背景);行上有通道时只作用于这些 |
+| `Shift`+`Highlight`、`Shift`+`Full` | 带选区的 Highlight,无需 Enter;全亮并提示 Flash |
+| `Data` | 显示数据直到下一个键;`Data Data` 锁定;锁定时再按 `Data` 解除 |
 | `Undo`、`Undo Undo`,再 `Enter` | 右屏打开命令历史,要撤销的命令金色标出;Enter 撤销 |
 | `1 {Make Null} Enter` | 舞台不变但 Record 忽略它(灰色、`N`);再按一次取消;下一个 Cue 自动解除 |
 | `1 Thru 10 {Offset} {Mirror In}` / `{Mirror Out}` | 外侧一对在前 / 中间一对在前(Offset 软键:Odd、Even、Reverse、Random、Mirror In、Mirror Out) |
@@ -106,7 +114,9 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `Sub 3 @ 50 Enter` | 设置子推子 |
 | `Record CP 1 Enter`(IP、FP、BP、Preset 同理) | 用选区录制调色板 |
 | `CP 1 Enter`、`@ CP 1` | 应用调色板 |
-| `Delete Group 1`、`Delete Sub 3`、`Delete CP 1` | 删除 |
+| `Delete Group 1`、`Delete Sub 3`、`Delete CP 1` | 删除(再按一次 Enter;Setup > Record Defaults > Delete Confirm 可关闭) |
+| `Delete Group 3 + Group 5`、`Delete Group 3 Thru 9`、`Delete CP 1 Thru 4`、`Delete Macro 5`、`Delete Effect 7`、`Delete Snapshot 2` | 一次删多个;`Delete Sub 5` 清除内容、参数、名字、时间和效果 |
+| `Delete Chan 3 Enter Enter`,Patch 里 `Delete 3 Enter Enter` | 删除通道:取消 patch、类型和名字复位、从编组、调色板、Sub 和 Cue 里移除 |
 | `Group 1 Label` ... Enter | 给编组或调色板命名 |
 
 ## 效果、park、宏、编辑、显示页
@@ -122,7 +132,7 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `1 Copy To 5 Enter`、`Group 1 Copy To 2` | 复制通道或编组 |
 | `Tab 27 Enter` | 打开显示页 |
 | `Blind`、`Live`、`Format` | 盲编下一个 cue;回到 live;表格/电子表格 |
-| `Shift` | 下一个键的第二功能:Clear→清空整行、Undo→Redo、Last→Sel Last |
+| `Shift` | 下一个键的第二功能:Clear→清空整行、Undo→Redo、Next / Last→下一个 / 上一个 cue、Block→Intensity Block、Delay→Follow / Hang、Sneak→非手动、Highlight、Full→Flash |
 | `Sub 8 Time 1 Time 2 Time 1 Enter` | Sub 的 Bump 时间：上升、停留、下降 |
 | `Effect 1 Label`、`Macro 2 Label` | 给效果或宏起名 |
 | `CP 3 Absolute Enter`、`CP 3 Locked Enter`、`CP 3 By Type Enter` | 调色板选项（切换） |
@@ -135,5 +145,9 @@ Cue 号可以带小数(`Cue 2.5`)。`List / Cue` 指定 Cue List:`Cue 2 / 5` 是
 | `Group 1 Label Label` | 清掉名字 |
 | `Help` 再按一个键 | 显示这个键的作用 |
 | `Tab 1 . 2 Enter` | 同一显示开第二个（Live、PSD、Magic Sheet、Effect Channels、Park） |
-| Browser: File > Setup | 默认 Cue 时间、Back 时间、Go To Cue 时间、Sneak 时间、显示选项 |
+| Browser: Setup | System > Cue Settings(默认 up / down / focus / color / beam 时间、Mark Time、AutoMark、Preheat Time、Back 时间、Go To Cue 时间)、User > Manual Control(Level、Plus %、Minus %、Rem Dim Level、Highlight Level、Lowlight Preset、Sneak 时间)、User > Record Defaults(Record Confirm、Delete Confirm)、显示选项。Browser > Clear > Reset System:新建节目并把所有 Setup 恢复默认 |
+| Patch:`1 Proportion 125 Enter`、`1 Curve 3 Enter`、`1 GM Exempt Enter`、`1 Invert Pan Enter`、`1 Invert Tilt Enter`、`1 Swap P/T Enter`、`1 LD Flags Enter` | 通道属性(软键;More SK 翻页有 LD Flags、Unpatch、Preheat、Part、Label、Offset);显示在 Attributes 列。Proportion 缩放强度(0-200 %),GM Exempt 不受 Grand Master 和 Blackout 影响,Invert / Swap 作用在 DMX 输出上 |
+| Patch:`3 Unpatch Enter Enter` | 把通道的地址、类型和名字复位 |
+| `Cue 9 / 1 Enter` | 显示列表 9 并选中其 cue;主播放保持原列表和原 cue(Record、Update、Delete、Label、Link 里的 `n / m` 同理) |
+| 第一个 cue 上按 `Back` | 在 Back 时间内渐变到 Cue Out |
 | CIA（第 2 块屏幕）：类别键、参数格、编码器 [-] [+] 或滚轮；`1 {Red} At 25 Enter` | 编码器分页和参数，跟 Eos 的 CIA 一样 |

@@ -17,17 +17,17 @@
 | **标签栏** | 每个打开的标签一个方框,最后是一个 `+`。见[标签栏](#tab-bar-and-displays-browser)。 |
 | **命令行** | 一个带外框的方框。以 `LIVE: `、`BLIND: ` 或 `Patch Channel: ` 开头,后面是你正在输入的内容和光标。橙色,在 Blind 和 Patch 下为蓝色。 |
 | **消息** | 在命令行右端:上一次操作的结果,会截短到放得下。错误以 `Error` 开头,显示为红色;其他消息为灰色。 |
-| **Softkey 行**(仅 2 号显示器) | 六个 softkey 和 `More SK`,位于命令行下方。2 号显示器的标签栏会抬高一行,位于 softkey 行上方。 |
+| **Softkey 行**(仅 2 号显示器) | 六个 softkey 占满整行,位于命令行下方。2 号显示器的标签栏会抬高一行,位于 softkey 行上方。 |
 
 点击顶栏、消息区或空白处不会有任何作用。
 
 ### Softkey 行
 
-每个格子显示 softkey 的名称和它的 `S1` 到 `S6` 编号。点击一个格子即按下它;最后一格是 `More SK`,用来在三页之间切换。开启状态的 softkey 带橙色外框:Patch 显示时的 `Patch`、Highlight 开启时的 `High`,以及 `Lowlight`、`Blind` 和 `Format`。
+每个格子显示 softkey 的名称。点击一个格子即按下它;台面上的 `More SK` 键在各页之间切换。开启状态的 softkey 带橙色外框:Patch 显示时的 `Patch`、Highlight 开启时的 `High`,以及 `Blind` 和 `Format`。
 
 | 页 | S1 | S2 | S3 | S4 | S5 | S6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Patch | High | Lowlight | Release | Univ- | Univ+ |
+| 1 | Patch | High | Home | Select Manual | Univ- | Univ+ |
 | 2 | Format | Blind | Live | Stop FX | B.O. | Capture |
 | 3 | Odd | Even | Reverse | Offset | Rem Dim | Trace |
 
@@ -118,7 +118,7 @@
 | 绿 | 比上一个 cue 里的低。 |
 | 蓝 | 由当前 cue 设置(没有当前 cue 时也用蓝色)。 |
 
-图块上方,左侧:`Tracking` 或 `Cue Only`;Blind 中间:`BLIND: Cue 1/2`;Highlight 开启时右侧:`Highlight`(同时开启 Lowlight 则为 `Highlight / Lowlight`)。
+图块上方,左侧:`Tracking` 或 `Cue Only`;Blind 中间:`BLIND: Cue 1/2`;Highlight 开启时右侧:`Highlight`。
 
 图块下方是 **cue 条**:`List n` 和一行 16 个列标题(Cue、Int Up、Int Down、Focus、Color、Beam、Dur、M B A P、Fw/Hg、Link、Loop、Curve、Rate、Label、FX、Execute)。对于当前 cue,它会填入 cue 编号、上升和下降时间、延迟(在 `Dur` 下)、`M`、follow 或 hang(`F2.0` / `H2.0`)以及速率(`%`)。其余各列为空。
 
@@ -134,7 +134,7 @@
 
 **Blind** 会把本页切换为下一个 cue 的内容,而不改变舞台;在 Blind 中 `1 @ 50 Enter` 会编辑那个 cue(`Blind: Cue 1/2 1 ch @ 50`)。`Live` 则回到舞台。
 
-**相关:** `Format`、`Blind`、`Live`、`High`、`Lowlight`、`Park`、`Capture`;见[命令](commands.zh-CN.md)。
+**相关:** `Format`、`Blind`、`Live`、`High`、`Park`、`Capture`;见[命令](commands.zh-CN.md)。
 
 ## PSD(Tab 2)
 
@@ -234,7 +234,7 @@
 
 ![Virtual Keyboard, tab 7](../images/wiki/doc-tab7.jpg)
 
-**布局:** 8 列 6 行的大按键网格:`Record`、`Cue`、`Group`、`Sub`、`Time`、`Delete`、`Copy To`、`Move To`;`Chan`、`At`、`Thru`、`+`、`-`、`Full`、`Out`、`Sneak`;数字键以及 `+%`/`-%`、`Last`、`Next`、`.`、`<-`(退格);`Undo`、`High`、`Lowlight`、`Release`、`Patch`、`Univ-`、`Univ+`、`Escape`;`Go`、`Stop/Back`、`B.O.`、`GM -`、`GM +`、`Follow`、`Hang`、`Stop FX`。它是弹出式标签(洋红色)。
+**布局:** 8 列 6 行的大按键网格:`Record`、`Cue`、`Group`、`Sub`、`Time`、`Delete`、`Copy To`、`Move To`;`Chan`、`At`、`Thru`、`+`、`-`、`Full`、`Out`、`Sneak`;数字键以及 `+%`/`-%`、`Last`、`Next`、`.`、`<-`(退格);`Undo`、`High`、`Home`、`Data`、`Patch`、`Univ-`、`Univ+`、`Escape`;`Go`、`Stop/Back`、`B.O.`、`GM -`、`GM +`、`Follow`、`Hang`、`Stop FX`。它是弹出式标签(洋红色)。
 
 **点击:** 相当于在台面上按下那个键。只有这里才有 `Chan`、`Move To`、`GM -`、`GM +`、`Follow` 和 `Hang` 按钮。
 

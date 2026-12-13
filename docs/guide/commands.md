@@ -2,7 +2,7 @@
 
 Keys build a command on the command line (shown on the monitors), with Eos syntax. A number on an empty line posts
 `Chan`; `At` is written out. **Enter** runs it. **Clear** takes back the last key and never touches the stage
-(`Clear Sneak Enter` releases); `Shift`+`Clear` clears the whole line. Errors show as `Error: ... (command)`.
+(`Clear Sneak Enter` releases); on an empty line it deselects the channels (Record and Update end the selection too, a manual action brings it back); `Shift`+`Clear` clears the whole line. Errors show as `Error: ... (command)`.
 **Undo** with something on the line clears the line; on an empty line it shows the last command and **Enter** undoes it
 (100 steps). `Shift`+`Undo` redoes.
 
@@ -31,19 +31,19 @@ Keys build a command on the command line (shown on the monitors), with Eos synta
 | `1 At / 50 Enter`, `At / / 239 Enter` | 50 % of the current level / DMX value 239 |
 | `1 At Enter` | remove the manual move |
 | `1 Thru 10 At 0 Thru 100 Enter` | fan: levels spread from 0 to 100 in selection order |
-| `+%` / `-%`, level wheel | ±10, or by the wheel |
+| `+%` / `-%`, level wheel | the Plus % / Minus % step (Setup, 10), or by the wheel; `1 Thru 5 +%` selects first and ends itself |
 | `1 Rem Dim Enter`, `1 Rem Dim 2 Enter`, `1 Rem Dim / 50 Enter` | every other lit channel to 0 (to 20, to half); it only lowers and skips parked and sub-held channels; `Rem Dim` again puts the stage back |
-| `Highlight`, `Lowlight` | selection full; the rest at 15 % |
+| `Highlight Enter`, `Highlight At 50 Enter` | selection at the Highlight level (Setup, 100) or a temporary level until Highlight is pressed again; with `Next` / `Last` the rest of the list sits at the Lowlight preset (Setup, 15 %); there is no Lowlight key |
 | `Sneak Enter`, `1 Sneak Enter` | release manual values back to the cues in 5 s |
-| `Sneak 3 Enter`, `1 At 5 Sneak 2 Enter`, `Sneak Sneak Enter` | in 3 s; fade to 50 in 2 s; parameters only |
+| `Sneak 3 Enter`, `1 At 5 Sneak 2 Enter`, `Sneak Sneak` | in 3 s; fade to 50 in 2 s; parameters only (`Sneak Sneak` ends itself) |
 | `Park Enter` | unpark everything (`1 Park` parks / unparks, `1 At Park` at the current level) |
 | `{Make Manual}`, `{Make Absolute}` (softkeys, page 4) | current values become manual / palette references become values |
-| `Release` | release the programmer |
-| `Home` | parameters to home |
+| `{Release}` (Blind softkey) | takes the selected channels' data out of the Blind cue or target; in Live it is an error |
+| `1 Home Enter`, `1 Thru 5 Color Home Enter`, `Group 1 Home Enter`, `Home Enter` | parameters (or a category) to home, never the intensity; with nothing typed the selection |
 | `Capture` | keep these manual values through Sneak and Record |
 | `1 Capture`, `Capture Capture Enter` | capture / release the channels; Capture Enable (every later change is captured) |
 | `Highlight Enter` | Highlight mode: selected channels full, colour and image at home; with `Next`/`Last` the rest of the list at 15 %; `Highlight Enter` again leaves it |
-| `{Address} 500 At Full Enter` (softkey page 4) | an output address in Live, until the next command |
+| `{Address} 500 At 230 Enter`, `Address 2/1 At Full Enter`, `Address 5 Full Enter` (softkey page 4) | an output address in Live (a DMX value 0-255; the universe must be the desk's), until the next command |
 | `Query At 4 Enter`, `1 Thru 40 Query At 4 Enter` | select channels at 40 % (in a range); no match is an error |
 | `Shift`+`Enter`, `Shift`+`At` | the last command line again / the last channels with At |
 | `Undo`, `Undo Undo`, then `Enter` | the command history opens on monitor 2 with the commands to undo in gold; Enter undoes them |
@@ -51,6 +51,14 @@ Keys build a command on the command line (shown on the monitors), with Eos synta
 | `1 Thru 10 {Offset} {Mirror In}` / `{Mirror Out}` | outside pair first / middle pair first (Offset softkeys: Odd, Even, Reverse, Random, Mirror In, Mirror Out) |
 | `1 Thru 5 At 10 Thru 30 {Mirror} Enter` | fan styles: Mirror (30 20 10 20 30), Reverse, Random |
 | `3 Copy To 4 Thru 9 Enter`, `2 Copy To Cue 5 Enter` | one channel to many / channels into a cue |
+| `Group 3 Copy To Preset 6 Enter`, `1 Thru 5 Copy To CP 7 Enter` | the word after Copy To is the destination type: the channels' current values are recorded into that palette, preset or sub; an incompatible type is an error (`can't copy Cue to Group`); `Copy To Copy To` = Move To |
+| `Record Record`, `Recall From Recall From` | Record Only; Recall From Cue |
+| `Cue 5 Intensity Block Enter` (`Shift`+`Block`) | blocks only the cue's intensities (PSD flag `I`; `b` = some channels blocked) |
+| `Shift`+`Next` / `Shift`+`Last` | the next / previous cue, the channel selection stays |
+| `Shift`+`Delay` (twice) | Follow (Hang) |
+| `Shift`+`Sneak` | makes manual data unmanual (the values stay as background); with channels on the line only those |
+| `Shift`+`Highlight`, `Shift`+`Full` | Highlight with the selection and no Enter; full with "Flash" |
+| `Data` | shows data until the next key; `Data Data` latches it; `Data` while latched lets go |
 | `1 Recall From CP 3 Enter`, `Recall From Sub 2` | a palette's or sub's values, as plain values |
 | `1 CP 3 Sneak 2 Enter` | fade the parameters to the palette in 2 s |
 | Tap a channel (Live tile, table row, direct select) | adds it to the selection; tap again takes it out; double tap keeps only that one |
@@ -117,7 +125,9 @@ recorded go into the cue (PSD FX column) and start with it. `Learn 5 Enter` reco
 | `Sub 3 @ 50 Enter` | set a submaster |
 | `Record CP 1 Enter` (IP, FP, BP, Preset likewise) | record a palette from the selection |
 | `CP 1 Enter`, `@ CP 1` | apply a palette |
-| `Delete Group 1`, `Delete Sub 3`, `Delete CP 1` | delete |
+| `Delete Group 1`, `Delete Sub 3`, `Delete CP 1` | delete (second Enter; Setup > Record Defaults > Delete Confirm switches it off) |
+| `Delete Group 3 + Group 5`, `Delete Group 3 Thru 9`, `Delete CP 1 Thru 4`, `Delete Macro 5`, `Delete Effect 7`, `Delete Snapshot 2` | several at once; `Delete Sub 5` clears contents, parameters, label, timing and effects |
+| `Delete Chan 3 Enter Enter`, Patch: `Delete 3 Enter Enter` | deletes the channel: unpatched, type and label reset, out of groups, palettes, subs and cues |
 | `Group 1 Label` ... Enter | name a group or palette |
 
 ## Effects, park, macros, editing, displays
@@ -133,7 +143,7 @@ recorded go into the cue (PSD FX column) and start with it. `Learn 5 Enter` reco
 | `1 Copy To 5 Enter`, `Group 1 Copy To 2` | copy channels or groups |
 | `Tab 27 Enter` | open a display |
 | `Blind`, `Live`, `Format` | edit the next cue blind; back live; table/spreadsheet |
-| `Shift` | next key's second function: Clear→clear line, Undo→Redo, Last→Sel Last |
+| `Shift` | next key's second function: Clear→clear line, Undo→Redo, Next / Last→next / previous cue, Block→Intensity Block, Delay→Follow / Hang, Sneak→unmanual, Highlight, Full→Flash |
 | `Sub 8 Time 1 Time 2 Time 1 Enter` | sub bump timing: up, dwell, down |
 | `Effect 1 Label`, `Macro 2 Label` | name an effect or macro |
 | `CP 3 Absolute Enter`, `CP 3 Locked Enter`, `CP 3 By Type Enter` | palette options (toggle) |
@@ -146,5 +156,9 @@ recorded go into the cue (PSD FX column) and start with it. `Learn 5 Enter` reco
 | `Group 1 Label Label` | clear a label |
 | `Help` then a key | what the key does |
 | `Tab 1 . 2 Enter` | a second instance of a display (Live, PSD, Magic Sheet, Effect Channels, Park) |
-| Browser: File > Setup | default cue time, back time, Go To Cue time, sneak time, display options |
+| Browser: Setup | System > Cue Settings (default up / down / focus / color / beam time, Mark Time, AutoMark, Preheat Time, back time, Go To Cue time), User > Manual Control (Level, Plus %, Minus %, Rem Dim Level, Highlight Level, Lowlight Preset, sneak time), User > Record Defaults (Record Confirm, Delete Confirm), display options. Browser > Clear > Reset System: a new show and every Setup value back to default |
+| Patch: `1 Proportion 125 Enter`, `1 Curve 3 Enter`, `1 GM Exempt Enter`, `1 Invert Pan Enter`, `1 Invert Tilt Enter`, `1 Swap P/T Enter`, `1 LD Flags Enter` | channel attributes (softkeys; More SK for LD Flags, Unpatch, Preheat, Part, Label, Offset); shown in the Attributes column. Proportion scales the intensity (0-200 %), GM Exempt ignores the Grand Master and Blackout, Invert / Swap are applied in the DMX output |
+| Patch: `3 Unpatch Enter Enter` | resets the channel's address, type and label |
+| `Cue 9 / 1 Enter` | shows list 9 and selects its cue; the master playback keeps its list and cue (Record, Update, Delete, Label and Link with `n / m` work the same way) |
+| `Back` on the first cue | fades to Cue Out in the back time |
 | CIA (monitor 2): category key, parameter tile, encoder [-] [+] or wheel; `1 {Red} At 25 Enter` | encoder pages and parameters, as Eos's CIA |

@@ -240,19 +240,23 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 
 ### Softkey 与翻页
 
-`S1` - `S6` 按下**当前页**对应位置的 softkey。这一行位于 2 号显示器命令行下方,最右边的格子是 `More SK`。在显示器上点击 softkey,与按台面上的按键效果相同。
+`S1` - `S6` 按下**当前页**对应位置的 softkey。这一行位于 2 号显示器命令行下方,六个格子占满整行(`More SK` 只是台面上的按键)。在显示器上点击 softkey,与按台面上的按键效果相同。
 
 | 页 | S1 | S2 | S3 | S4 | S5 | S6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Patch | High | Lowlight | Release | Univ- | Univ+ |
+| 1 | Patch | High | Home | Select Manual | Univ- | Univ+ |
+| 1(Blind) | Patch | High | Release | Home | Univ- | Univ+ |
+| Patch | Proportion | Curve | GM Exempt | Invert Pan | Invert Tilt | Swap P/T |
+| Patch,第 2 页 | LD Flags | Unpatch | Preheat | Part | Label | Offset |
 | 2 | Format | Blind | Live | Stop FX | B.O. | Capture |
 | 3 | Odd | Even | Reverse | Offset | Rem Dim | Trace |
 
 | Softkey | 作用 |
 | --- | --- |
 | Patch | 与 `Address Patch` 键相同。 |
-| High, Lowlight | 切换 Highlight(选区全亮)和 Lowlight(Highlight 开启时,选区之外的通道降到其电平的 15 %)。 |
-| Release | 释放 programmer 的电平和参数(`Programmer released`)。 |
+| High | 切换 Highlight(选区到 Highlight 电平,Setup 默认 100 %;Next / Last 列表的其余通道在 Lowlight 预设,Setup 默认 15 %)。 |
+| Release | 仅 Blind:把选中通道的数据从 Blind 的 cue 或目标里移除(Live 里:`Error: Release is a Blind function`)。 |
+| Home | `1 Home Enter` 让参数归位(不动强度)。 |
 | Univ-, Univ+ | 选择 DMX universe(1-64)。Patch 和 Output Viewer 显示页随之变化。 |
 | Format, Blind, Live | 与同名的台面按键相同。 |
 | Stop FX | 停止所有正在运行的效果。 |
@@ -262,7 +266,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 | Rem Dim | 其他所有已亮通道归 0(`Rem Dim: n ch to 0`)。 |
 | Trace | 与 Record 和 Update 配合使用(`Update Trace`)。 |
 
-开启状态的 softkey 在显示器上带橙色外框:Patch(Patch 显示时)、High、Lowlight、Blind 和 Format。
+开启状态的 softkey 在显示器上带橙色外框:Patch(Patch 显示时)、High、Blind 和 Format。
 
 ### 下方按键区
 
