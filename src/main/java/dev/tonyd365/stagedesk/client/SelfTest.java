@@ -183,12 +183,16 @@ public final class SelfTest {
             return;
         }
         int i = n - DECK_SHOTS.length;
-        String[] mlShots = {"spot", "spot-form", "none", "dimmer", "allnps", "led"};
+        String[] mlShots = {"spot", "spot-form", "none", "dimmer", "allnps", "led", "spot-m2"};
         if (i >= defs.size() && i < defs.size() + mlShots.length) {
             String shot = mlShots[i - defs.size()];
             if (at == 0) {
                 server.execute(() -> {
-                    faceMonitor(server);
+                    if (shot.equals("spot-m2")) {
+                        faceMonitor2(server);
+                    } else {
+                        faceMonitor(server);
+                    }
                     var e = desk(server.overworld()).engine;
                     var lib = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList();
                     for (int c = 100; c < 104; c++) {
@@ -211,7 +215,7 @@ public final class SelfTest {
                         case "led" -> new int[] {111};
                         default -> e.selection;
                     };
-                    e.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
+                    e.displays.open(shot.equals("spot-m2") ? 1 : 0, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
                     e.syncMode();
                     desk(server.overworld()).changed();
                 });
@@ -1117,7 +1121,8 @@ public final class SelfTest {
         expect("Square curve: 50% -> DMX 64", Byte.toUnsignedInt(e.dmx()[29]) == Math.round(25 * 255 / 100F));
         e.curve[29] = 0;
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.SHEET);
-        DeskLayout.Hit sh = DeskLayout.screen(DeskLayout.S2_U0 + 1 + 4.5 * DeskLayout.SHEET_W, DeskLayout.SHEET_TOP - 1, e);
+        DeskLayout.Hit sh = DeskLayout.screen(DeskLayout.S2_U0 + 1 + 4.5 * DeskLayout.SHEET_W,
+                DeskLayout.fit(1)[0] * (DeskLayout.SHEET_TOP - 1) + DeskLayout.fit(1)[1], e); // the sheet is squeezed on monitor 2
         expect("Layout sheet hit -> chan 5", sh != null && sh.kind().equals("grid") && sh.index() == 4);
         e.displays.close(1, e.displays.active[1]);
         e.displays.close(1, e.displays.active[1]);
@@ -1228,7 +1233,8 @@ public final class SelfTest {
         expect("Monitor 2 bottom row: S1 softkey", skh1 != null && skh1.kind().equals("soft"));
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
         var shutterKey = DeskLayout.mlCells(e).stream().filter(c -> c.kind().equals("rail") && c.page() == 3).findFirst().orElseThrow();
-        DeskLayout.Hit eh = DeskLayout.screen(DeskLayout.S2_U0 + (shutterKey.x0() + shutterKey.x1()) / 2, (shutterKey.s0() + shutterKey.s1()) / 2, e);
+        double[] fit2 = DeskLayout.fit(1); // ML Controls is drawn squeezed into monitor 2's shorter area
+        DeskLayout.Hit eh = DeskLayout.screen(DeskLayout.S2_U0 + (shutterKey.x0() + shutterKey.x1()) / 2, fit2[0] * (shutterKey.s0() + shutterKey.s1()) / 2 + fit2[1], e);
         expect("ML Controls has Eos's category keys down the left (Shutter last)", eh != null && eh.kind().equals("mlrail") && eh.index() == 3);
         {
             // ML Controls tools, virtual Strobe / Iris, Sub Label, Group view and old-show migration
@@ -1252,7 +1258,7 @@ public final class SelfTest {
             if (zoomStrip.isPresent()) {
                 var c = zoomStrip.get();
                 double[] z = DeskLayout.stripZones(c);
-                DeskLayout.Hit mx = DeskLayout.screen(DeskLayout.S2_U0 + (c.x0() + c.x1()) / 2, (z[1] + z[2]) / 2, e);
+                DeskLayout.Hit mx = DeskLayout.screen(DeskLayout.S2_U0 + (c.x0() + c.x1()) / 2, fit2[0] * (z[1] + z[2]) / 2 + fit2[1], e);
                 expect("Strip Max button", mx != null && mx.kind().equals("mlset") && mx.value() == 100);
             }
             e.type[99] = 0;

@@ -118,6 +118,12 @@ final class DisplayRenderer {
         long t = Minecraft.getInstance().level == null ? 0 : (Minecraft.getInstance().level.getDayTime() + 6000) % 24000;
         textR(String.format("%d:%02d", t / 1000, (t % 1000) * 60 / 1000), 45.6, GLASS_S1 - 0.3, 0.7, TXT);
         p.box(u0, u0 + 46, Z - 0.012, Z, TOP_S0 - 0.06, TOP_S0, 0xF0A030, FB);
+        // fixed-layout tabs are squeezed into the shorter area above the tab bar of monitor 2
+        if (DeskLayout.fitted(ds.current(m))) {
+            double[] f = DeskLayout.fit(m);
+            sk = f[0];
+            sb = f[1];
+        }
         // the display (or the label keyboard while a label is typed on monitor 1)
         if (!e.labelTarget.isEmpty() && m == 0) {
             text("Label " + e.labelTarget.replace("CUE ", "Cue "), 0.5, CONTENT_S1 - 0.05, 0.7, ORANGE);
@@ -229,14 +235,7 @@ final class DisplayRenderer {
                 cellColor = null;
             }
             case Displays.FILE -> fileBrowser(be, m);
-            case Displays.COLOR -> {
-                double[] f = DeskLayout.fit(m);
-                sk = f[0];
-                sb = f[1];
-                colorPicker(e);
-                sk = 1;
-                sb = 0;
-            }
+            case Displays.COLOR -> colorPicker(e);
             case Displays.CURVES -> list(e, m, "Curves", new String[] {"#", "Curve", "Shape", "Chans"},
                     new double[] {1, 5, 18, 38}, curveRows(e));
             case Displays.SHEET -> sheet(e, m);
@@ -275,6 +274,8 @@ final class DisplayRenderer {
                 textC("Not in this version yet", 0, 46, 14, 0.8, DIM);
             }
         }
+        sk = 1;
+        sb = 0;
         // tab bar (monitor 2: above its softkey row)
         double o = off(m);
         rect(0, 46, TAB_S0 + o - 0.15, TAB_S1 + o + 0.15, BAR);
@@ -1391,10 +1392,14 @@ final class DisplayRenderer {
 
     /** Layered drawing inside a frame: higher layers lie on top. */
     private static void rl(int layer, double x0, double x1, double s0, double s1, int rgb) {
+        s0 = ms(s0);
+        s1 = ms(s1);
         p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.014 - layer * 0.004, rgb, FB);
     }
 
     private static void fl(int layer, double x0, double x1, double s0, double s1, int edge, int fill) {
+        s0 = ms(s0);
+        s1 = ms(s1);
         p.face(u0 + x0, u0 + x1, s0, s1, Z - 0.014 - layer * 0.004, edge, FB);
         p.face(u0 + x0 + 0.1, u0 + x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.016 - layer * 0.004, fill, FB);
     }

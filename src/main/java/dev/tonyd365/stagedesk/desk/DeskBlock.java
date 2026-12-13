@@ -627,7 +627,7 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case "mlall" -> e.mlAllNps = !e.mlAllNps;
             case "mlbtn" -> e.mlButton(h.key());
-            case "mlset" -> e.setParam(h.index(), (int) h.value());
+            case "mlset", "mlslide" -> e.setParam(h.index(), (int) h.value());
             case "mltool" -> e.mlTool(h.index(), (int) h.value() / 1000 / 1000.0, (int) h.value() % 1000 / 1000.0);
             case "enc" -> {
                 if (h.value() != 0) {

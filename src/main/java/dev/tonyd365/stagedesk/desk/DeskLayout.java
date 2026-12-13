@@ -643,6 +643,13 @@ public final class DeskLayout {
         double lo = TAB_S1 + off(m) + 0.2, k = Math.min(1, (CONTENT_S1 - lo) / (CONTENT_S1 - CONTENT_S0));
         return new double[] {k, CONTENT_S1 - k * CONTENT_S1};
     }
+    /** Tabs drawn in a fixed layout that is squeezed by {@link #fit} on monitor 2 (the other tabs adapt their row counts). */
+    public static boolean fitted(int tab) {
+        return tab == Displays.COLOR || tab == Displays.MLCTRL || tab == Displays.PSD || tab == Displays.VIEW3D || tab == Displays.PIXPREVIEW
+                || tab == Displays.SHEET || tab == Displays.CUSTOMDS || tab == Displays.OUTPUT || tab == Displays.VKEY || tab == Displays.ABOUT
+                || tab == Displays.VIDEO;
+    }
+
     // Virtual keyboard
     public static final String[] VKEYS = {
         "REC", "CUE", "GROUP", "SUB", "TIME", "DEL", "COPY", "MOVE",
@@ -1013,7 +1020,7 @@ public final class DeskLayout {
                         return new Hit("mlset", c.q(), null, 0);
                     }
                     double v = (s - z[4]) / (z[3] - z[4]);
-                    return new Hit("mlset", c.q(), null, Math.round(Math.max(0, Math.min(1, v)) * 100));
+                    return new Hit("mlslide", c.q(), null, Math.round(Math.max(0, Math.min(1, v)) * 100));
                 }
             }
         }
@@ -1244,7 +1251,7 @@ public final class DeskLayout {
             }
             return new Hit("none", 0, null, 0);
         }
-        if (tab == Displays.COLOR) {
+        if (fitted(tab)) {
             double[] f = fit(m);
             s = (s - f[1]) / f[0]; // the picker is drawn squeezed into its area: back to its own coordinates
         }
