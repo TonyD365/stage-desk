@@ -1,12 +1,18 @@
 package dev.tonyd365.stagedesk.desk;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * A cue list on a fader, as Eos's playback faders: its own current and pending cue and its own fade. The fader is a
+ * A cue list on a fader, as Eos's playback faders: its own current and pending cue and its own fades. The fader is a
  * proportional master for the list's intensity; the go button runs the pending cue, the select button is Stop/Back.
  * Between playbacks the latest move takes precedence (LTP, Eos's default for cue lists).
+ *
+ * The cue is played by the same code as the master's ({@link CueRun}, {@link Fades}): follow and hang, link and loop with a
+ * loop count, rate, curve, AllFade, category and discrete times, parts, down delay, the back time, preheat, mark and
+ * assert, an Execute macro and effects that track through the cues all work for a fader's list too.
  */
 public final class Playback {
 
@@ -16,11 +22,9 @@ public final class Playback {
     public final float[][] playP = new float[DeskEngine.CHANNELS][DeskEngine.NP];
     /** When this playback last moved each channel (the engine's move counter; 0 never): the latest wins. */
     public final long[] moved = new long[DeskEngine.CHANNELS];
-    private final float[] from = new float[DeskEngine.CHANNELS], to = new float[DeskEngine.CHANNELS];
-    private final float[][] fromP = new float[DeskEngine.CHANNELS][DeskEngine.NP], toP = new float[DeskEngine.CHANNELS][DeskEngine.NP];
-    private int up, down, delay, ticks;
-    private float elapsed;
-    public boolean paused;
+    public final Fades fades = new Fades(play, playP);
+    private final Map<Integer, Integer> loopsLeft = new HashMap<>();
+    private int sinceGo, autoGoAt = -1;
 
     public Playback(int list) {
         this.list = list;
@@ -38,50 +42,42 @@ public final class Playback {
     }
 
     public boolean fading() {
-        return ticks > 0 && elapsed < ticks;
+        return fades.fading();
     }
 
-    public float progress() {
-        return ticks <= 0 ? 1 : Math.min(1, elapsed / ticks);
+    public boolean paused() {
+        return fades.paused;
     }
 
-    /** Fades to {@code key} of the list in the cue's own times (scaled by its rate). */
-    public void fadeTo(DeskEngine e, int key, long stamp) {
+    /** Runs cue {@code key} of the list in the given times (tenths): the cue's own for Go, the back time for Back. */
+    public void fadeTo(DeskEngine e, int key, long stamp, int up, int down, int delay) {
         TreeMap<Integer, DeskEngine.Cue> cues = e.lists.get(list);
         DeskEngine.Cue c = cues == null ? null : cues.get(key);
         if (c == null) {
             return;
         }
-        int r = Math.max(1, c.rate);
-        up = c.up * 200 / r;
-        down = c.down * 200 / r;
-        delay = c.delay * 200 / r;
-        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            from[ch] = play[ch];
-            to[ch] = e.trackedLevel(cues, key, ch);
-            boolean moves = c.expl[ch] || c.asserted;
-            for (int q = 0; q < DeskEngine.NP; q++) {
-                fromP[ch][q] = playP[ch][q];
-                toP[ch][q] = e.trackedParam(cues, key, ch, q);
-                moves |= c.explP[ch * DeskEngine.NP + q];
-            }
-            // an out-of-sequence cue (or the first one) takes every channel it holds; in sequence only its moves
-            if (moves || current < 0 || key != nextAfter(cues, current)) {
-                if (moves || to[ch] > 0) {
-                    moved[ch] = stamp;
-                }
-            }
+        boolean ownTimes = up == c.up && down == c.down && delay == c.delay;
+        if (c.allFade) {
+            e.allFade(cues, key, ownTimes && c.rate != 100 && c.rate > 0 ? down * 100 / c.rate : down);
         }
-        ticks = Math.max(1, delay + Math.max(up, down));
-        elapsed = 0;
-        paused = false;
+        // {Link/Loop}: the linked cue goes to pending (a loop only so many times)
+        pending = DeskEngine.linkAfter(cues, list, key, loopsLeft);
+        Integer after = current < 0 ? null : cues.higherKey(current);
+        boolean inSeq = after != null && after == key;
+        fades.paused = false;
+        if (c.asserted) {
+            e.clearManual(c);
+        }
+        int longest = CueRun.run(e, fades, moved, stamp, cues, list, key, inSeq, up, down, delay);
+        e.syncFx(list, cues, key);
+        e.queueMacro(c.execMacro);
         current = key;
-        pending = c.linkKey >= 0 && (c.linkList < 0 || c.linkList == list) && cues.containsKey(c.linkKey) ? c.linkKey : -1;
-    }
-
-    private static Integer nextAfter(TreeMap<Integer, DeskEngine.Cue> cues, int k) {
-        Integer n = cues.higherKey(k);
-        return n == null ? Integer.MIN_VALUE : n;
+        sinceGo = 0;
+        // follow counts from Go, hang from the end of the fade (a negative hang lets the next cue overlap)
+        autoGoAt = c.follow >= 0 ? c.follow * 2 : c.hang != -1 ? Math.max(0, longest + c.hang * 2) : -1;
+        if (!fades.fading()) {
+            CueRun.mark(e, fades, cues, current);
+        }
     }
 
     /** The cue Go runs next. */
@@ -93,77 +89,69 @@ public final class Playback {
         if (pending >= 0 && cues.containsKey(pending)) {
             return pending;
         }
-        return current < 0 ? cues.firstKey() : cues.higherKey(current);
+        Integer p = current < 0 ? cues.firstKey() : cues.higherKey(current);
+        return p == null && e.listProp(list, DeskEngine.L_WRAP) ? cues.firstKey() : p;
     }
 
     public String go(DeskEngine e, long stamp) {
-        if (fading() && paused) {
-            paused = false;
+        if (fades.fading() && fades.paused) {
+            fades.paused = false;
             return "List " + list + ": resumed";
         }
         Integer k = pending(e);
         if (k == null) {
             return "List " + list + ": no pending cue";
         }
-        fadeTo(e, k, stamp);
+        DeskEngine.Cue c = e.lists.get(list).get(k);
+        fadeTo(e, k, stamp, c.up, c.down, c.delay);
         return "Go " + list + "/" + DeskEngine.cueName(k);
     }
 
-    /** Stop/Back: holds a running fade, else goes back one cue. */
+    /** Stop/Back: holds a running fade, else goes back one cue in the back time. */
     public String stopBack(DeskEngine e, long stamp) {
-        if (fading() && !paused) {
-            paused = true;
+        if (fades.fading() && !fades.paused) {
+            fades.paused = true;
             return "List " + list + ": fade held";
         }
         TreeMap<Integer, DeskEngine.Cue> cues = e.lists.get(list);
         Integer prev = cues == null || current < 0 ? null : cues.lowerKey(current);
+        autoGoAt = -1;
         if (prev == null) {
             // Eos: Back with nothing before the cue fades to Cue Out (every intensity to 0 in the back time)
-            up = down = e.backTime * 2;
-            delay = 0;
             for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-                from[ch] = play[ch];
-                to[ch] = 0;
-                fromP[ch] = playP[ch].clone();
-                toP[ch] = playP[ch].clone();
                 if (play[ch] > 0) {
                     moved[ch] = stamp;
                 }
             }
-            ticks = Math.max(1, up);
-            elapsed = 0;
-            paused = false;
+            e.fadeAllOut(fades, e.backTime, false);
+            e.syncFx(list, cues == null ? new TreeMap<>() : cues, null);
             current = -1;
             pending = -1;
             return "Back " + list + ": Cue Out";
         }
-        fadeTo(e, prev, stamp);
+        fadeTo(e, prev, stamp, e.backTime, e.backTime, 0);
+        autoGoAt = -1;
         return "Back " + list + "/" + DeskEngine.cueName(prev);
     }
 
     /** One tick (20 a second). */
-    public boolean tick() {
-        if (!fading() || paused) {
+    public boolean tick(DeskEngine e) {
+        if (autoGoAt >= 0 && !fades.paused && ++sinceGo >= autoGoAt) {
+            autoGoAt = -1;
+            go(e, ++e.moveStamp);
+            return true;
+        }
+        if (!fades.fading() || fades.paused) {
             return false;
         }
-        elapsed = Math.min(ticks, elapsed + 1);
-        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            boolean dn = to[ch] < from[ch];
-            float t = part(elapsed, delay, dn ? down : up);
-            play[ch] = from[ch] + (to[ch] - from[ch]) * t;
-            float tp = part(elapsed, delay, up);
-            for (int q = 0; q < DeskEngine.NP; q++) {
-                playP[ch][q] = fromP[ch][q] + (toP[ch][q] - fromP[ch][q]) * tp;
+        fades.tick(1, e.userCurve);
+        if (!fades.fading()) {
+            TreeMap<Integer, DeskEngine.Cue> cues = e.lists.get(list);
+            if (cues != null) {
+                CueRun.mark(e, fades, cues, current);
             }
         }
         return true;
-    }
-
-    private static float part(float el, int delay, int dur) {
-        if (el < delay) {
-            return 0;
-        }
-        return dur <= 0 ? 1 : Math.min(1, (el - delay) / dur);
     }
 
     public void save(CompoundTag t) {
@@ -171,9 +159,10 @@ public final class Playback {
         t.putIntArray("state", new int[] {current, pending});
         long[] mv = moved.clone();
         t.putLongArray("moved", mv);
+        fades.save(t, "fades");
     }
 
-    /** Rebuilds a playback from its saved list and cue: it stands at that cue (no fade). */
+    /** Rebuilds a playback from its saved list and cue: it stands at that cue, with the fades that were running. */
     public static Playback load(DeskEngine e, CompoundTag t) {
         Playback p = new Playback(t.getInt("list"));
         int[] st = t.getIntArray("state");
@@ -190,6 +179,7 @@ public final class Playback {
                 }
             }
         }
+        p.fades.load(t, "fades");
         return p;
     }
 }

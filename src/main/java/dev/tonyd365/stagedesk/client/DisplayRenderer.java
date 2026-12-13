@@ -1035,7 +1035,7 @@ final class DisplayRenderer {
             case "Mv" -> Integer.toString(c.moves());
             case "R" -> c.rate == 100 ? "" : c.rate + "%";
             case "Label" -> c.label;
-            case "FX" -> c.fxRuns.isEmpty() ? "" : Integer.toString(c.fxRuns.get(0)[0]) + (c.fxRuns.size() > 1 ? "+" : "");
+            case "FX" -> c.fxText();
             case "M" -> c.mark ? "M" : "";
             case "B" -> c.blocked ? "B" : anyBlock(c) ? "b" : c.iblock ? "I" : "";
             case "A" -> c.asserted ? "A" : "";
@@ -1095,7 +1095,7 @@ final class DisplayRenderer {
         for (int r = 0; r < vis.size(); r++) {
             int k = vis.get(r);
             DeskEngine.Cue c = vc.get(k);
-            boolean isCur = k == vcur, running = isCur && e.fading() && !e.fadePaused;
+            boolean isCur = k == vcur, running = isCur && e.fading() && !e.fades.paused;
             double s = CUE_TOP - r * CUE_ROW_H;
             if (isCur) {
                 rect(0.3, 45.7, s - CUE_ROW_H + 0.06, s, running ? 0x3A1010 : 0x2E2410);
@@ -1117,7 +1117,7 @@ final class DisplayRenderer {
                     disc[kk] |= c.chTime[ch * 4 + kk] >= 0;
                 }
             }
-            String flags = (c.mark || partMark ? "M" : "") + (c.blocked ? "B" : anyBlock(c) ? "b" : "") + (c.iblock ? "I" : "") + (c.asserted ? "A" : partAssert ? "a" : "")
+            String flags = (c.mark || partMark ? "M" : e.autoMark && e.autoMarked(vc, k) ? "m" : "") + (e.darkMoves(vc, k) ? "D" : "") + (c.blocked ? "B" : anyBlock(c) ? "b" : "") + (c.iblock ? "I" : "") + (c.asserted ? "A" : partAssert ? "a" : "")
                     + (c.allFade ? "*" : "") + (c.preheat ? "P" : "");
             String link = c.linkKey < 0 ? "" : vc.containsKey(c.linkKey) || c.linkList != vl
                     ? (c.linkList == vl || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
@@ -1128,7 +1128,7 @@ final class DisplayRenderer {
                 time(dur), flags,
                 c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
                 c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve),
-                c.rate == 100 ? "" : c.rate + "%", c.label, c.fxRuns.isEmpty() ? "" : Integer.toString(c.fxRuns.get(0)[0]) + (c.fxRuns.size() > 1 ? "+" : ""),
+                c.rate == 100 ? "" : c.rate + "%", c.label, c.fxText(),
                 (c.execMacro >= 0 ? "M" + c.execMacro + " " : "")
                 + (rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24))};
             if (!c.scene.isEmpty()) {

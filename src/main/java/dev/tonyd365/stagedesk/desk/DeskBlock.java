@@ -809,14 +809,14 @@ public class DeskBlock extends BaseEntityBlock {
                 var rows = e.fx.channelRows();
                 if (row < rows.size()) {
                     int[] r = rows.get(row);
-                    e.fx.stop(r[1], new int[] {r[0]});
+                    e.stopFx(r[1], new int[] {r[0]});
                     e.message = "Effect " + r[1] + " stopped on channel " + (r[0] + 1);
                 }
             }
             case Displays.FXSTATUS -> {
                 if (row < e.fx.running.size()) {
                     var r = e.fx.running.get(row);
-                    e.fx.stop(r.effect(), r.chans());
+                    e.stopFx(r.effect(), r.chans());
                     e.message = "Effect " + r.effect() + " stopped";
                 }
             }

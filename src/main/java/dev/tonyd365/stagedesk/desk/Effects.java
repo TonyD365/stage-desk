@@ -37,10 +37,17 @@ public final class Effects {
         public int entry, exit, entryTime = 20, exitTime = 20, grouping, trail = -1, attrs, cycles;
     }
 
-    /** A running effect; {@code stopAt} >= 0 once it is exiting (its exit mode runs out from then). */
-    public record Run(int effect, int[] chans, long start, long stopAt) {
+    /** Who started a run: 0 the command line (manual), n > 0 cue list n, -(s + 1) submaster s. */
+    public static final int MANUAL = 0;
+
+    /** A running effect; {@code stopAt} >= 0 once it is exiting (its exit mode runs out from then); {@code src} who started it. */
+    public record Run(int effect, int[] chans, long start, long stopAt, int src) {
         public Run(int effect, int[] chans, long start) {
-            this(effect, chans, start, -1);
+            this(effect, chans, start, -1, MANUAL);
+        }
+
+        public Run(int effect, int[] chans, long start, long stopAt) {
+            this(effect, chans, start, stopAt, MANUAL);
         }
     }
 
@@ -70,9 +77,13 @@ public final class Effects {
 
     /** Starts effect n on the channels (replacing it where it already runs on them). */
     public void start(int n, int[] chans) {
+        start(n, chans, MANUAL);
+    }
+
+    public void start(int n, int[] chans, int src) {
         running.removeIf(r -> r.effect() == n && java.util.Arrays.equals(r.chans(), chans));
         stopNow(n, chans);
-        running.add(new Run(n, chans.clone(), ticks));
+        running.add(new Run(n, chans.clone(), ticks, -1, src));
     }
 
     /** Takes effect n off the channels at once (no exit). */
@@ -94,7 +105,7 @@ public final class Effects {
                 }
             }
             if (!left.isEmpty()) {
-                keep.add(new Run(r.effect(), left.stream().mapToInt(Integer::intValue).toArray(), r.start(), r.stopAt()));
+                keep.add(new Run(r.effect(), left.stream().mapToInt(Integer::intValue).toArray(), r.start(), r.stopAt(), r.src()));
             }
         }
         running.clear();
@@ -117,15 +128,20 @@ public final class Effects {
 
     /** Stops effect n (or all, n < 0) on the channels (or all, null): its Exit mode runs (Immediate removes it). */
     public void stop(int n, int[] chans) {
+        stop(n, chans, Integer.MIN_VALUE);
+    }
+
+    /** As {@link #stop(int, int[])}, only the runs started by {@code src} (Integer.MIN_VALUE: any). */
+    public void stop(int n, int[] chans, int src) {
         List<Run> keep = new ArrayList<>();
         for (Run r : running) {
-            if (n >= 0 && r.effect() != n) {
+            if (n >= 0 && r.effect() != n || src != Integer.MIN_VALUE && r.src() != src) {
                 keep.add(r);
                 continue;
             }
             Effect fe = effects.get(r.effect());
             if (chans == null && fe != null && fe.exit != 0 && r.stopAt() < 0) {
-                keep.add(new Run(r.effect(), r.chans(), r.start(), ticks)); // exiting: fades / holds out in its exit time
+                keep.add(new Run(r.effect(), r.chans(), r.start(), ticks, r.src())); // exiting: fades / holds out in its exit time
                 continue;
             }
             if (chans != null) {
@@ -140,7 +156,7 @@ public final class Effects {
                     }
                 }
                 if (!left.isEmpty()) {
-                    keep.add(new Run(r.effect(), left.stream().mapToInt(Integer::intValue).toArray(), r.start(), r.stopAt()));
+                    keep.add(new Run(r.effect(), left.stream().mapToInt(Integer::intValue).toArray(), r.start(), r.stopAt(), r.src()));
                 }
             }
         }
@@ -282,6 +298,7 @@ public final class Effects {
             c.putIntArray("chans", r.chans());
             c.putLong("start", r.start());
             c.putLong("stopAt", r.stopAt());
+            c.putInt("src", r.src());
             rl.add(c);
         }
         tag.put("fxRunning", rl);
@@ -315,7 +332,7 @@ public final class Effects {
         running.clear();
         for (Tag t : tag.getList("fxRunning", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
-            running.add(new Run(c.getInt("fx"), c.getIntArray("chans"), c.getLong("start"), c.contains("stopAt") ? c.getLong("stopAt") : -1));
+            running.add(new Run(c.getInt("fx"), c.getIntArray("chans"), c.getLong("start"), c.contains("stopAt") ? c.getLong("stopAt") : -1, c.getInt("src")));
         }
         ticks = tag.getLong("fxTicks");
     }
