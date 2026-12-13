@@ -150,6 +150,7 @@ public final class SelfTest {
             fadeModelTests();
             EngineTests2b.run();
             EngineTests3.run();
+            EngineTests4.run();
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
             if (Boolean.getBoolean("stagedesk.docshots")) {
                 stage = 3;

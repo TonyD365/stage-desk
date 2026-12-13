@@ -104,6 +104,54 @@ public final class Effects {
         put(4, ABSOLUTE, SINE, P_COLOR, 100, 30, 3);
         put(5, RELATIVE, RAMP, 0, 100, 10, 4);
         put(6, RELATIVE, SQUARE, 0, 100, 2, 4);
+        for (int n = 901; n <= 910; n++) {
+            builtin(n);
+        }
+    }
+
+    /** Eos built-in relative effects 901+ (deleting one puts it back). */
+    public static boolean isBuiltin(int n) {
+        return n >= 901 && n <= 910;
+    }
+
+    private static final String[] BUILTIN_NAMES = {"Rainbow RGB", "Rainbow CMY", "Pan Circle", "Tilt Sweep", "Intensity Sine", "Intensity Ramp",
+        "Intensity Square", "Zoom Sweep", "Color Chase", "Focus Circle"};
+
+    /** (Re)creates built-in effect n. */
+    public void builtin(int n) {
+        int i = n - 901;
+        int[] params = {P_COLOR, P_COLOR, 1, 2, 0, 0, 0, 6, P_COLOR, 1};
+        int[] pat = {SINE, SINE, CIRCLE, SINE, SINE, RAMP, SQUARE, SINE, RAMP, CIRCLE};
+        put(n, i == 8 ? ABSOLUTE : RELATIVE, pat[i], params[i], i < 2 ? 100 : 50, i == 0 || i == 1 ? 80 : 40, 4);
+        effects.get(n).label = BUILTIN_NAMES[i];
+    }
+
+    /** A new, empty effect n (Relative sine on intensity). */
+    public Effect create(int n) {
+        Effect e = new Effect();
+        effects.put(n, e);
+        return e;
+    }
+
+    /** A copy of effect n's settings. */
+    public static Effect copyOf(Effect o) {
+        Effect e = new Effect();
+        e.type = o.type;
+        e.pattern = o.pattern;
+        e.param = o.param;
+        e.size = o.size;
+        e.cycle = o.cycle;
+        e.steps = o.steps;
+        e.label = o.label;
+        e.entry = o.entry;
+        e.exit = o.exit;
+        e.entryTime = o.entryTime;
+        e.exitTime = o.exitTime;
+        e.grouping = o.grouping;
+        e.trail = o.trail;
+        e.attrs = o.attrs;
+        e.cycles = o.cycles;
+        return e;
     }
 
     private void put(int n, int type, int pattern, int param, int size, int cycle, int steps) {

@@ -1481,7 +1481,9 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
             int len = e.fixture(ch).slots().length;
-            String addr = e.patch[ch] == 0 ? "-" : DeskEngine.addrStr(e.patch[ch]) + (len > 1 ? "-" + DeskEngine.addrOf(e.patch[ch] + len - 1) : "");
+            String addr = e.patch[ch] == 0 ? "-" : (e.addrView == 1 ? Integer.toString(e.patch[ch])
+                    : e.addrView == 2 ? Integer.toString(DeskEngine.addrOf(e.patch[ch])) : DeskEngine.addrStr(e.patch[ch]))
+                    + (len > 1 ? "-" + DeskEngine.addrOf(e.patch[ch] + len - 1) : "");
             var parts = e.chParts.get(ch);
             if (parts != null) {
                 // parts: "+ P2 1/101"

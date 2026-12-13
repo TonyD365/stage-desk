@@ -1875,6 +1875,9 @@ public final class DeskEngine {
         java.util.Map.entry("MAKEMAN", new String[] {"Make Manual: the channels' current values become manual data.", "1 Thru 5 Make Manual Enter"}),
         java.util.Map.entry("MAKEABS", new String[] {"Make Absolute: palette references of the values become plain values.", "1 Thru 5 Make Absolute Enter"}),
         java.util.Map.entry("MEDONE", new String[] {"Ends the macro editor.", ""}),
+        java.util.Map.entry("LOOPB", new String[] {"Macro editor: starts a loop; the number typed after it is how many times (0 forever).", "Loop Begin 3 ... Loop End"}),
+        java.util.Map.entry("LOOPE", new String[] {"Macro editor: ends the loop.", ""}),
+        java.util.Map.entry("WAITK", new String[] {"Macro editor: waits the number of seconds typed after it before the next step.", "Wait 2"}),
         java.util.Map.entry("MEDEL", new String[] {"Deletes the step at the cursor of the macro editor.", ""}),
         java.util.Map.entry("PREHEAT", new String[] {"Preheat: a cue flag; in Patch, the level a channel waits at before a preheat cue.", "Cue 5 Preheat Enter", "Patch: 1 Preheat 2 0 Enter"}),
         java.util.Map.entry("ABSOLUTE", new String[] {"Absolute: a palette or preset holds plain values instead of references.", "Color Palette 3 Absolute Enter"}),
@@ -1983,6 +1986,7 @@ public final class DeskEngine {
                 int[] g = groups.get(tkey(Double.parseDouble(k[1])));
                 l.add("Label: " + lb);
                 l.add("Channels: " + (g == null ? "none" : channelRange(g) + "  (" + g.length + " ch)"));
+                l.add("Order: " + (groupNumeric ? "Numerical" : "Ordered (as stored)") + (g == null ? "" : "   " + Arrays.stream(g).limit(12).mapToObj(c -> Integer.toString(c + 1)).collect(java.util.stream.Collectors.joining(" "))));
             }
             case "IP", "FP", "CP", "BP", "PRESET" -> {
                 int kind = palKind(k[0]), n = tkey(Double.parseDouble(k[1]));
@@ -2081,6 +2085,13 @@ public final class DeskEngine {
                 }
                 l.add("Label: " + lb);
                 l.add("Contents: " + (m == null ? "empty" : sb));
+                l.add("Used by cues: " + usageOf("MACRO", Integer.parseInt(k[1])));
+            }
+            case "SNAPSHOT" -> {
+                int sn = Integer.parseInt(k[1]);
+                l.add("Label: " + lb);
+                l.add(snapshots.containsKey(sn) ? "Stored display layout" : "Empty");
+                l.add("Used by cues: " + usageOf("SNAPSHOT", sn));
             }
             case "EFFECT" -> {
                 var f = fx.effects.get(Integer.parseInt(k[1]));
@@ -2090,12 +2101,37 @@ public final class DeskEngine {
                     l.add("Entry: " + Effects.ENTRY[f.entry] + "    Exit: " + Effects.EXIT[f.exit]);
                     int n = Integer.parseInt(k[1]);
                     l.add("Running on: " + fx.running.stream().filter(r -> r.effect() == n).mapToInt(r -> r.chans().length).sum() + " ch");
+                    l.add("Used by cues: " + usageOf("EFFECT", n));
                 }
             }
             default -> {
             }
         }
         return l;
+    }
+
+    /** The cues (and subs) that use a macro, snapshot or effect, as "list/cue" names. */
+    private String usageOf(String what, int n) {
+        List<String> u = new ArrayList<>();
+        lists.forEach((ln, cs) -> cs.forEach((key, c) -> {
+            boolean uses = switch (what) {
+                case "MACRO" -> c.execMacro == n;
+                case "SNAPSHOT" -> c.execSnap == n;
+                default -> c.fxRuns.stream().anyMatch(r -> r[0] == n);
+            };
+            if (uses && u.size() < 12) {
+                u.add(ln + "/" + tname(key));
+            }
+        }));
+        if (what.equals("EFFECT")) {
+            for (int s = 0; s < SUBS; s++) {
+                int ss = s;
+                if (subFx.get(s).stream().anyMatch(r -> r[0] == n)) {
+                    u.add("Sub " + (ss + 1));
+                }
+            }
+        }
+        return u.isEmpty() ? "none" : String.join(", ", u);
     }
 
     /** Channels as Eos writes them: "1 Thru 5 + 8". */
@@ -2999,6 +3035,92 @@ public final class DeskEngine {
     public final boolean[] progAssert = new boolean[CHANNELS], progMark = new boolean[CHANNELS];
     /** A cue's {Execute} macro, run on the next tick. */
     private int queuedMacro = -1;
+
+    /** Keys {Learn} does not record (Eos: Macro, arrows, Escape, Select keys). */
+    private static final java.util.Set<String> MACRO_UNLEARNED = java.util.Set.of("MACRO", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT",
+            "SELLAST", "SELMAN", "SELACT", "LEARN");
+
+    /** A macro playing: the steps, where it is, the wait left in ticks, and the loops it is in (start step, count left, 0 = endless). */
+    private static final class MacroRun {
+        List<String> steps;
+        int pc, wait;
+        final java.util.ArrayDeque<int[]> loops = new java.util.ArrayDeque<>();
+    }
+
+    private final List<MacroRun> macroRuns = new ArrayList<>();
+    private boolean inMacro;
+
+    public boolean macroRunning() {
+        return !macroRuns.isEmpty();
+    }
+
+    /** Starts macro n (its keys run with {Loop Begin}, {Loop End} and {Wait} honoured, a step at a time on the ticks). */
+    public void startMacro(int n) {
+        List<String> m = macros.get(n);
+        if (m == null || macroRuns.size() >= 8) {
+            return;
+        }
+        MacroRun r = new MacroRun();
+        r.steps = List.copyOf(m);
+        macroRuns.add(r);
+    }
+
+    /** Runs the macros up to their next {Wait}. */
+    private void stepMacros() {
+        if (macroRuns.isEmpty() || inMacro) {
+            return;
+        }
+        inMacro = true;
+        try {
+            for (MacroRun r : List.copyOf(macroRuns)) {
+                if (r.wait > 0) {
+                    r.wait--;
+                    continue;
+                }
+                int budget = 4000;
+                while (r.pc < r.steps.size() && r.wait <= 0 && budget-- > 0 && macroRuns.contains(r)) {
+                    String k = r.steps.get(r.pc++);
+                    switch (k) {
+                        case "LOOPB" -> {
+                            int[] num = macroNumber(r);
+                            r.loops.push(new int[] {r.pc, (int) num[0] / 10});
+                        }
+                        case "LOOPE" -> {
+                            int[] top = r.loops.peek();
+                            if (top != null) {
+                                if (top[1] == 0 || --top[1] > 0) {
+                                    r.pc = top[0];
+                                } else {
+                                    r.loops.pop();
+                                }
+                            }
+                        }
+                        case "WAITK" -> r.wait = Math.max(0, macroNumber(r)[0] * 2); // tenths of seconds -> ticks (20 a second)
+                        case "MACRO" -> { }
+                        default -> key(k);
+                    }
+                }
+                if (r.pc >= r.steps.size() && r.wait <= 0) {
+                    macroRuns.remove(r);
+                }
+            }
+        } finally {
+            inMacro = false;
+        }
+    }
+
+    /** The number typed after {Loop Begin} / {Wait} in a macro (digits and a point), in tenths; {0} when none. */
+    private static int[] macroNumber(MacroRun r) {
+        StringBuilder sb = new StringBuilder();
+        while (r.pc < r.steps.size() && (r.steps.get(r.pc).length() == 1 && (Character.isDigit(r.steps.get(r.pc).charAt(0)) || r.steps.get(r.pc).equals(".")))) {
+            sb.append(r.steps.get(r.pc++));
+        }
+        try {
+            return new int[] {sb.isEmpty() ? 0 : (int) Math.round(Double.parseDouble(sb.toString()) * 10)};
+        } catch (NumberFormatException ex) {
+            return new int[] {0};
+        }
+    }
     /** Channels a negative store leaves out (null none). */
     private int[] storeExclude;
 
@@ -3751,16 +3873,12 @@ public final class DeskEngine {
         }
         boolean moved = tickFade();
         if (queuedMacro >= 0) {
-            List<String> mk = macros.get(queuedMacro);
+            int qm = queuedMacro;
             queuedMacro = -1;
-            if (mk != null) {
-                for (String k : List.copyOf(mk)) {
-                    if (!k.equals("MACRO")) {
-                        key(k);
-                    }
-                }
-            }
+            startMacro(qm);
         }
+        stepMacros();
+        tickSubSneak();
         for (Playback p : others) {
             moved |= p.tick(this);
         }
@@ -4745,7 +4863,26 @@ public final class DeskEngine {
         }
     }
 
+    private final int[] subSneakTo = newMinus(SUBS);
+    private final float[] subSneakStep = new float[SUBS];
+
+    /** Moves the sub levels that are sneaking one tick on. */
+    private void tickSubSneak() {
+        for (int s = 0; s < SUBS; s++) {
+            if (subSneakTo[s] >= 0) {
+                int d = subSneakTo[s] - subLevel[s];
+                if (Math.abs(d) <= subSneakStep[s]) {
+                    subLevel[s] = subSneakTo[s];
+                    subSneakTo[s] = -1;
+                } else {
+                    subLevel[s] += (int) Math.signum(d) * Math.max(1, Math.round(subSneakStep[s]));
+                }
+            }
+        }
+    }
+
     public void setSub(int s, int level) {
+        subSneakTo[s] = -1;
         subLevel[s] = Math.max(0, Math.min(100, level));
     }
 
@@ -4856,6 +4993,10 @@ public final class DeskEngine {
             case "MEDONE" -> "Done";
             case "PREHEAT" -> "Preheat";
             case "MEDEL" -> "Delete Step";
+            case "LOOPB" -> "Loop Begin";
+            case "LOOPE" -> "Loop End";
+            case "WAITK" -> "Wait";
+            case "BPM" -> "BPM";
             case "LOCKED" -> "Locked";
             case "BYTYPE" -> "By Type";
             case "LEVEL" -> "Level";
@@ -5009,7 +5150,8 @@ public final class DeskEngine {
                 }
                 case "LAST" -> macroCursor = Math.max(0, macroCursor - 1);
                 case "NEXT" -> macroCursor = Math.min(steps.size(), macroCursor + 1);
-                case "MORESK", "SHIFT" -> { }
+                case "MORESK" -> softPage = (softPage + 1) % DeskLayout.MACRO_PAGES.length;
+                case "SHIFT" -> { }
                 default -> {
                     steps.add(macroCursor, k);
                     macroCursor++;
@@ -5030,7 +5172,11 @@ public final class DeskEngine {
             message = helpNext ? "Help: press any key" : "";
             return;
         }
-        if (learning >= 0 && !k.equals("LEARN")) {
+        if (k.equals("ESC") && !inMacro && !macroRuns.isEmpty()) {
+            macroRuns.clear(); // Escape stops a running macro
+            message = "Macro stopped";
+        }
+        if (learning >= 0 && !k.equals("LEARN") && !MACRO_UNLEARNED.contains(k)) {
             macros.computeIfAbsent(learning, x -> new ArrayList<>()).add(k);
         }
         if (confirmLine != null && !k.equals("ENTER")) {
@@ -6512,21 +6658,45 @@ public final class DeskEngine {
                 learning = (int) number(t, t.size() > 1 && t.get(1).equals("MACRO") ? 2 : 1);
                 macros.put(learning, new ArrayList<>());
                 message = "Learning Macro " + learning + " (press Learn to end)";
-            } else if (!t.isEmpty() && t.get(0).equals("MACRO")) {
-                List<String> m = macros.get((int) number(t, 1));
-                if (m == null) {
+            } else if (!t.isEmpty() && t.get(0).equals("MACRO") && copy < 0) {
+                int mn = (int) number(t, 1);
+                if (!macros.containsKey(mn)) {
                     throw new IllegalArgumentException("no macro " + t.get(1));
                 }
-                for (String mk : List.copyOf(m)) {
-                    if (!mk.equals("MACRO")) {
-                        key(mk);
-                    }
-                }
-            } else if (effect >= 0 && rec < 0 && !t.get(0).equals("DEL")) {
+                startMacro(mn);
+                stepMacros();
+                message = "Running Macro " + mn;
+            } else if (effect >= 0 && rec < 0 && copy < 0 && !t.get(0).equals("DEL")) {
                 int[] sel = effect > 0 ? parseSelection(t.subList(0, effect)) : selection;
+                if (effect + 1 >= t.size()) {
+                    // [chans] [Effect] [Enter]: stops every effect on those channels ([Effect] alone: all of them)
+                    stopFx(-1, effect > 0 ? sel : null);
+                    message = effect > 0 ? "Effects stopped on " + channelRange(sel) : "Effects stopped";
+                    return;
+                }
                 int n = (int) number(t, effect + 1);
+                if (effect + 2 < t.size() && t.get(effect + 2).equals("BPM")) {
+                    // [Effect] n [BPM] 120: the cycle time from a tempo (a cycle per beat)
+                    if (!fx.effects.containsKey(n)) {
+                        throw new IllegalArgumentException("no effect " + n);
+                    }
+                    double bpm = number(t, effect + 3);
+                    if (bpm < 1 || bpm > 1000) {
+                        throw new IllegalArgumentException("BPM 1-1000");
+                    }
+                    fx.effects.get(n).cycle = (int) Math.max(1, Math.round(600 / bpm));
+                    message = "Effect " + n + " at " + (int) bpm + " BPM";
+                    return;
+                }
                 if (!fx.effects.containsKey(n)) {
-                    throw new IllegalArgumentException("no effect " + n);
+                    if (n < 1 || n > 9999) {
+                        throw new IllegalArgumentException("effect 1-9999");
+                    }
+                    fx.create(n);
+                    message = "Effect " + n + " created (Relative, Intensity; edit it in the Effect List)";
+                    if (effect + 2 >= t.size() && sel.length == 0) {
+                        return;
+                    }
                 }
                 boolean out = effect + 2 < t.size() && t.get(effect + 2).equals("OUT");
                 if (out) {
@@ -6597,6 +6767,15 @@ public final class DeskEngine {
                 case "CUE" -> cueCommand(t.subList(1, t.size()));
                 case "DEL" -> delete(t.subList(1, t.size()));
                 case "RECONLY" -> record(t);
+                case "SNAPSHOT" -> {
+                    // [Snapshot] n [Enter]: brings back the displays of that snapshot
+                    int sn = (int) number(t, 1);
+                    if (!snapshots.containsKey(sn)) {
+                        throw new IllegalArgumentException("no snapshot " + sn);
+                    }
+                    displays.load(snapshots.get(sn).copy());
+                    message = "Snapshot " + sn + (labels.containsKey("SNAPSHOT " + sn) ? ": " + labels.get("SNAPSHOT " + sn) : "");
+                }
                 case "UPDATE" -> update(t.subList(1, t.size()));
                 case "TAB" -> {
                     if (t.size() == 1) {
@@ -6914,6 +7093,14 @@ public final class DeskEngine {
         }
         int tenths = tail.isEmpty() ? sneakTime : (int) Math.round(number(tail, 0) * 10);
         int at = head.indexOf("AT");
+        if (head.size() >= 4 && head.get(0).equals("SUB") && at >= 2) {
+            // [Sub] n [At] level [Sneak]: the fader level fades there over the sneak time
+            int s = subIndex(head, 1);
+            subSneakTo[s] = Math.max(0, Math.min(100, level(head.subList(at + 1, head.size()))));
+            subSneakStep[s] = Math.max(0.05F, Math.abs(subSneakTo[s] - subLevel[s]) / Math.max(1F, tenths * 2F));
+            message = "Sub " + (s + 1) + " sneaks to " + subSneakTo[s] + " in " + tenths / 10F + " s";
+            return;
+        }
         int pal = -1;
         for (int k = 0; k < head.size(); k++) {
             pal = palKind(head.get(k)) >= 0 && pal < 0 ? k : pal;
@@ -7383,6 +7570,61 @@ public final class DeskEngine {
         boolean bareDst = dst.isEmpty() || !(dst.get(0).equals("CUE") || dst.get(0).equals("GROUP") || dst.get(0).equals("SUB")
                 || dst.get(0).equals("CHAN") || palKind(dst.get(0)) >= 0);
         String dt = bareDst && !st.equals("CHAN") ? st : dst.isEmpty() || dst.get(0).equals("CHAN") || bareDst ? "CHAN" : dst.get(0);
+        if (!src.isEmpty() && (src.get(0).equals("EFFECT") || src.get(0).equals("MACRO") || src.get(0).equals("SNAPSHOT"))) {
+            // Copy To / Move To for effects, macros and snapshots
+            String w = src.get(0);
+            int from = (int) number(src, 1);
+            List<String> dd = new ArrayList<>(dst);
+            if (!dd.isEmpty() && dd.get(0).equals(w)) {
+                dd.remove(0);
+            }
+            int to = (int) number(dd, 0);
+            if (to < 1 || to > 9999) {
+                throw new IllegalArgumentException(w.toLowerCase() + " 1-9999");
+            }
+            switch (w) {
+                case "EFFECT" -> {
+                    if (!fx.effects.containsKey(from)) {
+                        throw new IllegalArgumentException("no effect " + from);
+                    }
+                    fx.effects.put(to, Effects.copyOf(fx.effects.get(from)));
+                    if (move) {
+                        fx.stop(from, null);
+                        fx.effects.remove(from);
+                    }
+                }
+                case "MACRO" -> {
+                    if (!macros.containsKey(from)) {
+                        throw new IllegalArgumentException("no macro " + from);
+                    }
+                    macros.put(to, new ArrayList<>(macros.get(from)));
+                    String lb = labels.get("MACRO " + from);
+                    if (lb != null) {
+                        labels.put("MACRO " + to, lb);
+                    }
+                    if (move) {
+                        macros.remove(from);
+                        labels.remove("MACRO " + from);
+                    }
+                }
+                default -> {
+                    if (!snapshots.containsKey(from)) {
+                        throw new IllegalArgumentException("no snapshot " + from);
+                    }
+                    snapshots.put(to, snapshots.get(from).copy());
+                    String lb = labels.get("SNAPSHOT " + from);
+                    if (lb != null) {
+                        labels.put("SNAPSHOT " + to, lb);
+                    }
+                    if (move) {
+                        snapshots.remove(from);
+                        labels.remove("SNAPSHOT " + from);
+                    }
+                }
+            }
+            message = what + label(w) + " " + from + " to " + to;
+            return;
+        }
         boolean channelSrc = st.equals("CHAN") || st.equals("GROUP");
         if (patchMode && st.equals("CHAN") && dt.equals("CHAN")) {
             // Patch: Copy To copies type, label, attributes and parts to the destination channels (not the address);
@@ -7868,9 +8110,14 @@ public final class DeskEngine {
                 i += 2;
                 if (i < t.size()) {
                     String op = t.get(i++);
-                    add = op.equals("PLUS");
-                    if (!add && !op.equals("MINUS")) {
-                        throw new IllegalArgumentException("unexpected " + label(op));
+                    if (op.equals("GROUP")) {
+                        i--; // [Group] 8 [Group] 9: an implied plus
+                        add = true;
+                    } else {
+                        add = op.equals("PLUS");
+                        if (!add && !op.equals("MINUS")) {
+                            throw new IllegalArgumentException("unexpected " + label(op));
+                        }
                     }
                 }
                 continue;
@@ -7918,6 +8165,18 @@ public final class DeskEngine {
     private void record(List<String> t) {
         boolean only = !t.isEmpty() && t.get(0).equals("RECONLY");
         List<String> tt = only ? t.subList(1, t.size()) : t;
+        if (!tt.isEmpty() && tt.get(0).equals("SNAPSHOT")) {
+            // [Record] [Snapshot] n: stores the displays as they are now
+            int sn = tt.size() > 1 && tt.get(1).equals("NEXT") ? (snapshots.isEmpty() ? 1 : snapshots.lastKey() + 1) : (int) number(tt, 1);
+            if (sn < 1 || sn > 9999) {
+                throw new IllegalArgumentException("snapshot 1-9999");
+            }
+            CompoundTag st = new CompoundTag();
+            displays.save(st);
+            snapshots.put(sn, st);
+            message = "Snapshot " + sn + " recorded";
+            return;
+        }
         if (!tt.isEmpty() && palKind(tt.get(0)) >= 0) {
             int k = palKind(tt.get(0));
             int n = tt.size() > 1 && tt.get(1).equals("NEXT") ? nextFree(palettes.get(tt.get(0))) : tnum(tt, 1);
@@ -9281,6 +9540,9 @@ public final class DeskEngine {
             for (int n : ns) {
                 fx.stop(n, null);
                 fx.effects.remove(n);
+                if (Effects.isBuiltin(n)) {
+                    fx.builtin(n); // a built-in comes back
+                }
             }
             message = "Deleted Effect " + names(ns, false);
             return;
@@ -10427,7 +10689,7 @@ public final class DeskEngine {
             }
             labelTarget = "EFFECT " + n;
             labelBuf = fx.effects.get(n).label;
-        } else if (t.size() == 2 && (t.get(0).equals("GROUP") || t.get(0).equals("SUB") || t.get(0).equals("MACRO") || palKind(t.get(0)) >= 0)) {
+        } else if (t.size() == 2 && (t.get(0).equals("GROUP") || t.get(0).equals("SUB") || t.get(0).equals("MACRO") || t.get(0).equals("SNAPSHOT") || palKind(t.get(0)) >= 0)) {
             if (t.get(0).equals("SUB") && ((int) number(t, 1) < 1 || (int) number(t, 1) > SUBS)) {
                 throw new IllegalArgumentException("no sub " + (int) number(t, 1));
             }
