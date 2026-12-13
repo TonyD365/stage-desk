@@ -832,7 +832,7 @@ public class DeskBlock extends BaseEntityBlock {
                 if (row < keys.size()) {
                     e.tokens.clear();
                     e.tokens.add("GROUP");
-                    e.tokens.add(Integer.toString(keys.get(row)));
+                    e.tokens.add(DeskEngine.tname(keys.get(row)));
                     e.key("ENTER");
                 }
             }
@@ -905,7 +905,7 @@ public class DeskBlock extends BaseEntityBlock {
                     } else if (row < keys.size()) {
                         boolean apply = e.selection.length > 0 && e.tokens.isEmpty();
                         e.tokens.add(DeskEngine.PAL_KINDS[k]);
-                        e.tokens.add(Integer.toString(keys.get(row)));
+                        e.tokens.add(DeskEngine.tname(keys.get(row)));
                         if (apply) {
                             e.key("ENTER");
                         }

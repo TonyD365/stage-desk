@@ -1786,6 +1786,27 @@ public final class SelfTest {
                     && java.util.Arrays.stream(DeskLayout.tableParams(e.fixture(0), e.collapsedCats)).noneMatch(q -> q == dev.tonyd365.stagedesk.desk.DeskEngine.RED));
             e.foldCategory(0);
             e.dataLatched = false;
+            // decimal target numbers: Group 1.5, CP 2.3; whole numbers unchanged, lists in number order
+            keys(d, "CHAN 4 0 1 THRU 4 0 3 REC GROUP 1 . 5 ENTER");
+            expect("Group 1.5 recorded", e.groups.containsKey(dev.tonyd365.stagedesk.desk.DeskEngine.tkey(1.5)) && e.message.contains("1.5"));
+            var gk = new java.util.ArrayList<>(e.groups.keySet());
+            expect("Group 1.5 sorts after Group 1", gk.indexOf(dev.tonyd365.stagedesk.desk.DeskEngine.tkey(1.5)) == gk.indexOf(1) + 1 || !e.groups.containsKey(1));
+            keys(d, "SNEAK 0 ENTER");
+            keys(d, "GROUP 1 . 5 ENTER");
+            expect("Group 1.5 selects its channels", e.selection.length == 3 && e.selection[0] == 400);
+            keys(d, "CHAN 4 0 1 AT 6 0 ENTER");
+            keys(d, "REC IP 2 . 3 ENTER");
+            keys(d, "SNEAK 0 ENTER");
+            keys(d, "CHAN 4 0 1 IP 2 . 3 ENTER");
+            int ref = e.progRef[400][0];
+            expect("IP 2.3 applies and references", e.prog[400] == 60 && dev.tonyd365.stagedesk.desk.DeskEngine.refNum(ref) == dev.tonyd365.stagedesk.desk.DeskEngine.tkey(2.3)
+                    && dev.tonyd365.stagedesk.desk.DeskEngine.refKind(ref) == 0);
+            expect("A whole-number reference keeps the old encoding", dev.tonyd365.stagedesk.desk.DeskEngine.refOf(2, 3) == 2003);
+            keys(d, "SNEAK 0 ENTER");
+            keys(d, "DEL GROUP 1 . 5 ENTER ENTER");
+            keys(d, "DEL IP 2 . 3 ENTER ENTER");
+            expect("Deleted the decimal targets", !e.groups.containsKey(dev.tonyd365.stagedesk.desk.DeskEngine.tkey(1.5))
+                    && !e.palettes.get("IP").containsKey(dev.tonyd365.stagedesk.desk.DeskEngine.tkey(2.3)));
             // channel direct selects: additive, a second tap takes it out, a double press keeps only it
             keys(d, "1 THRU 5 ENTER");
             e.directChannel(5);

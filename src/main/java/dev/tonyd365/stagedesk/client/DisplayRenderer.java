@@ -833,11 +833,11 @@ final class DisplayRenderer {
 
     private static String refText(int ref) {
         String[] pre = {"IP", "FP", "CP", "BP", "Pr"};
-        String r = pre[Math.min(4, ref / 1000)] + " " + ref % 1000;
+        String r = pre[Math.min(4, DeskEngine.refKind(ref))] + " " + DeskEngine.tname(DeskEngine.refNum(ref));
         if (refEngine != null && refEngine.refLabels) {
             // Live config: Show Reference Labels: the palette's label instead of its number, when it has one
             String[] key = {"IP", "FP", "CP", "BP", "PRESET"};
-            String lb = refEngine.labels.getOrDefault(key[Math.min(4, ref / 1000)] + " " + ref % 1000, "");
+            String lb = refEngine.labels.getOrDefault(key[Math.min(4, DeskEngine.refKind(ref))] + " " + DeskEngine.refNum(ref), "");
             if (!lb.isEmpty()) {
                 return lb;
             }
@@ -1452,7 +1452,7 @@ final class DisplayRenderer {
             } else if (r % 2 == 1) {
                 rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
             }
-            text(Integer.toString(k), col[0], s - 0.3, 0.7, ed ? ORANGE : TXT);
+            text(DeskEngine.tname(k), col[0], s - 0.3, 0.7, ed ? ORANGE : TXT);
             text(fit(e.labels.getOrDefault("GROUP " + k, ""), 0.65, col[2] - col[1] - 0.3), col[1], s - 0.32, 0.65, TXT);
             text(Integer.toString(v.length), col[2], s - 0.32, 0.65, DIM);
             StringBuilder sb = new StringBuilder();
@@ -2126,7 +2126,7 @@ final class DisplayRenderer {
                 }
             }
             String lb = e.labels.getOrDefault(DeskEngine.PAL_KINDS[k] + " " + n, "");
-            r.add(new String[] {Integer.toString(n), Integer.toString(chans), e.palFlag(k, n, DeskEngine.PAL_ABSOLUTE) ? "A" : "",
+            r.add(new String[] {DeskEngine.tname(n), Integer.toString(chans), e.palFlag(k, n, DeskEngine.PAL_ABSOLUTE) ? "A" : "",
                 e.palFlag(k, n, DeskEngine.PAL_LOCKED) ? "L" : "", e.palFlag(k, n, DeskEngine.PAL_BY_TYPE) ? "T" : "",
                 (lb.isEmpty() ? "" : lb + "  ") + first + (chans > 1 ? " ..." : "")});
         });

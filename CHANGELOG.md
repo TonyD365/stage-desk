@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Decimal group and palette numbers
+- Groups, palettes and presets take one decimal, as on Eos: `Record Group 1.5`, `CP 2.3`, `Group 1 Thru 2` (includes 1.5). Lists sort by number. Saved shows load unchanged: whole numbers keep their keys and their palette references.
+
 ### Keyboard on the command line, and leftovers
 - Click the command line box (screen view or normal view) to type with the keyboard: a word and Space (or Enter) presses that key (`chan 12 thru 14 at 5`); a word that is no command is an error with "Do you mean ...?". Enter ends the command, Backspace on an empty word is Clear, Esc stops typing.
 - Effects recorded into Subs (run while the sub is up) and Presets (run when recalled). `1 Thru 5 Preset 2` applies without At, as Eos.

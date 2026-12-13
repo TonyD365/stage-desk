@@ -192,7 +192,7 @@ public final class DeskEngine {
         if (ref < 0) {
             return fallback;
         }
-        int[] v = palettes.get(PAL_KINDS[ref / 1000]).get(ref % 1000);
+        int[] v = palettes.get(PAL_KINDS[refKind(ref)]).get(refNum(ref));
         return v == null || v[ch * (NP + 1) + slot] < 0 ? fallback : v[ch * (NP + 1) + slot];
     }
 
@@ -223,8 +223,54 @@ public final class DeskEngine {
 
     {
         for (String k : PAL_KINDS) {
-            palettes.put(k, new TreeMap<>());
+            palettes.put(k, new TreeMap<>(TORDER));
         }
+    }
+
+    /** Group and palette numbers may have one decimal (Eos: Group 1.5, CP 2.3). A number is kept as whole + decimal * 10000,
+     * so whole numbers keep their keys; maps of them sort by the real number. */
+    public static final java.util.Comparator<Integer> TORDER = java.util.Comparator.comparingInt(k -> (k % 10000) * 10 + k / 10000);
+
+    public static int tkey(double n) {
+        int w = (int) Math.floor(n + 1e-9);
+        int d = (int) Math.min(9, Math.round((n - w) * 10));
+        return w + d * 10000;
+    }
+
+    /** A group / palette number as Eos writes it: "5", "1.5". */
+    public static String tname(int key) {
+        return key % 10000 + (key / 10000 > 0 ? "." + key / 10000 : "");
+    }
+
+    private int tnum(List<String> t, int i) {
+        return tkey(number(t, i));
+    }
+
+    /** A palette reference (kind and number) as one int: whole numbers as refOf(kind, n) (as saved shows have them),
+     * decimal ones above 1,000,000. */
+    /** "GROUP 1.5" -> "GROUP 50001", the key labels are kept under (other targets unchanged). */
+    public static String labelKeyOf(String obj) {
+        String[] k = obj.split(" ");
+        if (k.length == 2 && (k[0].equals("GROUP") || palKind(k[0]) >= 0)) {
+            try {
+                return k[0] + " " + tkey(Double.parseDouble(k[1]));
+            } catch (NumberFormatException x) {
+                return obj;
+            }
+        }
+        return obj;
+    }
+
+    public static int refOf(int kind, int n) {
+        return n < 1000 ? kind * 1000 + n : 1_000_000 + kind * 100_000 + n;
+    }
+
+    public static int refKind(int ref) {
+        return ref >= 1_000_000 ? (ref - 1_000_000) / 100_000 : ref / 1000;
+    }
+
+    public static int refNum(int ref) {
+        return ref >= 1_000_000 ? (ref - 1_000_000) % 100_000 : ref % 1000;
     }
 
     public static int palKind(String token) {
@@ -285,7 +331,7 @@ public final class DeskEngine {
         } else {
             palFlags.put(k, f);
         }
-        message = PAL_NAMES[kind] + " " + n + ": " + (bit == PAL_ABSOLUTE ? "Absolute" : bit == PAL_LOCKED ? "Locked" : "By Type")
+        message = PAL_NAMES[kind] + " " + tname(n) + ": " + (bit == PAL_ABSOLUTE ? "Absolute" : bit == PAL_LOCKED ? "Locked" : "By Type")
                 + ((f & bit) != 0 ? " on" : " off");
     }
 
@@ -293,11 +339,11 @@ public final class DeskEngine {
         String key = PAL_KINDS[kind];
         int[] old = palettes.get(key).get(n);
         if (old != null && palFlag(kind, n, PAL_LOCKED)) {
-            throw new IllegalArgumentException(PAL_NAMES[kind] + " " + n + " is locked");
+            throw new IllegalArgumentException(PAL_NAMES[kind] + " " + tname(n) + " is locked");
         }
         if (old != null && !update && !only && recChans == null && !confirmed) {
             confirmLine = new ArrayList<>(lastLine);
-            message = PAL_NAMES[kind] + " " + n + " exists: [Enter] to replace";
+            message = PAL_NAMES[kind] + " " + tname(n) + " exists: [Enter] to replace";
             return;
         }
         int[] params = kind == 4 ? ALL_PARAMS : PAL_PARAMS[kind];
@@ -306,7 +352,7 @@ public final class DeskEngine {
             chs = recChans;
         } else if (update) {
             if (old == null) {
-                throw new IllegalArgumentException("no " + PAL_NAMES[kind] + " " + n);
+                throw new IllegalArgumentException("no " + PAL_NAMES[kind] + " " + tname(n));
             }
             List<Integer> l = new ArrayList<>();
             for (int ch = 0; ch < CHANNELS; ch++) {
@@ -345,7 +391,7 @@ public final class DeskEngine {
                 v[palSlot(ch, q)] = Math.round(q == INT ? base(ch) : paramOut(ch, q));
                 // the recorded values now reference the palette (Live shows "CP n")
                 if (q == INT ? prog[ch] >= 0 : progP[ch][q] >= 0) {
-                    progRef[ch][q == INT ? 0 : 1 + q] = kind * 1000 + n;
+                    progRef[ch][q == INT ? 0 : 1 + q] = refOf(kind, n);
                 }
             }
         }
@@ -359,14 +405,14 @@ public final class DeskEngine {
                 presetFx.remove(n);
             }
         }
-        message = (update ? "Updated " : only ? "Recorded (only) " : "Recorded ") + PAL_NAMES[kind] + " " + n + " (" + chs.length + " ch)";
+        message = (update ? "Updated " : only ? "Recorded (only) " : "Recorded ") + PAL_NAMES[kind] + " " + tname(n) + " (" + chs.length + " ch)";
     }
 
     /** Applies palette {@code n} to the selection (or, with nothing selected, to the channels it holds). */
     private void recallPalette(int kind, int n) {
         int[] v = palettes.get(PAL_KINDS[kind]).get(n);
         if (v == null) {
-            throw new IllegalArgumentException("no " + PAL_NAMES[kind] + " " + n);
+            throw new IllegalArgumentException("no " + PAL_NAMES[kind] + " " + tname(n));
         }
         int[] chans = selection;
         if (chans.length == 0) {
@@ -401,7 +447,7 @@ public final class DeskEngine {
                     } else {
                         progP[ch][q] = x;
                     }
-                    progRef[ch][q == INT ? 0 : 1 + q] = abs ? -1 : kind * 1000 + n;
+                    progRef[ch][q == INT ? 0 : 1 + q] = abs ? -1 : refOf(kind, n);
                     any = true;
                 }
             }
@@ -420,12 +466,12 @@ public final class DeskEngine {
                 }
             }
         }
-        message = PAL_NAMES[kind] + " " + n + ": " + applied + " ch";
+        message = PAL_NAMES[kind] + " " + tname(n) + ": " + applied + " ch";
     }
 
     /** Captured channels keep their manual values through Clear, Sneak and Record. */
     public final boolean[] captured = new boolean[CHANNELS];
-    /** Palette a manual value came from ([ch][0] intensity, [ch][1 + q] parameters): kind * 1000 + number, -1 none. */
+    /** Palette a manual value came from ([ch][0] intensity, [ch][1 + q] parameters): refOf(kind, n)umber, -1 none. */
     public final int[][] progRef = new int[CHANNELS][NP + 1];
     /** Labels of groups and palettes ("GROUP 1", "CP 2"). */
     public final java.util.Map<String, String> labels = new java.util.HashMap<>();
@@ -682,7 +728,7 @@ public final class DeskEngine {
     public String viewGroupName() {
         for (var g : groups.entrySet()) {
             if (Arrays.equals(g.getValue(), viewChans)) {
-                return " (Group " + g.getKey() + lbl("GROUP " + g.getKey()) + ")";
+                return " (Group " + tname(g.getKey()) + lbl("GROUP " + g.getKey()) + ")";
             }
         }
         return "";
@@ -809,7 +855,7 @@ public final class DeskEngine {
                 && tokens.stream().allMatch(this::isSelectionToken);
     }
     /** Groups by number: their channels in order. */
-    public final TreeMap<Integer, int[]> groups = new TreeMap<>();
+    public final TreeMap<Integer, int[]> groups = new TreeMap<>(TORDER);
     public final Displays displays = new Displays();
     public final Effects fx = new Effects();
     /** Color Picker state: library (-1 none, -2 the show's colour palettes), sort (0 none, 1 hue, 2 similar), cone, gamut, brightness. */
@@ -1192,15 +1238,15 @@ public final class DeskEngine {
         if (k.length < 2) {
             return l;
         }
-        String lb = labels.getOrDefault(aboutTarget, "");
+        String lb = labels.getOrDefault(labelKeyOf(aboutTarget), "");
         switch (k[0]) {
             case "GROUP" -> {
-                int[] g = groups.get(Integer.parseInt(k[1]));
+                int[] g = groups.get(tkey(Double.parseDouble(k[1])));
                 l.add("Label: " + lb);
                 l.add("Channels: " + (g == null ? "none" : channelRange(g) + "  (" + g.length + " ch)"));
             }
             case "IP", "FP", "CP", "BP", "PRESET" -> {
-                int kind = palKind(k[0]), n = Integer.parseInt(k[1]);
+                int kind = palKind(k[0]), n = tkey(Double.parseDouble(k[1]));
                 int[] v = palettes.get(k[0]).get(n);
                 List<Integer> chs = new ArrayList<>();
                 if (v != null) {
@@ -1218,7 +1264,7 @@ public final class DeskEngine {
                         + (palFlag(kind, n, PAL_BY_TYPE) ? "By Type" : ""));
                 // where it is used: cues whose stored values reference it
                 StringBuilder used = new StringBuilder();
-                int ref = kind * 1000 + n;
+                int ref = refOf(kind, n);
                 lists.forEach((list, cl) -> cl.forEach((key, c) -> {
                     for (int r : c.refs) {
                         if (r == ref) {
@@ -1319,7 +1365,7 @@ public final class DeskEngine {
     public String blindTitle() {
         int k = palKind(blindKind);
         if (k >= 0) {
-            return PAL_NAMES[k] + " " + blindKey;
+            return PAL_NAMES[k] + " " + tname(blindKey);
         }
         if (blindKind.equals("SUB")) {
             return "Sub " + (blindKey + 1);
@@ -1655,10 +1701,10 @@ public final class DeskEngine {
     public List<String[]> dsItems(int bank) {
         List<String[]> l = new ArrayList<>();
         switch (dsBanks[bank]) {
-            case 0 -> groups.keySet().forEach(n -> l.add(new String[] {"Group " + n + lbl("GROUP " + n), "GROUP " + n + " ENTER"}));
+            case 0 -> groups.keySet().forEach(n -> l.add(new String[] {"Group " + tname(n) + lbl("GROUP " + n), "GROUP " + tname(n) + " ENTER"}));
             case 1, 2, 3, 4, 5 -> {
                 String k = new String[] {"", "CP", "PRESET", "IP", "FP", "BP"}[dsBanks[bank]];
-                palettes.get(k).keySet().forEach(n -> l.add(new String[] {label(k) + " " + n + lbl(k + " " + n), k + " " + n + " ENTER"}));
+                palettes.get(k).keySet().forEach(n -> l.add(new String[] {label(k) + " " + tname(n) + lbl(k + " " + n), k + " " + tname(n) + " ENTER"}));
             }
             case 6 -> {
                 for (int ch = 0; ch < CHANNELS; ch++) {
@@ -1687,7 +1733,7 @@ public final class DeskEngine {
         String[] k = items.get(i)[1].split(" ");
         switch (k[0]) {
             case "GROUP" -> {
-                int[] g = groups.get(Integer.parseInt(k[1]));
+                int[] g = groups.get(tkey(Double.parseDouble(k[1])));
                 if (g == null || selection.length == 0) {
                     return 0;
                 }
@@ -1707,14 +1753,14 @@ public final class DeskEngine {
                 if (selection.length == 0) {
                     return 0;
                 }
-                int kind = palKind(k[0]), n = Integer.parseInt(k[1]);
+                int kind = palKind(k[0]), n = tkey(Double.parseDouble(k[1]));
                 int[] pv = palettes.get(k[0]).get(n);
                 boolean any = false, applied = true;
                 for (int ch : selection) {
                     for (int q : PAL_PARAMS[kind]) {
                         if (pv != null && pv[palSlot(ch, q)] >= 0) {
                             any = true;
-                            applied &= progRef[ch][q == INT ? 0 : 1 + q] == kind * 1000 + n;
+                            applied &= progRef[ch][q == INT ? 0 : 1 + q] == refOf(kind, n);
                         }
                     }
                 }
@@ -1871,7 +1917,7 @@ public final class DeskEngine {
         }
         String[] k = obj.split(" ");
         String l = k[0].equals("EFFECT") && fx.effects.containsKey(parseIntOr(k[1])) ? fx.effects.get(parseIntOr(k[1])).label
-                : labels.getOrDefault(obj, "");
+                : labels.getOrDefault(labelKeyOf(obj), "");
         String kind = switch (k[0]) {
             case "IP", "FP", "CP", "BP" -> k[0];
             default -> label(k[0]);
@@ -1893,7 +1939,7 @@ public final class DeskEngine {
         try {
             switch (k[0]) {
                 case "GROUP" -> {
-                    int[] g = groups.get(Integer.parseInt(k[1]));
+                    int[] g = groups.get(tkey(Double.parseDouble(k[1])));
                     if (g == null) {
                         return -1;
                     }
@@ -1919,7 +1965,7 @@ public final class DeskEngine {
                     return lists.getOrDefault(1, new TreeMap<>()).isEmpty() ? 0 : current >= 0 && cueName(current).equals(k[1]) ? 1 : 0;
                 }
                 case "IP", "FP", "CP", "BP", "PRESET" -> {
-                    int kind = palKind(k[0]), n = Integer.parseInt(k[1]);
+                    int kind = palKind(k[0]), n = tkey(Double.parseDouble(k[1]));
                     int[] pv = palettes.get(k[0]).get(n);
                     if (pv == null) {
                         return -1;
@@ -1932,7 +1978,7 @@ public final class DeskEngine {
                         for (int q : PAL_PARAMS[kind]) {
                             if (pv[palSlot(ch, q)] >= 0) {
                                 any = true;
-                                applied &= progRef[ch][q == INT ? 0 : 1 + q] == kind * 1000 + n;
+                                applied &= progRef[ch][q == INT ? 0 : 1 + q] == refOf(kind, n);
                             }
                         }
                     }
@@ -4013,12 +4059,12 @@ public final class DeskEngine {
      * {Random} reorder it, [Label] names it. False when the command is not a group-list edit. */
     private boolean groupListCommand(List<String> t) {
         if (t.size() == 2 && t.get(0).equals("GROUP") && isNumber(t.get(1))) {
-            groupEdit = (int) number(t, 1);
+            groupEdit = tnum(t, 1);
             if (groupEdit < 1) {
                 throw new IllegalArgumentException("no group " + groupEdit);
             }
             int[] g = groups.get(groupEdit);
-            message = "Group " + groupEdit + (g == null ? ": new, type channels" : ": " + g.length + " ch");
+            message = "Group " + tname(groupEdit) + (g == null ? ": new, type channels" : ": " + g.length + " ch");
             return true;
         }
         if (groupEdit < 0) {
@@ -4063,7 +4109,7 @@ public final class DeskEngine {
             if (!rest.isEmpty() && rest.get(0).equals("CHAN")) {
                 rest = rest.subList(1, rest.size());
             }
-            int[] sel = !rest.isEmpty() && rest.get(0).equals("GROUP") ? groups.getOrDefault((int) number(rest, 1), new int[0]) : parseSelection(rest);
+            int[] sel = !rest.isEmpty() && rest.get(0).equals("GROUP") ? groups.getOrDefault(tnum(rest, 1), new int[0]) : parseSelection(rest);
             for (int c : sel) {
                 list.remove(Integer.valueOf(c));
                 if (add) {
@@ -4085,7 +4131,7 @@ public final class DeskEngine {
             return false;
         }
         groups.put(groupEdit, list.stream().mapToInt(Integer::intValue).toArray());
-        message = "Group " + groupEdit + ": " + list.size() + " ch";
+        message = "Group " + tname(groupEdit) + ": " + list.size() + " ch";
         return true;
     }
 
@@ -4375,7 +4421,7 @@ public final class DeskEngine {
                     // Recall From a palette or preset: its values, as plain (absolute) values
                     int[] keepSel = selection;
                     selection = sel;
-                    recallPalette(palKind(src.get(0)), (int) number(src, 1));
+                    recallPalette(palKind(src.get(0)), tnum(src, 1));
                     for (int ch : sel) {
                         Arrays.fill(progRef[ch], -1);
                     }
@@ -4489,7 +4535,7 @@ public final class DeskEngine {
                 int di = t.indexOf("DEL");
                 int[] chs = parseSelection(new ArrayList<>(t.subList(0, di)));
                 List<String> tg = t.subList(di + 1, t.size());
-                int n = (int) number(tg, 1);
+                int n = tnum(tg, 1);
                 if (tg.get(0).equals("GROUP")) {
                     int[] g = groups.get(n);
                     if (g == null) {
@@ -4551,24 +4597,24 @@ public final class DeskEngine {
                     int opt = t.size() == 3 ? Arrays.asList(PAL_OPTS).indexOf(t.get(2)) : -1;
                     if (opt >= 0) {
                         // [CP] n {Absolute} / {Locked} / {By Type} [Enter]
-                        int n = (int) number(t, 1);
+                        int n = tnum(t, 1);
                         if (!palettes.get(t.get(0)).containsKey(n)) {
-                            throw new IllegalArgumentException("no " + PAL_NAMES[palKind(t.get(0))] + " " + n);
+                            throw new IllegalArgumentException("no " + PAL_NAMES[palKind(t.get(0))] + " " + tname(n));
                         }
                         togglePalFlag(palKind(t.get(0)), n, 1 << opt);
                         return;
                     }
                     if (blind && t.size() == 2) {
                         // in Blind, a palette or preset number opens it as the Blind target
-                        int n = (int) number(t, 1);
+                        int n = tnum(t, 1);
                         if (!palettes.get(t.get(0)).containsKey(n)) {
-                            throw new IllegalArgumentException("no " + PAL_NAMES[palKind(t.get(0))] + " " + n);
+                            throw new IllegalArgumentException("no " + PAL_NAMES[palKind(t.get(0))] + " " + tname(n));
                         }
                         blindKind = t.get(0);
                         blindKey = n;
                         message = "Blind: " + blindTitle();
                     } else {
-                        recallPalette(palKind(t.get(0)), (int) number(t, 1));
+                        recallPalette(palKind(t.get(0)), tnum(t, 1));
                     }
                 }
                 case "SUB" -> {
@@ -4741,7 +4787,7 @@ public final class DeskEngine {
             }
             int[] keepSel = selection;
             selection = sel;
-            recallPalette(palKind(head.get(pal)), (int) number(head, pal + 1));
+            recallPalette(palKind(head.get(pal)), tnum(head, pal + 1));
             for (int ch : sel) {
                 for (int q = 0; q < NP; q++) {
                     sneakToP[ch][q] = progP[ch][q] != keepP[ch][q] ? progP[ch][q] : keepP[ch][q];
@@ -4760,7 +4806,7 @@ public final class DeskEngine {
                 }
             }
             selection = sel;
-            message = "Sneak: " + sel.length + " ch to " + head.get(pal) + " " + (int) number(head, pal + 1) + " in " + tenths / 10F + " s";
+            message = "Sneak: " + sel.length + " ch to " + head.get(pal) + " " + tnum(head, pal + 1) + " in " + tenths / 10F + " s";
             return;
         }
         int[] chans;
@@ -4866,7 +4912,7 @@ public final class DeskEngine {
         if (blind && !patchMode) {
             // Blind: the target changes, the stage does not; [At] [Enter] removes the data
             if (!value.isEmpty() && palKind(value.get(0)) >= 0 && blindKind.equals("CUE")) {
-                int pk = palKind(value.get(0)), pn = (int) number(value, 1);
+                int pk = palKind(value.get(0)), pn = tnum(value, 1);
                 int[] pv = palettes.get(PAL_KINDS[pk]).get(pn);
                 if (pv == null) {
                     throw new IllegalArgumentException("no " + PAL_NAMES[pk] + " " + pn);
@@ -4901,7 +4947,7 @@ public final class DeskEngine {
             return;
         }
         if (!patchMode && !value.isEmpty() && palKind(value.get(0)) >= 0) {
-            recallPalette(palKind(value.get(0)), (int) number(value, 1));
+            recallPalette(palKind(value.get(0)), tnum(value, 1));
             return;
         }
         if (patchMode) {
@@ -5065,7 +5111,7 @@ public final class DeskEngine {
         }
         if (src.size() == 2 && palKind(src.get(0)) >= 0) {
             TreeMap<Integer, int[]> map = palettes.get(src.get(0));
-            int from = (int) number(src, 1), to = (int) number(dst, dst.size() > 1 ? 1 : 0);
+            int from = tnum(src, 1), to = tnum(dst, dst.size() > 1 ? 1 : 0);
             int[] v = map.get(from);
             if (v == null) {
                 throw new IllegalArgumentException("no " + label(src.get(0)) + " " + from);
@@ -5094,7 +5140,7 @@ public final class DeskEngine {
             return;
         }
         if (src.size() == 2 && src.get(0).equals("GROUP")) {
-            int from = (int) number(src, 1), to = (int) number(dst, dst.size() > 1 ? 1 : 0);
+            int from = tnum(src, 1), to = tnum(dst, dst.size() > 1 ? 1 : 0);
             int[] g = groups.get(from);
             if (g == null) {
                 throw new IllegalArgumentException("no group " + from);
@@ -5103,7 +5149,7 @@ public final class DeskEngine {
             if (move && from != to) {
                 groups.remove(from);
             }
-            message = what + "Group " + from + " to " + to;
+            message = what + "Group " + tname(from) + " to " + tname(to);
             return;
         }
         int[] from = src.isEmpty() ? selection : parseSelection(src);
@@ -5278,7 +5324,7 @@ public final class DeskEngine {
                         }
                     }
                 } else {
-                    int[] pv = palettes.get(what).get((int) number(t, i + 2));
+                    int[] pv = palettes.get(what).get(tnum(t, i + 2));
                     for (int ch = 0; ch < CHANNELS && pv != null; ch++) {
                         for (int q = -1; q < NP; q++) {
                             if (pv[palSlot(ch, q < 0 ? INT : q)] >= 0) {
@@ -5305,16 +5351,19 @@ public final class DeskEngine {
                 continue;
             }
             if (t.get(i).equals("GROUP")) {
-                int g0 = (int) number(t, i + 1), g1 = g0;
+                int g0 = tnum(t, i + 1), g1 = g0;
                 if (i + 3 < t.size() + 1 && i + 2 < t.size() && t.get(i + 2).equals("THRU")) {
-                    g1 = (int) number(t, i + 3);
+                    g1 = tnum(t, i + 3);
                     i += 2;
                 }
                 List<Integer> gl = new ArrayList<>();
-                for (int gn = Math.min(g0, g1); gn <= Math.max(g0, g1); gn++) {
+                // every group from g0 to g1 in number order (decimal groups between whole ones included)
+                List<Integer> range = new ArrayList<>(g0 == g1 ? List.of(g0)
+                        : groups.subMap(TORDER.compare(g0, g1) <= 0 ? g0 : g1, true, TORDER.compare(g0, g1) <= 0 ? g1 : g0, true).keySet());
+                for (int gn : range) {
                     int[] gg = groups.get(gn);
                     if (gg == null && g0 == g1) {
-                        throw new IllegalArgumentException("no group " + gn);
+                        throw new IllegalArgumentException("no group " + tname(gn));
                     }
                     for (int c : gg == null ? new int[0] : gg) {
                         gl.add(c);
@@ -5382,12 +5431,12 @@ public final class DeskEngine {
         List<String> tt = only ? t.subList(1, t.size()) : t;
         if (!tt.isEmpty() && palKind(tt.get(0)) >= 0) {
             int k = palKind(tt.get(0));
-            int n = tt.size() > 1 && tt.get(1).equals("NEXT") ? nextFree(palettes.get(tt.get(0))) : (int) number(tt, 1);
+            int n = tt.size() > 1 && tt.get(1).equals("NEXT") ? nextFree(palettes.get(tt.get(0))) : tnum(tt, 1);
             recordPalette(k, n, only, false);
             return;
         }
         if (!tt.isEmpty() && tt.get(0).equals("GROUP")) {
-            int g = (int) number(tt, 1);
+            int g = tnum(tt, 1);
             // [Record] [Group] n with no channels: every channel not at its default; Record Only: the manual ones
             int[] chs = recChans != null ? recChans : only ? manualChans() : nonDefault(ALL_PARAMS);
             if (chs.length == 0) {
@@ -5395,14 +5444,14 @@ public final class DeskEngine {
             }
             if (groups.containsKey(g) && !confirmed) {
                 confirmLine = new ArrayList<>(lastLine);
-                message = "Group " + g + " exists: [Enter] to replace";
+                message = "Group " + tname(g) + " exists: [Enter] to replace";
                 return;
             }
             groups.put(g, chs.clone());
             if (tt.size() > 2 && tt.get(2).equals("LABEL")) {
                 startLabel(List.of("GROUP", Integer.toString(g)));
             }
-            message = "Recorded Group " + g + " (" + chs.length + " ch)";
+            message = "Recorded Group " + tname(g) + " (" + chs.length + " ch)";
             return;
         }
         if (!tt.isEmpty() && tt.get(0).equals("SUB")) {
@@ -5464,11 +5513,11 @@ public final class DeskEngine {
     /** Update: puts the manual values into the current cue (tracking or cue only), then clears them. */
     private void update(List<String> t) {
         if (!t.isEmpty() && palKind(t.get(0)) >= 0) {
-            recordPalette(palKind(t.get(0)), (int) number(t, 1), false, true);
+            recordPalette(palKind(t.get(0)), tnum(t, 1), false, true);
             return;
         }
         if (!t.isEmpty() && t.get(0).equals("GROUP")) {
-            int g = (int) number(t, 1);
+            int g = tnum(t, 1);
             int[] old = groups.getOrDefault(g, new int[0]);
             List<Integer> l = new ArrayList<>();
             for (int c : old) {
@@ -5480,7 +5529,7 @@ public final class DeskEngine {
                 }
             }
             groups.put(g, l.stream().mapToInt(Integer::intValue).toArray());
-            message = "Updated Group " + g + " (" + l.size() + " ch)";
+            message = "Updated Group " + tname(g) + " (" + l.size() + " ch)";
             return;
         }
         if (!t.isEmpty() && t.get(0).equals("SUB")) {
@@ -6024,22 +6073,22 @@ public final class DeskEngine {
             return;
         }
         if (!t.isEmpty() && palKind(t.get(0)) >= 0) {
-            int k = palKind(t.get(0)), n = (int) number(t, 1);
+            int k = palKind(t.get(0)), n = tnum(t, 1);
             if (palFlag(k, n, PAL_LOCKED)) {
-                throw new IllegalArgumentException(PAL_NAMES[k] + " " + n + " is locked");
+                throw new IllegalArgumentException(PAL_NAMES[k] + " " + tname(n) + " is locked");
             }
             if (palettes.get(PAL_KINDS[k]).remove(n) == null) {
-                throw new IllegalArgumentException("no " + PAL_NAMES[k] + " " + n);
+                throw new IllegalArgumentException("no " + PAL_NAMES[k] + " " + tname(n));
             }
-            message = "Deleted " + PAL_NAMES[k] + " " + n;
+            message = "Deleted " + PAL_NAMES[k] + " " + tname(n);
             return;
         }
         if (!t.isEmpty() && t.get(0).equals("GROUP")) {
-            int g = (int) number(t, 1);
+            int g = tnum(t, 1);
             if (groups.remove(g) == null) {
-                throw new IllegalArgumentException("no group " + g);
+                throw new IllegalArgumentException("no group " + tname(g));
             }
-            message = "Deleted Group " + g;
+            message = "Deleted Group " + tname(g);
             return;
         }
         if (!t.isEmpty() && t.get(0).equals("SUB")) {
@@ -6798,7 +6847,7 @@ public final class DeskEngine {
         }
         List<Integer> l = new ArrayList<>();
         String what = t.get(0);
-        int n = t.size() > 1 && isNumber(t.get(1)) ? (int) number(t, 1) : -1;
+        int n = t.size() > 1 && isNumber(t.get(1)) ? (what.equals("GROUP") || palKind(what) >= 0 ? tnum(t, 1) : (int) number(t, 1)) : -1;
         int pk = palKind(what);
         int[] g = what.equals("GROUP") ? groups.get(n) : null;
         Cue qc = null;
@@ -6910,7 +6959,7 @@ public final class DeskEngine {
             if (t.get(0).equals("SUB") && ((int) number(t, 1) < 1 || (int) number(t, 1) > SUBS)) {
                 throw new IllegalArgumentException("no sub " + (int) number(t, 1));
             }
-            labelTarget = t.get(0) + " " + (int) number(t, 1);
+            labelTarget = t.get(0) + " " + (t.get(0).equals("GROUP") || palKind(t.get(0)) >= 0 ? tnum(t, 1) : (int) number(t, 1));
             labelBuf = labels.getOrDefault(labelTarget, "");
         } else {
             throw new IllegalArgumentException("label a cue, sub, group or palette");
