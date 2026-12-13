@@ -381,10 +381,20 @@ public final class DeskLayout {
         return page == 1 || page == 2 ? ML_TOOL_W : page == 4 ? ML_GOBO_W : 0;
     }
 
-    /** Every cell of ML Controls, laid out from the first category the rail scrolled to. */
+    /** Every cell of ML Controls on the first monitor, laid out from the first category the rail scrolled to. */
     public static List<MlCell> mlCells(DeskEngine e) {
+        return mlCells(e, 0);
+    }
+
+    /**
+     * Every cell of ML Controls on monitor {@code m}: the rail at the left, then the category blocks in at most two rows whose
+     * height is what the monitor leaves (never smaller text; a block that does not fit wraps to the second row) and whose
+     * strips and tools grow to use the whole width.
+     */
+    public static List<MlCell> mlCells(DeskEngine e, int m) {
         List<MlCell> c = new ArrayList<>();
-        double rh = (ML_ROW_H - 0.1) / (ML_RAIL.length + 2);
+        double bottom = TAB_S1 + off(m) + 0.2, avail = ML_ROW1_S1 - bottom;
+        double rh = Math.min(1.4, avail / (ML_RAIL.length + 2));
         for (int i = 0; i < ML_RAIL.length; i++) {
             double t = ML_ROW1_S1 - i * rh;
             c.add(new MlCell("rail", ML_RAIL[i], -1, 0.3, ML_RAIL_X1, t - rh + 0.1, t));
@@ -394,31 +404,54 @@ public final class DeskLayout {
         c.add(new MlCell("allnps", -1, -1, 0.3, ML_RAIL_X1, t2 - 2 * rh + 0.1, t2 - rh));
         List<Integer> pages = mlPages(e);
         int start = Math.max(0, pages.indexOf(e.mlStart));
+        // which blocks go in which row (a block that does not fit what is left of a row wraps)
+        List<List<Integer>> rows = new ArrayList<>();
+        List<Integer> cur = new ArrayList<>();
         double x = ML_X0;
-        int row = 0;
-        for (int k = start; k < pages.size() && row < 2; k++) {
+        for (int k = start; k < pages.size(); k++) {
             int pg = pages.get(k);
-            int[] ps = mlParams(e, pg);
-            double w = ML_HEAD_W + toolW(pg) + ps.length * ML_STRIP_W + 0.3;
-            if (x + w > ML_X1 + 0.01 && x > ML_X0) {
-                row++;
+            double w = ML_HEAD_W + toolW(pg) + mlParams(e, pg).length * ML_STRIP_W + 0.3;
+            if (x + w > ML_X1 + 0.01 && !cur.isEmpty()) {
+                rows.add(cur);
+                cur = new ArrayList<>();
                 x = ML_X0;
-                if (row >= 2) {
+                if (rows.size() >= 2) {
+                    cur = null;
                     break;
                 }
             }
-            double s1 = ML_ROW1_S1 - row * (ML_ROW_H + ML_ROW_GAP), s0 = s1 - ML_ROW_H;
-            c.add(new MlCell("head", pg, -1, x, x + ML_HEAD_W - 0.1, s0, s1));
-            x += ML_HEAD_W;
-            if (toolW(pg) > 0) {
-                c.add(new MlCell("tool", pg, -1, x, x + toolW(pg) - 0.1, s0, s1));
-                x += toolW(pg);
+            cur.add(pg);
+            x += w;
+        }
+        if (cur != null && !cur.isEmpty()) {
+            rows.add(cur);
+        }
+        int n = rows.size();
+        // two rows share the height (up to the usual 9); a lone row may use up to 12.5
+        double rowH = n == 0 ? ML_ROW_H : Math.min(n == 1 ? 12.5 : ML_ROW_H, (avail - (n - 1) * ML_ROW_GAP) / n);
+        for (int row = 0; row < n; row++) {
+            double heads = 0, flex = 0;
+            for (int pg : rows.get(row)) {
+                heads += ML_HEAD_W + 0.3;
+                flex += toolW(pg) + mlParams(e, pg).length * ML_STRIP_W;
             }
-            for (int q : ps) {
-                c.add(new MlCell("strip", pg, q, x, x + ML_STRIP_W - 0.1, s0, s1));
-                x += ML_STRIP_W;
+            // strips and tools grow into the width that is left
+            double f = flex <= 0 ? 1 : Math.max(1, Math.min(1.6, (ML_X1 - ML_X0 + 0.3 - heads) / flex));
+            double s1 = ML_ROW1_S1 - row * (rowH + ML_ROW_GAP), s0 = s1 - rowH;
+            x = ML_X0;
+            for (int pg : rows.get(row)) {
+                c.add(new MlCell("head", pg, -1, x, x + ML_HEAD_W - 0.1, s0, s1));
+                x += ML_HEAD_W;
+                if (toolW(pg) > 0) {
+                    c.add(new MlCell("tool", pg, -1, x, x + toolW(pg) * f - 0.1, s0, s1));
+                    x += toolW(pg) * f;
+                }
+                for (int q : mlParams(e, pg)) {
+                    c.add(new MlCell("strip", pg, q, x, x + ML_STRIP_W * f - 0.1, s0, s1));
+                    x += ML_STRIP_W * f;
+                }
+                x += 0.3;
             }
-            x += 0.3;
         }
         return c;
     }

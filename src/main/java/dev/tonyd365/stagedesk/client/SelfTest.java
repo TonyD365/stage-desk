@@ -89,6 +89,7 @@ public final class SelfTest {
             server.execute(() -> {
                 var cd = desk(server.overworld());
                 cd.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.COLOR);
+                chartAt0 = chartRect(cd.engine, 0);
                 cd.changed();
                 // the chart is out of reach (8 blocks) from where the earlier steps left the player: stand closer
                 server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F);
@@ -97,12 +98,9 @@ public final class SelfTest {
             // a real client right-click: aim the client player at the green part of the chart and use
             var cp = dev.tonyd365.stagedesk.desk.ColorPicker.class;
             double px = 0.2, py = 0.7;
-            double gu = DeskLayout.S1_U0 + dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0
-                    + px / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_X1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0);
-            double gsv = dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0
-                    + py / dev.tonyd365.stagedesk.desk.ColorPicker.YMAX * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_S1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0);
-            double[] fitKB = DeskLayout.fit(0); // the picker is drawn squeezed into the area above the tab bar
-            gsv = fitKB[0] * gsv + fitKB[1];
+            double[] ch0 = chartAt0;
+            double gu = DeskLayout.S1_U0 + ch0[0] + px / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX * (ch0[1] - ch0[0]);
+            double gsv = ch0[2] + py / dev.tonyd365.stagedesk.desk.ColorPicker.YMAX * (ch0[3] - ch0[2]);
             double dd = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * gsv, hh = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * gsv;
             // stand where the server put the player (its teleport may not have reached the client yet), then aim
             mc.player.setPos(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0).position());
@@ -610,6 +608,14 @@ public final class SelfTest {
         return d.lastDmx() == null ? -1 : Byte.toUnsignedInt(d.lastDmx()[0]);
     }
 
+    /** The chart of the Color Picker on monitor {@code m} as {x0, x1, s0, s1}, from the box tree the renderer draws. */
+    static double[] chartRect(dev.tonyd365.stagedesk.desk.DeskEngine en, int m) {
+        var b = dev.tonyd365.stagedesk.ui.Tabs.find(dev.tonyd365.stagedesk.ui.Tabs.root(en, m, dev.tonyd365.stagedesk.desk.Displays.COLOR), "cpChart");
+        return new double[] {b.x0, b.x1, b.s0, b.s1};
+    }
+
+    private static double[] chartAt0;
+
     static void expect(String what, boolean ok) {
         log("{}: {}", what, ok ? "ok" : "WRONG");
         if (!ok) {
@@ -1086,8 +1092,9 @@ public final class SelfTest {
             ServerPlayer pl = level.getServer().getPlayerList().getPlayers().get(0);
             pl.teleportTo(level, -1.5, y, -1.0, 0F, 0F);
             var cp = dev.tonyd365.stagedesk.desk.ColorPicker.class;
-            double gu = DeskLayout.S1_U0 + (dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0 + dev.tonyd365.stagedesk.desk.ColorPicker.CH_X1) / 2;
-            double gsv = (dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0 + dev.tonyd365.stagedesk.desk.ColorPicker.CH_S1) / 2;
+            double[] chm = chartRect(e, 0);
+            double gu = DeskLayout.S1_U0 + (chm[0] + chm[1]) / 2;
+            double gsv = (chm[2] + chm[3]) / 2;
             double dd = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * gsv, hh = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * gsv;
             // desk faces north at x 0..-5: panel u -> world x = 1 - u/16, depth -> z = d/16
             var target = new net.minecraft.world.phys.Vec3(1 - gu / 16, y + hh / 16, dd / 16);
@@ -1114,10 +1121,9 @@ public final class SelfTest {
             expect("In sight again without the wall", DeskBlock.inSight(d, level, pl.getEyePosition(), pl.getViewVector(1F), pl));
             pl.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
         }
-        double gx = dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0 + 0.64 / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX
-                * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_X1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_X0);
-        double gs = dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0 + 0.33 / dev.tonyd365.stagedesk.desk.ColorPicker.YMAX
-                * (dev.tonyd365.stagedesk.desk.ColorPicker.CH_S1 - dev.tonyd365.stagedesk.desk.ColorPicker.CH_S0);
+        double[] chr = chartRect(e, 0);
+        double gx = chr[0] + 0.64 / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX * (chr[1] - chr[0]);
+        double gs = chr[2] + 0.33 / dev.tonyd365.stagedesk.desk.ColorPicker.YMAX * (chr[3] - chr[2]);
         DeskLayout.Hit ch = DeskLayout.screen(DeskLayout.S1_U0 + gx, gs, e);
         expect("Color Picker chart hit", ch != null && ch.kind().equals("cpick"));
         DeskBlock.apply(d, ch);
@@ -1244,9 +1250,8 @@ public final class SelfTest {
         DeskLayout.Hit skh1 = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 7 * 0.5, 1.4 + DeskLayout.FB_H, e);
         expect("Monitor 2 bottom row: S1 softkey", skh1 != null && skh1.kind().equals("soft"));
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
-        var shutterKey = DeskLayout.mlCells(e).stream().filter(c -> c.kind().equals("rail") && c.page() == 3).findFirst().orElseThrow();
-        double[] fit2 = DeskLayout.fit(1); // ML Controls is drawn squeezed into monitor 2's shorter area
-        DeskLayout.Hit eh = DeskLayout.screen(DeskLayout.S2_U0 + (shutterKey.x0() + shutterKey.x1()) / 2, fit2[0] * (shutterKey.s0() + shutterKey.s1()) / 2 + fit2[1], e);
+        var shutterKey = DeskLayout.mlCells(e, 1).stream().filter(c -> c.kind().equals("rail") && c.page() == 3).findFirst().orElseThrow();
+        DeskLayout.Hit eh = DeskLayout.screen(DeskLayout.S2_U0 + (shutterKey.x0() + shutterKey.x1()) / 2, (shutterKey.s0() + shutterKey.s1()) / 2, e);
         expect("ML Controls has Eos's category keys down the left (Shutter last)", eh != null && eh.kind().equals("mlrail") && eh.index() == 3);
         {
             // ML Controls tools, virtual Strobe / Iris, Sub Label, Group view and old-show migration
@@ -1265,12 +1270,12 @@ public final class SelfTest {
             e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.IRIS, 20);
             e.homePage(5);
             expect("Home on Form opens the iris", Math.round(e.paramOut(99, dev.tonyd365.stagedesk.desk.DeskEngine.IRIS)) == 100);
-            var zoomStrip = DeskLayout.mlCells(e).stream().filter(c -> c.kind().equals("strip") && c.q() == dev.tonyd365.stagedesk.desk.DeskEngine.FOCUS).findFirst();
+            var zoomStrip = DeskLayout.mlCells(e, 1).stream().filter(c -> c.kind().equals("strip") && c.q() == dev.tonyd365.stagedesk.desk.DeskEngine.FOCUS).findFirst();
             expect("A Spot shows a Zoom fader strip", zoomStrip.isPresent());
             if (zoomStrip.isPresent()) {
                 var c = zoomStrip.get();
                 double[] z = DeskLayout.stripZones(c);
-                DeskLayout.Hit mx = DeskLayout.screen(DeskLayout.S2_U0 + (c.x0() + c.x1()) / 2, fit2[0] * (z[1] + z[2]) / 2 + fit2[1], e);
+                DeskLayout.Hit mx = DeskLayout.screen(DeskLayout.S2_U0 + (c.x0() + c.x1()) / 2, (z[1] + z[2]) / 2, e);
                 expect("Strip Max button", mx != null && mx.kind().equals("mlset") && mx.value() == 100);
             }
             e.type[99] = 0;

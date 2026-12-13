@@ -1378,7 +1378,7 @@ final class DisplayRenderer {
         PAINTERS.put("mlstrip", (e, b) -> mlStrip(e, (DeskLayout.MlCell) b.data, e.selection.length == 0 ? -1 : e.selection[0]));
         // Color Picker
         PAINTERS.put("cpChart", (e, b) -> {
-            double x0 = ColorPicker.CH_X0, x1 = ColorPicker.CH_X1, s0 = ColorPicker.CH_S0, s1 = ColorPicker.CH_S1;
+            double x0 = b.x0, x1 = b.x1, s0 = b.s0, s1 = b.s1;
             int nx = 40, ny = 36;
             double cw = (x1 - x0) / nx, chh = (s1 - s0) / ny;
             for (int i = 0; i < nx; i++) {
@@ -1404,22 +1404,23 @@ final class DisplayRenderer {
             dot(hx - 0.04, hx + 0.04, s0, s1, 0x9A9A9A);
             dot(x0, x1, hs - 0.04, hs + 0.04, 0x9A9A9A);
         });
-        PAINTERS.put("cpWhite", (e, b) -> rect(ColorPicker.BR_X0, ColorPicker.BR_X1, ColorPicker.BR_S1 + 0.1, ColorPicker.CH_S1, 0xFFFFFF));
+        PAINTERS.put("cpWhite", (e, b) -> rect(b.x0, b.x1, b.s0, b.s1, 0xFFFFFF));
         PAINTERS.put("cpBright", (e, b) -> {
             for (int k = 0; k < 16; k++) {
                 int v = 0x10 + k * 14;
-                rect(ColorPicker.BR_X0 + 0.2, ColorPicker.BR_X1 - 0.2, ColorPicker.BR_S0 + k * (ColorPicker.BR_S1 - ColorPicker.BR_S0) / 16,
-                        ColorPicker.BR_S0 + (k + 1) * (ColorPicker.BR_S1 - ColorPicker.BR_S0) / 16, (v << 16) | (v << 8) | v);
+                rect(b.x0 + 0.2, b.x1 - 0.2, b.s0 + k * (b.s1 - b.s0) / 16, b.s0 + (k + 1) * (b.s1 - b.s0) / 16, (v << 16) | (v << 8) | v);
             }
-            double bs = ColorPicker.BR_S0 + (ColorPicker.BR_S1 - ColorPicker.BR_S0) * e.cpBright / 100;
-            rect(ColorPicker.BR_X0, ColorPicker.BR_X1, bs - 0.05, bs + 0.05, 0xF0A030);
+            double bs = b.s0 + (b.s1 - b.s0) * e.cpBright / 100;
+            rect(b.x0, b.x1, bs - 0.05, bs + 0.05, 0xF0A030);
         });
         PAINTERS.put("cpGamut", (e, b) -> {
             for (int g = 0; g < ColorPicker.GAMUTS.length; g++) {
-                double t = ColorPicker.BR_S0 - g * ColorPicker.GAM_ROW;
-                textC(ColorPicker.GAMUTS[g].equals("Pro Photo") ? "ProP" : ColorPicker.GAMUTS[g], ColorPicker.BR_X0 - 0.1, ColorPicker.BR_X1 + 0.1, t - 0.1, 0.3,
+                double t = b.s1 - g * ColorPicker.GAM_ROW;
+                textC(ColorPicker.GAMUTS[g].equals("Pro Photo") ? "ProP" : ColorPicker.GAMUTS[g], b.x0 - 0.1, b.x1 + 0.1, t - 0.1, 0.3,
                         e.cpGamut == g ? ORANGE : DIM);
             }
+        });
+        PAINTERS.put("cpLibList", (e, b) -> {
         });
         PAINTERS.put("cpBtn", (e, b) -> {
             int r = (Integer) b.data;
@@ -1428,22 +1429,24 @@ final class DisplayRenderer {
             boolean on = tool ? (r == 1 && e.cpSort == 1 || r == 2 && e.cpSort == 2 || r == 3 && e.cpCone || r == 4 && e.cpLib == -2)
                     : e.cpLib == r - ColorPicker.TOOLS.length;
             int fill = tool ? (r == 4 ? 0x3A3A3C : on ? 0xC01890 : 0x7A1060) : on ? 0x4A4A50 : 0x232326;
-            frame(ColorPicker.BTN_X0, ColorPicker.BTN_X1, t - ColorPicker.BTN_ROW + 0.08, t, 0x101012, fill);
+            frame(b.x0, b.x1, t - ColorPicker.BTN_ROW + 0.08, t, 0x101012, fill);
             String[] lines = tool ? new String[] {r == 3 ? "^" : ColorPicker.TOOLS[r]} : ColorPicker.LIBRARIES[r - ColorPicker.TOOLS.length].split("\n");
             for (int k = 0; k < lines.length; k++) {
                 double top = t - ColorPicker.BTN_ROW / 2 + lines.length * 0.17 - k * 0.32;
-                textC(lines[k], ColorPicker.BTN_X0, ColorPicker.BTN_X1, top, 0.28, r == 4 ? ORANGE : TXT);
+                textC(lines[k], b.x0, b.x1, top, 0.28, r == 4 ? ORANGE : TXT);
             }
         });
         PAINTERS.put("cpGels", (e, b) -> {
             List<ColorPicker.Gel> gels = e.gels();
-            double gw = (ColorPicker.SW_X1 - ColorPicker.SW_X0) / ColorPicker.SW_COLS;
+            double[] cr0 = (double[]) b.data;
+            int cols = (int) cr0[0];
+            double rowH = cr0[1], gw = (b.x1 - b.x0) / cols;
             for (int i = 0; i < gels.size() && i < 36; i++) {
                 ColorPicker.Gel g = gels.get(i);
-                double gx = ColorPicker.SW_X0 + (i % ColorPicker.SW_COLS) * gw, gt = ColorPicker.SW_TOP - (i / ColorPicker.SW_COLS) * ColorPicker.SW_ROW;
+                double gx = b.x0 + (i % cols) * gw, gt = b.s1 - (i / cols) * rowH;
                 int col = (Math.round(g.r() * 2.55F) << 16) | (Math.round(g.g() * 2.55F) << 8) | Math.round(g.b() * 2.55F);
-                frame(gx + 0.1, gx + gw - 0.1, gt - ColorPicker.SW_ROW + 0.1, gt, 0x2A2A2C, col);
-                textC(g.name(), gx, gx + gw, gt - ColorPicker.SW_ROW + 0.65, 0.42, (g.g() > 60 && g.r() > 40) || g.g() > 80 ? 0xFF101010 : 0xFFF0F0F0);
+                frame(gx + 0.1, gx + gw - 0.1, gt - rowH + 0.1, gt, 0x2A2A2C, col);
+                textC(g.name(), gx, gx + gw, gt - rowH + 0.65, 0.42, (g.g() > 60 && g.r() > 40) || g.g() > 80 ? 0xFF101010 : 0xFFF0F0F0);
             }
         });
         PAINTERS.put("cpField", (e, b) -> {
@@ -1454,10 +1457,10 @@ final class DisplayRenderer {
             double[] vals = {e.cpBright / 100.0, xy[0] / ColorPicker.XMAX, xy[1] / ColorPicker.YMAX};
             String[] shown = {Integer.toString(e.cpBright), String.format("%.4f", xy[0]), String.format("%.4f", xy[1])};
             double t = b.s1;
-            rect(0.2, ColorPicker.BR_X1, t - ColorPicker.FIELD_ROW + 0.08, t, 0x1E1E20);
-            rect(2.6, 2.6 + (ColorPicker.BR_X1 - 2.6) * Math.min(1, vals[f]), t - ColorPicker.FIELD_ROW + 0.12, t - 0.04, 0x2E2E32);
-            textR(names[f], 2.4, t - 0.25, 0.4, f == 0 ? ORANGE : DIM);
-            text(shown[f], 2.8, t - 0.25, 0.4, TXT);
+            rect(b.x0, b.x1, t - ColorPicker.FIELD_ROW + 0.08, t, 0x1E1E20);
+            rect(b.x0 + 2.4, b.x0 + 2.4 + (b.x1 - b.x0 - 2.4) * Math.min(1, vals[f]), t - ColorPicker.FIELD_ROW + 0.12, t - 0.04, 0x2E2E32);
+            textR(names[f], b.x0 + 2.2, t - 0.25, 0.4, f == 0 ? ORANGE : DIM);
+            text(shown[f], b.x0 + 2.6, t - 0.25, 0.4, TXT);
         });
     }
 

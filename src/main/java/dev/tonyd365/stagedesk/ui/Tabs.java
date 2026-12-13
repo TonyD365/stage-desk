@@ -86,21 +86,15 @@ public final class Tabs {
 
     public static Box mlControls(DeskEngine e, int m) {
         Box root = rootBox(new Hit("none", 0, null, 0));
-        // laid out in its own design coordinates, squeezed (never enlarged) to the area above the tab bar
-        Box sc = Box.scale(CONTENT_S0, CONTENT_S1);
-        sc.x0 = 0;
-        sc.x1 = 46;
-        sc.s0 = TAB_S1 + off(m) + 0.2;
-        sc.s1 = CONTENT_S1;
-        sc.noClip();
-        root.add(sc);
+        Box sc = root;
+        double bottom = TAB_S1 + off(m) + 0.2;
         int[] sel = e.selection;
         int ch0 = sel.length == 0 ? -1 : sel[0];
         sc.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "ML Controls"));
         sc.add(text(14, 45.5, CONTENT_S1 - 0.05, 0.6, 2, GREY, sel.length == 0 ? "No channels selected"
                 : "Chan " + (ch0 + 1) + (sel.length > 1 ? " + " + (sel.length - 1) : "") + "   " + e.fixture(ch0).name()));
         java.util.List<Integer> shown = mlPages(e);
-        for (MlCell c : mlCells(e)) {
+        for (MlCell c : mlCells(e, m)) {
             Box b = Box.at(c.x0(), c.x1(), c.s0(), c.s1()).paint("ml" + c.kind(), c).noClip();
             b.hit = switch (c.kind()) {
                 case "rail" -> (x, s) -> new Hit("mlrail", c.page(), null, 0);
@@ -148,7 +142,7 @@ public final class Tabs {
             sc.add(b);
         }
         if (shown.isEmpty()) {
-            sc.add(text(ML_X0, ML_X1, (ML_ROW1_S1 + 5.6) / 2, 0.55, 1, 0x6E737B,
+            sc.add(text(ML_X0, ML_X1, (ML_ROW1_S1 + bottom) / 2, 0.55, 1, 0x6E737B,
                     sel.length == 0 ? "Select channels to see their parameters (or AllNPs)" : "The selection has no non-intensity parameters"));
         }
         return root;
@@ -156,66 +150,104 @@ public final class Tabs {
 
     // ---- Color Picker ----
 
+    /** The first box under {@code b} with this painter. */
+    public static Box find(Box b, String paint) {
+        if (paint.equals(b.paint)) {
+            return b;
+        }
+        for (Box k : b.kids) {
+            Box f = find(k, paint);
+            if (f != null) {
+                return f;
+            }
+        }
+        return null;
+    }
+
+    /** The scrolling library list of the Color Picker on monitor {@code m} (to scroll it with the wheel). */
+    public static Box colorLibList(DeskEngine e, int m) {
+        Box r = root(e, m, Displays.COLOR);
+        return find(r, "cpLibList");
+    }
+
+    /**
+     * The Color Picker as real layout: the chart keeps its true aspect (x 0.80 by y 0.90 as on the first monitor) and takes the
+     * height that is left above the three value rows; the brightness bar, the buttons (tools fixed, libraries a scrolling list)
+     * and the swatch grid follow to the right, the swatches using all the width that remains. Text keeps its size.
+     */
     public static Box colorPicker(DeskEngine e, int m) {
         Box root = rootBox(new Hit("none", 0, null, 0));
-        Box sc = Box.scale(CONTENT_S0, CONTENT_S1);
-        sc.x0 = 0;
-        sc.x1 = 46;
-        sc.s0 = TAB_S1 + off(m) + 0.2;
-        sc.s1 = CONTENT_S1;
-        sc.noClip();
-        root.add(sc);
+        double top = ColorPicker.CH_S1, bottom = area(m)[2] + 0.1, fieldsH = 3 * ColorPicker.FIELD_ROW;
+        double chH = top - bottom - fieldsH - 0.14;
+        double chW = Math.min(ColorPicker.CH_X1 - ColorPicker.CH_X0, chH * (ColorPicker.CH_X1 - ColorPicker.CH_X0) / (ColorPicker.CH_S1 - ColorPicker.CH_S0));
+        double cx0 = ColorPicker.CH_X0, cx1 = cx0 + chW, bx0 = cx1 + 0.2, bx1 = bx0 + 1.0, tx0 = bx1 + 0.2, tx1 = tx0 + 2.2, sx0 = tx1 + 0.6, sx1 = 45.6;
+        double chS0 = top - chH;
         // the chart
-        sc.add(Box.at(ColorPicker.CH_X0, ColorPicker.CH_X1, ColorPicker.CH_S0, ColorPicker.CH_S1).paint("cpChart", null).noClip().hit((x, s) -> {
-            double px = (x - ColorPicker.CH_X0) / (ColorPicker.CH_X1 - ColorPicker.CH_X0) * ColorPicker.XMAX;
-            double py = (s - ColorPicker.CH_S0) / (ColorPicker.CH_S1 - ColorPicker.CH_S0) * ColorPicker.YMAX;
+        root.add(Box.at(cx0, cx1, chS0, top).paint("cpChart", null).noClip().hit((x, s) -> {
+            double px = (x - cx0) / (cx1 - cx0) * ColorPicker.XMAX;
+            double py = (s - chS0) / (top - chS0) * ColorPicker.YMAX;
             return new Hit("cpick", (int) Math.round(px * 10000) * 10000 + (int) Math.round(py * 10000), null, 0, Box.DRAG);
         }));
-        // brightness bar (its white swatch above), the gamut buttons under it
-        sc.add(Box.at(ColorPicker.BR_X0, ColorPicker.BR_X1, ColorPicker.BR_S1 + 0.1, ColorPicker.CH_S1).paint("cpWhite", null));
+        // brightness column: its white swatch, the bar, the gamut buttons under it
         int ng = ColorPicker.GAMUTS.length;
-        sc.add(Box.at(ColorPicker.BR_X0 - 0.1, ColorPicker.BR_X1 + 0.1, ColorPicker.BR_S0 - ng * ColorPicker.GAM_ROW, ColorPicker.BR_S0).paint("cpGamut", null).noClip()
-                .hit((x, s) -> {
-                    if (x < ColorPicker.BR_X0 || x > ColorPicker.BR_X1) {
-                        return null;
-                    }
-                    int g = (int) Math.floor((ColorPicker.BR_S0 - s) / ColorPicker.GAM_ROW);
-                    return g >= 0 && g < ng ? new Hit("cgamut", g, null, 0) : null;
-                }));
-        sc.add(Box.at(ColorPicker.BR_X0, ColorPicker.BR_X1, ColorPicker.BR_S0, ColorPicker.BR_S1).paint("cpBright", null).noClip()
-                .hit((x, s) -> new Hit("cbright", 0, null, (s - ColorPicker.BR_S0) / (ColorPicker.BR_S1 - ColorPicker.BR_S0) * 100)));
-        // tool and library buttons: one row each
-        int nb = ColorPicker.TOOLS.length + ColorPicker.LIBRARIES.length;
+        Box br = Box.col().gap(0.1);
+        br.x0 = bx0;
+        br.x1 = bx1;
+        br.s0 = chS0;
+        br.s1 = top;
+        br.add(Box.at(0, 0, 0, 0).fixed(0.6).paint("cpWhite", null));
+        br.add(Box.at(0, 0, 0, 0).paint("cpBright", null).noClip().min(2).hit((x, s) -> null));
+        br.add(Box.at(0, 0, 0, 0).fixed(ng * ColorPicker.GAM_ROW).paint("cpGamut", null).noClip());
+        root.add(br);
+        Box bar = br.kids.get(1), gam = br.kids.get(2);
+        bar.hit = (x, s) -> new Hit("cbright", 0, null, (s - bar.s0) / (bar.s1 - bar.s0) * 100);
+        gam.hit = (x, s) -> {
+            int g = (int) Math.floor((gam.s1 - s) / ColorPicker.GAM_ROW);
+            return g >= 0 && g < ng ? new Hit("cgamut", g, null, 0) : null;
+        };
+        // buttons: the tools fixed at the top, the libraries below as a list that scrolls when they do not all fit
         Box btns = Box.col();
-        btns.x0 = ColorPicker.BTN_X0;
-        btns.x1 = ColorPicker.BTN_X1;
-        btns.s1 = ColorPicker.BTN_TOP;
-        btns.s0 = ColorPicker.BTN_TOP - nb * ColorPicker.BTN_ROW;
-        for (int r = 0; r < nb; r++) {
-            int rr = r;
-            btns.add(Box.at(0, 0, 0, 0).fixed(ColorPicker.BTN_ROW).paint("cpBtn", r).noClip()
-                    .hit(r < ColorPicker.TOOLS.length ? new Hit("ctool", r, null, 0) : new Hit("clib", rr - ColorPicker.TOOLS.length, null, 0)));
+        btns.x0 = tx0;
+        btns.x1 = tx1;
+        btns.s0 = bottom;
+        btns.s1 = top;
+        btns.noClip(); // the library list draws its scroll bar just outside its box
+        int nt = ColorPicker.TOOLS.length;
+        Box tools = Box.col().fixed(nt * ColorPicker.BTN_ROW);
+        for (int r = 0; r < nt; r++) {
+            tools.add(Box.at(0, 0, 0, 0).fixed(ColorPicker.BTN_ROW).paint("cpBtn", r).noClip().hit(new Hit("ctool", r, null, 0)));
         }
-        sc.add(btns);
-        // gels of the chosen library: a grid of swatches, a tap anywhere in it names its place
-        double gelS0 = ColorPicker.FIELDS_S0 + 3 * ColorPicker.FIELD_ROW;
-        sc.add(Box.at(ColorPicker.SW_X0, ColorPicker.SW_X1, gelS0, ColorPicker.SW_TOP).paint("cpGels", null).noClip().hit((x, s) -> {
-            int col = (int) ((x - ColorPicker.SW_X0) / ((ColorPicker.SW_X1 - ColorPicker.SW_X0) / ColorPicker.SW_COLS));
-            int row = (int) Math.floor((ColorPicker.SW_TOP - s) / ColorPicker.SW_ROW);
-            return new Hit("cgel", row * ColorPicker.SW_COLS + Math.min(col, ColorPicker.SW_COLS - 1), null, 0);
+        btns.add(tools);
+        int nl = ColorPicker.LIBRARIES.length;
+        Box libs = Box.list(ColorPicker.BTN_ROW, 0, nl, e.displays.scroll[m]).bar().flags(Box.WHEEL).paint("cpLibList", null);
+        for (int r = 0; r < nl; r++) {
+            libs.add(Box.at(0, 0, 0, 0).cell(r, 0).paint("cpBtn", nt + r).noClip().hit(new Hit("clib", r, Integer.toString(m), 0)));
+        }
+        btns.add(libs);
+        root.add(btns);
+        // gels of the chosen library: a grid of swatches over the width that is left, a tap anywhere in it names its place
+        int shown = Math.min(36, e.gels().size());
+        int cols = Math.max(2, (int) ((sx1 - sx0) / 5.2));
+        int rws = Math.max(1, (shown + cols - 1) / cols);
+        double rowH = Math.min(3.0, Math.max(1.4, (top - bottom) / rws)), gw = (sx1 - sx0) / cols;
+        root.add(Box.at(sx0, sx1, bottom, top).paint("cpGels", new double[] {cols, rowH}).noClip().hit((x, s) -> {
+            int col = Math.min(cols - 1, (int) ((x - sx0) / gw));
+            int row = (int) Math.floor((top - s) / rowH);
+            return new Hit("cgel", row * cols + col, null, 0);
         }));
         // brightness, x, y fields: three rows, the bar part of each is a slider
         Box fields = Box.col();
         fields.x0 = 0.2;
-        fields.x1 = ColorPicker.BR_X1;
-        fields.s0 = ColorPicker.FIELDS_S0;
-        fields.s1 = ColorPicker.FIELDS_S0 + 3 * ColorPicker.FIELD_ROW;
+        fields.x1 = bx1;
+        fields.s0 = bottom;
+        fields.s1 = bottom + fieldsH;
         for (int f = 0; f < 3; f++) {
             int ff = f;
-            fields.add(Box.at(0, 0, 0, 0).fixed(ColorPicker.FIELD_ROW).paint("cpField", f).noClip().hit((x, s) ->
-                    x >= 2.6 ? new Hit("cfield", ff, null, (x - 2.6) / (ColorPicker.BR_X1 - 2.6)) : null));
+            Box fb = Box.at(0, 0, 0, 0).fixed(ColorPicker.FIELD_ROW).paint("cpField", f).noClip();
+            fb.hit = (x, s) -> x >= fb.x0 + 2.4 ? new Hit("cfield", ff, null, (x - fb.x0 - 2.4) / (fb.x1 - fb.x0 - 2.4)) : null;
+            fields.add(fb);
         }
-        sc.add(fields);
+        root.add(fields);
         return root;
     }
 }

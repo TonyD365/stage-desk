@@ -331,6 +331,15 @@ public class DeskBlock extends BaseEntityBlock {
                     }
                 }
             }
+            case "clib" -> {
+                // the library list of the Color Picker
+                int m = Integer.parseInt(h.key());
+                dev.tonyd365.stagedesk.ui.Box list = dev.tonyd365.stagedesk.ui.Tabs.colorLibList(e, m);
+                if (list == null) {
+                    return false;
+                }
+                e.displays.scroll[m] = Math.max(0, Math.min(list.maxScroll(), list.first - dir));
+            }
             case "grid", "lmove" -> {
                 if (h.kind().equals("grid") && h.key() == null) {
                     return false;
