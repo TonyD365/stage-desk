@@ -137,6 +137,7 @@ public final class SelfTest {
             }
         } else if (stage == 2 && tick == 210) {
             log("desk render (with SD-X): {} ms per frame", String.format("%.2f", DeskRenderer.RENDER_NS / 1e6 / Math.max(1, DeskRenderer.RENDERS)));
+            fadeModelTests();
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
             if (Boolean.getBoolean("stagedesk.docshots")) {
                 stage = 3;
@@ -2372,5 +2373,310 @@ public final class SelfTest {
         sp.getAbilities().flying = true;
         sp.onUpdateAbilities();
         sp.teleportTo(level, -2.0, y + 1.6, -3.4, 0F, 30F);
+    }
+
+    // ---- per-channel fades, assert, effects through cues, mark, fader playbacks (a desk engine of its own) ----
+
+    private static void fk(dev.tonyd365.stagedesk.desk.DeskEngine e, String seq) {
+        for (String k : seq.split(" ")) {
+            e.key(k);
+        }
+    }
+
+    private static void ticks(dev.tonyd365.stagedesk.desk.DeskEngine e, int n) {
+        for (int i = 0; i < n; i++) {
+            e.tick();
+        }
+    }
+
+    private static dev.tonyd365.stagedesk.desk.DeskEngine.Cue mk(java.util.TreeMap<Integer, dev.tonyd365.stagedesk.desk.DeskEngine.Cue> cs, int key,
+            int up) {
+        var c = new dev.tonyd365.stagedesk.desk.DeskEngine.Cue();
+        c.up = c.down = up;
+        c.delay = 0;
+        cs.put(key, c);
+        return c;
+    }
+
+    private static void lvl(dev.tonyd365.stagedesk.desk.DeskEngine.Cue c, int ch, int v) {
+        c.levels[ch] = (byte) v;
+        c.expl[ch] = true;
+    }
+
+    private static void fadeModelTests() {
+        int PAN = dev.tonyd365.stagedesk.desk.DeskEngine.PAN;
+        // 1. in sequence a Go moves only what the cue moves; the other fades run on in their own time
+        var e = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        fk(e, "1 AT 5 0 ENTER REC CUE 1 TIME 0 ENTER");
+        fk(e, "1 AT 1 0 0 ENTER REC CUE 2 TIME 1 0 ENTER");
+        fk(e, "2 AT 1 0 0 ENTER REC CUE 3 TIME 2 ENTER");
+        fk(e, "GOTOCUE 1 TIME 0 ENTER");
+        e.go();
+        ticks(e, 20);
+        expect("Fade model: cue 2 (10 s) is a second in", Math.abs(e.play[0] - 55) < 1.5F && e.fading());
+        e.go();
+        ticks(e, 40);
+        expect("Fade model: cue 3 (2 s) is done", Math.round(e.play[1]) == 100);
+        expect("Fade model: chan 1 is not restarted by cue 3, it runs on in cue 2's time", Math.abs(e.play[0] - 65) < 1.5F && e.fading());
+        ticks(e, 140);
+        expect("Fade model: chan 1 arrives at the end of cue 2's own time", Math.round(e.play[0]) == 100 && !e.fading());
+        // out of sequence every value that differs fades in the Go To Cue time
+        fk(e, "GOTOCUE 1 TIME 4 ENTER");
+        ticks(e, 80);
+        expect("Fade model: out of sequence both channels go to cue 1's tracked values", Math.round(e.play[0]) == 50 && Math.round(e.play[1]) == 0);
+        // a new move on a channel mid-fade redirects from where it is now
+        fk(e, "GOTOCUE 2 TIME 0 ENTER");
+        e.go(); // cue 3: chan 2 up in 2 s
+        ticks(e, 20);
+        float mid = e.play[1];
+        fk(e, "GOTOCUE 1 TIME 2 ENTER");
+        ticks(e, 1);
+        log("redirect mid {} now {}", mid, e.play[1]);
+        expect("Fade model: a redirect starts from the current value", mid > 40 && mid < 60 && e.play[1] <= mid && e.play[1] > mid - 12);
+        ticks(e, 40);
+
+        // 2. Assert: the asserted channels play as moves although their value does not change
+        var a = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        fk(a, "1 AT 8 0 ENTER REC CUE 1 TIME 0 ENTER");
+        fk(a, "2 AT 5 0 ENTER REC CUE 2 TIME 2 ENTER");
+        fk(a, "CUE 2 ASSERT ENTER");
+        fk(a, "GOTOCUE 1 TIME 0 ENTER");
+        a.play[0] = 30; // drifted away from the cue (another source moved it)
+        long before = a.masterMoved[0];
+        a.go();
+        expect("Assert: chan 1 is not in cue 2's moves but is asserted: it takes a new LTP stamp", a.masterMoved[0] > before);
+        ticks(a, 45);
+        expect("Assert: chan 1 fades back to its tracked value", Math.round(a.play[0]) == 80);
+        var n = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        fk(n, "1 AT 8 0 ENTER REC CUE 1 TIME 0 ENTER");
+        fk(n, "2 AT 5 0 ENTER REC CUE 2 TIME 2 ENTER");
+        fk(n, "GOTOCUE 1 TIME 0 ENTER");
+        n.play[0] = 30;
+        n.go();
+        ticks(n, 45);
+        expect("No Assert: chan 1 stays where it is", Math.round(n.play[0]) == 30);
+
+        // 3. effects track through cues
+        var f = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        fk(f, "1 AT 5 0 ENTER 1 EFFECT 2 ENTER REC CUE 1 TIME 0 ENTER");
+        expect("Effects: cue 1 stores the effect it records", f.cues.get(10).fxRuns.size() == 1 && f.cues.get(10).fxRuns.get(0)[0] == 2);
+        fk(f, "2 AT 5 0 ENTER REC CUE 2 TIME 0 ENTER");
+        expect("Effects: cue 2 does not store the effect again (it tracks)", f.cues.get(20).fxRuns.isEmpty());
+        fk(f, "3 AT 5 0 ENTER REC CUE 3 TIME 0 ENTER");
+        fk(f, "4 AT 5 0 ENTER REC CUE 4 TIME 0 ENTER");
+        fk(f, "CUE 3 STOPFX 2 ENTER");
+        expect("Effects: Cue 3 Stop FX 2 adds a stop", f.cues.get(30).stopFx.equals(java.util.List.of(2)) && !f.cues.get(30).stopAllFx);
+        fk(f, "CUE 3 STOPFX 2 ENTER");
+        expect("Effects: again removes it", f.cues.get(30).stopFx.isEmpty());
+        fk(f, "CUE 3 STOPFX 2 ENTER CUE 4 STOPFX ENTER");
+        expect("Effects: Cue 4 Stop FX stops all", f.cues.get(40).stopAllFx && f.cues.get(30).fxText().equals("STOP 2") && f.cues.get(40).fxText().equals("STOP"));
+        f.fx.stop(-1, null);
+        f.fx.running.clear();
+        f.fx.start(5, new int[] {20}); // a manual effect, never touched by cues
+        fk(f, "GOTOCUE 1 TIME 0 ENTER");
+        expect("Effects: Go To Cue 1 starts the cue's effect", f.fx.running.stream().anyMatch(r -> r.effect() == 2 && r.src() == 1));
+        f.go();
+        expect("Effects: Go to cue 2: it keeps running", f.fx.running.stream().anyMatch(r -> r.effect() == 2 && r.src() == 1));
+        f.go();
+        expect("Effects: cue 3 stops effect 2", f.fx.running.stream().noneMatch(r -> r.effect() == 2));
+        fk(f, "GOTOCUE 2 TIME 0 ENTER");
+        expect("Effects: Go To Cue 2 (out of sequence) starts it again", f.fx.running.stream().anyMatch(r -> r.effect() == 2));
+        fk(f, "BACK");
+        ticks(f, 10);
+        expect("Effects: Back to cue 1 keeps it", f.current == 10 && f.fx.running.stream().anyMatch(r -> r.effect() == 2));
+        f.go();
+        f.go();
+        f.go();
+        expect("Effects: cue 4 stops all cue effects", f.fx.running.stream().noneMatch(r -> r.src() == 1));
+        expect("Effects: the manual effect keeps running", f.fx.running.stream().anyMatch(r -> r.effect() == 5 && r.src() == 0));
+        fk(f, "GOTOCUE 1 TIME 0 ENTER");
+        fk(f, "GOTOCUE OUT ENTER");
+        expect("Effects: Go To Cue Out stops the cue effects", f.fx.running.stream().noneMatch(r -> r.src() == 1));
+        fk(f, "GOTOCUE 1 TIME 0 ENTER");
+        fk(f, "GOTOCUE 0 ENTER");
+        expect("Effects: Go To Cue 0 stops them too", f.fx.running.stream().noneMatch(r -> r.src() == 1));
+        fk(f, "GOTOCUE 1 TIME 0 ENTER");
+        fk(f, "BACK");
+        ticks(f, 60);
+        expect("Effects: Back on the first cue is Cue Out and stops them", f.current == -1 && f.fx.running.stream().noneMatch(r -> r.src() == 1));
+        // recording after the effect was stopped by hand stores a stop
+        fk(f, "GOTOCUE 2 TIME 0 ENTER");
+        fk(f, "STOPFX");
+        fk(f, "5 AT 5 0 ENTER REC CUE 2 . 5 ENTER");
+        expect("Effects: recording after Stop FX stores a stop", f.cues.get(25).stopAllFx);
+        fk(f, "GOTOCUE 1 TIME 0 ENTER");
+        f.selection = new int[0];
+        fk(f, "EFFECT 2 OUT ENTER");
+        fk(f, "6 AT 5 0 ENTER REC CUE 1 . 5 ENTER");
+        expect("Effects: recording after Effect 2 Out stores a stop of effect 2", f.cues.get(15).stopFx.contains(2));
+        var f2 = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        f2.lists.computeIfAbsent(1, k -> new java.util.TreeMap<>());
+        var sv = new net.minecraft.nbt.CompoundTag();
+        f.save(sv, true);
+        f2.load(sv);
+        expect("Effects: stops are saved", f2.cues.get(30).stopFx.equals(java.util.List.of(2)) && f2.cues.get(40).stopAllFx);
+
+        // 4. Mark runs as a timed fade after the previous fade; AutoMark; the PSD flags
+        var m = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        m.type[0] = 3;
+        m.markTime = 40;
+        var mc = m.cues;
+        var c1 = mk(mc, 10, 0);
+        lvl(c1, 1, 100);
+        var c2 = mk(mc, 20, 30);
+        lvl(c2, 0, 100);
+        c2.explP[0 * dev.tonyd365.stagedesk.desk.DeskEngine.NP + PAN] = true;
+        c2.params[0 * dev.tonyd365.stagedesk.desk.DeskEngine.NP + PAN] = 90;
+        c2.mark = true;
+        m.go();
+        ticks(m, 3);
+        expect("Mark: the dark channel's pan moves after cue 1, in the Mark Time (not at once)", m.playP[0][PAN] > 50 && m.playP[0][PAN] < 90 && m.play[0] == 0);
+        ticks(m, 80);
+        expect("Mark: pan has arrived after the Mark Time", Math.round(m.playP[0][PAN]) == 90);
+        expect("Mark: cue 2 brings chan 1 up, so its pan move is not a dark move", !m.darkMoves(mc, 20));
+        var m2 = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        m2.type[0] = 3;
+        m2.autoMark = true;
+        var d1 = mk(m2.cues, 10, 0);
+        lvl(d1, 1, 100);
+        var d2 = mk(m2.cues, 20, 30);
+        lvl(d2, 0, 100);
+        d2.explP[PAN] = true;
+        d2.params[PAN] = 20;
+        expect("AutoMark: cue 2 is auto-marked (comes up from 0 and changes pan)", m2.autoMarked(m2.cues, 20));
+        m2.go();
+        ticks(m2, 70);
+        expect("AutoMark: pan was pre-moved in cue 1's dark while chan 1 was out, in cue 2's time", m2.play[0] == 0 && Math.round(m2.playP[0][PAN]) == 20);
+        var m3 = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        m3.type[0] = 3;
+        var e1 = mk(m3.cues, 10, 0);
+        lvl(e1, 1, 100);
+        var e2 = mk(m3.cues, 20, 30);
+        lvl(e2, 0, 0);
+        e2.explP[PAN] = true;
+        e2.params[PAN] = 20;
+        expect("Dark move flag D: pan moves while chan 1 is at 0", m3.darkMoves(m3.cues, 20));
+
+        // 5. fader playbacks run cues with the full feature set
+        var p = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        p.type[0] = 3;
+        var pc = p.lists.computeIfAbsent(7, k -> new java.util.TreeMap<>());
+        var q1 = mk(pc, 10, 20);
+        lvl(q1, 0, 100);
+        q1.follow = 10;
+        var q2 = mk(pc, 20, 20);
+        lvl(q2, 1, 100);
+        var q3 = mk(pc, 30, 20);
+        lvl(q3, 2, 100);
+        q3.linkKey = 30;
+        q3.loop = 2;
+        p.loadFader(5, 7);
+        var pb = p.fpb[5];
+        p.setSub(5, 100);
+        p.faderGo(5);
+        ticks(p, 12);
+        expect("Fader: the first cue runs", pb.current == 10 && pb.play[0] > 20 && pb.play[0] < 100);
+        ticks(p, 12);
+        expect("Fader: follow 1 s goes to cue 2 by itself", pb.current == 20);
+        p.faderGo(5);
+        expect("Fader: cue 3 loops on itself: pending is cue 3", pb.current == 30 && pb.pending(p) == 30);
+        p.faderGo(5);
+        p.faderGo(5);
+        expect("Fader: the loop count runs out (3 passes)", pb.pending(p) == null || pb.pending(p) != 30 && pb.current == 30);
+        // per-channel fades on a fader
+        var r = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        var rc = r.lists.computeIfAbsent(7, k -> new java.util.TreeMap<>());
+        var r1 = mk(rc, 10, 0);
+        lvl(r1, 2, 50);
+        var r2 = mk(rc, 20, 100);
+        lvl(r2, 0, 100);
+        var r3 = mk(rc, 30, 20);
+        lvl(r3, 1, 100);
+        r3.rate = 200;
+        r.loadFader(2, 7);
+        var rb = r.fpb[2];
+        r.faderGo(2);
+        r.faderGo(2);
+        ticks(r, 20);
+        r.faderGo(2);
+        ticks(r, 20);
+        expect("Fader: rate 200 % runs cue 3 in half the time", Math.round(rb.play[1]) == 100);
+        expect("Fader: cue 2's fade runs on in its own time (not restarted)", Math.abs(rb.play[0] - 20) < 1.5F && rb.fading());
+        // back time
+        r.backTime = 20;
+        r.faderBack(2); // holds the running fade
+        r.faderBack(2);
+        ticks(r, 40);
+        expect("Fader: Back takes the Back time (2 s), not the cue's", Math.round(rb.play[1]) == 0 && rb.current == 20);
+        // category times on a fader
+        var t = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        t.type[0] = 3;
+        var tc = t.lists.computeIfAbsent(7, k -> new java.util.TreeMap<>());
+        var t1 = mk(tc, 10, 10);
+        lvl(t1, 0, 100);
+        t1.explP[PAN] = true;
+        t1.params[PAN] = 100;
+        t1.ftime = 80;
+        t.loadFader(0, 7);
+        t.faderGo(0);
+        ticks(t, 30);
+        expect("Fader: focus time 8 s is longer than the intensity's", Math.round(t.fpb[0].play[0]) == 100 && t.fpb[0].playP[0][PAN] > 20
+                && t.fpb[0].playP[0][PAN] < 100 && t.fpb[0].fading());
+        // execute macro, effects, mark and assert on a fader
+        var u = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        u.type[0] = 3;
+        var uc = u.lists.computeIfAbsent(7, k -> new java.util.TreeMap<>());
+        var u1 = mk(uc, 10, 0);
+        lvl(u1, 3, 100);
+        u1.execMacro = 5;
+        u1.fxRuns.add(new int[] {2, 30});
+        var u2 = mk(uc, 20, 20);
+        lvl(u2, 0, 100);
+        u2.explP[PAN] = true;
+        u2.params[PAN] = 80;
+        u2.mark = true;
+        u2.stopFx.add(2);
+        var u3 = mk(uc, 30, 20);
+        lvl(u3, 4, 100);
+        u3.asserted = true;
+        u.macros.put(5, new java.util.ArrayList<>(java.util.List.of("5", "AT", "4", "0", "ENTER")));
+        u.loadFader(1, 7);
+        u.faderGo(1);
+        ticks(u, 2);
+        expect("Fader: Execute macro runs", u.prog[4] == 40);
+        expect("Fader: the cue's effect runs with the list as its source", u.fx.running.stream().anyMatch(x -> x.effect() == 2 && x.src() == 7));
+        ticks(u, 100);
+        expect("Fader: Mark pre-moves the dark channel's pan after cue 1", Math.round(u.fpb[1].playP[0][PAN]) == 80 && u.fpb[1].play[0] == 0);
+        u.faderGo(1);
+        expect("Fader: cue 2 stops effect 2", u.fx.running.stream().noneMatch(x -> x.effect() == 2));
+        ticks(u, 60);
+        u.fpb[1].play[3] = 20;
+        long was = u.fpb[1].moved[3];
+        u.faderGo(1);
+        expect("Fader: Assert re-takes channel 4 as a move", u.fpb[1].moved[3] > was);
+        ticks(u, 60);
+        expect("Fader: Assert fades it back to its tracked value", Math.round(u.fpb[1].play[3]) == 100);
+        for (int k = 0; k < 3; k++) {
+            u.faderBack(1);
+            ticks(u, 80);
+        }
+        expect("Fader: Back on the first cue is Cue Out", u.fpb[1].current == -1 && Math.round(u.fpb[1].play[3]) == 0);
+        // saved mid-fade
+        var w = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        fk(w, "1 AT 1 0 0 ENTER REC CUE 1 TIME 1 0 ENTER");
+        fk(w, "GOTOCUE OUT ENTER");
+        ticks(w, 110);
+        fk(w, "GOTOCUE 1 ENTER");
+        ticks(w, 40);
+        var wt = new net.minecraft.nbt.CompoundTag();
+        w.save(wt, true);
+        var w2 = new dev.tonyd365.stagedesk.desk.DeskEngine();
+        w2.load(wt);
+        float at = w2.play[0];
+        log("saved mid fade: {} -> {} fading {}", w.play[0], at, w2.fading());
+        ticks(w2, 20);
+        expect("Saving mid-fade keeps the running fades", w2.play[0] > at && w2.fading());
+        ticks(w2, 200);
+        expect("A loaded fade arrives", Math.round(w2.play[0]) == 100 && !w2.fading());
     }
 }
