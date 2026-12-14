@@ -767,7 +767,6 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case "ciaparam" -> e.key("PARAM" + h.index());
             case "catfold" -> e.foldCategory(h.index());
-            case "autopatch" -> be.autoPatch();
             case "ledit" -> {
                 e.layoutEdit = !e.layoutEdit;
                 e.msPick = -1;

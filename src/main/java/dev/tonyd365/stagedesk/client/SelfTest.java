@@ -179,6 +179,7 @@ public final class SelfTest {
             EngineTests3.run();
             EngineTests4.run();
             EngineTests5.run();
+            EngineTests6.run();
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
             if (Boolean.getBoolean("stagedesk.docshots")) {
                 stage = 3;
@@ -516,7 +517,7 @@ public final class SelfTest {
                     if (c[0].startsWith("file-")) {
                         // the File browser on monitor 2 with two shows, one of them with older versions
                         d.engine.aboutCh = -1;
-                        d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+                        d.engine.displays.openCia();
                         if (c[0].equals("file-browser")) {
                             d.saveShow("Romeo and Juliet");
                             d.saveShow("Romeo and Juliet");
@@ -619,7 +620,7 @@ public final class SelfTest {
                         faceMonitor(server);
                     }
                     if (c[0].equals("file-clear") || c[0].equals("clear-confirm")) {
-                        d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+                        d.engine.displays.openCia();
                         d.fileOpen = false;
                         d.fileClear = true;
                         d.fileDialog = c[0].equals("clear-confirm") ? "confirm" : "";
@@ -627,7 +628,7 @@ public final class SelfTest {
                         faceMonitor2(server);
                     }
                     if (c[0].equals("setup")) {
-                        d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+                        d.engine.displays.openCia();
                         d.fileClear = false;
                         d.fileSetup = true;
                         d.fileSel = -1;
@@ -1058,10 +1059,14 @@ public final class SelfTest {
         expect("Faders display: fader 25 at 50%", fh != null && fh.kind().equals("fader") && fh.index() == 24 && Math.round(fh.value()) == 50);
         e.displays.close(1, e.displays.active[1]);
         expect("History recorded", e.history.stream().anyMatch(l -> l.contains("Chan 47 @ 101")));
-        // milestone 3: auto patch from the network, fixture types, encoders, Home
-        d.autoPatch();
-        log("auto patch: {} (fixture id {}, start {}, type {}, patch {} {})", e.message, fixture(level).getFixtureId(), fixture(level).getChannelStart(), e.fixture(0).name(), e.patch[0], e.patch[1]);
-        expect("Auto Patch: chan 1 is an LED Fresnel at 1", "LED Fresnel".equals(e.fixture(0).name()) && e.patch[0] == 1 && e.patch[1] == 0);
+        // milestone 3: fixture types, encoders, Home
+        d.engine.patch[0] = 1;
+        for (int i = 0; i < dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.size(); i++) {
+            if (String.valueOf(fixture(level).getFixtureId()).equals(dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.get(i).fixtureId())) {
+                d.engine.type[0] = i;
+            }
+        }
+        expect("Chan 1 is an LED Fresnel at 1", "LED Fresnel".equals(e.fixture(0).name()) && e.patch[0] == 1 && e.patch[1] == 0);
         keys(d, "CHAN 1 AT FULL ENTER");
         e.encPage = 2;
         e.encoder(1, -100);
@@ -1313,7 +1318,7 @@ public final class SelfTest {
         e.groups.clear();
         d.takeShow("Selftest Show", 0, true);
         expect("Merge only Groups: groups back, cues kept", e.groups.size() == groupsBefore && e.lists.get(4).size() == cuesBefore);
-        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+        e.displays.openCia();
         int newRow = 0;
         while (!d.fileRows().get(newRow).kind().equals("new")) {
             newRow++;
@@ -1322,7 +1327,7 @@ public final class SelfTest {
         expect("New with unsaved changes: the save warning first", d.fileDialog.equals("unsaved"));
         d.fileTap(6, 30);
         expect("Cancel closes it", d.fileDialog.isEmpty());
-        e.displays.close(1, e.displays.active[1]);
+        e.displays.cia = false;
         keys(d, "SNEAK 0 ENTER");
         // milestone 9: Color Picker
         keys(d, "CHAN 1 ENTER");
@@ -2011,10 +2016,20 @@ public final class SelfTest {
             keys(d, "DEL CUE 8 7 ENTER ENTER");
             keys(d, "CHAN 3 3 3 OUT");
             e.cueTime = 30;
-            e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+            e.displays.openCia();
             d.fileSetup = true;
             expect("Browser > Setup lists the settings", d.fileRows().stream().anyMatch(r -> r.kind().equals("set") && r.text().startsWith("Cue Settings: Back Time")));
             d.fileSetup = false;
+            d.fileTargets = true;
+            expect("Browser > Record Target Lists lists the target displays", d.fileRows().stream().anyMatch(r -> r.kind().equals("tlist") && r.text().equals("Group List")) || d.fileRows().stream().anyMatch(r -> r.kind().equals("tlist")));
+            int tl = 0;
+            while (!d.fileRows().get(tl).kind().equals("tlist")) {
+                tl++;
+            }
+            d.fileTap(tl, 5);
+            expect("A target list opens on monitor 2 and the browser goes", !e.displays.cia && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.GROUPS);
+            d.fileTargets = false;
+            e.displays.cia = false;
             e.tokens.clear();
             keys(d, "TAB 1 . 2 ENTER");
             expect("Tab 1.2 opens a second Live tab", e.displays.rawCurrent(e.displays.focus) == 1001 && e.displays.current(e.displays.focus) == 1);

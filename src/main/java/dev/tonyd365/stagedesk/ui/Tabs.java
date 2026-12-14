@@ -30,7 +30,6 @@ public final class Tabs {
             case Displays.MLCTRL -> mlControls(e, m);
             case Displays.COLOR -> colorPicker(e, m);
             case Displays.VKEY -> vkeys(e, m);
-            case Displays.VIDEO -> video(e, m);
             case Displays.PSD -> psd(e, m);
             case Displays.FADERS -> faders(e, m);
             case Displays.CUSTOMDS -> customDirect(e, m);
@@ -358,9 +357,6 @@ public final class Tabs {
         if (d != null) {
             root.add(Box.at(0, 46, 0, 0).paint("tblCount", null));
         }
-        if (tab == Displays.PATCH) {
-            root.add(Box.at(AP_X0, AP_X1, AP_S0, AP_S1).paint("autopatch", null).noClip().hit(new Hit("autopatch", m, null, 0)));
-        }
         return root;
     }
 
@@ -526,15 +522,6 @@ public final class Tabs {
         root.add(Box.at(ox + 13 * f, ox + 296 * f, top - 620 * f, top - 560 * f).noClip().hit(new Hit("key", 0, "BACK", 0)));
         root.add(Box.at(ox + 13 * f, ox + 296 * f, top - 685 * f, top - 625 * f).noClip().hit(new Hit("key", 0, "GO", 0)));
         root.add(Box.at(ox + 1797 * f, ox + 1985 * f, top - 690 * f, top - 662 * f).noClip().paint("vkDrop", f));
-        return root;
-    }
-
-    /** Video: the picture area takes the height under the title (list rows under it keep tapping as on every list). */
-    public static Box video(DeskEngine e, int m) {
-        Box root = table(e, m, Displays.VIDEO, null);
-        root.add(text(0.5, 45, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Video Stream"));
-        double bottom = area(m)[2] + 0.2;
-        root.add(Box.at(3, 43, Math.min(6, bottom), 22).paint("videoFrame", null).noClip());
         return root;
     }
 

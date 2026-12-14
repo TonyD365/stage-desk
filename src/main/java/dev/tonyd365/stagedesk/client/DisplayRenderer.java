@@ -182,7 +182,7 @@ final class DisplayRenderer {
                 }
             }
         } else switch (tab) {
-            case Displays.BROWSER, Displays.MLCTRL, Displays.COLOR, Displays.VKEY, Displays.VIDEO, Displays.PSD, Displays.FADERS, Displays.CUSTOMDS,
+            case Displays.BROWSER, Displays.MLCTRL, Displays.COLOR, Displays.VKEY, Displays.PSD, Displays.FADERS, Displays.CUSTOMDS,
                     Displays.OUTPUT, Displays.ABOUT, Displays.VIEW3D -> tree(e, m, tab);
             case Displays.CHANNELS -> {
                 if (e.format && e.blind) {
@@ -200,7 +200,7 @@ final class DisplayRenderer {
                     list(e, m, "Patch", new String[] {"Address", "Chan", "Type", "Label", "Output"},
                             new double[] {1, 4.4, TYPE_X0, TYPE_X1 + 0.5, 31}, patchAddrRows(e));
                 } else {
-                    list(e, m, "Patch", new String[] {"Chan", "Address", "Type", "Label", "Footprint", "Attributes", "Text"},
+                    list(e, m, "Patch", new String[] {"Chan", "Address", "Type", "Label", "Output", "Attributes", "Text"},
                             new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 31, 38.5, 44.5}, patchRows(e));
                 }
             }
@@ -294,7 +294,7 @@ final class DisplayRenderer {
             case Displays.FADERCFG, Displays.FADERLIST -> list(e, m, tab == Displays.FADERCFG ? "Fader Configuration" : "Fader List",
                     new String[] {"Fader", "Level", "Mode", "Chans", "Bump", "Type", "Button A", "Button B"}, DeskLayout.FADER_COLS, faderRows(e));
             case Displays.PATHS -> pathsTab(e, m);
-            case Displays.SHEETLIST -> list(e, m, "Magic Sheet List (tap to open)", new String[] {"#", "Label", "Objects", "Open"}, new double[] {1, 5, 24, 32},
+            case Displays.SHEETLIST -> list(e, m, "Magic Sheet List", new String[] {"#", "Label", "Objects", "Open"}, new double[] {1, 5, 24, 32},
                     magicSheetRows(e));
             case Displays.LAMP -> list(e, m, "Lamp Controls",
                     new String[] {"Action", "Does"}, new double[] {1, 12}, List.<String[]>of(new String[] {"Home", "every parameter to home"},
@@ -1381,7 +1381,7 @@ final class DisplayRenderer {
         });
         PAINTERS.put("fileHead", (e, b) -> {
             fl(0, b.x0, b.x1, b.s0, b.s1, 0xF0A030, 0x101012);
-            text("Browser: File" + (curBe.fileOpen ? " Open" : ""), 0.6, CONTENT_S1 - 0.12, 0.55, 0xFFE03030);
+            text("Browser", 0.6, CONTENT_S1 - 0.12, 0.55, 0xFFE03030);
         });
         PAINTERS.put("fileDialog", (e, b) -> {
             dlgOff = e.displays.scroll[curM] * LIST_ROW_H;
@@ -1465,7 +1465,7 @@ final class DisplayRenderer {
             List<Integer> tabs = ds.tabs.get(curM);
             int i = (Integer) b.data;
             double o = b.s0 - TAB_S0, tw = DeskLayout.tabW(tabs.size()), x0 = b.x0, x1 = b.x1;
-            boolean front = i == Math.min(ds.active[curM], tabs.size() - 1);
+            boolean front = i == Math.min(ds.active[curM], tabs.size() - 1) && !(ds.cia && curM == 1);
             // Eos: one focused tab (gold) across the monitors; the other front tab is lit but grey-edged
             boolean act = front && curM == ds.focus;
             int tb = tabs.get(i);
@@ -1664,20 +1664,12 @@ final class DisplayRenderer {
                 frame(X.applyAsDouble(c - 24), X.applyAsDouble(c + 24), S.applyAsDouble(kc + 22), S.applyAsDouble(kc - 22), 0xE0A040, 0xC89040);
             }
         });
-        PAINTERS.put("videoFrame", (e, b) -> {
-            frame(b.x0, b.x1, b.s0, b.s1, 0x3A3B3E, 0x050506);
-            textC("No video source connected", 0, 46, (b.s0 + b.s1) / 2 + 0.45, 0.9, DIM);
-        });
         PAINTERS.put("tblCount", (e, b) -> {
             Tabs.Table d = curTable;
             int vis = DeskLayout.listRows(curM), off = e.displays.scroll[curM];
             if (d != null && d.count && d.total > vis) {
                 textR((off + 1) + "-" + Math.min(d.total, off + vis) + " of " + d.total, d.countX, d.countS, 0.55, DIM);
             }
-        });
-        PAINTERS.put("autopatch", (e, b) -> {
-            frame(AP_X0, AP_X1, AP_S0, AP_S1, 0xF0A030, 0x2A2010);
-            textC("Auto Patch", AP_X0, AP_X1, AP_S1 - 0.25, 0.6, ORANGE);
         });
         PAINTERS.put("brItem", (e, b) -> {
             Displays.Def d = (Displays.Def) b.data;
@@ -2070,6 +2062,7 @@ final class DisplayRenderer {
 
     private static List<String[]> patchRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
+        byte[] all = e.dmxAll();
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
             int len = e.fixture(ch).slots().length;
             String addr = e.patch[ch] == 0 ? "-" : (e.addrView == 1 ? Integer.toString(e.patch[ch])
@@ -2082,8 +2075,12 @@ final class DisplayRenderer {
                     addr += "  + P" + pe.getKey() + " " + (pe.getValue()[1] > 0 ? DeskEngine.addrStr(pe.getValue()[1]) : "-");
                 }
             }
-            r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), e.chanLabel(ch), len + " ch" + (e.preheat[ch] > 0 ? "  Preheat " + e.preheat[ch] + "%" : "")
-                + (e.overlaps(ch) ? "  OVERLAP" : ""), e.attrTags(ch), patchText(e, ch)});
+            String out = "";
+            if (e.patch[ch] > 0) {
+                out = e.patch[ch] <= all.length ? Integer.toString(all[e.patch[ch] - 1] & 0xFF) + (len > 1 ? " ..." : "") : "";
+            }
+            r.add(new String[] {(e.overlaps(ch) ? "! " : "") + (ch + 1), addr, e.fixture(ch).name(), e.chanLabel(ch), out,
+                e.attrTags(ch) + (e.preheat[ch] > 0 ? " Preheat " + e.preheat[ch] + "%" : ""), patchText(e, ch)});
         }
         return r;
     }

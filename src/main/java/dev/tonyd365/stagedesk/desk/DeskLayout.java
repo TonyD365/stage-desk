@@ -508,8 +508,8 @@ public final class DeskLayout {
     }
     // PSD encoder band: page buttons, then four encoders
     public static final double ENC_S0 = 11.0, ENC_S1 = 19.0, ENC_PAGE_W = 4.6, ENC_X0 = 19.6, ENC_W = 6.5;
-    // Patch display: Auto Patch button, and the Type column (tap to change the type)
-    public static final double AP_X0 = 34, AP_X1 = 45.5, AP_S0 = 23.9, AP_S1 = 25.0, TYPE_X0 = 10, TYPE_X1 = 22;
+    // Patch display: the Type column (tap to change the type)
+    public static final double TYPE_X0 = 10, TYPE_X1 = 22;
     public static final double CUE_TOP = 22.4, CUE_ROW_H = 1.3, SOFT_S0 = 0.8, SOFT_S1 = 2.1;
     /** Softkey pages (More SK steps through them). */
     public static final String[][] SOFT_PAGES = {
@@ -548,6 +548,9 @@ public final class DeskLayout {
         }
         if (e.curveEdit >= 0) {
             return CURVE_PAGES;
+        }
+        if (tk.isEmpty() && !e.displays.cia && e.displays.current(e.displays.focus) == Displays.BROWSER) {
+            return BROWSER_PAGES;
         }
         if (e.layoutEdit && e.displays.showing(Displays.SHEET) && (tk.isEmpty() || tk.get(0).startsWith("MS") || tk.get(0).equals("QTARGET"))) {
             return MS_PAGES;
@@ -642,6 +645,7 @@ public final class DeskLayout {
     public static final String[][] FX_REL_PAGES = {{"FORM", "SCALE", "GAMMA", "SIZEK", "ROTATE", "SMOOTH"},
         {"MIRROR", "SUBDIV", "DRAW", "VARIABLE", "TYPE", "MEDONE"}};
     public static final String[][] SNAP_PAGES = {{"SNMON", "SNFAD", "SNENC", "SNDS", "LABEL"}};
+    public static final String[][] BROWSER_PAGES = {{"BROWSERK"}};
     public static final String[][] FOCUSPT_PAGES = {{"TRACKK", "HEIGHTK", "FIXEDK", "LABEL"}};
     public static final String[][] REC_PRESET_PAGES = {{"ALLNPS", "LABEL", "CATFOCUS", "CATCOLOR", "CATBEAM", "CATINT"}};
     public static final String[][] PALETTE_PAGES = {PALETTE_SOFT, {"DISCRETE", "CLEANUP", "OFFSET", "LABEL", "UPDATE", "QUERY"}};

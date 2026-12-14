@@ -57,6 +57,7 @@ final class Extra {
         k("MSCMD", "Com-\nmand", "Command: type a command (words of the keys, @ for At) and Enter; tap a cell to put it on the sheet as a button.", "Command Enter");
         k("MSFADER", "Fader", "Fader: Fader n puts fader n's bump button on the sheet.", "Fader 3 Enter");
         k("PIXMAPK", "Pixel\nMap", "Pixel Map: Pixel Map 1 puts a button on the sheet that opens the Pixel Preview.", "Pixel Map 1 Enter");
+        k("BROWSERK", "Browser", "Browser: opens the Browser in the CIA (Record Target Lists, File, Setup, Clear). [Displays] puts it away again.", "Displays Browser");
         k("LPAREN", "(", "Open parenthesis (Shift & /): starts a subgroup in a channel list; the channels up to the closing parenthesis are one element for effects. 1 + ( 2 Thru 4 ) + 5 Record Group 3 Enter.", "( 2 Thru 4 )");
         k("RPAREN", ")", "Close parenthesis (Shift & .): ends a subgroup.", "( 2 Thru 4 )");
         k("ICONK", "Icon", "Icon: gives a group a small symbol shown on its Direct Select button and in the Group List. Group 5 Icon 3 Enter; Icon 0 takes it off.", "Group 5 Icon 3 Enter");

@@ -17,9 +17,9 @@ public final class Displays {
 
     public static final int CHANNELS = 1, PSD = 2, VKEY = 7, PATCH = 12, SUBS = 15, CUES = 16, GROUPS = 17,
             FADERS = 28, ABOUT = 29, HISTORY = 30, OUTPUT = 37, IP = 22, FP = 23, CP = 24, BP = 25, PRESETS = 26, EFFECTS = 13, FXSTATUS = 6, PARK = 20, SNAPSHOTS = 19,
-            MACROS = 18, DIRECT = 4, INUSE = 32, FILE = 42, COLOR = 27, CURVES = 21, SHEET = 3, VIEW3D = 38, PIXMAPS = 9, PIXPREVIEW = 10,
+            MACROS = 18, DIRECT = 4, INUSE = 32, FILE = -42, COLOR = 27, CURVES = 21, SHEET = 3, VIEW3D = 38, PIXMAPS = 9, PIXPREVIEW = 10,
             SHOWCTRL = 11, DIAG = 99, MANUAL = 100, ENCMAPS = 40, FADERCFG = 36, FADERLIST = 35, PATHS = 33, CUSTOMDS = 39, SHEETLIST = 14,
-            LAMP = 31, FXCHANS = 8, MLCTRL = 5, VIDEO = 41, FOCUSPTS = 43, TRACKABLES = 44;
+            LAMP = 31, FXCHANS = 8, MLCTRL = 5, FOCUSPTS = 43, TRACKABLES = 44;
 
     /** The palette kind (index in DeskEngine.PAL_KINDS) a display lists, or -1. */
     public static int paletteKind(int tab) {
@@ -49,7 +49,7 @@ public final class Displays {
         new Def(ABOUT, "About", 2, true), new Def(COLOR, "Color Picker", 2, true), new Def(HISTORY, "Command History", 2, true),
         new Def(DIRECT, "Direct Selects", 2, true), new Def(FXSTATUS, "Effect Status", 2, true), new Def(36, "Fader Configuration", 2, true),
         new Def(FADERS, "Virtual Faders", 2, true), new Def(31, "Lamp Controls", 2, true), new Def(5, "ML Controls", 2, true),
-        new Def(10, "Pixel Preview", 2, true), new Def(VKEY, "Virtual Keyboard", 2, true), new Def(41, "Video Stream", 2, true), new Def(FILE, "File", 2, true),
+        new Def(10, "Pixel Preview", 2, true), new Def(VKEY, "Virtual Keyboard", 2, true),
         new Def(FOCUSPTS, "Focus Points", 0, true), new Def(TRACKABLES, "Trackables", 2, true));
 
     /** A second (third ...) instance of a display is stored as tab + 1000 * (instance - 1): Tab 1.2 = 1001. */
@@ -73,6 +73,9 @@ public final class Displays {
 
     public static Def def(int tab) {
         tab = base(tab);
+        if (tab == FILE) {
+            return new Def(FILE, "Browser", 2, true);
+        }
         for (Def d : ALL) {
             if (d.tab() == tab) {
                 return d;
@@ -115,8 +118,19 @@ public final class Displays {
         return base(rawCurrent(m));
     }
 
+    /** The Browser (Eos: a window in the CIA, opened with [Displays] {Browser}); it covers the front tab of monitor 2 while open. */
+    public boolean cia;
+
+    public void openCia() {
+        cia = true;
+        focus = 1;
+    }
+
     /** The front tab of monitor m with its instance (Tab 1.2 = 1001). */
     public int rawCurrent(int m) {
+        if (cia && m == 1) {
+            return FILE;
+        }
         List<Integer> t = tabs.get(m);
         return t.isEmpty() ? BROWSER : t.get(Math.min(active[m], t.size() - 1));
     }
@@ -132,6 +146,9 @@ public final class Displays {
 
     /** Opens {@code tab} on monitor m (or brings it forward if it is already open there). */
     public void open(int m, int tab) {
+        if (m == 1) {
+            cia = false;
+        }
         List<Integer> t = tabs.get(m);
         t.remove(Integer.valueOf(BROWSER));
         int i = t.indexOf(tab);
@@ -148,6 +165,9 @@ public final class Displays {
     }
 
     public void select(int m, int i) {
+        if (m == 1) {
+            cia = false;
+        }
         if (i < tabs.get(m).size()) {
             active[m] = i;
             scroll[m] = 0;
@@ -244,6 +264,7 @@ public final class Displays {
         tag.putByteArray("tabLocked", new byte[] {(byte) (locked[0] ? 1 : 0), (byte) (locked[1] ? 1 : 0)});
         tag.putInt("newTabsMon", newTabsMon);
         tag.putInt("tabFocus", focus);
+        tag.putBoolean("tabCia", cia);
         int[] z = new int[zoom.size() * 2];
         int i = 0;
         for (var en : zoom.entrySet()) {
@@ -261,7 +282,12 @@ public final class Displays {
             List<Integer> t = tabs.get(m);
             t.clear();
             for (int x : tag.getIntArray("tabs" + m)) {
-                t.add(x);
+                if (x != 41 && x != 42) { // Video Stream and File went into the CIA browser
+                    t.add(x);
+                }
+            }
+            if (t.isEmpty()) {
+                t.add(m == 0 ? CHANNELS : PSD);
             }
         }
         System.arraycopy(tag.getIntArray("tabActive"), 0, active, 0, Math.min(MONITORS, tag.getIntArray("tabActive").length));
@@ -272,6 +298,7 @@ public final class Displays {
         }
         newTabsMon = tag.contains("newTabsMon") ? tag.getInt("newTabsMon") : -1;
         focus = Math.max(0, Math.min(MONITORS - 1, tag.getInt("tabFocus")));
+        cia = tag.getBoolean("tabCia");
         zoom.clear();
         int[] z = tag.getIntArray("tabZoom");
         for (int i = 0; i + 1 < z.length; i += 2) {

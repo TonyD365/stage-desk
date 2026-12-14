@@ -7276,7 +7276,14 @@ public final class DeskEngine {
                     tokens.add("QONLY");
                 }
             }
-            case "DISPLAYS" -> displays.openAuto(0, Displays.BROWSER);
+            case "DISPLAYS" -> {
+                if (displays.cia) {
+                    displays.cia = false; // [Displays] puts the browser away again
+                } else {
+                    displays.openAuto(0, Displays.BROWSER);
+                }
+            }
+            case "BROWSERK" -> displays.openCia();
             case "SK1", "SK2", "SK3", "SK4", "SK5", "SK6" -> key(DeskLayout.softkeys(this)[k.charAt(2) - '1']);
             case "LIVE" -> {
                 blind = false;

@@ -274,7 +274,6 @@ public final class DeskHud {
                         : q == DeskEngine.INT ? Math.round(e.base(e.selection[0])) + "%" : Math.round(e.paramOut(e.selection[0], q)) + "%";
                 yield (q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]) + ": " + v;
             }
-            case "autopatch" -> "Auto Patch from the DMX network";
             case "dplus" -> "Displays / Controls";
             case "dopen" -> dev.tonyd365.stagedesk.desk.Displays.def(h.index() % 1000).name() + " [Tab " + h.index() % 1000 + "]";
             case "dlist", "drow" -> "List (scroll to move)";
