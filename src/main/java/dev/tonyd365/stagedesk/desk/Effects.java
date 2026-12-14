@@ -132,14 +132,24 @@ public final class Effects {
     public static final int MANUAL = 0;
 
     /** A running effect; {@code stopAt} >= 0 once it is exiting (its exit mode runs out from then); {@code src} who started it. */
-    public record Run(int effect, int[] chans, long start, long stopAt, int src) {
+    public record Run(int effect, int[] chans, long start, long stopAt, int src, Effect snap) {
+        public Run(int effect, int[] chans, long start, long stopAt, int src) {
+            this(effect, chans, start, stopAt, src, null);
+        }
+
         public Run(int effect, int[] chans, long start) {
-            this(effect, chans, start, -1, MANUAL);
+            this(effect, chans, start, -1, MANUAL, null);
         }
 
         public Run(int effect, int[] chans, long start, long stopAt) {
-            this(effect, chans, start, stopAt, MANUAL);
+            this(effect, chans, start, stopAt, MANUAL, null);
         }
+    }
+
+    /** F13: the settings a run plays: its own copy when a cue / sub / preset started it (effects are copied into what records
+     * them, not referenced), else the effect of that number. */
+    public Effect settings(Run r) {
+        return r.snap() != null ? r.snap() : effects.get(r.effect());
     }
 
     public final TreeMap<Integer, Effect> effects = new TreeMap<>();
@@ -265,9 +275,14 @@ public final class Effects {
     }
 
     public void start(int n, int[] chans, int src) {
+        start(n, chans, src, null, 0);
+    }
+
+    /** Starts effect n with its own copy of the settings {@code snap} (null: the effect list's), {@code delay} ticks from now. */
+    public void start(int n, int[] chans, int src, Effect snap, long delay) {
         running.removeIf(r -> r.effect() == n && java.util.Arrays.equals(r.chans(), chans));
         stopNow(n, chans);
-        running.add(new Run(n, chans.clone(), ticks, -1, src));
+        running.add(new Run(n, chans.clone(), ticks + Math.max(0, delay), -1, src, snap));
     }
 
     /** Takes effect n off the channels at once (no exit). */
@@ -289,7 +304,7 @@ public final class Effects {
                 }
             }
             if (!left.isEmpty()) {
-                keep.add(new Run(r.effect(), left.stream().mapToInt(Integer::intValue).toArray(), r.start(), r.stopAt(), r.src()));
+                keep.add(new Run(r.effect(), left.stream().mapToInt(Integer::intValue).toArray(), r.start(), r.stopAt(), r.src(), r.snap()));
             }
         }
         running.clear();
@@ -299,7 +314,7 @@ public final class Effects {
     /** Drops runs whose exit or duration has run out (called each tick). */
     public void cleanup() {
         running.removeIf(r -> {
-            Effect e = effects.get(r.effect());
+            Effect e = settings(r);
             if (e == null) {
                 return true;
             }
@@ -323,9 +338,9 @@ public final class Effects {
                 keep.add(r);
                 continue;
             }
-            Effect fe = effects.get(r.effect());
+            Effect fe = settings(r);
             if (chans == null && fe != null && fe.exit != 0 && r.stopAt() < 0) {
-                keep.add(new Run(r.effect(), r.chans(), r.start(), ticks, r.src())); // exiting: fades / holds out in its exit time
+                keep.add(new Run(r.effect(), r.chans(), r.start(), ticks, r.src(), r.snap())); // exiting: fades / holds out in its exit time
                 continue;
             }
             if (chans != null) {
@@ -340,7 +355,7 @@ public final class Effects {
                     }
                 }
                 if (!left.isEmpty()) {
-                    keep.add(new Run(r.effect(), left.stream().mapToInt(Integer::intValue).toArray(), r.start(), r.stopAt(), r.src()));
+                    keep.add(new Run(r.effect(), left.stream().mapToInt(Integer::intValue).toArray(), r.start(), r.stopAt(), r.src(), r.snap()));
                 }
             }
         }
@@ -606,9 +621,9 @@ public final class Effects {
     }
 
     private float applyRun(Run r, int ch, int what, float v) {
-            Effect e = effects.get(r.effect());
-            if (e == null) {
-                return v;
+            Effect e = settings(r);
+            if (e == null || clock(r.src()) < r.start()) {
+                return v; // no such effect, or its delay has not run out
             }
             int idx = -1;
             for (int i = 0; i < r.chans().length; i++) {
@@ -755,6 +770,71 @@ public final class Effects {
         return !running.isEmpty();
     }
 
+    /** An effect's settings, chart, variables and graph as a tag (also how a cue / sub / preset keeps its copy). */
+    public static CompoundTag toTag(Effect e) {
+        CompoundTag c = new CompoundTag();
+        c.putIntArray("a", new int[] {e.type, e.pattern, e.param, e.size, e.cycle, e.steps, e.entry, e.exit, e.entryTime, e.exitTime, e.grouping,
+            e.trail, e.attrs, e.cycles});
+        c.putString("label", e.label);
+        ListTag rows = new ListTag();
+        for (Step st : e.chart) {
+            CompoundTag r = new CompoundTag();
+            r.putIntArray("chans", st.chans);
+            r.putIntArray("t", new int[] {st.param, st.stepTime, st.in, st.dwell, st.decay});
+            r.putString("on", st.on);
+            r.putString("off", st.off);
+            rows.add(r);
+        }
+        c.put("chart", rows);
+        c.putIntArray("vars", e.vars);
+        if (e.graph != null) {
+            c.putIntArray("graph", e.graph);
+        }
+        return c;
+    }
+
+    public static Effect fromTag(CompoundTag c) {
+        Effect e = new Effect();
+        int[] a = c.getIntArray("a");
+        if (a.length == 14) {
+            e.type = a[0];
+            e.pattern = a[1];
+            e.param = a[2];
+            e.size = a[3];
+            e.cycle = a[4];
+            e.steps = a[5];
+            e.entry = a[6];
+            e.exit = a[7];
+            e.entryTime = a[8];
+            e.exitTime = a[9];
+            e.grouping = a[10];
+            e.trail = a[11];
+            e.attrs = a[12];
+            e.cycles = a[13];
+        }
+        e.label = c.getString("label");
+        for (Tag t : c.getList("chart", Tag.TAG_COMPOUND)) {
+            CompoundTag r = (CompoundTag) t;
+            Step st = new Step();
+            st.chans = r.getIntArray("chans");
+            int[] b = r.getIntArray("t");
+            if (b.length == 5) {
+                st.param = b[0];
+                st.stepTime = b[1];
+                st.in = b[2];
+                st.dwell = b[3];
+                st.decay = b[4];
+            }
+            st.on = r.getString("on");
+            st.off = r.getString("off");
+            e.chart.add(st);
+        }
+        int[] vs = c.getIntArray("vars");
+        System.arraycopy(vs, 0, e.vars, 0, Math.min(vs.length, VARS));
+        e.graph = c.contains("graph") ? c.getIntArray("graph") : null;
+        return e;
+    }
+
     public void save(CompoundTag tag) {
         CompoundTag ef = new CompoundTag();
         effects.forEach((n, e) -> ef.putIntArray(Integer.toString(n), new int[] {e.type, e.pattern, e.param, e.size, e.cycle, e.steps,
@@ -794,6 +874,9 @@ public final class Effects {
             c.putLong("start", r.start());
             c.putLong("stopAt", r.stopAt());
             c.putInt("src", r.src());
+            if (r.snap() != null) {
+                c.put("snap", toTag(r.snap()));
+            }
             rl.add(c);
         }
         tag.put("fxRunning", rl);
@@ -854,7 +937,8 @@ public final class Effects {
         running.clear();
         for (Tag t : tag.getList("fxRunning", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
-            running.add(new Run(c.getInt("fx"), c.getIntArray("chans"), c.getLong("start"), c.contains("stopAt") ? c.getLong("stopAt") : -1, c.getInt("src")));
+            running.add(new Run(c.getInt("fx"), c.getIntArray("chans"), c.getLong("start"), c.contains("stopAt") ? c.getLong("stopAt") : -1, c.getInt("src"),
+                    c.contains("snap") ? fromTag(c.getCompound("snap")) : null));
         }
         ticks = tag.getLong("fxTicks");
     }

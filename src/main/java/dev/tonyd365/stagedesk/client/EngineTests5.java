@@ -32,6 +32,7 @@ final class EngineTests5 {
         chunk1();
         fxAttrs();
         tempFaderList();
+        effectCopies();
     }
 
     private static void palettes() {
@@ -567,5 +568,78 @@ final class EngineTests5 {
         expect("T9 Fader 9 CP 1 CP 1 Enter " + e.message, e.fpb[8] != null && e.lists.get(DeskEngine.TEMP_LIST + 9).size() == 2);
         fk(e, "FADER 9 CP 1 ENTER");
         expect("T9 a loaded fader refuses another list", e.message.toLowerCase().contains("not empty"));
+    }
+
+    /** F13: effects are copied into cues, subs and presets; delays and parts. */
+    private static void effectCopies() {
+        DeskEngine e = new DeskEngine();
+        fk(e, "1 THRU 3 AT 5 0 ENTER");
+        e.fx.start(1, new int[] {0, 1, 2});
+        fk(e, "EFFECT 1 DELAY 1 ENTER");
+        expect("F13 Effect 1 Delay 1 by hand " + e.message, e.fxDelayMan.get(1) != null && e.fxDelayMan.get(1) == 10);
+        fk(e, "REC CUE 1 ENTER");
+        var c = e.cues.get(1000);
+        expect("F13 the cue holds a copy of the effect and the manual delay", c.fxh.copy.containsKey(1) && c.fxh.copy.get(1).size == 50
+                && c.fxh.delay.get(1) != null && c.fxh.delay.get(1) == 10);
+        e.fx.stop(-1, null);
+        e.fx.effects.get(1).size = 90;
+        e.fx.cleanup();
+        fk(e, "GOTOCUE 1 ENTER");
+        var run = e.fx.running.stream().filter(r -> r.effect() == 1).findFirst().orElse(null);
+        expect("F13 the cue plays its copy (size 50), not the edited effect (90)", run != null && run.snap() != null && run.snap().size == 50
+                && e.fx.effects.get(1).size == 90);
+        expect("F13 the effect starts after its delay (1 s = 20 ticks) " + (run == null ? "" : run.start() - e.fx.ticks), run != null && run.start() - e.fx.ticks == 20);
+        fk(e, "CUE 1 EFFECT 1 DELAY 2 ENTER");
+        expect("F13 Cue 1 Effect 1 Delay 2 " + e.message, c.fxh.delay.get(1) == 20);
+        c.parts.put(2, new int[] {10, 10, 15});
+        fk(e, "CUE 1 EFFECT 1 PART 2 ENTER");
+        expect("F13 Cue 1 Effect 1 Part 2 " + e.message, c.fxh.part.get(1) != null && c.fxh.part.get(1) == 2);
+        fk(e, "CUE 1 EFFECT 1 PART 5 ENTER");
+        expect("F13 a part the cue does not have is refused", e.message.contains("no part 5"));
+        e.fx.stop(-1, null);
+        fk(e, "GOTOCUE 1 ENTER");
+        run = e.fx.running.stream().filter(r -> r.effect() == 1).findFirst().orElse(null);
+        expect("F13 an effect in a part also waits for the part's delay (2 s + 1.5 s = 70 ticks) " + (run == null ? "" : run.start() - e.fx.ticks),
+                run != null && run.start() - e.fx.ticks == 70);
+        // before its delay runs out the effect does nothing
+        e.fx.ticks = run.start() - 1;
+        expect("F13 nothing happens before the delay is over", e.fx.apply(0, -1, 40) == 40);
+        e.fx.ticks = run.start() + 10;
+        expect("F13 and then it runs", e.fx.apply(0, -1, 40) != 40);
+
+        CompoundTag tag = new CompoundTag();
+        e.save(tag, true);
+        DeskEngine b = new DeskEngine();
+        b.load(tag);
+        expect("F13 copies, delays and parts are saved with the cue", b.cues.get(1000).fxh.copy.get(1).size == 50 && b.cues.get(1000).fxh.delay.get(1) == 20
+                && b.cues.get(1000).fxh.part.get(1) == 2);
+        expect("F13 a running effect's own copy is saved", b.fx.running.stream().anyMatch(r -> r.snap() != null && r.snap().size == 50));
+
+        // subs: the effects are recorded as a copy and Copy To gives the other sub a list of its own
+        e = new DeskEngine();
+        fk(e, "1 THRU 2 AT 5 0 ENTER");
+        e.fx.start(2, new int[] {0, 1});
+        fk(e, "REC SUB 1 ENTER");
+        expect("F13 the sub holds a copy " + e.message, e.subFxh[0].copy.containsKey(2));
+        e.fx.effects.get(2).size = 80;
+        fk(e, "SUB 1 COPY SUB 2 ENTER");
+        expect("F13 Copy To copies the sub's effects", e.subFx.get(1).size() == 1 && e.subFx.get(1).get(0) != e.subFx.get(0).get(0)
+                && e.subFxh[1].copy.get(2).size == 30);
+        fk(e, "SUB 1 COPY SUB 3 ENTER");
+        e.subFx.get(2).get(0)[1] = 7;
+        expect("F13 the copies do not share their lists", e.subFx.get(0).get(0)[1] != 7);
+
+        // presets: effects follow Copy / Move and Delete
+        e = new DeskEngine();
+        fk(e, "1 THRU 2 AT 5 0 ENTER");
+        e.fx.start(1, new int[] {0, 1});
+        fk(e, "REC PRESET 1 ENTER");
+        expect("F13 the preset holds the effect " + e.message, e.presetFx.containsKey(1) && e.presetFxh.get(1).copy.containsKey(1));
+        fk(e, "PRESET 1 COPY PRESET 2 ENTER");
+        expect("F13 Copy To copies the preset's effects " + e.message, e.presetFx.containsKey(2) && e.presetFxh.get(2).copy.containsKey(1));
+        fk(e, "PRESET 1 MOVE PRESET 3 ENTER");
+        expect("F13 Move To moves them " + e.message, e.presetFx.containsKey(3) && !e.presetFx.containsKey(1));
+        fk(e, "DEL PRESET 2 ENTER ENTER");
+        expect("F13 Delete takes them out " + e.message, !e.presetFx.containsKey(2) && !e.presetFxh.containsKey(2));
     }
 }

@@ -334,6 +334,8 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **属性(F7)。** 点 Attributes 逐个切换。*Continuous Run* 让效果超过 Duration 后继续运行,并在 Cue 列表里没有提到它的 Cue 之间继续运行(只有 Stop FX 能停);*Repeat on Go* 每次播放运行它的 Cue 时从头再开始(否则保持运行);*Random Rate* 给每个通道各自的速度。*Build* 让某一步的通道保持在 On 状态直到这一周期重新开始(图表里:该步的通道在步时间之后仍亮着);*Break Mode* 像一个光点滚过静态背景:通道不互相等待,一个淡出时下一个淡入(图表里忽略 Dwell);*Bounce Channels* 通道顺序一次正向、一次反向交替运行;*Forward* 按编程方向运行(它会关掉 Reverse,Reverse 也会关掉它)。
 
+**Cue、Sub、Preset 里的效果(F13)。** 录制效果的对象保存的是效果设置的*副本*(类型、波形、大小、周期、图表、变量),所以之后在效果列表里编辑该效果,不会改变以前录制的 Cue、Sub 或 Preset;由它们启动的效果运行的是这份副本(并随它一起保存)。Sub 或 Preset 的 `Copy To` / `Move To` 会带上它的效果(各自有独立的列表);`Delete Preset` 会清掉它们。**延迟与 Part:** `Effect 3 Delay 2 Enter` 手动给运行中的效果加延迟(不给时间则去掉),随下一次 Record 录入;`Cue 5 Effect 3 Delay 1.5` 与 `Sub 2 Effect 3 Delay 1` 修改已录制内容里的延迟(其他列表用 `Cue 2 / 5 Effect 3 Delay 1`);`Cue 5 Effect 3 Part 2` 把效果放进 Cue 的某个 Part(该 Part 必须存在;`Part 0` 取出),Part 里的效果还要等该 Part 的延迟。延迟结束前 Effect Status 的 Running 列显示 `delay n s`。
+
 ## Layout Sheet List(Tab 14)
 
 ![Layout Sheet List, tab 14](../images/wiki/doc-tab14.jpg)

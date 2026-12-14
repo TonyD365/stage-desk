@@ -134,7 +134,61 @@ public final class DeskEngine {
         return a;
     }
 
+    /** F13: what a cue, a sub or a preset keeps of the effects it holds, besides the run itself: its own copy of each effect's
+     * settings (effects are copied in, not referenced, so editing the effect later does not change what was recorded), the delay
+     * of the effect in tenths ({@code Effect n Delay t}) and the part of the cue it belongs to ({@code Effect n Part p}). */
+    public static final class FxHold {
+        public final Map<Integer, Effects.Effect> copy = new TreeMap<>();
+        public final Map<Integer, Integer> delay = new TreeMap<>(), part = new TreeMap<>();
+
+        public boolean isEmpty() {
+            return copy.isEmpty() && delay.isEmpty() && part.isEmpty();
+        }
+
+        public void copyFrom(FxHold o) {
+            copy.clear();
+            o.copy.forEach((k, v) -> copy.put(k, Effects.copyOf(v)));
+            delay.clear();
+            delay.putAll(o.delay);
+            part.clear();
+            part.putAll(o.part);
+        }
+
+        public void clear() {
+            copy.clear();
+            delay.clear();
+            part.clear();
+        }
+
+        public CompoundTag toTag() {
+            CompoundTag t = new CompoundTag();
+            CompoundTag c = new CompoundTag();
+            copy.forEach((k, v) -> c.put(Integer.toString(k), Effects.toTag(v)));
+            t.put("copy", c);
+            t.putIntArray("delay", delay.entrySet().stream().flatMapToInt(en -> java.util.stream.IntStream.of(en.getKey(), en.getValue())).toArray());
+            t.putIntArray("part", part.entrySet().stream().flatMapToInt(en -> java.util.stream.IntStream.of(en.getKey(), en.getValue())).toArray());
+            return t;
+        }
+
+        public static FxHold fromTag(CompoundTag t) {
+            FxHold h = new FxHold();
+            CompoundTag c = t.getCompound("copy");
+            for (String k : c.getAllKeys()) {
+                h.copy.put(Integer.parseInt(k), Effects.fromTag(c.getCompound(k)));
+            }
+            int[] d = t.getIntArray("delay"), p = t.getIntArray("part");
+            for (int i = 0; i + 1 < d.length; i += 2) {
+                h.delay.put(d[i], d[i + 1]);
+            }
+            for (int i = 0; i + 1 < p.length; i += 2) {
+                h.part.put(p[i], p[i + 1]);
+            }
+            return h;
+        }
+    }
+
     public static final class Cue {
+        public final FxHold fxh = new FxHold();
         public final byte[] levels = new byte[CHANNELS];
         /** Parameter values, [channel * NP + param]. */
         public final byte[] params = homeParams();
@@ -230,6 +284,7 @@ public final class DeskEngine {
             scene = o.scene;
             fxRuns.clear();
             o.fxRuns.forEach(r -> fxRuns.add(r.clone()));
+            fxh.copyFrom(o.fxh);
             stopFx.clear();
             stopFx.addAll(o.stopFx);
             stopAllFx = o.stopAllFx;
@@ -543,8 +598,12 @@ public final class DeskEngine {
             List<int[]> runs = runsOn(recChans);
             if (!runs.isEmpty()) {
                 presetFx.put(n, runs);
+                FxHold ph = new FxHold();
+                holdRuns(ph, recChans);
+                presetFxh.put(n, ph);
             } else if (recChans == null && !only) {
                 presetFx.remove(n);
+                presetFxh.remove(n);
             }
         }
         refreshPalSubs();
@@ -619,7 +678,7 @@ public final class DeskEngine {
                     }
                 }
                 if (!cs.isEmpty()) {
-                    fx.start(r[0], cs.stream().mapToInt(Integer::intValue).toArray());
+                    startHeld(presetFxh.get(n), null, r[0], cs.stream().mapToInt(Integer::intValue).toArray(), Effects.MANUAL);
                 }
             }
         }
@@ -1879,6 +1938,48 @@ public final class DeskEngine {
     }
 
     /** The manual effects on the given channels (null: all), as {effect, chans...}. */
+    /** F13: effect delays set by hand ({@code Effect n Delay t}, tenths), stored by the next Record. */
+    public final Map<Integer, Integer> fxDelayMan = new TreeMap<>();
+    /** F13: the copies / delays of the effects of each sub (made when the sub is recorded) and of each preset. */
+    public final FxHold[] subFxh = newHolds(SUBS);
+    public final TreeMap<Integer, FxHold> presetFxh = new TreeMap<>();
+
+    private static FxHold[] newHolds(int n) {
+        FxHold[] a = new FxHold[n];
+        for (int i = 0; i < n; i++) {
+            a[i] = new FxHold();
+        }
+        return a;
+    }
+
+    /** Puts a copy of the settings of the running effects on {@code chs} (null: any) into a hold, with the manual delays. */
+    private void holdRuns(FxHold h, int[] chs) {
+        for (Effects.Run r : fx.running) {
+            if (r.stopAt() >= 0 || chs != null && java.util.stream.IntStream.of(r.chans()).noneMatch(c -> contains(chs, c))) {
+                continue;
+            }
+            Effects.Effect se = fx.settings(r);
+            if (se != null) {
+                h.copy.put(r.effect(), Effects.copyOf(se));
+            }
+            if (fxDelayMan.containsKey(r.effect())) {
+                h.delay.put(r.effect(), fxDelayMan.get(r.effect()));
+            }
+        }
+    }
+
+    /** Starts effect n from a hold: its own copy of the settings and its delay (and its part's delay) in ticks. */
+    private void startHeld(FxHold h, Cue partCue, int n, int[] chans, int src) {
+        long delay = 0;
+        if (h != null) {
+            delay = h.delay.getOrDefault(n, 0) * 2L;
+            int pt = h.part.getOrDefault(n, 0);
+            int[] pd = partCue == null || pt == 0 ? null : partCue.parts.get(pt);
+            delay += pd == null ? 0 : pd[2] * 2L;
+        }
+        fx.start(n, chans, src, h == null ? null : h.copy.get(n), delay);
+    }
+
     private List<int[]> runsOn(int[] chs) {
         List<int[]> out = new ArrayList<>();
         for (Effects.Run r : fx.running) {
@@ -3180,6 +3281,86 @@ public final class DeskEngine {
     }
 
     private static final String[] CURVE_FORMS = {"linear", "square law", "inverse square", "S curve", "switch at 50%"};
+
+    /** F13: the delay and the part of an effect. {@code Effect n Delay t Enter} sets a delay by hand (recorded with the next cue, sub
+     * or preset that holds the effect; no time removes it), {@code Cue c Effect n Delay t} / {@code Cue c Effect n Part p} /
+     * {@code Sub s Effect n Delay t} change what a cue or sub holds. An effect in a part starts after the part's delay as well. */
+    private boolean fxHoldCommand(List<String> t) {
+        int ei = t.indexOf("EFFECT");
+        if (ei < 0 || ei + 2 >= t.size() || !isNumber(t.get(ei + 1)) || !(t.get(ei + 2).equals("DELAY") || t.get(ei + 2).equals("PART"))
+                || t.contains("REC") || t.contains("COPY") || t.contains("MOVE") || t.contains("LABEL") || t.contains("DEL")) {
+            return false;
+        }
+        int n = (int) number(t, ei + 1);
+        boolean delay = t.get(ei + 2).equals("DELAY");
+        int vi = ei + 3;
+        if (vi < t.size() && !isNumber(t.get(vi)) || t.size() > vi + 1) {
+            throw new IllegalArgumentException("Effect n " + (delay ? "Delay t" : "Part p"));
+        }
+        boolean has = vi < t.size();
+        if (!fx.effects.containsKey(n)) {
+            throw new IllegalArgumentException("no effect " + n);
+        }
+        FxHold h;
+        Cue cue = null;
+        String where;
+        if (ei == 0) {
+            if (!delay) {
+                throw new IllegalArgumentException("Cue c Effect n Part p");
+            }
+            int d = has ? time(t, vi) : -1;
+            if (d < 0) {
+                fxDelayMan.remove(n);
+            } else {
+                fxDelayMan.put(n, d);
+            }
+            message = "Effect " + n + (d < 0 ? " delay removed" : " delay " + d / 10F + " s (recorded with the next Record)");
+            return true;
+        }
+        if (t.get(0).equals("SUB") && ei == 2) {
+            int sb = subIndex(t, 1);
+            h = subFxh[sb];
+            where = "Sub " + (sb + 1);
+            if (subFx.get(sb).stream().noneMatch(r -> r[0] == n)) {
+                throw new IllegalArgumentException(where + " does not run effect " + n);
+            }
+        } else if (t.get(0).equals("CUE") && (ei == 2 || ei == 4 && t.get(2).equals("SLASH"))) {
+            TreeMap<Integer, Cue> cs = ei == 2 ? cues : lists.get((int) number(t, 1));
+            int key = cueKey(t, ei == 2 ? 1 : 3);
+            cue = cs == null ? null : cs.get(key);
+            if (cue == null) {
+                throw new IllegalArgumentException("no cue " + cueName(key));
+            }
+            h = cue.fxh;
+            where = "Cue " + cueName(key);
+            if (cue.fxRuns.stream().noneMatch(r -> r[0] == n)) {
+                throw new IllegalArgumentException(where + " does not run effect " + n + " itself");
+            }
+        } else {
+            return false;
+        }
+        if (delay) {
+            int d = has ? time(t, vi) : -1;
+            if (d < 0) {
+                h.delay.remove(n);
+            } else {
+                h.delay.put(n, d);
+            }
+            message = where + ": effect " + n + (d < 0 ? " delay removed" : " delay " + d / 10F + " s");
+        } else {
+            int p = has ? (int) number(t, vi) : 0;
+            if (p != 0 && (cue == null || !cue.parts.containsKey(p))) {
+                throw new IllegalArgumentException(where + " has no part " + p);
+            }
+            if (p == 0) {
+                h.part.remove(n);
+            } else {
+                h.part.put(n, p);
+            }
+            message = where + ": effect " + n + (p == 0 ? " in the cue itself" : " in part " + p);
+        }
+        return true;
+    }
 
     /** CP2: {@code [chans] Cue n Path p Enter} sets the color path of those channels in cue n (Path 0 takes it off again); the cue's
      * own path covers the others. */
@@ -4770,7 +4951,7 @@ public final class DeskEngine {
                 for (int[] r : subFx.get(s)) {
                     int[] cs = Arrays.copyOfRange(r, 1, r.length);
                     if (on) {
-                        fx.start(r[0], cs, -(s + 1));
+                        startHeld(subFxh[s], null, r[0], cs, -(s + 1));
                     } else {
                         fx.stop(r[0], cs);
                     }
@@ -5224,7 +5405,7 @@ public final class DeskEngine {
                         && Arrays.equals(x.chans(), chans));
                 if ((!running || (fx.effects.containsKey(r[0]) && (fx.effects.get(r[0]).attrs & Effects.REPEAT_ON_GO) != 0))
                         && fx.effects.containsKey(r[0])) {
-                    fx.start(r[0], chans, l); // Repeat on Go starts it again; otherwise a running effect is left alone
+                    startHeld(c.fxh, c, r[0], chans, l); // Repeat on Go starts it again; otherwise a running effect is left alone
                 }
             }
             return;
@@ -5249,9 +5430,29 @@ public final class DeskEngine {
             boolean running = fx.running.stream().anyMatch(r -> r.src() == l && r.stopAt() < 0 && r.effect() == en.getKey()
                     && Arrays.equals(r.chans(), en.getValue()));
             if (!running) {
-                fx.start(en.getKey(), en.getValue(), l);
+                Cue oc = fxOrigin(cs, key, en.getKey());
+                startHeld(oc == null ? null : oc.fxh, oc, en.getKey(), en.getValue(), l);
             }
         }
+    }
+
+    /** The cue (at or before {@code key}) whose run of effect n is the one in force. */
+    private Cue fxOrigin(TreeMap<Integer, Cue> cs, Integer key, int n) {
+        Cue o = null;
+        if (key == null) {
+            return null;
+        }
+        for (Cue c : cs.headMap(key, true).values()) {
+            if (c.stopAllFx || c.stopFx.contains(n)) {
+                o = null;
+            }
+            for (int[] r : c.fxRuns) {
+                if (r[0] == n) {
+                    o = c;
+                }
+            }
+        }
+        return o;
     }
 
     /** Cue effects (of the master's list) stopped by hand since the last Go: Record stores them as stops in the new cue. */
@@ -5260,6 +5461,11 @@ public final class DeskEngine {
 
     /** Stops effect n (or all, n < 0) on the channels (or all, null) by hand; a stopped cue effect is noted for Record. */
     public void stopFx(int n, int[] chans) {
+        if (n < 0) {
+            fxDelayMan.clear();
+        } else {
+            fxDelayMan.remove(n);
+        }
         for (Effects.Run r : fx.running) {
             if (r.src() == list && r.stopAt() < 0 && (n < 0 || r.effect() == n)) {
                 cueFxStopped.add(r.effect());
@@ -7455,6 +7661,8 @@ public final class DeskEngine {
             int remdim = t.indexOf("REMDIM");
             if (t.contains("FOCUSPT") && focusPointCommand(t)) {
                 // a Focus Point command
+            } else if (fxHoldCommand(t)) {
+                // Effect n Delay / Part (F13)
             } else if (faderListCommand(t)) {
                 // Fader n Preset a Preset b ...: a temporary list on a fader (T9)
             } else if (chanPathCommand(t)) {
@@ -9100,11 +9308,31 @@ public final class DeskEngine {
                     }
                 }
                 dmap.put(to, nv);
+                if (dk == 4 && sk == 4) {
+                    // F13: a preset's effects are copied with it
+                    if (presetFx.containsKey(from)) {
+                        List<int[]> cp = new ArrayList<>();
+                        presetFx.get(from).forEach(r -> cp.add(r.clone()));
+                        presetFx.put(to, cp);
+                        FxHold h = new FxHold();
+                        if (presetFxh.containsKey(from)) {
+                            h.copyFrom(presetFxh.get(from));
+                        }
+                        presetFxh.put(to, h);
+                    } else if (from != to) {
+                        presetFx.remove(to);
+                        presetFxh.remove(to);
+                    }
+                }
                 String lb = labels.get(PAL_KINDS[sk] + " " + from);
                 if (lb != null) {
                     labels.put(PAL_KINDS[dk] + " " + to, lb);
                 }
                 if (move && !(sk == dk && from == to)) {
+                    if (sk == 4) {
+                        presetFx.remove(from);
+                        presetFxh.remove(from);
+                    }
                     map.remove(from);
                     labels.remove(PAL_KINDS[sk] + " " + from);
                 }
@@ -9124,6 +9352,12 @@ public final class DeskEngine {
             if (!attrsOnly && !labelsOnly) {
                 System.arraycopy(subContent[from], 0, subContent[to], 0, CHANNELS);
                 System.arraycopy(sp(from), 0, sp(to), 0, sp(to).length);
+                // F13: the effects are copied in (a list of their own, not shared)
+                subFx.get(to).clear();
+                if (from != to) {
+                    subFx.get(from).forEach(r -> subFx.get(to).add(r.clone()));
+                    subFxh[to].copyFrom(subFxh[from]);
+                }
             }
             if (!labelsOnly) {
                 subBumpMode[to] = subBumpMode[from];
@@ -9143,6 +9377,8 @@ public final class DeskEngine {
             if (move && from != to && !attrsOnly && !labelsOnly) {
                 Arrays.fill(subContent[from], (byte) 0);
                 Arrays.fill(sp(from), (byte) -1);
+                subFx.get(from).clear();
+                subFxh[from].clear();
                 labels.remove("SUB " + (from + 1));
             }
             message = what + "Sub " + (from + 1) + " to " + (to + 1);
@@ -9646,8 +9882,10 @@ public final class DeskEngine {
             List<int[]> runs = runsOn(recChans);
             if (recChans == null && !only) {
                 subFx.get(s).clear();
+                subFxh[s].clear();
             }
             subFx.get(s).addAll(runs);
+            holdRuns(subFxh[s], recChans);
             for (int[] r : runs) {
                 fx.stop(r[0], Arrays.copyOfRange(r, 1, r.length));
             }
@@ -10450,6 +10688,13 @@ public final class DeskEngine {
             c.stopFx.remove(Integer.valueOf(r.effect()));
             if (!Arrays.equals(fxBefore.get(r.effect()), r.chans())) {
                 c.fxRuns.add(run);
+                Effects.Effect se = fx.settings(r);
+                if (se != null) {
+                    c.fxh.copy.put(r.effect(), Effects.copyOf(se));
+                }
+                if (fxDelayMan.containsKey(r.effect())) {
+                    c.fxh.delay.put(r.effect(), fxDelayMan.get(r.effect()));
+                }
             }
         }
         if (cueFxStopAll && !fxBefore.isEmpty()) {
@@ -10930,6 +11175,10 @@ public final class DeskEngine {
             for (int n : ns) {
                 map.remove(n);
                 labels.remove(PAL_KINDS[k] + " " + n);
+                if (PAL_KINDS[k].equals("PRESET")) {
+                    presetFx.remove(n);
+                    presetFxh.remove(n);
+                }
             }
             message = "Deleted " + PAL_NAMES[k] + " " + names(ns, true);
             return;
@@ -10959,6 +11208,7 @@ public final class DeskEngine {
                 labels.remove("SUB " + n);
                 subUp[s] = subDwell[s] = subDown[s] = 0;
                 subFx.get(s).clear();
+                subFxh[s].clear();
                 subBumpMode[s] = 0;
                 subInhibit[s] = false;
                 subFxMode[s] = 0;
@@ -11179,6 +11429,17 @@ public final class DeskEngine {
             pfx.put(Integer.toString(n), lt);
         });
         tag.put("presetFx", pfx);
+        CompoundTag sfh = new CompoundTag();
+        for (int s = 0; s < SUBS; s++) {
+            if (!subFxh[s].isEmpty()) {
+                sfh.put(Integer.toString(s), subFxh[s].toTag());
+            }
+        }
+        tag.put("subFxh", sfh);
+        CompoundTag pfh = new CompoundTag();
+        presetFxh.forEach((n, h) -> pfh.put(Integer.toString(n), h.toTag()));
+        tag.put("presetFxh", pfh);
+        tag.putIntArray("fxDelayMan", fxDelayMan.entrySet().stream().flatMapToInt(en -> java.util.stream.IntStream.of(en.getKey(), en.getValue())).toArray());
         CompoundTag lp = new CompoundTag();
         listProps.forEach((l, f) -> lp.putInt(Integer.toString(l), f));
         tag.put("listProps", lp);
@@ -11314,6 +11575,9 @@ public final class DeskEngine {
                     fxl.add(new net.minecraft.nbt.IntArrayTag(r));
                 }
                 c.put("fxRuns", fxl);
+                if (!q.fxh.isEmpty()) {
+                    c.put("fxh", q.fxh.toTag());
+                }
                 if (!q.stopFx.isEmpty()) {
                     c.putIntArray("stopFx", q.stopFx.stream().mapToInt(Integer::intValue).toArray());
                 }
@@ -11555,6 +11819,23 @@ public final class DeskEngine {
                 runs.add(((net.minecraft.nbt.IntArrayTag) x).getAsIntArray());
             }
             presetFx.put(Integer.parseInt(k), runs);
+        }
+        for (FxHold h : subFxh) {
+            h.clear();
+        }
+        CompoundTag sfhl = tag.getCompound("subFxh");
+        for (String k : sfhl.getAllKeys()) {
+            subFxh[Integer.parseInt(k)].copyFrom(FxHold.fromTag(sfhl.getCompound(k)));
+        }
+        presetFxh.clear();
+        CompoundTag pfhl = tag.getCompound("presetFxh");
+        for (String k : pfhl.getAllKeys()) {
+            presetFxh.put(Integer.parseInt(k), FxHold.fromTag(pfhl.getCompound(k)));
+        }
+        fxDelayMan.clear();
+        int[] fdm = tag.getIntArray("fxDelayMan");
+        for (int i = 0; i + 1 < fdm.length; i += 2) {
+            fxDelayMan.put(fdm[i], fdm[i + 1]);
         }
         listProps.clear();
         CompoundTag lp = tag.getCompound("listProps");
@@ -11859,6 +12140,9 @@ public final class DeskEngine {
                             cue.stopFx.add(sf);
                         }
                         cue.stopAllFx = c.getBoolean("stopAllFx");
+                        if (c.contains("fxh")) {
+                            cue.fxh.copyFrom(FxHold.fromTag(c.getCompound("fxh")));
+                        }
                     }
                     unbits(c.getByteArray("autoBlk"), cue.autoBlk);
                     int[] ea3 = c.getIntArray("eosAttr3");

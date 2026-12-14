@@ -11,6 +11,7 @@
 - Moving lights that follow a player: Trackables (the players) and Focus Points (fixed or tracking a player, with a height) lists, `Focus Point n`, `Track`, `Height`, `Fixed`, `Record Focus Point`, `[chans] Focus Point n`; Pan and Tilt are worked out each tick from the patched fixture's position, stored like an effect so cues record and stop it; Augment3d marks players and Focus Points.
 - Color paths per channel in a cue: `[chans] Cue n Path p`; by hand `[chans] Path p` kept by the next Record / Update; red / blue `c` in Live; the Color Path display draws every path's fade with a scrub bar and Replay (CP2).
 - Blind on a By Type palette: leader blue, discrete data white, followers magenta (T6). Subs get fader types Rate Master and Effect Master (S3); a sub set by command blinks its bump LED until its fader is moved, and `s` marks channels shielded by an Exclusive sub (S9). Effect attributes Build, Break Mode, Bounce Channels and Forward (F7). Delete Focus Point waits for the second Enter.
+- Effects are copied into cues, subs and presets, not referenced (editing the effect later changes nothing recorded); `Effect n Delay t`, `Cue c Effect n Delay t` / `Part p`, an effect in a part also waits for the part's delay; Copy To / Move To / Delete of subs and presets carry their effects (F13).
 - Temporary fader lists: `Load` + an empty fader's button, then Presets / Palettes on the Direct Selects (or `Fader 10 Preset 1 Preset 2 Enter`), Enter makes a cue list with a cue per item on that fader (T9).
 
 ### Web mirror
