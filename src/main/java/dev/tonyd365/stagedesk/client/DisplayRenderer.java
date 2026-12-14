@@ -231,7 +231,8 @@ final class DisplayRenderer {
             case Displays.PARK -> list(e, m, "Park", new String[] {"Chan / Address", "Parked at", "Scaled", "Channels"},
                     new double[] {1, 9, 16, 22}, parkRows(e));
             case Displays.INUSE -> list(e, m, "Channels In Use", new String[] {"Chan", "Level", "Type"}, new double[] {1, 8, 15}, inUseRows(e));
-            case Displays.SNAPSHOTS -> list(e, m, "Snapshots", new String[] {"#", "Monitor 1", "Monitor 2"}, new double[] {1, 6, 26}, snapRows(e));
+            case Displays.SNAPSHOTS -> list(e, m, "Snapshots", new String[] {"#", "Label", "Faders", "Encoders", "Direct Selects", "Monitors"},
+                    new double[] {1, 5, 14, 20, 27, 35}, snapRows(e));
             case Displays.MACROS -> {
                 if (e.macroEdit >= 0) {
                     // Macro Editor: one row per keystroke, the cursor row gold (keys typed go in there)
@@ -2354,8 +2355,12 @@ final class DisplayRenderer {
 
     private static List<String[]> snapRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
-        r.add(new String[] {"+", "New snapshot (records the current layout)", ""});
-        e.snapshots.forEach((n, t) -> r.add(new String[] {Integer.toString(n), tabsOf(t, 0), tabsOf(t, 1)}));
+        r.add(new String[] {"+", "New snapshot: records the monitors (Record Snapshot n adds more)", "", "", "", ""});
+        e.snapshots.forEach((n, t) -> {
+            int el = DeskEngine.snapshotBits(t);
+            r.add(new String[] {Integer.toString(n), e.labels.getOrDefault("SNAPSHOT " + n, ""),
+                (el & 2) != 0 ? "Yes" : "-", (el & 4) != 0 ? "Yes" : "-", (el & 8) != 0 ? "Yes" : "-", (el & 1) != 0 ? tabsOf(t, 0) + " | " + tabsOf(t, 1) : "-"});
+        });
         return r;
     }
 

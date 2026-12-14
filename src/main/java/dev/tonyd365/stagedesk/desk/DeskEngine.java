@@ -3469,6 +3469,85 @@ public final class DeskEngine {
     public int learning = -1;
     /** Display snapshots: each the tabs of both monitors. */
     public final TreeMap<Integer, CompoundTag> snapshots = new TreeMap<>();
+    /** N1/N3: what a snapshot can hold: the monitors' tabs, the fader layout, the encoder page, the Direct Selects banks. */
+    public static final String[] SNAP_COLS = {"Monitors", "Faders", "Encoders", "Direct Selects"};
+    static final java.util.Map<String, Integer> SNAP_BITS = java.util.Map.of("SNMON", 1, "SNFAD", 2, "SNENC", 4, "SNDS", 8);
+
+    /** Adds the chosen elements of the desk to a snapshot (the monitors are already in it, from displays.save). */
+    private void captureSnapshot(CompoundTag st, int el) {
+        st.putInt("elements", el);
+        if ((el & 2) != 0) {
+            st.putInt("sFaderMode", faderMode);
+            st.putIntArray("sFaderMap", faderMap.clone());
+        }
+        if ((el & 4) != 0) {
+            st.putInt("sEncPage", encPage);
+        }
+        if ((el & 8) != 0) {
+            st.putIntArray("sDsBanks", dsBanks.clone());
+        }
+    }
+
+    /** The elements a snapshot holds (old snapshots: the monitors). */
+    public static int snapshotBits(CompoundTag st) {
+        return st.contains("elements") ? st.getInt("elements") : 1;
+    }
+
+    public static String snapshotWhat(CompoundTag st) {
+        int el = snapshotBits(st);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < SNAP_COLS.length; i++) {
+            if ((el & (1 << i)) != 0) {
+                sb.append(sb.isEmpty() ? "" : ", ").append(SNAP_COLS[i]);
+            }
+        }
+        return sb.toString();
+    }
+
+    /** Brings a snapshot back: whatever elements it holds. */
+    public void recallSnapshot(CompoundTag st) {
+        int el = snapshotBits(st);
+        if ((el & 1) != 0) {
+            displays.load(st.copy());
+        }
+        if ((el & 2) != 0 && st.contains("sFaderMap")) {
+            faderMode = st.getInt("sFaderMode");
+            copy(st.getIntArray("sFaderMap"), faderMap);
+        }
+        if ((el & 4) != 0) {
+            encPage = st.getInt("sEncPage");
+        }
+        if ((el & 8) != 0 && st.contains("sDsBanks")) {
+            copy(st.getIntArray("sDsBanks"), dsBanks);
+        }
+    }
+
+    /** `Snapshot n {Faders} Enter`: switches an element of a recorded snapshot on (recording the desk's present state of it) or off. */
+    private void snapshotElements(int sn, List<String> t) {
+        CompoundTag st = snapshots.get(sn);
+        int el = snapshotBits(st);
+        for (String w : t.subList(2, t.size())) {
+            int b = SNAP_BITS.getOrDefault(w, 0);
+            if (b == 0) {
+                throw new IllegalArgumentException("Snapshot n: Monitors, Faders, Encoders or Direct Selects");
+            }
+            if ((el & b) != 0) {
+                el &= ~b;
+            } else {
+                CompoundTag now = new CompoundTag();
+                displays.save(now);
+                captureSnapshot(now, b);
+                for (String k : now.getAllKeys()) {
+                    if (!k.equals("elements") && (b == 1 ? !k.startsWith("s") || k.startsWith("sc") : k.startsWith("s"))) {
+                        st.put(k, now.get(k));
+                    }
+                }
+                el |= b;
+            }
+        }
+        st.putInt("elements", el);
+        message = "Snapshot " + sn + ": " + snapshotWhat(st);
+    }
 
     {
         Arrays.fill(parked, -1);
@@ -4980,7 +5059,7 @@ public final class DeskEngine {
                 runCueOnList(c.execList, c.execCue, -1, -1, 0, true);
             }
             if (c.execSnap >= 0 && snapshots.containsKey(c.execSnap)) {
-                displays.load(snapshots.get(c.execSnap).copy());
+                recallSnapshot(snapshots.get(c.execSnap));
             }
         } finally {
             execDepth--;
@@ -7493,7 +7572,11 @@ public final class DeskEngine {
                     if (!snapshots.containsKey(sn)) {
                         throw new IllegalArgumentException("no snapshot " + sn);
                     }
-                    displays.load(snapshots.get(sn).copy());
+                    if (t.size() > 2) {
+                        snapshotElements(sn, t);
+                        return;
+                    }
+                    recallSnapshot(snapshots.get(sn));
                     message = "Snapshot " + sn + (labels.containsKey("SNAPSHOT " + sn) ? ": " + labels.get("SNAPSHOT " + sn) : "");
                 }
                 case "UPDATE" -> update(t.subList(1, t.size()));
@@ -9005,10 +9088,15 @@ public final class DeskEngine {
             if (sn < 1 || sn > 9999) {
                 throw new IllegalArgumentException("snapshot 1-9999");
             }
+            int el = 1;
+            for (String w : tt) {
+                el |= SNAP_BITS.getOrDefault(w, 0);
+            }
             CompoundTag st = new CompoundTag();
             displays.save(st);
+            captureSnapshot(st, el);
             snapshots.put(sn, st);
-            message = "Snapshot " + sn + " recorded";
+            message = "Snapshot " + sn + " recorded (" + snapshotWhat(st) + ")";
             return;
         }
         if (!tt.isEmpty() && palKind(tt.get(0)) >= 0) {

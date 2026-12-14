@@ -543,6 +543,9 @@ public final class DeskLayout {
         if (e.curveEdit >= 0) {
             return CURVE_PAGES;
         }
+        if (tk.size() >= 2 && tk.contains("SNAPSHOT")) {
+            return SNAP_PAGES;
+        }
         if (e.fxEdit >= 0) {
             var fe = e.fx.effects.get(e.fxEdit);
             return fe != null && Effects.relative(fe.type) ? FX_REL_PAGES : FX_CHART_PAGES;
@@ -625,6 +628,7 @@ public final class DeskLayout {
         {"ONSTATE", "OFFSTATE", "LEVELK", "VARIABLE", "INSBEFORE", "MEDONE"}};
     public static final String[][] FX_REL_PAGES = {{"FORM", "SCALE", "GAMMA", "SIZEK", "ROTATE", "SMOOTH"},
         {"MIRROR", "SUBDIV", "DRAW", "VARIABLE", "TYPE", "MEDONE"}};
+    public static final String[][] SNAP_PAGES = {{"SNMON", "SNFAD", "SNENC", "SNDS", "LABEL"}};
     public static final String[][] REC_PRESET_PAGES = {{"ALLNPS", "LABEL", "CATFOCUS", "CATCOLOR", "CATBEAM", "CATINT"}};
     public static final String[][] PALETTE_PAGES = {PALETTE_SOFT, {"DISCRETE", "CLEANUP", "OFFSET", "LABEL", "UPDATE", "QUERY"}};
 

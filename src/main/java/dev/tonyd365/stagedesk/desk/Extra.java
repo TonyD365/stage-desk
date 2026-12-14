@@ -36,6 +36,10 @@ final class Extra {
         k("SMOOTH", "Smooth", "Smooth: rounds the pattern graph (the number is the passes).", "Smooth 2 Enter");
         k("SUBDIV", "Subdivide", "Subdivide: repeats the pattern graph n times in one cycle.", "Subdivide 2 Enter");
         k("DRAW", "Draw", "Draw: sets one point of the pattern graph (Draw 12 At 50).", "Draw 1 2 At 5 0 Enter");
+        k("SNMON", "Monitors", "Monitors: the tabs of both monitors. Record Snapshot n {Faders} ... adds elements; Snapshot n {Monitors} Enter switches one on or off.", "Record Snapshot 1 Faders Enter");
+        k("SNFAD", "Faders", "Faders: the fader page and what is loaded on the faders.", "Record Snapshot 1 Faders Enter");
+        k("SNENC", "Encoders", "Encoders: the encoder page.", "Record Snapshot 1 Encoders Enter");
+        k("SNDS", "Direct\nSelects", "Direct Selects: what the three Direct Selects banks show.", "Record Snapshot 1 Direct Selects Enter");
         k("CURPOINTS", "Points", "Points: sets how many points the curve has (2 to 100); the shape is kept.", "Points 1 0 Enter");
         k("CURSTEP", "Stepped", "Stepped: the curve holds each point's value until the next one.", "Stepped");
         k("CURINTERP", "Inter-\npolated", "Interpolated: straight lines between the points of the curve.", "Interpolated");

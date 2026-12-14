@@ -905,8 +905,14 @@ public class DeskBlock extends BaseEntityBlock {
                     e.message = "Snapshot " + n + " recorded";
                 } else {
                     var keys = new java.util.ArrayList<>(e.snapshots.keySet());
-                    if (row - 1 < keys.size()) {
-                        e.displays.load(e.snapshots.get(keys.get(row - 1)).copy());
+                    if (row - 1 < keys.size() && col >= 14) {
+                        // a tap on an element column switches that element of the snapshot on or off
+                        int ci = col < 20 ? 1 : col < 27 ? 2 : col < 35 ? 3 : 0;
+                        e.tokens.clear();
+                        e.tokens.addAll(java.util.List.of("SNAPSHOT", Integer.toString(keys.get(row - 1)), java.util.List.of("SNMON", "SNFAD", "SNENC", "SNDS").get(ci)));
+                        e.key("ENTER");
+                    } else if (row - 1 < keys.size()) {
+                        e.recallSnapshot(e.snapshots.get(keys.get(row - 1)));
                         e.message = "Snapshot " + keys.get(row - 1);
                     }
                 }

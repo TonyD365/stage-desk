@@ -459,6 +459,12 @@ being recorded) and `Keys`, the recorded keys by name.
 **Tap:** the `+` row records both monitors' tabs as the next snapshot (`Snapshot n recorded`); any
 other row restores that layout of tabs (`Snapshot n`).
 
+### Snapshot elements (N1, N3)
+
+A snapshot holds up to four elements: **Monitors** (the tabs of both monitors), **Faders** (the fader page and what is loaded on the faders), **Encoders** (the encoder page) and **Direct Selects** (what the three banks show). `Record Snapshot n Enter` records the monitors; add the element softkeys to the command (`Record Snapshot 2 {Faders} {Encoders} {Direct Selects} Enter`) to record those too. Recalling a snapshot restores only the elements it holds.
+
+The list has a column for each element (Yes when it is in the snapshot). `Snapshot n {Faders} Enter` switches an element off for that snapshot, or on again (recording the desk's present state of it); a tap on a Faders, Encoders, Direct Selects or Monitors cell does the same. The Label column shows the snapshot's label.
+
 ## Park (Tab 20)
 
 ![Park, tab 20](../images/wiki/doc-tab20.jpg)

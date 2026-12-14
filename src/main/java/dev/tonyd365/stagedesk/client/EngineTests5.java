@@ -26,6 +26,7 @@ final class EngineTests5 {
         subs();
         effects();
         curves();
+        snapshots();
     }
 
     private static void palettes() {
@@ -298,5 +299,34 @@ final class EngineTests5 {
             // fine
         }
         expect("C1 an unknown curve is refused", e.lists.get(e.list).get(1000).curve == 4);
+    }
+
+    private static void snapshots() {
+        // N1: Record Snapshot with elements; N3: elements switchable per snapshot
+        DeskEngine e = new DeskEngine();
+        e.encPage = 2;
+        fk(e, "REC SNAPSHOT 1 ENTER");
+        expect("N1 a snapshot holds the monitors by default " + e.message, DeskEngine.snapshotBits(e.snapshots.get(1)) == 1);
+        fk(e, "REC SNAPSHOT 2 SNFAD SNENC SNDS ENTER");
+        expect("N1 Record Snapshot with options adds Faders, Encoders, Direct Selects " + e.message, DeskEngine.snapshotBits(e.snapshots.get(2)) == 15);
+        e.encPage = 0;
+        e.faderMode = 4;
+        e.dsBanks[0] = 5;
+        fk(e, "SNAPSHOT 2 ENTER");
+        expect("N1 recalling it restores the encoder page, the fader page and the banks " + e.encPage + " " + e.faderMode + " " + e.dsBanks[0],
+                e.encPage == 2 && e.faderMode == 3 && e.dsBanks[0] == 0);
+        e.encPage = 0;
+        fk(e, "SNAPSHOT 1 ENTER");
+        expect("N1 a snapshot without encoders leaves the page alone", e.encPage == 0);
+        fk(e, "SNAPSHOT 2 SNENC ENTER");
+        expect("N3 an element switches off per snapshot " + e.message, DeskEngine.snapshotBits(e.snapshots.get(2)) == 11);
+        e.encPage = 3;
+        fk(e, "SNAPSHOT 1 SNENC ENTER");
+        expect("N3 switching it on records the present state", DeskEngine.snapshotBits(e.snapshots.get(1)) == 5 && e.snapshots.get(1).getInt("sEncPage") == 3);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        e.save(tag, true);
+        DeskEngine b = new DeskEngine();
+        b.load(tag);
+        expect("N1 the elements are saved", DeskEngine.snapshotBits(b.snapshots.get(2)) == 11);
     }
 }

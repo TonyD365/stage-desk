@@ -388,6 +388,12 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **点击:** `+` 行会把两块显示器当前的标签记录为下一个快照(`Snapshot n recorded`);其他行会恢复该标签布局(`Snapshot n`)。
 
+### Snapshot 的元素(N1、N3)
+
+一个 Snapshot 最多含四种元素:**Monitors**(两块显示器的标签页)、**Faders**(推子页和推子上载入的内容)、**Encoders**(编码轮页)和 **Direct Selects**(三个 bank 显示的内容)。`Record Snapshot n Enter` 记录 Monitors;在命令里加元素软键(`Record Snapshot 2 {Faders} {Encoders} {Direct Selects} Enter`)就一并记录。调用 Snapshot 只恢复它包含的元素。
+
+列表里每种元素一列(含有时显示 Yes)。`Snapshot n {Faders} Enter` 把该 Snapshot 的某个元素关掉,或再打开(记录台上当前的状态);点 Faders、Encoders、Direct Selects 或 Monitors 的格子效果相同。Label 列显示 Snapshot 的标签。
+
 ## Park(Tab 20)
 
 ![Park, tab 20](../images/wiki/doc-tab20.jpg)
