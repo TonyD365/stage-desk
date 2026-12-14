@@ -118,6 +118,8 @@ public class DeskBlockEntity extends BlockEntity {
     public String fileDialog = "", dialogFor = "", dialogShow = "";
     public int dialogVersion;
     public final boolean[] parts = new boolean[DeskEngine.SHOW_PARTS.length];
+    /** H1 / H3: the Advanced options of the partial open / merge dialog (target range, cue lists, Merge Channels, patch merge). */
+    public DeskEngine.ShowOpts opts = new DeskEngine.ShowOpts();
     /** A delete waiting for [Enter] (show name, version; "" none). */
     public String deleteShow = "";
     public int deleteVersion;
@@ -227,7 +229,7 @@ public class DeskBlockEntity extends BlockEntity {
                 chosen.add(DeskEngine.SHOW_PARTS[i]);
             }
         }
-        engine.takeShow(show, chosen, merge);
+        engine.takeShow(show, chosen, merge, opts);
         if (!merge) {
             showName = name;
             engine.savedEditCount = engine.editCount;
@@ -296,6 +298,7 @@ public class DeskBlockEntity extends BlockEntity {
         } else {
             // partial open: every part chosen; merge: none chosen, as on Eos
             java.util.Arrays.fill(parts, dialogFor.equals("open"));
+            opts = new DeskEngine.ShowOpts();
             fileDialog = "parts";
         }
     }
@@ -410,6 +413,17 @@ public class DeskBlockEntity extends BlockEntity {
                 int pi = (row - 3) * 2 + (left ? 0 : 1);
                 if (row >= 3 && row < 3 + (parts.length + 1) / 2 && pi < parts.length && x < 30) {
                     parts[pi] = !parts[pi];
+                } else if (row == 10 && !dialogFor.equals("cleartargets")) {
+                    // Advanced: Start / End target, Lists (typed on the keyboard display)
+                    engine.labelTarget = "SHOWADV " + (x < 14 ? "start" : x < 28 ? "end" : "lists");
+                    engine.labelBuf = "";
+                    engine.message = "Advanced " + (x < 14 ? "start target" : x < 28 ? "end target" : "cue lists (1 3 5-7)") + ": type it, Enter (empty: no bound)";
+                } else if (row == 11 && dialogFor.equals("merge")) {
+                    if (x < 14) {
+                        opts.mergeChannels = !opts.mergeChannels;
+                    } else if (x < 28) {
+                        opts.patchMerge = !opts.patchMerge;
+                    }
                 } else if (row == 9) {
                     if (x < 10) {
                         java.util.Arrays.fill(parts, dialogFor.equals("open")); // Reset
@@ -455,6 +469,22 @@ public class DeskBlockEntity extends BlockEntity {
                 if (!dialogFor.isEmpty() && fileDialog.isEmpty() && !engine.message.startsWith("Error")) {
                     nextDialog();
                 }
+            }
+        } else if (r.startsWith("ADV\t")) {
+            String[] a = r.split("\t", 3);
+            String v = a.length > 2 ? a[2].trim() : "";
+            try {
+                switch (a[1]) {
+                    case "start" -> opts.start = v.isEmpty() ? 0 : Integer.parseInt(v);
+                    case "end" -> opts.end = v.isEmpty() ? 0 : Integer.parseInt(v);
+                    default -> {
+                        opts.lists.clear();
+                        opts.lists.addAll(DeskEngine.parseNumbers(v));
+                    }
+                }
+                engine.message = "Advanced: " + opts.toText();
+            } catch (NumberFormatException x) {
+                engine.message = "Error: type numbers";
             }
         } else if (r.equals("SAVE")) {
             if (showName.isEmpty()) {
@@ -673,7 +703,7 @@ public class DeskBlockEntity extends BlockEntity {
         tag.put("archive", ar);
         tag.putString("showName", showName);
         tag.putString("fileUi", (fileOpen ? "1" : "0") + (fileMerge ? "1" : "0") + (fileClear ? "1" : "0") + (fileSetup ? "1" : "0") + "\t" + fileExpand + "\t" + fileSel + "\t" + fileDialog + "\t"
-                + dialogFor + "\t" + dialogShow + "\t" + dialogVersion + "\t" + deleteShow);
+                + dialogFor + "\t" + dialogShow + "\t" + dialogVersion + "\t" + deleteShow + "\t" + opts.toText());
         byte[] pb = new byte[parts.length];
         for (int i = 0; i < parts.length; i++) {
             pb[i] = (byte) (parts[i] ? 1 : 0);
@@ -716,7 +746,10 @@ public class DeskBlockEntity extends BlockEntity {
         }
         showName = tag.getString("showName");
         String[] ui = tag.getString("fileUi").split("\t", -1);
-        if (ui.length == 8) {
+        if (ui.length == 9) {
+            opts = DeskEngine.ShowOpts.fromText(ui[8]);
+        }
+        if (ui.length >= 8) {
             fileOpen = ui[0].charAt(0) == '1';
             fileMerge = ui[0].charAt(1) == '1';
             fileClear = ui[0].length() > 2 && ui[0].charAt(2) == '1';

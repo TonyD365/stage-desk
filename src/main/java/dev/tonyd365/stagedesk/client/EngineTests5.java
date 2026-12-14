@@ -36,6 +36,7 @@ final class EngineTests5 {
         patchText();
         magicSheets();
         subgroupsAndIcons();
+        showMergeOptions();
     }
 
     private static void palettes() {
@@ -854,5 +855,82 @@ final class EngineTests5 {
         DeskEngine c2 = new DeskEngine();
         c2.load(t2);
         expect("G6 the icon is saved", c2.groupIcon(3).equals("+"));
+    }
+
+    private static void recCue(DeskEngine e, String levels, String rec) {
+        fk(e, levels);
+        fk(e, rec);
+        fk(e, "CLR CLR");
+    }
+
+    /** H1 Advanced partial open / merge, H3 merge options. */
+    private static void showMergeOptions() {
+        DeskEngine src = new DeskEngine();
+        for (int g = 1; g <= 5; g++) {
+            src.groups.put(g, new int[] {g});
+        }
+        src.macros.put(1, java.util.List.of("HOME"));
+        src.macros.put(7, java.util.List.of("HOME"));
+        recCue(src, "1 AT 5 0 ENTER", "REC CUE 1 ENTER");
+        recCue(src, "2 AT 6 0 ENTER", "REC CUE 2 ENTER");
+        recCue(src, "3 AT 7 0 ENTER", "REC CUE 3 SLASH 1 ENTER");
+        src.patch[4] = 101;
+        src.patch[5] = 105;
+        CompoundTag tag = new CompoundTag();
+        src.save(tag, true);
+
+        DeskEngine e = new DeskEngine();
+        e.groups.put(9, new int[] {9});
+        var o = new DeskEngine.ShowOpts();
+        o.start = 2;
+        o.end = 3;
+        e.takeShow(tag, java.util.Set.of("Groups", "Macros"), true, o);
+        expect("H1 Merge with Start 2 End 3 takes groups 2 and 3 only " + e.groups.keySet(), e.groups.keySet().equals(java.util.Set.of(2, 3, 9)));
+        expect("H1 and no macro outside the range", e.macros.isEmpty());
+        e = new DeskEngine();
+        o = new DeskEngine.ShowOpts();
+        o.lists.add(1);
+        e.takeShow(tag, java.util.Set.of("Cues"), true, o);
+        expect("H1 Lists 1 takes cue list 1 and not list 3's cues " + e.lists.keySet(), e.lists.containsKey(1) && !e.lists.containsKey(3) && e.lists.get(1).size() == 2);
+        e = new DeskEngine();
+        o = new DeskEngine.ShowOpts();
+        o.start = 2;
+        e.takeShow(tag, java.util.Set.of("Cues"), true, o);
+        expect("H1 a start cue leaves the earlier cues out " + e.lists.get(1).keySet(), !e.lists.get(1).containsKey(1000) && e.lists.get(1).containsKey(2000));
+        // partial open with lists: the cues not chosen are cleared
+        e = new DeskEngine();
+        recCue(e, "9 AT 5 0 ENTER", "REC CUE 8 ENTER");
+        o = new DeskEngine.ShowOpts();
+        o.lists.add(1);
+        e.takeShow(tag, java.util.Set.of("Cues"), false, o);
+        expect("H1 partial open clears what was not chosen " + e.lists.get(1).keySet(), !e.lists.get(1).containsKey(8000) && e.lists.get(1).size() == 2);
+
+        // H3 merge channels
+        e = new DeskEngine();
+        recCue(e, "1 AT 2 0 ENTER", "REC CUE 1 ENTER");
+        o = new DeskEngine.ShowOpts();
+        e.takeShow(tag, java.util.Set.of("Cues"), true, o);
+        expect("H3 without Merge Channels the cue is replaced", !e.lists.get(1).get(1000).expl[7]);
+        e = new DeskEngine();
+        recCue(e, "8 AT 9 0 ENTER", "REC CUE 1 ENTER");
+        o = new DeskEngine.ShowOpts();
+        o.mergeChannels = true;
+        e.takeShow(tag, java.util.Set.of("Cues"), true, o);
+        var mc = e.lists.get(1).get(1000);
+        expect("H3 Merge Channels keeps this cue's moves and adds the incoming ones", mc.expl[7] && mc.expl[0] && mc.levels[0] == 50 && mc.levels[7] == 90);
+        // patch merge
+        e = new DeskEngine();
+        e.patch[0] = 1;
+        e.patch[4] = 50;
+        o = new DeskEngine.ShowOpts();
+        o.patchMerge = true;
+        e.takeShow(tag, java.util.Set.of("Patch"), true, o);
+        expect("H3 Merge Patch takes only the channels patched in the file " + e.patch[0] + " " + e.patch[4] + " " + e.patch[5], e.patch[0] == 1 && e.patch[4] == 101 && e.patch[5] == 105);
+        e = new DeskEngine();
+        e.patch[0] = 1;
+        e.takeShow(tag, java.util.Set.of("Patch"), true, new DeskEngine.ShowOpts());
+        expect("H3 a plain merge of the patch takes the file's whole patch " + e.patch[0] + " " + src.patch[0], e.patch[0] == src.patch[0] && e.patch[4] == 101);
+        var rt = DeskEngine.ShowOpts.fromText(o.toText());
+        expect("H1 the options are sent as text", rt.patchMerge && rt.start == 0 && DeskEngine.parseNumbers("1 3 5-7").equals(java.util.Set.of(1, 3, 5, 6, 7)));
     }
 }

@@ -727,6 +727,12 @@ written **bold** (its newest version), and its arrow lists the older ones.
   `Reset`, `Deselect All`, `OK`, `Cancel`. Parts left out are cleared, as on Eos.
 - **Merge > Show File Archive > show**: the same screen with nothing chosen; only the chosen parts come in, over the
   existing ones; everything else stays.
+- **Advanced (H1) and merge options (H3).** Below the parts, both screens have `Start`, `End` and `Lists`: tap one and type
+  a number on the keyboard display, `Enter` (nothing: no bound). Start / End bound the targets taken (cue numbers for
+  cues; group, palette, preset, sub, effect, macro and snapshot numbers; channel numbers for the patch), `Lists` (`1 3 5-7`)
+  the cue lists taken. In a partial open, what is not chosen is still cleared. The Merge screen also has two switches:
+  `Merge Channels` puts the moves of an incoming cue into the cue of the same number here (instead of replacing it) and
+  `Merge Patch` takes only the channels that are patched in the file (instead of its whole patch).
 - **New**: after the save warning, `Do you really want to create a new show?` `OK` / `Cancel`.
 - **Delete**: select a show (or a version) under Open, press `Delete`, then `Enter`.
 

@@ -898,6 +898,66 @@ public final class DeskEngine {
     /** Takes components of a saved show: partial open (merge false) clears the components not taken, as Eos does; merge keeps
      * them and lays the incoming targets over the existing ones. */
     public void takeShow(CompoundTag show, java.util.Set<String> parts, boolean merge) {
+        takeShow(show, parts, merge, new ShowOpts());
+    }
+
+    /** H1 {Advanced} and H3 merge options of a partial open / merge: {@code start} / {@code end} bound the targets taken (0: no
+     * bound; cue numbers for cues), {@code lists} the cue lists taken (empty: all), {@code mergeChannels} merges the moves of an
+     * incoming cue into the cue of the same number instead of replacing it, {@code patchMerge} takes only the patched channels
+     * of the incoming patch. */
+    public static final class ShowOpts {
+        public int start, end;
+        public final java.util.Set<Integer> lists = new java.util.TreeSet<>();
+        public boolean mergeChannels, patchMerge;
+
+        public boolean in(int n) {
+            return (start <= 0 || n >= start) && (end <= 0 || n <= end);
+        }
+
+        public boolean plain() {
+            return start <= 0 && end <= 0 && lists.isEmpty() && !mergeChannels && !patchMerge;
+        }
+
+        public String toText() {
+            return start + "," + end + "," + lists.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(" ")) + "," + (mergeChannels ? 1 : 0)
+                    + "," + (patchMerge ? 1 : 0);
+        }
+
+        public static ShowOpts fromText(String s) {
+            ShowOpts o = new ShowOpts();
+            String[] p = s.split(",", -1);
+            if (p.length == 5) {
+                o.start = Integer.parseInt(p[0]);
+                o.end = Integer.parseInt(p[1]);
+                for (String l : p[2].trim().split(" ")) {
+                    if (!l.isEmpty()) {
+                        o.lists.add(Integer.parseInt(l));
+                    }
+                }
+                o.mergeChannels = p[3].equals("1");
+                o.patchMerge = p[4].equals("1");
+            }
+            return o;
+        }
+    }
+
+    /** The list numbers of a typed list: "1 3 5-7". */
+    public static java.util.Set<Integer> parseNumbers(String s) {
+        java.util.Set<Integer> r = new java.util.TreeSet<>();
+        for (String w : s.trim().split("[ ,]+")) {
+            if (w.isEmpty()) {
+                continue;
+            }
+            int d = w.indexOf('-');
+            int a = Integer.parseInt(d > 0 ? w.substring(0, d) : w), b = d > 0 ? Integer.parseInt(w.substring(d + 1)) : a;
+            for (int i = a; i <= b && i - a < 999; i++) {
+                r.add(i);
+            }
+        }
+        return r;
+    }
+
+    public void takeShow(CompoundTag show, java.util.Set<String> parts, boolean merge, ShowOpts o) {
         DeskEngine src = new DeskEngine();
         src.load(show);
         for (String part : SHOW_PARTS) {
@@ -912,8 +972,32 @@ public final class DeskEngine {
                         lists.clear();
                     }
                     from.lists.forEach((n, l) -> {
+                        if (take && !o.lists.isEmpty() && !o.lists.contains(n)) {
+                            return;
+                        }
                         TreeMap<Integer, Cue> mine = lists.computeIfAbsent(n, k -> new TreeMap<>());
                         l.forEach((k, c) -> {
+                            if (take && !o.in(k / 1000)) {
+                                return;
+                            }
+                            Cue have = mine.get(k);
+                            if (merge && o.mergeChannels && have != null) {
+                                // H3 Merge Channels: the incoming cue's moves go into the cue that is here
+                                for (int ch = 0; ch < CHANNELS; ch++) {
+                                    if (c.expl[ch]) {
+                                        have.levels[ch] = c.levels[ch];
+                                        have.expl[ch] = true;
+                                        have.refs[ch * (NP + 1)] = c.refs[ch * (NP + 1)];
+                                    }
+                                    for (int q = 0; q < NP; q++) {
+                                        if (c.explP[ch * NP + q]) {
+                                            have.params[ch * NP + q] = c.params[ch * NP + q];
+                                            have.explP[ch * NP + q] = true;
+                                        }
+                                    }
+                                }
+                                return;
+                            }
                             Cue cc = new Cue();
                             cc.copyFrom(c);
                             mine.put(k, cc);
@@ -932,7 +1016,14 @@ public final class DeskEngine {
                     if (!merge) {
                         groups.clear();
                     }
-                    groups.putAll(from.groups);
+                    from.groups.forEach((n, v) -> {
+                        if (!take || o.in(n)) {
+                            groups.put(n, v.clone());
+                            if (from.groupSubs.containsKey(n)) {
+                                groupSubs.put(n, from.groupSubs.get(n).clone());
+                            }
+                        }
+                    });
                     copyLabels(from, "GROUP ", merge);
                 }
                 case "Palettes", "Presets" -> {
@@ -940,13 +1031,26 @@ public final class DeskEngine {
                         if (!merge) {
                             palettes.get(kind).clear();
                         }
-                        from.palettes.get(kind).forEach((n, v) -> palettes.get(kind).put(n, v.clone()));
+                        from.palettes.get(kind).forEach((n, v) -> {
+                            if (!take || o.in(n)) {
+                                palettes.get(kind).put(n, v.clone());
+                                if (kind.equals("PRESET")) {
+                                    if (from.presetFx.containsKey(n)) {
+                                        presetFx.put(n, from.presetFx.get(n));
+                                        presetFxh.put(n, from.presetFxh.get(n));
+                                    }
+                                }
+                            }
+                        });
                         copyLabels(from, kind + " ", merge);
                     }
                 }
                 case "Subs" -> {
                     for (int sb = 0; sb < SUBS; sb++) {
                         boolean has = from.subUsed(sb);
+                        if (take && !o.in(sb + 1)) {
+                            continue;
+                        }
                         if (has || !merge) {
                             System.arraycopy(from.subContent[sb], 0, subContent[sb], 0, CHANNELS);
                             System.arraycopy(from.sp(sb), 0, sp(sb), 0, sp(sb).length);
@@ -964,27 +1068,53 @@ public final class DeskEngine {
                     if (!merge) {
                         fx.effects.clear();
                     }
-                    fx.effects.putAll(from.fx.effects);
+                    from.fx.effects.forEach((n, f) -> {
+                        if (!take || o.in(n)) {
+                            fx.effects.put(n, f);
+                        }
+                    });
                 }
                 case "Macros" -> {
                     if (!merge) {
                         macros.clear();
                     }
-                    from.macros.forEach((n, m) -> macros.put(n, new ArrayList<>(m)));
+                    from.macros.forEach((n, m) -> {
+                        if (!take || o.in(n)) {
+                            macros.put(n, new ArrayList<>(m));
+                        }
+                    });
                 }
                 case "Snapshots" -> {
                     if (!merge) {
                         snapshots.clear();
                     }
-                    snapshots.putAll(from.snapshots);
+                    from.snapshots.forEach((n, sn) -> {
+                        if (!take || o.in(n)) {
+                            snapshots.put(n, sn);
+                        }
+                    });
                 }
                 case "Curves" -> {
                     System.arraycopy(from.userCurve, 0, userCurve, 0, userCurve.length);
                     System.arraycopy(from.curve, 0, curve, 0, CHANNELS);
                 }
                 case "Patch" -> {
-                    System.arraycopy(from.patch, 0, patch, 0, CHANNELS);
-                    System.arraycopy(from.type, 0, type, 0, CHANNELS);
+                    if (merge && take && o.patchMerge) {
+                        // H3 patch merge: only the channels patched in the incoming show
+                        for (int ch = 0; ch < CHANNELS; ch++) {
+                            if (from.patch[ch] > 0 && o.in(ch + 1)) {
+                                patch[ch] = from.patch[ch];
+                                type[ch] = from.type[ch];
+                            }
+                        }
+                    } else {
+                        for (int ch = 0; ch < CHANNELS; ch++) {
+                            if (!take || o.in(ch + 1)) {
+                                patch[ch] = from.patch[ch];
+                                type[ch] = from.type[ch];
+                            }
+                        }
+                    }
                 }
                 default -> { }
             }
@@ -13236,6 +13366,11 @@ public final class DeskEngine {
         switch (k) {
             case "ENTER" -> {
                 String[] p = labelTarget.split(" ");
+                if (p[0].equals("SHOWADV")) {
+                    fileRequest = "ADV\t" + p[1] + "\t" + labelBuf;
+                    labelTarget = "";
+                    return;
+                }
                 if (labelTarget.equals("SHOWNAME")) {
                     // Save As: the typed name, then [Enter]
                     fileRequest = "SAVEAS\t" + labelBuf.trim();

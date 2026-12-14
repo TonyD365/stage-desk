@@ -2644,6 +2644,26 @@ final class DisplayRenderer {
                     fl(1, x, x + 12, s - LIST_ROW_H + 0.12, s - 0.06, 0x6A6C72, be.parts[i] ? 0x5A5C62 : 0x101012);
                     textC(DeskEngine.SHOW_PARTS[i], x, x + 12, s - 0.32, 0.55, be.parts[i] ? TXT : GREY);
                 }
+                if (!be.dialogFor.equals("cleartargets")) {
+                    // H1 Advanced: the target range and the cue lists taken
+                    String[] adv = {"Start: " + (be.opts.start > 0 ? be.opts.start : "-"), "End: " + (be.opts.end > 0 ? be.opts.end : "-"),
+                        "Lists: " + (be.opts.lists.isEmpty() ? "all" : be.opts.lists.toString().replace("[", "").replace("]", "").replace(",", ""))};
+                    double[] ax = {2, 16, 30};
+                    for (int i = 0; i < 3; i++) {
+                        double s = LIST_TOP - 10 * LIST_ROW_H + dlgOff;
+                        fl(1, ax[i], ax[i] + 12, s - LIST_ROW_H + 0.12, s - 0.06, 0x6A6C72, 0x101012);
+                        textC(fit(adv[i], 0.55, 11.5), ax[i], ax[i] + 12, s - 0.32, 0.55, TXT);
+                    }
+                    if (be.dialogFor.equals("merge")) {
+                        boolean[] on = {be.opts.mergeChannels, be.opts.patchMerge};
+                        String[] nm = {"Merge Channels", "Merge Patch"};
+                        for (int i = 0; i < 2; i++) {
+                            double s = LIST_TOP - 11 * LIST_ROW_H + dlgOff;
+                            fl(1, ax[i], ax[i] + 12, s - LIST_ROW_H + 0.12, s - 0.06, 0x6A6C72, on[i] ? 0x5A5C62 : 0x101012);
+                            textC(nm[i], ax[i], ax[i] + 12, s - 0.32, 0.55, on[i] ? TXT : GREY);
+                        }
+                    }
+                }
                 String[] b = {"Reset", "Deselect All", "OK", "Cancel"};
                 for (int i = 0; i < 4; i++) {
                     double s = LIST_TOP - 9 * LIST_ROW_H + dlgOff, x = 2 + i * 10;

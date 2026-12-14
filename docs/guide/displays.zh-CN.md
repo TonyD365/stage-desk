@@ -621,6 +621,7 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 - **Save As...**:在标签键盘上输入名字,按 `Enter`。
 - **Open > Show File Archive > Show**(或它的旧版本):如果当前 Show 有未保存的修改,先弹出保存提示(`Save`、`Save As`、`Continue w/o Saving`、`Cancel`),然后是部分打开界面:默认全部选中(Cues、Groups、Palettes、Presets、Subs、Effects、Macros、Snapshots、Curves、Patch),点一下取消某部分,`Reset`、`Deselect All`、`OK`、`Cancel`。没选的部分会被清空,同 Eos。
 - **Merge > Show File Archive > Show**:同样的界面,默认全部不选;只把选中的部分合并进来,其他保持不变。
+- **Advanced(H1)与合并选项(H3)。** 两个界面在各部分下面都有 `Start`、`End` 和 `Lists`:点一个,在键盘显示上输入数字,`Enter`(留空即不限)。Start / End 限定要取的目标(Cue 用 cue 编号;Group、Palette、Preset、Sub、Effect、Macro、Snapshot 用各自编号;Patch 用通道号),`Lists`(`1 3 5-7`)限定要取的 Cue 列表。部分打开时,没选的内容照样清空。Merge 界面另有两个开关:`Merge Channels` 把传入 cue 的动作并进这里同编号的 cue(而不是替换它);`Merge Patch` 只取文件里已补丁的通道(而不是它的整个补丁)。
 - **New**:先保存提示,然后 `Do you really want to create a new show?` `OK` / `Cancel`。
 - **删除**:在 Open 下选中一个 Show(或版本),按 `Delete`,再按 `Enter`。
 
