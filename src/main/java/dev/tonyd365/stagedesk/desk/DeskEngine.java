@@ -2915,11 +2915,11 @@ public final class DeskEngine {
                 message = "Proportion " + (hasNum ? v + "%" : "removed") + ": " + channelRange(chans);
             }
             case "CURVE" -> {
-                int v = hasNum ? (int) Math.max(0, Math.min(6, number(t, ai + 1))) : 0;
+                int v = hasNum ? curveRef(number(t, ai + 1)) : 0;
                 for (int ch : chans) {
                     curve[ch] = v;
                 }
-                message = "Curve " + (hasNum ? Integer.toString(v) : "removed") + ": " + channelRange(chans);
+                message = "Curve " + (hasNum ? curveName(v) : "removed") + ": " + channelRange(chans);
             }
             default -> {
                 boolean[] flag = switch (attr) {
@@ -2997,7 +2997,118 @@ public final class DeskEngine {
     }
 
     public float curveOut(int c, float v) {
+        if (c >= 1000) {
+            Curve cv = curves.get(c - 1000);
+            if (cv == null) {
+                return v;
+            }
+            int n = cv.pts.length;
+            float x = Math.max(0, Math.min(1, v / 100F)) * (n - 1);
+            int i = Math.min(n - 2, (int) Math.floor(x + 1e-4F));
+            if (cv.stepped) {
+                return cv.pts[Math.min(n - 1, (int) Math.floor(x + 1e-4F))];
+            }
+            return cv.pts[i] + (cv.pts[i + 1] - cv.pts[i]) * (x - i);
+        }
         return curve(c, v, userCurve);
+    }
+
+    /** C1: a curve of the show (numbers 1-899; the built-in ones are 901-907): output at evenly spaced inputs, 2 to 100 points,
+     * interpolated or stepped. A channel or cue holds it as 1000 + its number. */
+    public static final class Curve {
+        public int[] pts = {0, 25, 50, 75, 100};
+        public boolean stepped;
+    }
+
+    public final TreeMap<Integer, Curve> curves = new TreeMap<>();
+    /** The curve the editor (Tab 21) is open on, -1 none. */
+    public int curveEdit = -1;
+
+    /** A curve number as typed (`Curve 3`, `Cue 5 Curve 905`): a curve of the show, else a built-in one (901-907, or the old
+     * 0-6), as the index the desk stores. */
+    public int curveRef(double typed) {
+        int n = (int) typed;
+        if (curves.containsKey(n)) {
+            return 1000 + n;
+        }
+        if (n >= 901 && n <= 907) {
+            return n - 901;
+        }
+        if (n >= 0 && n < CURVES.length) {
+            return n;
+        }
+        throw new IllegalArgumentException("no curve " + n);
+    }
+
+    /** The name of a stored curve index: "Linear", "Curve 5". */
+    public String curveName(int c) {
+        return c >= 1000 ? "Curve " + (c - 1000) + (labels.containsKey("CURVE " + (c - 1000)) ? " " + labels.get("CURVE " + (c - 1000)) : "")
+                : c >= 0 && c < CURVES.length ? CURVES[c] : "?";
+    }
+
+    private static final String[] CURVE_FORMS = {"linear", "square law", "inverse square", "S curve", "switch at 50%"};
+
+    /** Commands of the curve editor (C1): Draw p At v, Form n, Points n, Stepped, Interpolated; Done leaves. */
+    private boolean curveEditCommand(List<String> t) {
+        Curve cv = curves.get(curveEdit);
+        if (cv == null) {
+            curveEdit = -1;
+            return false;
+        }
+        switch (t.get(0)) {
+            case "DRAW" -> {
+                int p = (int) number(t, 1);
+                if (p < 1 || p > cv.pts.length || t.size() < 4 || !t.get(2).equals("AT")) {
+                    throw new IllegalArgumentException("Draw 1-" + cv.pts.length + " At 0-100");
+                }
+                cv.pts[p - 1] = (int) Math.max(0, Math.min(100, number(t, 3)));
+                message = "Curve " + curveEdit + " point " + p + " = " + cv.pts[p - 1];
+            }
+            case "FORM" -> {
+                int f = (int) number(t, 1);
+                if (f < 0 || f >= CURVE_FORMS.length) {
+                    throw new IllegalArgumentException("form 0-" + (CURVE_FORMS.length - 1) + " (" + String.join(", ", CURVE_FORMS) + ")");
+                }
+                for (int i = 0; i < cv.pts.length; i++) {
+                    float x = (float) i / (cv.pts.length - 1);
+                    cv.pts[i] = Math.round(100 * switch (f) {
+                        case 1 -> x * x;
+                        case 2 -> (float) Math.sqrt(x);
+                        case 3 -> x * x * (3 - 2 * x);
+                        case 4 -> x >= 0.5F ? 1 : 0;
+                        default -> x;
+                    });
+                }
+                message = "Curve " + curveEdit + ": " + CURVE_FORMS[f];
+            }
+            case "CURPOINTS" -> {
+                int n = (int) number(t, 1);
+                if (n < 2 || n > 100) {
+                    throw new IllegalArgumentException("2-100 points");
+                }
+                int[] np = new int[n];
+                for (int i = 0; i < n; i++) {
+                    np[i] = Math.round(curveAt(cv, (float) i / (n - 1)));
+                }
+                cv.pts = np;
+                message = "Curve " + curveEdit + ": " + n + " points";
+            }
+            case "CURSTEP", "CURINTERP" -> {
+                cv.stepped = t.get(0).equals("CURSTEP");
+                message = "Curve " + curveEdit + (cv.stepped ? " stepped" : " interpolated");
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static float curveAt(Curve cv, float x) {
+        int n = cv.pts.length;
+        float p = x * (n - 1);
+        int i = Math.min(n - 2, (int) Math.floor(p));
+        return cv.pts[i] + (cv.pts[i + 1] - cv.pts[i]) * (p - i);
     }
 
     public static float curve(int c, float v, int[] user) {
@@ -4493,7 +4604,7 @@ public final class DeskEngine {
         if (!fades.fading() || fades.paused) {
             return false;
         }
-        fades.tick((float) Math.pow(2, (rate - 50) / 25.0), userCurve);
+        fades.tick((float) Math.pow(2, (rate - 50) / 25.0), this::curveOut);
         if (!fades.fading()) {
             if (masterReleasing) {
                 masterReleasing = false;
@@ -5621,6 +5732,13 @@ public final class DeskEngine {
             aboutTarget = "HELP " + k;
             displays.open(1, Displays.ABOUT);
             message = "Help: " + DeskLayout.keyLabel(k).replace("\n", " ");
+            return;
+        }
+        if (curveEdit >= 0 && k.equals("MEDONE")) {
+            message = "Curve " + curveEdit + " editor closed";
+            curveEdit = -1;
+            tokens.clear();
+            softPage = 0;
             return;
         }
         if (fxEdit >= 0 && k.equals("MEDONE")) {
@@ -6775,6 +6893,8 @@ public final class DeskEngine {
             int remdim = t.indexOf("REMDIM");
             if (fxEdit >= 0 && fxEditCommand(t)) {
                 // an effect editor command
+            } else if (curveEdit >= 0 && curveEditCommand(t)) {
+                // a curve editor command
             } else if (checkKey(t)) {
                 checkCommand(t);
             } else if (t.get(t.size() - 1).equals("HILITE") && (t.size() == 1 || selectionTokensOnly(t.subList(0, t.size() - 1)))) {
@@ -7377,6 +7497,20 @@ public final class DeskEngine {
                     message = "Snapshot " + sn + (labels.containsKey("SNAPSHOT " + sn) ? ": " + labels.get("SNAPSHOT " + sn) : "");
                 }
                 case "UPDATE" -> update(t.subList(1, t.size()));
+                case "CURVE" -> {
+                    // {Curve} n [Enter]: opens (and makes) curve n of the show in the curve editor
+                    int n = t.size() > 1 ? (int) number(t, 1) : 0;
+                    if (n < 1 || n > 899) {
+                        throw new IllegalArgumentException("curve 1-899 (901-907 are built in)");
+                    }
+                    boolean fresh = !curves.containsKey(n);
+                    curves.computeIfAbsent(n, k -> new Curve());
+                    curveEdit = n;
+                    softPage = 0;
+                    displays.openAuto(1, Displays.CURVES);
+                    syncMode();
+                    message = "Curve " + n + (fresh ? " created" : "") + ": Draw p At v, Form, Points, Stepped, Interpolated (Done to leave)";
+                }
                 case "TAB" -> {
                     if (t.size() == 1) {
                         // [Tab] alone: focus to the next open tab
@@ -8184,6 +8318,34 @@ public final class DeskEngine {
         boolean bareDst = dst.isEmpty() || !(dst.get(0).equals("CUE") || dst.get(0).equals("GROUP") || dst.get(0).equals("SUB")
                 || dst.get(0).equals("CHAN") || palKind(dst.get(0)) >= 0);
         String dt = bareDst && !st.equals("CHAN") ? st : dst.isEmpty() || dst.get(0).equals("CHAN") || bareDst ? "CHAN" : dst.get(0);
+        if (src.size() == 2 && src.get(0).equals("CURVE")) {
+            int from = (int) number(src, 1);
+            List<String> dd = new ArrayList<>(dst);
+            if (!dd.isEmpty() && dd.get(0).equals("CURVE")) {
+                dd.remove(0);
+            }
+            int to = (int) number(dd, 0);
+            Curve cf = curves.get(from);
+            if (cf == null || to < 1 || to > 899) {
+                throw new IllegalArgumentException(cf == null ? "no curve " + from : "curve 1-899");
+            }
+            Curve cn = new Curve();
+            cn.pts = cf.pts.clone();
+            cn.stepped = cf.stepped;
+            curves.put(to, cn);
+            if (labels.containsKey("CURVE " + from)) {
+                labels.put("CURVE " + to, labels.get("CURVE " + from));
+            }
+            if (move && from != to) {
+                curves.remove(from);
+                labels.remove("CURVE " + from);
+                for (int ch = 0; ch < CHANNELS; ch++) {
+                    curve[ch] = curve[ch] == 1000 + from ? 1000 + to : curve[ch];
+                }
+            }
+            message = what + "Curve " + from + " to " + to;
+            return;
+        }
         if (!src.isEmpty() && (src.get(0).equals("EFFECT") || src.get(0).equals("MACRO") || src.get(0).equals("SNAPSHOT"))) {
             // Copy To / Move To for effects, macros and snapshots
             String w = src.get(0);
@@ -9428,7 +9590,7 @@ public final class DeskEngine {
                 continue;
             }
             if (tk.equals("CURVE")) {
-                c.curve = i + 1 < t.size() && isNumber(t.get(i + 1)) ? (int) number(t, i + 1) : -1;
+                c.curve = i + 1 < t.size() && isNumber(t.get(i + 1)) ? curveRef(number(t, i + 1)) : -1;
                 i += i + 1 < t.size() && isNumber(t.get(i + 1)) ? 2 : 1;
                 continue;
             }
@@ -10246,6 +10408,24 @@ public final class DeskEngine {
             message = "Deleted Effect " + names(ns, false);
             return;
         }
+        if (!t.isEmpty() && t.get(0).equals("CURVE")) {
+            List<Integer> ns = deleteKeys(t, 1, curves::containsKey, () -> new ArrayList<>(curves.keySet()), false, "curve");
+            for (int n : ns) {
+                curves.remove(n);
+                labels.remove("CURVE " + n);
+                for (int ch = 0; ch < CHANNELS; ch++) {
+                    curve[ch] = curve[ch] == 1000 + n ? 0 : curve[ch];
+                }
+                for (TreeMap<Integer, Cue> l : lists.values()) {
+                    l.values().forEach(c -> c.curve = c.curve == 1000 + n ? -1 : c.curve);
+                }
+                if (curveEdit == n) {
+                    curveEdit = -1;
+                }
+            }
+            message = "Deleted Curve " + names(ns, false);
+            return;
+        }
         if (!t.isEmpty() && t.get(0).equals("SNAPSHOT")) {
             List<Integer> ns = deleteKeys(t, 1, snapshots::containsKey, () -> new ArrayList<>(snapshots.keySet()), false, "snapshot");
             for (int n : ns) {
@@ -10446,6 +10626,14 @@ public final class DeskEngine {
         tag.putByteArray("swapPT", bits(swapPT));
         tag.putByteArray("ldFlags", bits(ldFlags));
         tag.putIntArray("userCurve", userCurve);
+        CompoundTag cvs = new CompoundTag();
+        curves.forEach((n, cv) -> {
+            CompoundTag c = new CompoundTag();
+            c.putIntArray("pts", cv.pts);
+            c.putBoolean("stepped", cv.stepped);
+            cvs.put(Integer.toString(n), c);
+        });
+        tag.put("curves", cvs);
         tag.putIntArray("pathVia", pathVia);
         CompoundTag up = new CompoundTag();
         userPaths.forEach((n, v) -> up.putIntArray(Integer.toString(n), v));
@@ -10848,6 +11036,15 @@ public final class DeskEngine {
         unbits(tag.getByteArray("ldFlags"), ldFlags);
         viewList = -1;
         copy(tag.getIntArray("userCurve"), userCurve);
+        curves.clear();
+        CompoundTag lcv = tag.getCompound("curves");
+        for (String k : lcv.getAllKeys()) {
+            Curve cv = new Curve();
+            int[] cpts = lcv.getCompound(k).getIntArray("pts");
+            cv.pts = cpts.length >= 2 ? cpts : cv.pts;
+            cv.stepped = lcv.getCompound(k).getBoolean("stepped");
+            curves.put(Integer.parseInt(k), cv);
+        }
         copy(tag.getIntArray("pathVia"), pathVia);
         userPaths.clear();
         CompoundTag upt = tag.getCompound("userPaths");

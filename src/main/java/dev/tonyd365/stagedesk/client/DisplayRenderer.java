@@ -262,8 +262,21 @@ final class DisplayRenderer {
                 cellColor = null;
             }
             case Displays.FILE -> fileBrowser(be, m);
-            case Displays.CURVES -> list(e, m, "Curves", new String[] {"#", "Curve", "Shape", "Chans"},
-                    new double[] {1, 5, 18, 38}, curveRows(e));
+            case Displays.CURVES -> {
+                var ce = e.curves.get(e.curveEdit);
+                if (e.curveEdit >= 0 && ce != null) {
+                    List<String[]> rows = new ArrayList<>();
+                    for (int i = 0; i < ce.pts.length; i++) {
+                        rows.add(new String[] {Integer.toString(i + 1), Math.round(100.0 * i / (ce.pts.length - 1)) + "%", ce.pts[i] + "%"});
+                    }
+                    Tabs.Table d = new Tabs.Table("Curve Editor: Curve " + e.curveEdit + (ce.stepped ? " (stepped)" : ""), new String[] {"Point", "In", "Out"},
+                            new double[] {1, 6, 12}, rows);
+                    d.extra.add(Box.at(18, 45.4, LIST_TOP - 11.5, LIST_TOP - 0.2).noClip().paint("curveGraph", ce));
+                    drawTable(e, m, d);
+                } else {
+                    list(e, m, "Curves", new String[] {"#", "Curve", "Shape", "Chans"}, new double[] {1, 5, 18, 38}, curveRows(e));
+                }
+            }
             case Displays.SHEET -> tree(e, m, tab);
             case Displays.PIXPREVIEW -> tree(e, m, tab);
             case Displays.PIXMAPS -> list(e, m, "Pixel Maps", new String[] {"#", "Map", "Channels", "Size"}, new double[] {1, 5, 20, 34},
@@ -738,7 +751,7 @@ final class DisplayRenderer {
             case "A" -> c.asserted ? "A" : "";
             case "Fw/Hg" -> c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "";
             case "Rate" -> c.rate == 100 ? "" : c.rate + "%";
-            case "Curve" -> c.curve < 0 ? "" : Integer.toString(c.curve);
+            case "Curve" -> c.curve < 0 ? "" : Integer.toString(c.curve >= 1000 ? c.curve - 1000 : 901 + c.curve);
             case "Link" -> c.linkKey < 0 ? "" : DeskEngine.cueName(c.linkKey);
             case "Loop" -> c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop);
             default -> "";
@@ -860,7 +873,7 @@ final class DisplayRenderer {
                 mt != null ? mt : time(c.btime >= 0 ? c.btime : c.up) + (disc[3] ? "+" : ""),
                 mt != null ? mt : time(dur), flags,
                 c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
-                c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve),
+                c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve >= 1000 ? c.curve - 1000 : 901 + c.curve),
                 c.rate == 100 ? "" : c.rate + "%", c.label, c.fxText(), c.note,
                 (c.execMacro >= 0 ? "M" + c.execMacro + " " : "")
                 + (c.execCue >= 0 ? "Q" + (c.execList == vl ? "" : c.execList + "/") + DeskEngine.cueName(c.execCue) + " " : "")
@@ -1645,6 +1658,17 @@ final class DisplayRenderer {
             frame(c.x0(), c.x1(), c.s0(), c.s1(), 0x55575C, 0x232427);
             homeIcon((c.x0() + c.x1()) / 2, (c.s0() + c.s1()) / 2);
         });
+        PAINTERS.put("curveGraph", (e, b) -> {
+            var cv = (DeskEngine.Curve) b.data;
+            double x0 = b.x0, x1 = b.x1, s0 = b.s0, s1 = b.s1;
+            fl(0, x0, x1, s0, s1, 0x55575C, 0x141416);
+            int n = cv.pts.length;
+            double w = (x1 - x0) / n;
+            for (int i = 0; i < n; i++) {
+                double h = cv.pts[i] / 100.0 * (s1 - s0 - 0.3);
+                rl(2, x0 + i * w + (n > 50 ? 0 : 0.05), x0 + (i + 1) * w - (n > 50 ? 0 : 0.05), s0 + 0.1, s0 + 0.1 + Math.max(0.03, h), 0xF0A030);
+            }
+        });
         PAINTERS.put("fxGraph", (e, b) -> {
             var ef = (dev.tonyd365.stagedesk.desk.Effects.Effect) b.data;
             double x0 = b.x0, x1 = b.x1, s0 = b.s0, s1 = b.s1, mid = (s0 + s1) / 2;
@@ -2196,7 +2220,22 @@ final class DisplayRenderer {
             String sh = c == DeskEngine.CURVES.length - 1
                     ? e.userCurve[0] + "  " + e.userCurve[1] + "  " + e.userCurve[2] + "  " + e.userCurve[3] + "  " + e.userCurve[4] + " (tap)"
                     : shape.toString();
-            r.add(new String[] {Integer.toString(c + 1), DeskEngine.CURVES[c], sh, Integer.toString(n)});
+            r.add(new String[] {Integer.toString(901 + c), DeskEngine.CURVES[c], sh, Integer.toString(n)});
+        }
+        for (var en : e.curves.entrySet()) {
+            var cv = en.getValue();
+            StringBuilder shape = new StringBuilder();
+            for (int k = 0; k <= 10; k++) {
+                int v = Math.round(e.curveOut(1000 + en.getKey(), k * 10) / 100F * 7);
+                shape.append("_.,-~*'^".charAt(Math.max(0, Math.min(7, v))));
+            }
+            int n = 0;
+            for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+                n += e.curve[ch] == 1000 + en.getKey() ? 1 : 0;
+            }
+            r.add(new String[] {Integer.toString(en.getKey()), e.curveName(1000 + en.getKey()).replaceFirst("^Curve \\d+ ?", "").isEmpty() ? "Curve " + en.getKey()
+                    : e.curveName(1000 + en.getKey()).replaceFirst("^Curve \\d+ ?", ""), shape + " " + cv.pts.length + (cv.stepped ? " pts, stepped" : " pts"),
+                Integer.toString(n)});
         }
         return r;
     }

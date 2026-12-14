@@ -481,6 +481,21 @@ channels use it). The seven curves are Linear, Square, Inverse Square, Preheat 1
 column shows five numbers, the curve's value at 0, 25, 50, 75 and 100 % input; tap one (x about 18-38) to
 raise that point by 10 (it wraps to 0 after 100).
 
+### Curves of the show (C1, C2)
+
+The seven built-in curves are numbered 901 to 907 in the list. Beyond them the list shows the curves of the show (numbers 1 to 899). `Curve n Enter` creates curve n (when it is new, a straight line of five points) and opens the curve editor; the softkeys change to `{Draw}`, `{Form}`, `{Points}`, `{Stepped}`, `{Interpolated}` and `{Done}`:
+
+| Command | Does |
+| --- | --- |
+| `Draw p At v Enter` | Sets point p (1 to the number of points) to v percent. |
+| `Form n Enter` | Fills the curve: 0 linear, 1 square law, 2 inverse square, 3 S curve, 4 switch at 50 %. |
+| `Points n Enter` | Resamples the curve to n points (2 to 100). |
+| `{Stepped}` / `{Interpolated}` | Each point holds its value until the next, or straight lines between the points. |
+
+A tap on a point row raises it by 10 (100 wraps to 0). In the list, tapping a show curve with channels selected gives them that curve; with nothing selected it opens the editor. `Curve n Copy To Curve m Enter`, `Curve n Move To Curve m Enter` and `Delete Curve n Enter Enter` work as for other targets (a deleted curve falls back to Linear in the channels and cues that used it). Curves are saved with the show.
+
+Wherever a curve number is typed, a curve of the show or a built-in one (901 to 907) is accepted: `Cue 5 Curve 3 Enter` (the cue's curve, C2), and in Patch `Chan 1 Curve 905 Enter` (the channel's intensity curve). The cue list's Curve column shows the number.
+
 ## Palettes and Presets (Tabs 22-26)
 
 ![Intensity Palettes, tab 22](../images/wiki/doc-tab22.jpg)

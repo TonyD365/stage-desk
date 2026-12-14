@@ -938,7 +938,27 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.CURVES -> {
-                if (row == DeskEngine.CURVES.length - 1 && col >= 18 && col < 38) {
+                if (e.curveEdit >= 0 && e.curves.containsKey(e.curveEdit)) {
+                    // a tap on a point of the curve raises it by 10 (wraps to 0)
+                    var cv = e.curves.get(e.curveEdit);
+                    if (row < cv.pts.length) {
+                        cv.pts[row] = (cv.pts[row] + 10) % 110;
+                        e.message = "Curve " + e.curveEdit + " point " + (row + 1) + " = " + cv.pts[row] + "%";
+                    }
+                } else if (row >= DeskEngine.CURVES.length && row - DeskEngine.CURVES.length < e.curves.size()) {
+                    int n = new java.util.ArrayList<>(e.curves.keySet()).get(row - DeskEngine.CURVES.length);
+                    if (e.selection.length == 0) {
+                        e.curveEdit = n;
+                        e.softPage = 0;
+                        e.syncMode();
+                        e.message = "Curve " + n + ": Draw p At v, Form, Points, Stepped, Interpolated (Done to leave)";
+                    } else {
+                        for (int ch : e.selection) {
+                            e.curve[ch] = 1000 + n;
+                        }
+                        e.message = "Curve " + n + ": " + e.selection.length + " ch";
+                    }
+                } else if (row == DeskEngine.CURVES.length - 1 && col >= 18 && col < 38) {
                     // the user curve: tap a point to raise it by 10 (wraps to 0)
                     int pt = Math.min(4, (int) ((col - 18) / 4));
                     e.userCurve[pt] = (e.userCurve[pt] + 10) % 110;

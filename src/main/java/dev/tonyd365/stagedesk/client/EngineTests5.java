@@ -25,6 +25,7 @@ final class EngineTests5 {
         palettes();
         subs();
         effects();
+        curves();
     }
 
     private static void palettes() {
@@ -247,5 +248,55 @@ final class EngineTests5 {
         e.fx.ticks += 400;
         e.fx.cleanup();
         expect("F7 Continuous Run keeps it running past its duration", e.fx.running.size() == 1);
+    }
+
+    private static void curves() {
+        // C1: a curve of the show, up to 100 points; C2: a cue's curve by number
+        DeskEngine e = new DeskEngine();
+        fk(e, "CURVE 5 ENTER");
+        expect("C1 Curve n creates curve n and opens the editor " + e.message, e.curves.containsKey(5) && e.curveEdit == 5);
+        fk(e, "CURPOINTS 1 0 ENTER");
+        expect("C1 ten points", e.curves.get(5).pts.length == 10);
+        fk(e, "DRAW 1 AT 5 0 ENTER");
+        expect("C1 Draw sets a point " + e.message, e.curves.get(5).pts[0] == 50);
+        fk(e, "FORM 4 ENTER");
+        expect("C1 Form 4 switches at 50%", e.curves.get(5).pts[0] == 0 && e.curves.get(5).pts[9] == 100 && e.curves.get(5).pts[4] == 0);
+        fk(e, "CURPOINTS 1 0 0 ENTER");
+        expect("C1 up to 100 points", e.curves.get(5).pts.length == 100);
+        fk(e, "CURPOINTS 2 ENTER FORM 0 ENTER DRAW 2 AT 3 0 ENTER");
+        expect("C1 two points, a straight line", e.curves.get(5).pts.length == 2 && e.curves.get(5).pts[1] == 30);
+        fk(e, "DRAW 2 AT 1 0 0 ENTER CURSTEP ENTER");
+        expect("C1 stepped holds the first point's value", e.curveOut(1005, 50) == 0 && e.curveOut(1005, 100) == 100);
+        fk(e, "CURINTERP ENTER");
+        expect("C1 interpolated runs a straight line", Math.abs(e.curveOut(1005, 50) - 50) < 0.5);
+        fk(e, "MEDONE");
+        expect("C1 Done closes the editor", e.curveEdit < 0);
+        fk(e, "CLR CLR CURVE 5 COPY 6 ENTER");
+        fk(e, "MEDONE");
+        expect("C1 Copy To copies a curve " + e.message, e.curves.containsKey(6) && e.curves.get(6).pts.length == 2);
+        // C2
+        fk(e, "1 AT 5 0 ENTER REC CUE 1 ENTER CUE 1 CURVE 5 ENTER");
+        expect("C2 a cue takes a curve of the show " + e.message, e.lists.get(e.list).get(1000).curve == 1005);
+        fk(e, "CUE 1 CURVE 9 0 5 ENTER");
+        expect("C2 901-907 are the built-in curves", e.lists.get(e.list).get(1000).curve == 4);
+        e.userCurve[0] = 0;
+        e.patchMode = true;
+        e.patch[0] = 1;
+        fk(e, "CHAN 1 CURVE 6 ENTER");
+        e.patchMode = false;
+        expect("C2 a channel takes a curve of the show", e.curve[0] == 1006);
+        CompoundTag tag = new CompoundTag();
+        e.save(tag, true);
+        DeskEngine b = new DeskEngine();
+        b.load(tag);
+        expect("C1 curves are saved", b.curves.containsKey(5) && b.curves.get(5).pts.length == 2 && b.curve[0] == 1006);
+        fk(e, "DEL CURVE 6 ENTER ENTER");
+        expect("C1 Delete removes it and its channels fall back to linear " + e.message, !e.curves.containsKey(6) && e.curve[0] == 0);
+        try {
+            fk(e, "CUE 1 CURVE 7 7 ENTER");
+        } catch (RuntimeException x) {
+            // fine
+        }
+        expect("C1 an unknown curve is refused", e.lists.get(e.list).get(1000).curve == 4);
     }
 }

@@ -346,7 +346,7 @@ public final class Playback {
             return false;
         }
         float factor = slot >= 0 && e.pbType(this) == DeskEngine.FT_RATE ? e.subLevel[slot] / 50F : 1;
-        fades.tick(factor, e.userCurve);
+        fades.tick(factor, e::curveOut);
         if (!fades.fading()) {
             if (releasing) {
                 releasing = false;

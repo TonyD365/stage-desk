@@ -405,6 +405,21 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **点击:** 点某一行会把该曲线应用到选中的通道(`Curve Square: 5 ch`)。每台控台有自己的 User 曲线。在 **User** 行上,Shape 列显示五个数字,即曲线在输入 0、25、50、75 和 100 % 处的值;点其中一个(x 约 18-38)可把该点提高 10(超过 100 后回到 0)。
 
+### 演出自己的曲线(C1、C2)
+
+七条内置曲线在列表里编号 901 到 907,其后是演出自己的曲线(编号 1 到 899)。`Curve n Enter` 新建 n 号曲线(新建时是五个点的直线)并打开曲线编辑器;软键变成 `{Draw}`、`{Form}`、`{Points}`、`{Stepped}`、`{Interpolated}` 和 `{Done}`:
+
+| 命令 | 作用 |
+| --- | --- |
+| `Draw p At v Enter` | 把第 p 点(1 到点数)设为 v 百分比。 |
+| `Form n Enter` | 填充曲线:0 线性、1 平方、2 反平方、3 S 形、4 50% 处切换。 |
+| `Points n Enter` | 把曲线重采样为 n 个点(2 到 100)。 |
+| `{Stepped}` / `{Interpolated}` | 每个点保持到下一个点,或点与点之间连直线。 |
+
+点一行的点会加 10(100 回到 0)。在列表里,选了通道时点演出曲线就给它们这条曲线;没选通道则打开编辑器。`Curve n Copy To Curve m Enter`、`Curve n Move To Curve m Enter` 和 `Delete Curve n Enter Enter` 与其他目标一样(被删的曲线,用到它的通道和 Cue 回到 Linear)。曲线随演出保存。
+
+任何输入曲线编号的地方都可以用演出曲线或内置曲线(901 到 907):`Cue 5 Curve 3 Enter`(Cue 的曲线,C2),Patch 里 `Chan 1 Curve 905 Enter`(通道的亮度曲线)。Cue 列表的 Curve 列显示编号。
+
 ## Palettes 与 Presets(Tabs 22-26)
 
 ![Intensity Palettes, tab 22](../images/wiki/doc-tab22.jpg)

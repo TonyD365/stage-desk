@@ -10,6 +10,12 @@ import net.minecraft.nbt.CompoundTag;
  */
 public final class Fades {
 
+    /** The shape of a fade curve: output 0-100 for input 0-100 (the desk's built-in and user curves). */
+    public interface CurveFn {
+        float out(int curve, float v);
+    }
+
+
     private static final int CH = DeskEngine.CHANNELS, NP = DeskEngine.NP;
 
     public final float[] out;
@@ -194,7 +200,7 @@ public final class Fades {
     }
 
     /** One tick; {@code factor} scales the time (the rate wheel). True if a value moved. */
-    public boolean tick(float factor, int[] userCurve) {
+    public boolean tick(float factor, CurveFn curves) {
         if (active == 0 || paused) {
             return false;
         }
@@ -204,7 +210,7 @@ public final class Fades {
                 float el = clock - iStart[ch];
                 float t = part(el, iDelay[ch], iDur[ch]);
                 if (iCurve[ch] >= 0) {
-                    t = DeskEngine.curve(iCurve[ch], t * 100, userCurve) / 100F;
+                    t = curves.out(iCurve[ch], t * 100) / 100F;
                 }
                 out[ch] = iFrom[ch] + (iTo[ch] - iFrom[ch]) * t;
                 if (el >= iDelay[ch] + iDur[ch]) {

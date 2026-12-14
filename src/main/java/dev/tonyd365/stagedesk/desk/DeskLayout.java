@@ -540,6 +540,9 @@ public final class DeskLayout {
         if (e.groupMode || e.macroEdit >= 0 || e.patchMode) {
             return null;
         }
+        if (e.curveEdit >= 0) {
+            return CURVE_PAGES;
+        }
         if (e.fxEdit >= 0) {
             var fe = e.fx.effects.get(e.fxEdit);
             return fe != null && Effects.relative(fe.type) ? FX_REL_PAGES : FX_CHART_PAGES;
@@ -617,6 +620,7 @@ public final class DeskLayout {
     public static final String[][] MACRO_PAGES = {MACRO_SOFT, {"LOOPB", "LOOPE", "WAITK", "MEDEL", "MEDONE", "CLR"}};
     public static final String[] PALETTE_SOFT = {"ABSOLUTE", "LOCKED", "BYTYPE", "LABEL", "UPDATE", "QUERY"};
     /** Effect editor softkeys: the chart of a Step / Absolute effect, the pattern graph tools of a Relative one. */
+    public static final String[][] CURVE_PAGES = {{"DRAW", "FORM", "CURPOINTS", "CURSTEP", "CURINTERP", "MEDONE"}};
     public static final String[][] FX_CHART_PAGES = {{"STEPK", "STEPPAR", "STEPTIME", "INTIME", "DWELL", "DECAY"},
         {"ONSTATE", "OFFSTATE", "LEVELK", "VARIABLE", "INSBEFORE", "MEDONE"}};
     public static final String[][] FX_REL_PAGES = {{"FORM", "SCALE", "GAMMA", "SIZEK", "ROTATE", "SMOOTH"},
