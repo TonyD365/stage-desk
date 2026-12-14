@@ -70,6 +70,16 @@ public final class Tabs {
 
     public static Box browser(DeskEngine e, int m) {
         Box root = rootBox(new Hit("dlist", m, null, 0)).flags(Box.WHEEL);
+        // Home: the four parts of the Workspace Layout Menu along the top
+        double bw = 10.4;
+        for (int i = 0; i < Displays.HOME_PARTS.length; i++) {
+            root.add(Box.at(1 + i * (bw + 0.3), 1 + i * (bw + 0.3) + bw, BR_TOP + 0.75, BR_TOP + 1.65).noClip()
+                    .paint("homeBtn", new Object[] {Displays.HOME_PARTS[i], e.displays.home == i ? 1 : 0}).hit(new Hit("homepart", i, null, m)));
+        }
+        if (e.displays.home != 0) {
+            homeBody(e, m, root);
+            return root;
+        }
         root.add(text(1, 1 + 2 * BR_COL_W - 0.2, 24.6, 0.7, 0, GREY, "Displays"));
         root.add(text(1 + 2 * BR_COL_W, 1 + 3 * BR_COL_W, 24.6, 0.7, 0, GREY, "Controls"));
         int[] row = new int[3];
@@ -89,6 +99,35 @@ public final class Tabs {
         root.data = list;
         root.add(list);
         return root;
+    }
+
+    private static void homeBody(DeskEngine e, int m, Box root) {
+        Displays d = e.displays;
+        double y = BR_TOP;
+        switch (d.home) {
+            case 1 -> {
+                String[] names = {"Close All Tabs In This Workspace", "Reset This Workspace", "Reset ALL Monitors & Workspaces", "Monitor Mapping: Swap Monitors"};
+                for (int i = 0; i < names.length; i++) {
+                    root.add(Box.at(1, 1 + 26, y - 1.2, y).noClip().paint("homeBtn", new Object[] {names[i], 0}).hit(new Hit("homeopt", i, null, m)));
+                    y -= 1.5;
+                }
+            }
+            case 2 -> {
+                root.add(Box.at(1, 27, y - 1.2, y).noClip().paint("homeBtn", new Object[] {"Record Snapshot Of Monitor " + (m + 1), 0}).hit(new Hit("homesnaprec", m, null, m)));
+                y -= 1.5;
+                for (int i = 0; i < d.monSnaps.size() && y > TAB_S1 + off(m) + 1.5; i++) {
+                    root.add(Box.at(1, 27, y - 1.2, y).noClip().paint("homeBtn", new Object[] {d.monSnaps.get(i).name(), 0}).hit(new Hit("homesnap", i, null, m)));
+                    y -= 1.5;
+                }
+            }
+            default -> {
+                for (int i = 0; i < Displays.WORKSPACES; i++) {
+                    root.add(Box.at(1, 1 + 26, y - 1.2, y).noClip()
+                            .paint("homeBtn", new Object[] {"Workspace " + (i + 1) + (d.workspaceUsed(i) ? "" : " (empty)"), d.workspace == i ? 1 : 0}).hit(new Hit("homews", i, null, m)));
+                    y -= 1.5;
+                }
+            }
+        }
     }
 
     /** The list of the tab on monitor {@code m} that the wheel scrolls (the one that draws a scroll bar), or null. */

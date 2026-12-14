@@ -665,6 +665,25 @@ public class DeskBlock extends BaseEntityBlock {
                 e.dsPage[b] = Math.max(0, e.dsPage[b] + (h.index() % 2 == 0 ? -1 : 1));
             }
             case "dsbtn" -> e.directSelect(h.index() / 1000, h.index() % 1000);
+            case "homepart" -> e.displays.home = h.index();
+            case "homeopt" -> {
+                switch (h.index()) {
+                    case 0 -> e.displays.closeAllTabs();
+                    case 1 -> e.displays.resetWorkspace();
+                    case 2 -> e.displays.resetAll();
+                    default -> e.displays.swapMonitors();
+                }
+                e.syncMode();
+            }
+            case "homesnaprec" -> e.displays.recordMonSnap((int) h.value());
+            case "homesnap" -> {
+                e.displays.applyMonSnap((int) h.value(), h.index());
+                e.syncMode();
+            }
+            case "homews" -> {
+                e.displays.switchWorkspace(h.index());
+                e.syncMode();
+            }
             case "dscustom" -> e.directCustom(h.index());
             case "psdtime" -> {
                 e.psdCountdown = !e.psdCountdown;

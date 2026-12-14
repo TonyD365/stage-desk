@@ -29,6 +29,7 @@ final class EngineTests6 {
         subgroups();
         leftovers();
         sheetZoom();
+        home();
     }
 
     private static void browser() {
@@ -268,5 +269,41 @@ final class EngineTests6 {
         expect("B5 K3 panned, the first column in view is the third", cells.stream().anyMatch(c -> ((int[]) c.data)[2] == 3) && cells.stream().noneMatch(c -> ((int[]) c.data)[2] < 3));
         e.displays.zoom.put(1000 + Displays.SHEET, -2);
         expect("B5 K3 zoomed out shows more rows " + DeskLayout.sheetRows(e, 1), DeskLayout.sheetRows(e, 1) > vr0);
+    }
+
+    private static void home() {
+        DeskEngine e = new DeskEngine();
+        Displays d = e.displays;
+        d.open(0, Displays.GROUPS);
+        d.open(0, Displays.BROWSER);
+        var root = dev.tonyd365.stagedesk.ui.Tabs.root(e, 0, Displays.BROWSER);
+        var btns = new java.util.ArrayList<dev.tonyd365.stagedesk.ui.Box>();
+        collect(root, "homeBtn", btns);
+        expect("B5 C5 Home has its four parts " + btns.size(), btns.size() == 4);
+        d.home = 3;
+        d.switchWorkspace(1);
+        expect("B5 C5 a new workspace starts as the start-up layout " + d.tabs.get(0), d.workspace == 1 && d.tabs.get(0).size() == 1);
+        d.open(0, Displays.GROUPS);
+        d.switchWorkspace(0);
+        expect("B5 C5 workspace 1 keeps its own tabs", d.tabs.get(0).contains(Displays.BROWSER) && d.workspace == 0);
+        d.switchWorkspace(1);
+        expect("B5 C5 and workspace 2 keeps its own", d.tabs.get(0).contains(Displays.GROUPS) && !d.tabs.get(0).contains(Displays.BROWSER));
+        d.switchWorkspace(0);
+        d.recordMonSnap(0);
+        d.closeAllTabs();
+        expect("B5 C5 Close All Tabs leaves Tab 1 " + d.tabs.get(0), d.tabs.get(0).size() <= 1);
+        d.applyMonSnap(0, 0);
+        expect("B5 C5 a Monitor Snapshot brings the tabs back " + d.tabs.get(0), d.tabs.get(0).contains(Displays.GROUPS));
+        int a = d.tabs.get(0).get(0), b = d.tabs.get(1).get(0);
+        d.swapMonitors();
+        expect("B5 C5 Monitor Mapping swaps the monitors", d.tabs.get(0).get(0) == b && d.tabs.get(1).get(0) == a);
+        d.resetAll();
+        expect("B5 C5 Reset ALL goes back to the start-up layout", d.tabs.get(0).equals(java.util.List.of(Displays.CHANNELS)) && d.workspace == 0);
+        var nbt = new net.minecraft.nbt.CompoundTag();
+        d.recordMonSnap(1);
+        d.save(nbt);
+        Displays d2 = new Displays();
+        d2.load(nbt);
+        expect("B5 C5 Home is saved", d2.monSnaps.size() == 2);
     }
 }

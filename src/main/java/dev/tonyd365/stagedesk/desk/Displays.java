@@ -123,6 +123,131 @@ public final class Displays {
     /** Quick Access pop-ups (Eos: the wand, the beams and the camera at the top of a monitor): a display shown over the front tab of
      * that monitor until the icon is pressed again or a tab is picked (0 none). */
     public final int[] pop = new int[MONITORS];
+    /** Home (Eos: the Workspace Layout Menu): the part shown (0 Displays and Controls, 1 Layout Options, 2 Single Monitor Snapshots,
+     * 3 Workspaces), the Single Monitor Snapshots, the workspace in use and what the other workspaces hold. */
+    public int home;
+    public static final String[] HOME_PARTS = {"Displays / Controls", "Layout Options", "Monitor Snapshots", "Workspaces"};
+    public static final int WORKSPACES = 4;
+
+    /** A Single Monitor Snapshot: the tabs of one monitor. */
+    public record MonSnap(String name, int[] tabs, int active) {
+    }
+
+    public final List<MonSnap> monSnaps = new ArrayList<>();
+    public int workspace;
+    /** The tabs of the workspaces that are not in use: per workspace tabs of monitor 1, monitor 2 and the two active tabs (null: untouched). */
+    private final int[][][] wsSaved = new int[WORKSPACES][][];
+
+    private int[] ints(List<Integer> l) {
+        return l.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** Layout Options > Close All Tabs In This Workspace: only Tab 1 and 2 stay. */
+    public void closeAllTabs() {
+        for (int m = 0; m < MONITORS; m++) {
+            tabs.get(m).removeIf(Displays::closable);
+            active[m] = 0;
+            scroll[m] = 0;
+            pop[m] = 0;
+        }
+        cia = false;
+    }
+
+    /** Layout Options > Reset This Workspace: the start-up layout, Live Table on monitor 1 and the PSD on monitor 2. */
+    public void resetWorkspace() {
+        for (int m = 0; m < MONITORS; m++) {
+            tabs.get(m).clear();
+            tabs.get(m).add(m == 0 ? CHANNELS : PSD);
+            active[m] = 0;
+            scroll[m] = 0;
+            pop[m] = 0;
+            locked[m] = false;
+            zoom.clear();
+        }
+        newTabsMon = -1;
+        cia = false;
+        focus = 0;
+    }
+
+    /** Layout Options > Reset ALL Monitors & Workspaces. */
+    public void resetAll() {
+        resetWorkspace();
+        java.util.Arrays.fill(wsSaved, null);
+        workspace = 0;
+    }
+
+    /** Layout Options > Monitor Mapping: the two monitors swap their tabs. */
+    public void swapMonitors() {
+        List<Integer> a = new ArrayList<>(tabs.get(0));
+        tabs.get(0).clear();
+        tabs.get(0).addAll(tabs.get(1));
+        tabs.get(1).clear();
+        tabs.get(1).addAll(a);
+        int t = active[0];
+        active[0] = active[1];
+        active[1] = t;
+        cia = false;
+        pop[0] = pop[1] = 0;
+    }
+
+    /** Switches to workspace {@code i}: the tabs of this one are kept and the other's come back (a new one starts as the start-up layout). */
+    public void switchWorkspace(int i) {
+        if (i == workspace || i < 0 || i >= WORKSPACES) {
+            return;
+        }
+        wsSaved[workspace] = new int[][] {ints(tabs.get(0)), ints(tabs.get(1)), {active[0], active[1]}};
+        int[][] to = wsSaved[i];
+        workspace = i;
+        if (to == null) {
+            resetWorkspace();
+            return;
+        }
+        for (int m = 0; m < MONITORS; m++) {
+            tabs.get(m).clear();
+            for (int x : to[m]) {
+                tabs.get(m).add(x);
+            }
+            if (tabs.get(m).isEmpty()) {
+                tabs.get(m).add(m == 0 ? CHANNELS : PSD);
+            }
+            active[m] = Math.max(0, Math.min(to[2][m], tabs.get(m).size() - 1));
+            scroll[m] = 0;
+            pop[m] = 0;
+        }
+        cia = false;
+    }
+
+    public boolean workspaceUsed(int i) {
+        return i == workspace || wsSaved[i] != null;
+    }
+
+    /** Records the tabs of monitor m as a Single Monitor Snapshot. */
+    public void recordMonSnap(int m) {
+        monSnaps.add(new MonSnap("Snapshot " + (monSnaps.size() + 1), ints(tabs.get(m)), active[m]));
+    }
+
+    /** Puts a Single Monitor Snapshot on monitor m. */
+    public void applyMonSnap(int m, int i) {
+        if (i < 0 || i >= monSnaps.size()) {
+            return;
+        }
+        MonSnap s = monSnaps.get(i);
+        tabs.get(m).clear();
+        for (int x : s.tabs()) {
+            tabs.get(m).add(x);
+        }
+        if (tabs.get(m).isEmpty()) {
+            tabs.get(m).add(m == 0 ? CHANNELS : PSD);
+        }
+        active[m] = Math.max(0, Math.min(s.active(), tabs.get(m).size() - 1));
+        scroll[m] = 0;
+        pop[m] = 0;
+        if (m == 1) {
+            cia = false;
+        }
+        focus = m;
+    }
+
     /** The first column the Magic Sheet shows on each monitor (zoomed in, it shows part of its width). */
     public final int[] panX = new int[MONITORS];
     public static final int[] QUICK = {SHEET, MLCTRL, SNAPSHOTS};
@@ -289,6 +414,28 @@ public final class Displays {
         tag.putBoolean("tabCia", cia);
         tag.putIntArray("tabPop", pop);
         tag.putIntArray("tabPanX", panX);
+        tag.putInt("home", home);
+        tag.putInt("workspace", workspace);
+        CompoundTag ms = new CompoundTag();
+        for (int i = 0; i < monSnaps.size(); i++) {
+            CompoundTag c = new CompoundTag();
+            c.putString("name", monSnaps.get(i).name());
+            c.putIntArray("tabs", monSnaps.get(i).tabs());
+            c.putInt("active", monSnaps.get(i).active());
+            ms.put(Integer.toString(i), c);
+        }
+        tag.put("monSnaps", ms);
+        CompoundTag ws = new CompoundTag();
+        for (int i = 0; i < WORKSPACES; i++) {
+            if (wsSaved[i] != null) {
+                CompoundTag c = new CompoundTag();
+                c.putIntArray("t0", wsSaved[i][0]);
+                c.putIntArray("t1", wsSaved[i][1]);
+                c.putIntArray("a", wsSaved[i][2]);
+                ws.put(Integer.toString(i), c);
+            }
+        }
+        tag.put("workspaces", ws);
         int[] z = new int[zoom.size() * 2];
         int i = 0;
         for (var en : zoom.entrySet()) {
@@ -325,6 +472,22 @@ public final class Displays {
         cia = tag.getBoolean("tabCia");
         java.util.Arrays.fill(pop, 0);
         java.util.Arrays.fill(panX, 0);
+        home = Math.max(0, Math.min(HOME_PARTS.length - 1, tag.getInt("home")));
+        workspace = Math.max(0, Math.min(WORKSPACES - 1, tag.getInt("workspace")));
+        monSnaps.clear();
+        CompoundTag ms = tag.getCompound("monSnaps");
+        for (int i = 0; ms.contains(Integer.toString(i)); i++) {
+            CompoundTag c = ms.getCompound(Integer.toString(i));
+            monSnaps.add(new MonSnap(c.getString("name"), c.getIntArray("tabs"), c.getInt("active")));
+        }
+        java.util.Arrays.fill(wsSaved, null);
+        CompoundTag ws = tag.getCompound("workspaces");
+        for (int i = 0; i < WORKSPACES; i++) {
+            if (ws.contains(Integer.toString(i))) {
+                CompoundTag c = ws.getCompound(Integer.toString(i));
+                wsSaved[i] = new int[][] {c.getIntArray("t0"), c.getIntArray("t1"), c.getIntArray("a").length == 2 ? c.getIntArray("a") : new int[2]};
+            }
+        }
         int[] px = tag.getIntArray("tabPanX");
         System.arraycopy(px, 0, panX, 0, Math.min(MONITORS, px.length));
         int[] pp = tag.getIntArray("tabPop");
