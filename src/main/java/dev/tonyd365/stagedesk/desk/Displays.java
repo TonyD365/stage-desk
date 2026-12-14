@@ -222,6 +222,21 @@ public final class Displays {
     }
 
     /** Records the tabs of monitor m as a Single Monitor Snapshot. */
+    /** Loads the monitors of a snapshot: mask 1 monitor 1 only, 2 monitor 2 only, 3 both (the other monitor keeps its tabs). */
+    public void loadMonitors(net.minecraft.nbt.CompoundTag st, int mask) {
+        if (mask == 3) {
+            load(st.copy());
+            return;
+        }
+        int keep = mask == 1 ? 1 : 0;
+        List<Integer> kt = new ArrayList<>(tabs.get(keep));
+        int ka = active[keep];
+        load(st.copy());
+        tabs.get(keep).clear();
+        tabs.get(keep).addAll(kt);
+        active[keep] = Math.max(0, Math.min(ka, kt.size() - 1));
+    }
+
     public void recordMonSnap(int m) {
         monSnaps.add(new MonSnap("Snapshot " + (monSnaps.size() + 1), ints(tabs.get(m)), active[m]));
     }

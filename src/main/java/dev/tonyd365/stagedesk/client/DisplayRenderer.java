@@ -1109,6 +1109,12 @@ final class DisplayRenderer {
                 text(Integer.toString(a + 1), x + 0.1, s - 0.12, 0.26, ch >= 0 ? GREY : 0xFF4A4D52);
             }
         });
+        PAINTERS.put("aboutBtn", (e, b) -> {
+            Object[] d = (Object[]) b.data;
+            boolean on = (Boolean) d[1];
+            frame(b.x0, b.x1, b.s0, b.s1, on ? 0xF0A030 : 0x6A6C72, on ? 0x3A2A10 : 0x1E1F23);
+            textC((String) d[0], b.x0, b.x1, b.s1 - 0.3, 0.5, on ? ORANGE : TXT);
+        });
         PAINTERS.put("outBtn", (e, b) -> {
             frame(b.x0, b.x1, b.s0, b.s1, 0x6A6C72, 0x1E1F23);
             textC((String) b.data, b.x0, b.x1, b.s1 - 0.3, 0.6, TXT);
@@ -1739,14 +1745,19 @@ final class DisplayRenderer {
             frame(x + 0.1, x + ew - 0.1, s0 + 0.1, s1 - 0.05, 0x4A4B50, 0x101114);
             if (i < ps.length) {
                 int q = ps[i];
-                textC(q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q], x, x + ew, s1 - 0.4, 0.45, ORANGE);
+                textC(q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q], x, x + ew, s1 - 0.35, 0.4, ORANGE);
                 String v = ch < 0 ? "" : Math.round(q == DeskEngine.INT ? e.output(ch) : e.paramLive(ch, q)) + "%";
-                textC(v, x, x + ew, s1 - 1.05, 0.5, TXT);
-                double mid = s0 + DeskLayout.CIA_H / 2;
-                frame(x + 0.3, x + ew / 2 - 0.15, s0 + 0.25, mid - 0.1, 0x5A5B60, 0x1C1D21);
-                frame(x + ew / 2 + 0.15, x + ew - 0.3, s0 + 0.25, mid - 0.1, 0x5A5B60, 0x1C1D21);
-                textC("-", x + 0.3, x + ew / 2 - 0.15, mid - 0.45, 0.6, TXT);
-                textC("+", x + ew / 2 + 0.15, x + ew - 0.3, mid - 0.45, 0.6, TXT);
+                textC(v, x, x + ew, s1 - 0.95, 0.45, TXT);
+                double up0 = s0 + 1.0, up1 = s0 + 1.85, bw = ew / 4;
+                frame(x + 0.2, x + ew / 2 - 0.1, up0, up1, 0x5A5B60, 0x1C1D21);
+                frame(x + ew / 2 + 0.1, x + ew - 0.2, up0, up1, 0x5A5B60, 0x1C1D21);
+                textC("-", x + 0.2, x + ew / 2 - 0.1, up1 - 0.12, 0.6, TXT);
+                textC("+", x + ew / 2 + 0.1, x + ew - 0.2, up1 - 0.12, 0.6, TXT);
+                String[] bl = {"Home", "Min", "Max", e.encFine ? "Fine" : "Coarse"};
+                for (int k = 0; k < 4; k++) {
+                    frame(x + k * bw + 0.04, x + (k + 1) * bw - 0.04, s0 + 0.1, s0 + 0.95, 0x5A5B60, k == 3 && e.encFine ? 0x3A2A10 : 0x1C1D21);
+                    textC(bl[k], x + k * bw, x + (k + 1) * bw, s0 + 0.78, 0.28, k == 3 && e.encFine ? ORANGE : TXT);
+                }
             } else {
                 textC("Encoder " + (i + 1), x, x + ew, s1 - 0.4, 0.4, DIM);
             }
@@ -1958,13 +1969,47 @@ final class DisplayRenderer {
                 double t = y - (k + 1) * ML_BTN;
                 mlBtn(bs[k], c.x0() + 0.15, c.x1() - 0.15, t - ML_BTN + 0.1, t, false);
             }
+            double ft = y - DeskLayout.mlFoldSlot(c.page()) * ML_BTN;
+            mlBtn(DeskLayout.mlFolded(e, c.page()) ? "Open" : "Fold", c.x0() + 0.15, c.x1() - 0.15, ft - ML_BTN + 0.1, ft, false);
+        });
+        PAINTERS.put("mlBar", (e, b) -> {
+            int[] d = (int[]) b.data;
+            rect(b.x0, b.x1, b.s0, b.s1, 0x1A1B1E);
+            double h = b.s1 - b.s0, th = Math.max(1.0, h * d[1] / Math.max(1, d[2])), top = b.s1 - (h - th) * d[0] / Math.max(1, d[2] - d[1]);
+            rect(b.x0, b.x1, top - th, top, 0x8A8C92);
         });
         PAINTERS.put("mltool", (e, b) -> mlTool(e, (DeskLayout.MlCell) b.data, e.selection.length == 0 ? -1 : e.selection[0], e.selection));
         PAINTERS.put("mlstrip", (e, b) -> mlStrip(e, (DeskLayout.MlCell) b.data, e.selection.length == 0 ? -1 : e.selection[0]));
         // Color Picker
+        PAINTERS.put("cpSpace", (e, b) -> {
+            Object[] d = (Object[]) b.data;
+            boolean on = (Boolean) d[1];
+            frame(b.x0 + 0.04, b.x1 - 0.04, b.s0, b.s1, on ? 0xF0A030 : 0x6A6C72, on ? 0x3A2A10 : 0x1E1F23);
+            textC((String) d[0], b.x0, b.x1, b.s1 - 0.3, 0.4, on ? ORANGE : TXT);
+        });
         PAINTERS.put("cpChart", (e, b) -> {
             double x0 = b.x0, x1 = b.x1, s0 = b.s0, s1 = b.s1;
+            if (e.cpSpace >= 2) {
+                colorSpaceBody(e, b);
+                return;
+            }
             int nx = 40, ny = 36;
+            if (e.cpSpace == 1) {
+                // CIE 1976 u'v': the same colours, the axes bent
+                double cw = (x1 - x0) / nx, chh = (s1 - s0) / ny;
+                for (int i = 0; i < nx; i++) {
+                    for (int j = 0; j < ny; j++) {
+                        double[] xy = ColorPicker.xyOfUv((i + 0.5) / nx * ColorPicker.UV_MAX, (j + 0.5) / ny * ColorPicker.UV_MAX);
+                        rect(x0 + i * cw, x0 + (i + 1) * cw, s0 + j * chh, s0 + (j + 1) * chh, ColorPicker.chartColor(xy[0], xy[1]));
+                    }
+                }
+                float[] c = e.pickerRgb();
+                double[] xy = ColorPicker.xy(c[0] / 100.0, c[1] / 100.0, c[2] / 100.0), uv = ColorPicker.uv(xy[0], xy[1]);
+                double hx = x0 + uv[0] / ColorPicker.UV_MAX * (x1 - x0), hs = s0 + uv[1] / ColorPicker.UV_MAX * (s1 - s0);
+                dot(hx - 0.04, hx + 0.04, s0, s1, 0x9A9A9A);
+                dot(x0, x1, hs - 0.04, hs + 0.04, 0x9A9A9A);
+                return;
+            }
             double cw = (x1 - x0) / nx, chh = (s1 - s0) / ny;
             for (int i = 0; i < nx; i++) {
                 for (int j = 0; j < ny; j++) {
@@ -2011,11 +2056,11 @@ final class DisplayRenderer {
             int r = (Integer) b.data;
             double t = b.s1;
             boolean tool = r < ColorPicker.TOOLS.length;
-            boolean on = tool ? (r == 1 && e.cpSort == 1 || r == 2 && e.cpSort == 2 || r == 3 && e.cpCone || r == 4 && e.cpLib == -2)
+            boolean on = tool ? (r == 5 && e.cpSort == 3 || r == 1 && e.cpSort == 1 || r == 2 && e.cpSort == 2 || r == 3 && e.cpCone || r == 4 && e.cpLib == -2)
                     : e.cpLib == r - ColorPicker.TOOLS.length;
             int fill = tool ? (r == 4 ? 0x3A3A3C : on ? 0xC01890 : 0x7A1060) : on ? 0x4A4A50 : 0x232326;
             frame(b.x0, b.x1, t - ColorPicker.BTN_ROW + 0.08, t, 0x101012, fill);
-            String[] lines = tool ? new String[] {r == 3 ? "^" : ColorPicker.TOOLS[r]} : ColorPicker.LIBRARIES[r - ColorPicker.TOOLS.length].split("\n");
+            String[] lines = tool ? new String[] {r == 3 ? "^" : r == 6 ? ColorPicker.MATCH[e.cpMatch] : ColorPicker.TOOLS[r]} : ColorPicker.LIBRARIES[r - ColorPicker.TOOLS.length].split("\n");
             for (int k = 0; k < lines.length; k++) {
                 double top = t - ColorPicker.BTN_ROW / 2 + lines.length * 0.17 - k * 0.32;
                 textC(lines[k], b.x0, b.x1, top, 0.28, r == 4 ? ORANGE : TXT);
@@ -2047,6 +2092,47 @@ final class DisplayRenderer {
             textR(names[f], b.x0 + 2.2, t - 0.25, 0.4, f == 0 ? ORANGE : DIM);
             text(shown[f], b.x0 + 2.6, t - 0.25, 0.4, TXT);
         });
+    }
+
+    /** The chart area of the HS Wheel (a wheel of hue and saturation) and of the HSB / RGB / CMY spaces (three sliders). */
+    private static void colorSpaceBody(DeskEngine e, Box b) {
+        float[] c = e.pickerRgb();
+        double x0 = b.x0, x1 = b.x1, s0 = b.s0, s1 = b.s1;
+        if (e.cpSpace == 2) {
+            int n = 36;
+            double cw = (x1 - x0) / n, chh = (s1 - s0) / n;
+            for (int i = 0; i < n; i++) {
+                for (int j = 0; j < n; j++) {
+                    double dx = (i + 0.5) / n - 0.5, dy = (j + 0.5) / n - 0.5, r = Math.sqrt(dx * dx + dy * dy) * 2;
+                    if (r <= 1) {
+                        int[] rgb = ColorPicker.hsv((Math.toDegrees(Math.atan2(dy, dx)) + 360) % 360, r, 1);
+                        rect(x0 + i * cw, x0 + (i + 1) * cw, s0 + j * chh, s0 + (j + 1) * chh, (Math.round(rgb[0] * 2.55F) << 16) | (Math.round(rgb[1] * 2.55F) << 8) | Math.round(rgb[2] * 2.55F));
+                    }
+                }
+            }
+            double[] hsb = ColorPicker.hsb(c[0], c[1], c[2]);
+            double ang = Math.toRadians(hsb[0]), px = 0.5 + Math.cos(ang) * hsb[1] / 2, py = 0.5 + Math.sin(ang) * hsb[1] / 2;
+            double hx = x0 + px * (x1 - x0), hs = s0 + py * (s1 - s0);
+            dot(hx - 0.25, hx + 0.25, hs - 0.04, hs + 0.04, 0xFFFFFF);
+            dot(hx - 0.04, hx + 0.04, hs - 0.25, hs + 0.25, 0xFFFFFF);
+            return;
+        }
+        // three virtual encoders as vertical sliders: name, value, the bar
+        double[] hsb = ColorPicker.hsb(c[0], c[1], c[2]);
+        String[] names = e.cpSpace == 3 ? new String[] {"Hue", "Sat", "Bright"} : e.cpSpace == 4 ? new String[] {"Red", "Green", "Blue"} : new String[] {"Cyan", "Magenta", "Yellow"};
+        double[] vals = e.cpSpace == 3 ? new double[] {hsb[0] / 360, hsb[1], hsb[2]}
+                : e.cpSpace == 4 ? new double[] {c[0] / 100.0, c[1] / 100.0, c[2] / 100.0} : new double[] {1 - c[0] / 100.0, 1 - c[1] / 100.0, 1 - c[2] / 100.0};
+        String[] shown = e.cpSpace == 3 ? new String[] {Math.round(hsb[0]) + "", Math.round(hsb[1] * 100) + "%", Math.round(hsb[2] * 100) + "%"}
+                : new String[] {Math.round(vals[0] * 100) + "%", Math.round(vals[1] * 100) + "%", Math.round(vals[2] * 100) + "%"};
+        double w = (x1 - x0) / 3;
+        for (int k = 0; k < 3; k++) {
+            double bx0 = x0 + k * w + 0.4, bx1 = x0 + (k + 1) * w - 0.4;
+            rect(bx0, bx1, s0 + 0.2, s1 - 1.6, 0x16171A);
+            int fill = e.cpSpace == 3 ? (k == 0 ? 0x6A4AA0 : 0x4A6A8A) : k == 0 ? (e.cpSpace == 4 ? 0xA03030 : 0x30A0A0) : k == 1 ? (e.cpSpace == 4 ? 0x30A030 : 0xA030A0) : (e.cpSpace == 4 ? 0x3030A0 : 0xA0A030);
+            rect(bx0, bx1, s0 + 0.2, s0 + 0.2 + (s1 - 1.8 - s0) * Math.max(0, Math.min(1, vals[k])), fill);
+            textC(names[k], bx0, bx1, s1 - 0.35, 0.5, ORANGE);
+            textC(shown[k], bx0, bx1, s1 - 1.0, 0.5, TXT);
+        }
     }
 
     /** A thin line / dot in front of a chart, cut to the clip rectangle. */
@@ -2784,11 +2870,16 @@ final class DisplayRenderer {
 
     private static List<String[]> snapRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
-        r.add(new String[] {"+", "New snapshot: records the monitors (Record Snapshot n adds more)", "", "", "", ""});
+        // Eos: a snapshot records one monitor or the whole set
+        r.add(new String[] {"+", "New snapshot of both monitors", "", "", "", ""});
+        r.add(new String[] {"+", "New snapshot of monitor 1 only", "", "", "", ""});
+        r.add(new String[] {"+", "New snapshot of monitor 2 only", "", "", "", ""});
         e.snapshots.forEach((n, t) -> {
             int el = DeskEngine.snapshotBits(t);
             r.add(new String[] {Integer.toString(n), e.labels.getOrDefault("SNAPSHOT " + n, ""),
-                (el & 2) != 0 ? "Yes" : "-", (el & 4) != 0 ? "Yes" : "-", (el & 8) != 0 ? "Yes" : "-", (el & 1) != 0 ? tabsOf(t, 0) + " | " + tabsOf(t, 1) : "-"});
+                (el & 2) != 0 ? "Yes" : "-", (el & 4) != 0 ? "Yes" : "-", (el & 8) != 0 ? "Yes" : "-", (el & 1) == 0 ? "-"
+                    : !t.contains("sMons") || t.getInt("sMons") == 3 ? tabsOf(t, 0) + " | " + tabsOf(t, 1)
+                    : t.getInt("sMons") == 1 ? "Monitor 1: " + tabsOf(t, 0) : "Monitor 2: " + tabsOf(t, 1)});
         });
         return r;
     }

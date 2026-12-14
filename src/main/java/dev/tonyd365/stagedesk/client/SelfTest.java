@@ -310,7 +310,7 @@ public final class SelfTest {
                     web.apply(1, new double[] {(cat1.x0 + cat1.x1) / 2, (cat1.s0 + cat1.s1) / 2});
                     expect("Web click on the Focus category key", await(() -> ce.encPage == 1));
                     int enc0 = Math.round(ce.paramOut(99, ce.encParams()[0]));
-                    web.apply(1, new double[] {DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 0.5});
+                    web.apply(1, new double[] {DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 1.4});
                     expect("Web click on the + half of the first encoder", await(() -> Math.round(ce.paramOut(99, ce.encParams()[0])) == enc0 + 5));
                     var sk = dev.tonyd365.stagedesk.ui.Tabs.find(cats, "softKey");
                     String sa = web.apply(1, new double[] {(sk.x0 + sk.x1) / 2, (sk.s0 + sk.s1) / 2});
@@ -1561,7 +1561,7 @@ public final class SelfTest {
                         e.encPage = 1;
                         int[] eps = e.encParams();
                         int before = Math.round(e.paramOut(99, eps[0]));
-                        mlClick(level, d, pl, mm, DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 0.5);
+                        mlClick(level, d, pl, mm, DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 1.4);
                         expect("Click on the + half of the first encoder", Math.round(e.paramOut(99, eps[0])) == before + 5);
                     }
                 }
@@ -2055,7 +2055,7 @@ public final class SelfTest {
             DeskLayout.Hit catH = DeskLayout.screen(DeskLayout.S2_U0 + 2 * (DeskLayout.CIA_ENC_X0 / 6) + 1, DeskLayout.CIA_S1 - 0.5, e);
             expect("CIA category key: Color", catH != null && catH.kind().equals("encpage") && catH.index() == 2);
             DeskBlock.apply(d, catH);
-            DeskLayout.Hit plus = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 0.6, e);
+            DeskLayout.Hit plus = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 1.4, e);
             expect("CIA encoder 1 [+]", plus != null && plus.kind().equals("enc") && plus.index() == 0 && plus.value() > 0);
             DeskBlock.apply(d, plus);
             expect("Encoder + raises Red", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 30);

@@ -31,6 +31,7 @@ final class EngineTests6 {
         sheetZoom();
         home();
         styleOne();
+        styleTwo();
     }
 
     private static void browser() {
@@ -378,5 +379,107 @@ final class EngineTests6 {
         collect(root, "outRow", rows);
         var hit = rows.get(0).hit((dev.tonyd365.stagedesk.ui.Tabs.OUT_X0 + dev.tonyd365.stagedesk.ui.Tabs.OUT_W * 2.5), (rows.get(0).s0 + rows.get(0).s1) / 2);
         expect("B5 C15 a tap on the third cell of the first row gives address 3 " + hit, hit != null && hit.kind().equals("outcell") && hit.index() == 3);
+    }
+
+    /** Style items C22, C28, C29, C27, CO1, CO2. */
+    private static void styleTwo() {
+        DeskEngine e = new DeskEngine();
+        e.type[0] = DeskEngine.LIBRARY.indexOf(DeskEngine.LIBRARY.stream().filter(t -> t.has(DeskEngine.PAN)).findFirst().orElse(DeskEngine.LIBRARY.get(0)));
+        e.patch[0] = 1;
+        e.selection = new int[] {0};
+        e.aboutCh = 0;
+        for (int sec = 1; sec <= 6; sec++) {
+            e.aboutSection = sec;
+            expect("B5 C22 About Channel section " + DeskEngine.ABOUT_SECTIONS[sec] + " has lines", !e.aboutSectionLines(0).isEmpty());
+        }
+        e.aboutSection = 4;
+        expect("B5 C22 the Patch section names the address", e.aboutSectionLines(0).stream().anyMatch(l -> l.contains("Address")));
+        e.aboutLink = true;
+        e.selection = new int[] {3};
+        e.tick();
+        expect("B5 C22 Link ties About Channel to the selection " + e.aboutCh, e.aboutCh == 3);
+        var root = dev.tonyd365.stagedesk.ui.Tabs.root(e, 1, Displays.ABOUT);
+        var btns = new java.util.ArrayList<dev.tonyd365.stagedesk.ui.Box>();
+        collect(root, "aboutBtn", btns);
+        expect("B5 C22 seven section buttons, Link and size " + btns.size(), btns.size() == 9);
+        // C28: encoder buttons
+        DeskEngine n = new DeskEngine();
+        n.selection = new int[] {0};
+        n.encPage = 0;
+        n.encButton(0, 2);
+        expect("B5 C28 the Max button under the Intensity encoder " + n.prog[0], n.prog[0] == 100);
+        n.encButton(0, 1);
+        expect("B5 C28 and Min " + n.prog[0], n.prog[0] == 0);
+        n.encButton(0, 3);
+        expect("B5 C28 Mode switches to fine", n.encFine);
+        n.encButton(0, 3);
+        // C29: collapsed blocks and the wheel
+        DeskEngine ml = new DeskEngine();
+        ml.mlAllNps = true;
+        double full = DeskLayout.mlCells(ml, 0).stream().filter(c -> c.kind().equals("strip")).count();
+        ml.mlFold = 1 << 1;
+        double less = DeskLayout.mlCells(ml, 0).stream().filter(c -> c.kind().equals("strip")).count();
+        expect("B5 C29 a collapsed block shows only its header " + less + " < " + full, less < full && DeskLayout.mlFolded(ml, 1));
+        var mlRoot = dev.tonyd365.stagedesk.ui.Tabs.root(ml, 0, Displays.MLCTRL);
+        var heads = new java.util.ArrayList<dev.tonyd365.stagedesk.ui.Box>();
+        collect(mlRoot, "mlhead", heads);
+        var hh = heads.get(0);
+        double fy = hh.s1 - DeskLayout.ML_TITLE - (DeskLayout.mlFoldSlot(heads.get(0).data == null ? 0 : ((DeskLayout.MlCell) hh.data).page()) + 0.5) * DeskLayout.ML_BTN;
+        var fh = mlRoot.hit((hh.x0 + hh.x1) / 2, fy);
+        expect("B5 C29 the header has a Fold button " + fh, fh != null && fh.kind().equals("mlfold"));
+        // C27: a snapshot of one monitor leaves the other alone
+        DeskEngine sn = new DeskEngine();
+        sn.displays.open(0, Displays.GROUPS);
+        var st = new CompoundTag();
+        sn.displays.save(st);
+        st.putInt("sMons", 1);
+        sn.displays.open(1, Displays.PATCH);
+        sn.displays.open(0, Displays.PARK);
+        sn.recallSnapshot(st);
+        expect("B5 C27 a monitor 1 snapshot brings back monitor 1 only " + sn.displays.tabs, sn.displays.tabs.get(0).contains(Displays.GROUPS)
+                && !sn.displays.tabs.get(0).contains(Displays.PARK) && sn.displays.tabs.get(1).contains(Displays.PATCH));
+        // CO1 / CO2: colour spaces and gel match
+        DeskEngine c = new DeskEngine();
+        int led = 0;
+        for (int i = 0; i < DeskEngine.LIBRARY.size(); i++) {
+            if (DeskEngine.LIBRARY.get(i).has(DeskEngine.RED)) {
+                led = i;
+            }
+        }
+        c.type[0] = led;
+        c.selection = new int[] {0};
+        c.pickComp(4, 0, 1.0);
+        c.pickComp(4, 1, 0.0);
+        c.pickComp(4, 2, 0.0);
+        expect("B5 CO1 RGB sliders set the colour " + c.progP[0][DeskEngine.RED] + "/" + c.progP[0][DeskEngine.GREEN], c.progP[0][DeskEngine.RED] == 100 && c.progP[0][DeskEngine.GREEN] == 0);
+        c.pickComp(5, 0, 1.0);
+        expect("B5 CO1 CMY: full cyan takes the red out " + c.progP[0][DeskEngine.RED], c.progP[0][DeskEngine.RED] == 0);
+        c.cpBright = 100;
+        c.pickHS(120, 1);
+        expect("B5 CO1 the HS wheel at 120 degrees is green " + c.progP[0][DeskEngine.GREEN], c.progP[0][DeskEngine.GREEN] == 100 && c.progP[0][DeskEngine.RED] == 0);
+        c.pickComp(3, 2, 0.5);
+        expect("B5 CO1 HSB brightness halves it " + c.progP[0][DeskEngine.GREEN], c.progP[0][DeskEngine.GREEN] == 50);
+        double[] uv = ColorPickerAccess.uv(0.3127, 0.3290);
+        double[] back = ColorPickerAccess.xy(uv[0], uv[1]);
+        expect("B5 CO1 u'v' converts back to xy", Math.abs(back[0] - 0.3127) < 1e-4 && Math.abs(back[1] - 0.3290) < 1e-4);
+        c.cpBright = 100;
+        var gel = new dev.tonyd365.stagedesk.desk.ColorPicker.Gel("Test", 100, 20, 20);
+        c.cpMatch = 0;
+        c.pickGel(gel);
+        int bright = c.progP[0][DeskEngine.RED];
+        c.cpMatch = 1;
+        c.cpBright = 100;
+        c.pickGel(gel);
+        expect("B5 CO2 Spectral match is dimmer than Brightest " + c.progP[0][DeskEngine.RED] + " < " + bright, c.progP[0][DeskEngine.RED] < bright);
+    }
+
+    private static final class ColorPickerAccess {
+        static double[] uv(double x, double y) {
+            return dev.tonyd365.stagedesk.desk.ColorPicker.uv(x, y);
+        }
+
+        static double[] xy(double u, double v) {
+            return dev.tonyd365.stagedesk.desk.ColorPicker.xyOfUv(u, v);
+        }
     }
 }

@@ -395,6 +395,11 @@ public final class DeskLayout {
         return has.stream().mapToInt(Integer::intValue).toArray();
     }
 
+    /** ML Controls: the block of this category is collapsed to its header. */
+    public static boolean mlFolded(DeskEngine e, int page) {
+        return (e.mlFold & (1 << page)) != 0;
+    }
+
     private static double toolW(int page) {
         return page == 1 || page == 2 ? ML_TOOL_W : page == 4 ? ML_GOBO_W : 0;
     }
@@ -428,7 +433,7 @@ public final class DeskLayout {
         double x = ML_X0;
         for (int k = start; k < pages.size(); k++) {
             int pg = pages.get(k);
-            double w = ML_HEAD_W + toolW(pg) + mlParams(e, pg).length * ML_STRIP_W + 0.3;
+            double w = ML_HEAD_W + (mlFolded(e, pg) ? 0 : toolW(pg) + mlParams(e, pg).length * ML_STRIP_W) + 0.3;
             if (x + w > ML_X1 + 0.01 && !cur.isEmpty()) {
                 rows.add(cur);
                 cur = new ArrayList<>();
@@ -451,7 +456,7 @@ public final class DeskLayout {
             double heads = 0, flex = 0;
             for (int pg : rows.get(row)) {
                 heads += ML_HEAD_W + 0.3;
-                flex += toolW(pg) + mlParams(e, pg).length * ML_STRIP_W;
+                flex += mlFolded(e, pg) ? 0 : toolW(pg) + mlParams(e, pg).length * ML_STRIP_W;
             }
             // strips and tools grow into the width that is left
             double f = flex <= 0 ? 1 : Math.max(1, Math.min(1.6, (ML_X1 - ML_X0 + 0.3 - heads) / flex));
@@ -460,6 +465,10 @@ public final class DeskLayout {
             for (int pg : rows.get(row)) {
                 c.add(new MlCell("head", pg, -1, x, x + ML_HEAD_W - 0.1, s0, s1));
                 x += ML_HEAD_W;
+                if (mlFolded(e, pg)) {
+                    x += 0.3;
+                    continue; // a collapsed block is only its header
+                }
                 if (toolW(pg) > 0) {
                     c.add(new MlCell("tool", pg, -1, x, x + toolW(pg) * f - 0.1, s0, s1));
                     x += toolW(pg) * f;
@@ -481,6 +490,11 @@ public final class DeskLayout {
             case 2 -> new String[] {"Open White", "Gel"};
             default -> new String[0];
         };
+    }
+
+    /** The row of a header column that collapses / expands the block (after Home and the extra buttons). */
+    public static int mlFoldSlot(int page) {
+        return mlHeadButtons(page).length + 1;
     }
 
     /** Heights in a block: title band, and the rows of a header column and of a strip. */

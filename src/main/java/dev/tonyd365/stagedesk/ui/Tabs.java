@@ -151,7 +151,7 @@ public final class Tabs {
     // ---- ML Controls ----
 
     public static Box mlControls(DeskEngine e, int m) {
-        Box root = rootBox(new Hit("none", 0, null, 0));
+        Box root = rootBox(new Hit("mlwheel", m, null, 0)).flags(Box.WHEEL);
         Box sc = root;
         double bottom = TAB_S1 + off(m) + 0.2;
         int[] sel = e.selection;
@@ -176,6 +176,9 @@ public final class Tabs {
                         return new Hit("mlhome", c.page(), null, 0);
                     }
                     String[] bs = mlHeadButtons(c.page());
+                    if (k == DeskLayout.mlFoldSlot(c.page())) {
+                        return new Hit("mlfold", c.page(), null, 0);
+                    }
                     return k - 1 < bs.length ? new Hit("mlbtn", c.page(), bs[k - 1], 0) : null;
                 };
                 case "tool" -> (x, s) -> {
@@ -206,6 +209,15 @@ public final class Tabs {
                 };
             };
             sc.add(b);
+        }
+        // a scroll bar when not every category fits: the wheel (or the rail) moves the first block
+        int heads = 0;
+        for (MlCell c : mlCells(e, m)) {
+            heads += c.kind().equals("head") ? 1 : 0;
+        }
+        int start = Math.max(0, shown.indexOf(e.mlStart));
+        if (start > 0 || start + heads < shown.size()) {
+            sc.add(Box.at(45.78, 45.98, bottom, 23.9).noClip().paint("mlBar", new int[] {start, heads, shown.size()}));
         }
         if (shown.isEmpty()) {
             sc.add(text(ML_X0, ML_X1, (ML_ROW1_S1 + bottom) / 2, 0.55, 1, 0x6E737B,
@@ -244,16 +256,40 @@ public final class Tabs {
     public static Box colorPicker(DeskEngine e, int m) {
         Box root = rootBox(new Hit("none", 0, null, 0));
         double top = ColorPicker.CH_S1, bottom = area(m)[2] + 0.1, fieldsH = 3 * ColorPicker.FIELD_ROW;
-        double chH = top - bottom - fieldsH - 0.14;
+        double spaceH = 1.0, chH = top - bottom - fieldsH - 0.14 - spaceH - 0.1;
         double chW = Math.min(ColorPicker.CH_X1 - ColorPicker.CH_X0, chH * (ColorPicker.CH_X1 - ColorPicker.CH_X0) / (ColorPicker.CH_S1 - ColorPicker.CH_S0));
         double cx0 = ColorPicker.CH_X0, cx1 = cx0 + chW, bx0 = cx1 + 0.2, bx1 = bx0 + 1.0, tx0 = bx1 + 0.2, tx1 = tx0 + 2.2, sx0 = tx1 + 0.6, sx1 = 45.6;
         double chS0 = top - chH;
         // the chart
+        int space = e.cpSpace;
         root.add(Box.at(cx0, cx1, chS0, top).paint("cpChart", null).noClip().hit((x, s) -> {
-            double px = (x - cx0) / (cx1 - cx0) * ColorPicker.XMAX;
-            double py = (s - chS0) / (top - chS0) * ColorPicker.YMAX;
-            return new Hit("cpick", (int) Math.round(px * 10000) * 10000 + (int) Math.round(py * 10000), null, 0, Box.DRAG);
+            double fx = Math.max(0, Math.min(1, (x - cx0) / (cx1 - cx0))), fy = Math.max(0, Math.min(1, (s - chS0) / (top - chS0)));
+            switch (space) {
+                case 1 -> {
+                    double[] xy = ColorPicker.xyOfUv(fx * ColorPicker.UV_MAX, fy * ColorPicker.UV_MAX);
+                    return new Hit("cpick", (int) Math.round(xy[0] * 10000) * 10000 + (int) Math.round(xy[1] * 10000), null, 0, Box.DRAG);
+                }
+                case 2 -> {
+                    // the wheel fills the shorter side of the box
+                    double dx = fx - 0.5, dy = fy - 0.5, r = Math.sqrt(dx * dx + dy * dy) * 2, hue = (Math.toDegrees(Math.atan2(dy, dx)) + 360) % 360;
+                    return new Hit("cwheel", (int) Math.round(hue * 10), null, Math.min(1, r), Box.DRAG);
+                }
+                case 3, 4, 5 -> {
+                    int bar = Math.min(2, (int) (fx * 3));
+                    return new Hit("ccomp", space * 10 + bar, null, fy, Box.DRAG);
+                }
+                default -> {
+                    double px = fx * ColorPicker.XMAX, py = fy * ColorPicker.YMAX;
+                    return new Hit("cpick", (int) Math.round(px * 10000) * 10000 + (int) Math.round(py * 10000), null, 0, Box.DRAG);
+                }
+            }
         }));
+        // the colour spaces (Eos Color Tools): one button each under the chart
+        double sw = (cx1 - cx0) / ColorPicker.SPACES.length;
+        for (int k = 0; k < ColorPicker.SPACES.length; k++) {
+            root.add(Box.at(cx0 + k * sw, cx0 + (k + 1) * sw, chS0 - spaceH - 0.05, chS0 - 0.05).noClip()
+                    .paint("cpSpace", new Object[] {ColorPicker.SPACES[k], e.cpSpace == k}).hit(new Hit("cspace", k, null, 0)));
+        }
         // brightness column: its white swatch, the bar, the gamut buttons under it
         int ng = ColorPicker.GAMUTS.length;
         Box br = Box.col().gap(0.1);
@@ -484,10 +520,14 @@ public final class Tabs {
         cia.add(tiles);
         double ew = (46 - CIA_ENC_X0) / 4;
         for (int i = 0; i < 4; i++) {
-            double x = CIA_ENC_X0 + i * ew, mid = CIA_S0 + CIA_H / 2;
+            double x = CIA_ENC_X0 + i * ew, up0 = CIA_S0 + 1.0, up1 = CIA_S0 + 1.85, bw = ew / 4;
             Box enc = Box.at(x, x + ew, CIA_S0, CIA_S1).noClip().paint("ciaEnc", i).hit(new Hit("enc", i, null, 0));
-            enc.add(Box.at(x, x + ew / 2, CIA_S0, mid).noClip().hit(new Hit("enc", i, null, -5)));
-            enc.add(Box.at(x + ew / 2, x + ew, CIA_S0, mid).noClip().hit(new Hit("enc", i, null, 5)));
+            enc.add(Box.at(x, x + ew / 2, up0, up1).noClip().hit(new Hit("enc", i, null, -5)));
+            enc.add(Box.at(x + ew / 2, x + ew, up0, up1).noClip().hit(new Hit("enc", i, null, 5)));
+            // Encoder Controls: Home, Min, Max and Mode (fine / coarse) under each encoder
+            for (int k = 0; k < 4; k++) {
+                enc.add(Box.at(x + k * bw, x + (k + 1) * bw, CIA_S0 + 0.1, CIA_S0 + 0.95).noClip().hit(new Hit("encbtn", i * 4 + k, null, 0)));
+            }
             cia.add(enc);
         }
         root.add(cia);
@@ -765,14 +805,29 @@ public final class Tabs {
         double top = CONTENT_S1 - 0.05, bottom = area(m)[2] - 0.1;
         if (e.aboutCh >= 0) {
             int ch = e.aboutCh;
-            root.add(text(0.5, 40, top, 0.7, 0, ORANGE, "About Channel " + (ch + 1)));
-            for (int i = 0; i < 3; i++) {
-                root.add(Box.at(1, 45, 22.6 - i * 1.3 - 0.65, 22.6 - i * 1.3).noClip().paint("aboutChLine", i));
-            }
+            root.add(text(0.5, 20, top, 0.7, 0, ORANGE, "About Channel " + (ch + 1)));
             if (!e.aboutMode.isEmpty()) {
-                root.add(text(1, 40, 19.6, 0.6, 0, ORANGE, "About " + DeskEngine.label(e.aboutMode)));
-                java.util.List<String> ml = e.aboutModeLines(ch);
-                root.add(lines(e, m, ml, 1.0, 0.55, 18.4, bottom, false));
+                root.add(text(22, 45, top, 0.6, 0, ORANGE, "About " + DeskEngine.label(e.aboutMode)));
+            }
+            for (int i = 0; i < 3; i++) {
+                root.add(Box.at(1, 45, 22.6 - i * 1.0 - 0.65, 22.6 - i * 1.0).noClip().paint("aboutChLine", i));
+            }
+            // Eos: seven section buttons, the Link icon and the size key {A}
+            double bx = 0.4;
+            for (int i = 0; i < DeskEngine.ABOUT_SECTIONS.length; i++) {
+                root.add(Box.at(bx, bx + 5.5, 18.7, 19.9).noClip().paint("aboutBtn", new Object[] {DeskEngine.ABOUT_SECTIONS[i], e.aboutSection == i && e.aboutMode.isEmpty()})
+                        .hit(new Hit("aboutsec", i, null, m)));
+                bx += 5.65;
+            }
+            root.add(Box.at(40.0, 42.8, 18.7, 19.9).noClip().paint("aboutBtn", new Object[] {"Link", e.aboutLink}).hit(new Hit("aboutlink", 0, null, m)));
+            root.add(Box.at(43.0, 45.8, 18.7, 19.9).noClip().paint("aboutBtn", new Object[] {"A" + (e.aboutSize + 1), false}).hit(new Hit("aboutsize", 0, null, m)));
+            double size = new double[] {0.5, 0.6, 0.75}[e.aboutSize], rowH = new double[] {0.95, 1.05, 1.1}[e.aboutSize];
+            if (!e.aboutMode.isEmpty()) {
+                root.add(lines(e, m, e.aboutModeLines(ch), rowH, size, 18.3, bottom, false));
+                return root;
+            }
+            if (e.aboutSection != 0) {
+                root.add(lines(e, m, e.aboutSectionLines(ch), rowH, size, 18.3, bottom, e.aboutSection == 6));
                 return root;
             }
             root.add(text(1, 11, 18.4, 0.55, 0, GREY, "Parameter"));
@@ -789,7 +844,9 @@ public final class Tabs {
             int r = 0;
             for (int q = 0; q < DeskEngine.NP; q++) {
                 if (e.fixture(ch).has(q)) {
-                    list.add(Box.at(0, 0, 0, 0).cell(r++, 0).noClip().paint("aboutParam", q));
+                    int row = r;
+                    // Eos: a cell of the display goes on the command line when it is clicked
+                    list.add(Box.at(0, 0, 0, 0).cell(r++, 0).noClip().paint("aboutParam", q).hit((x, s) -> new Hit("drow", m * 1000 + row, null, x)));
                 }
             }
             list.total = r;

@@ -1619,6 +1619,105 @@ public final class DeskEngine {
     public String aboutMode = "";
     private boolean aboutArm, aboutLatched;
 
+    /** About Channel (Eos): the section the buttons chose (0 Current Value, 1 Background, 2 Moves, 3 Usage, 4 Patch, 5 Fixture Notes,
+     * 6 Lamp Controls), the Link icon that ties it to the command line, and the size {A} (0 small, 1 medium, 2 large). */
+    public int aboutSection, aboutSize = 1;
+    public boolean aboutLink;
+    public static final String[] ABOUT_SECTIONS = {"Current Value", "Background", "Moves", "Usage", "Patch", "Fixture Notes", "Lamp Controls"};
+
+    /** Linked, About Channel follows the first channel selected. */
+    private void linkAbout() {
+        if (aboutLink && aboutCh >= 0 && selection.length > 0 && selection[0] != aboutCh) {
+            aboutCh = selection[0];
+        }
+    }
+
+    /** The lines of an About Channel section other than Current Value. */
+    public List<String> aboutSectionLines(int ch) {
+        List<String> r = new ArrayList<>();
+        var ft = fixture(ch);
+        switch (aboutSection) {
+            case 1 -> {
+                String keep = aboutMode;
+                aboutMode = "CUE";
+                r.addAll(aboutModeLines(ch));
+                aboutMode = keep;
+            }
+            case 2 -> {
+                lists.forEach((l, cl) -> cl.forEach((key, c) -> {
+                    int np = 0;
+                    for (int q = 0; q < NP; q++) {
+                        np += c.explP[ch * NP + q] ? 1 : 0;
+                    }
+                    if (c.expl[ch] || np > 0) {
+                        r.add("Cue " + l + "/" + cueName(key) + (c.expl[ch] ? "  intensity " + Byte.toUnsignedInt(c.levels[ch]) + "%" : "") + (np > 0 ? "  " + np + " parameter" + (np == 1 ? "" : "s") : ""));
+                    }
+                }));
+                if (r.isEmpty()) {
+                    r.add("No cue moves this channel");
+                }
+            }
+            case 3 -> {
+                groups.forEach((n, g) -> {
+                    if (Arrays.stream(g).anyMatch(x -> x == ch)) {
+                        r.add("Group " + cueName(n));
+                    }
+                });
+                for (int sb = 0; sb < SUBS; sb++) {
+                    if (subContent[sb][ch] != 0) {
+                        r.add("Sub " + (sb + 1) + (subLabel(sb).isEmpty() ? "" : " " + subLabel(sb)));
+                    }
+                }
+                palettes.forEach((kind, mp) -> mp.forEach((n, v) -> {
+                    for (int q = -1; q < NP; q++) {
+                        if (v[ch * (NP + 1) + q + 1] >= 0) {
+                            r.add(label(kind) + " " + cueName(n));
+                            break;
+                        }
+                    }
+                }));
+                int cn = 0;
+                for (var cl : lists.values()) {
+                    for (var c : cl.values()) {
+                        cn += c.expl[ch] ? 1 : 0;
+                    }
+                }
+                r.add("Recorded in " + cn + " cue" + (cn == 1 ? "" : "s"));
+            }
+            case 4 -> {
+                r.add("Type: " + ft.name());
+                r.add(patch[ch] > 0 ? "Address: " + addrStr(patch[ch]) + " to " + addrStr(patch[ch] + ft.slots().length - 1) + "   Footprint " + ft.slots().length : "Unpatched");
+                var parts = chParts.get(ch);
+                if (parts != null) {
+                    parts.forEach((pn, v) -> r.add("Part " + pn + ": " + LIBRARY.get(v[0]).name() + (v[1] > 0 ? "  address " + addrStr(v[1]) : "  unpatched")));
+                }
+                String at = attrTags(ch) + (preheat[ch] > 0 ? " Preheat " + preheat[ch] + "%" : "");
+                r.add("Attributes: " + (at.isBlank() ? "none" : at.trim()));
+            }
+            case 5 -> {
+                r.add(ft.maker() + " " + ft.model() + (ft.mode().isEmpty() ? "" : "  mode " + ft.mode()));
+                StringBuilder sb = new StringBuilder("Parameters: ");
+                for (int q = 0; q < NP; q++) {
+                    if (ft.has(q)) {
+                        double[] rg = ft.range(q);
+                        sb.append(PARAMS[q]).append(' ').append(rg[0]).append("-").append(rg[1]).append("  ");
+                    }
+                }
+                r.add(sb.toString().trim());
+                r.add("Footprint: " + ft.slots().length + " address" + (ft.slots().length == 1 ? "" : "es"));
+            }
+            case 6 -> {
+                r.add("Tap an action to apply it to the selection");
+                r.add("Home: every parameter to home");
+                r.add("Center: pan and tilt to 50");
+                r.add("Open White: full white, open gobo");
+                r.add("Flip: pan half a turn, tilt mirrored");
+            }
+            default -> { }
+        }
+        return r;
+    }
+
     /** The lines About Channel shows for the current About modifier. */
     public List<String> aboutModeLines(int ch) {
         List<String> r = new ArrayList<>();
@@ -1885,6 +1984,52 @@ public final class DeskEngine {
     }
     /** Color Picker state: library (-1 none, -2 the show's colour palettes), sort (0 none, 1 hue, 2 similar), cone, gamut, brightness. */
     public int cpLib = -1, cpSort, cpGamut = -1, cpBright = 100;
+    /** Color Picker: the colour space of the chart area (ColorPicker.SPACES) and the gel match mode (ColorPicker.MATCH). */
+    public int cpSpace, cpMatch;
+
+    /** A slider of the HSB / RGB / CMY spaces (bar 0-2) set to {@code f} (0-1). */
+    public void pickComp(int space, int bar, double f) {
+        float[] c = pickerRgb();
+        double[] hsb = ColorPicker.hsb(c[0], c[1], c[2]);
+        double v = Math.max(0, Math.min(1, f));
+        if (space == 3) {
+            double h = bar == 0 ? v * 359.99 : hsb[0], s = bar == 1 ? v : hsb[1], br = bar == 2 ? v : hsb[2];
+            int[] rgb = ColorPicker.hsv(h, s, 1);
+            cpBright = (int) Math.round(br * 100);
+            setColor(rgb[0], rgb[1], rgb[2]);
+            return;
+        }
+        double[] rgb = {c[0], c[1], c[2]};
+        if (space == 5) {
+            rgb = new double[] {100 - c[0], 100 - c[1], 100 - c[2]};
+        }
+        rgb[bar] = v * 100;
+        if (space == 5) {
+            rgb = new double[] {100 - rgb[0], 100 - rgb[1], 100 - rgb[2]};
+        }
+        double m = Math.max(rgb[0], Math.max(rgb[1], rgb[2]));
+        cpBright = (int) Math.round(m);
+        setColor(m <= 0 ? 100 : rgb[0] * 100 / m, m <= 0 ? 100 : rgb[1] * 100 / m, m <= 0 ? 100 : rgb[2] * 100 / m);
+    }
+
+    /** A point of the HS wheel: hue 0-360, saturation 0-1. */
+    public void pickHS(double hue, double sat) {
+        int[] rgb = ColorPicker.hsv(hue % 360, Math.max(0, Math.min(1, sat)), 1);
+        setColor(rgb[0], rgb[1], rgb[2]);
+    }
+
+    /** A gel as the match mode applies it: Brightest at full brightness, Spectral as dim as the gel, Hybrid between. */
+    public void pickGel(ColorPicker.Gel g) {
+        double m = Math.max(1, Math.max(g.r(), Math.max(g.g(), g.b())));
+        double lum = (0.2126 * g.r() + 0.7152 * g.g() + 0.0722 * g.b()) / 100.0;
+        double k = cpMatch == 0 ? 1 : cpMatch == 1 ? Math.max(0.05, lum) : (1 + Math.max(0.05, lum)) / 2;
+        int keep = cpBright;
+        cpBright = (int) Math.round(100 * k);
+        setColor(g.r() * 100 / m, g.g() * 100 / m, g.b() * 100 / m);
+        if (cpMatch == 0) {
+            cpBright = keep;
+        }
+    }
     /** The colour last picked (RGB 0-100), shown when no colour channel is selected. */
     public float[] cpPicked = {100, 100, 100};
     public boolean cpCone;
@@ -1917,6 +2062,11 @@ public final class DeskEngine {
             }));
         } else if (cpSort == 2) {
             l.sort(java.util.Comparator.comparingDouble(dist));
+        } else if (cpSort == 3) {
+            l.sort(java.util.Comparator.comparingInt(g -> {
+                String d = g.name().replaceAll("[^0-9]", "");
+                return d.isEmpty() ? Integer.MAX_VALUE : Integer.parseInt(d.length() > 6 ? d.substring(0, 6) : d);
+            }));
         }
         return l;
     }
@@ -4710,7 +4860,7 @@ public final class DeskEngine {
     public void recallSnapshot(CompoundTag st) {
         int el = snapshotBits(st);
         if ((el & 1) != 0) {
-            displays.load(st.copy());
+            displays.loadMonitors(st, st.contains("sMons") ? st.getInt("sMons") : 3);
         }
         if ((el & 2) != 0 && st.contains("sFaderMap")) {
             faderMode = st.getInt("sFaderMode");
@@ -5580,6 +5730,8 @@ public final class DeskEngine {
     /** ML Controls: AllNPs (every parameter, not only the selection's) and the category the view starts at. */
     public boolean mlAllNps;
     public int mlStart;
+    /** ML Controls blocks collapsed to their headers (bit per category page). */
+    public int mlFold;
 
     /** A header button on ML Controls (Eos's: Invert Pan / Tilt, Center, Flip, Open White, Gel). */
     public void mlButton(String b) {
@@ -5644,7 +5796,28 @@ public final class DeskEngine {
         message = "Home " + ENC_PAGES[page] + ": " + selection.length + " ch";
     }
 
+    /** Encoder Controls {Mode}: fine (1 % a step) or coarse. */
+    public boolean encFine;
+
+    /** The Encoder Controls buttons under an encoder: 0 Home, 1 Min, 2 Max, 3 Mode (fine / coarse). */
+    public void encButton(int i, int b) {
+        int[] ps = encParams();
+        if (b == 3) {
+            encFine = !encFine;
+            message = "Encoders: " + (encFine ? "fine" : "coarse");
+            return;
+        }
+        if (i >= ps.length || selection.length == 0) {
+            return;
+        }
+        int q = ps[i];
+        setParam(q, b == 1 ? 0 : b == 2 ? 100 : q == INT ? 0 : HOME[q]);
+    }
+
     public void encoder(int i, int delta) {
+        if (encFine) {
+            delta = Integer.signum(delta);
+        }
         cancelSneak(selection);
         int[] ps = encParams();
         if (i >= ps.length) {
@@ -5687,6 +5860,7 @@ public final class DeskEngine {
 
     /** Advances effects, a running fade and follow / hang timers by one tick; true if the output changed. */
     public boolean tick() {
+        linkAbout();
         if (checkMode == 3 && checkList.length > 0) {
             prog[checkList[checkIdx]] = System.currentTimeMillis() / 500 % 2 == 0 ? 100 : 15; // Flash blinks full / 15 %
         }
@@ -6998,6 +7172,11 @@ public final class DeskEngine {
 
     /** Presses one key of the command keypad, the screens' softkeys or the playback. */
     public void key(String k) {
+        key0(k);
+        linkAbout();
+    }
+
+    private void key0(String k) {
         if (!labelTarget.isEmpty()) {
             labelKey(k);
             return;
@@ -12269,6 +12448,7 @@ public final class DeskEngine {
         tag.putIntArray("type", type);
         tag.putInt("encPage", encPage);
         tag.putInt("mlStart", mlStart);
+        tag.putInt("mlFold", mlFold);
         tag.putBoolean("mlAllNps", mlAllNps);
         byte[] pp = new byte[CHANNELS * NP];
         byte[] pl2 = new byte[CHANNELS * NP];
@@ -12433,7 +12613,7 @@ public final class DeskEngine {
         tag.putBoolean("format", format);
         tag.putInt("flexiEos", flexi);
         tag.putIntArray("viewChans", viewChans);
-        tag.putIntArray("picker", new int[] {cpLib, cpSort, cpGamut, cpBright, cpCone ? 1 : 0});
+        tag.putIntArray("picker", new int[] {cpLib, cpSort, cpGamut, cpBright, cpCone ? 1 : 0, cpSpace, cpMatch});
         tag.putIntArray("parked", parked);
         tag.putIntArray("parkScale", parkScale);
         int[] pkA = new int[parkedAddr.size() * 2];
@@ -12688,6 +12868,7 @@ public final class DeskEngine {
         copy(tag.getIntArray("type"), type);
         encPage = tag.getInt("encPage");
         mlStart = tag.getInt("mlStart");
+        mlFold = tag.getInt("mlFold");
         mlAllNps = tag.getBoolean("mlAllNps");
         byte[] pp = tag.getByteArray("progP"), pl2 = tag.getByteArray("playP");
         if (pp.length == pl2.length && pp.length % NP == 0 && pp.length <= CHANNELS * NP) {
@@ -12913,7 +13094,9 @@ public final class DeskEngine {
                 : new int[] {0, 1, 6, 4, 2, 3, 5, 7}[Math.floorMod(tag.getInt("flexi"), FLEXI.length)];
         viewChans = Arrays.stream(tag.getIntArray("viewChans")).filter(c -> c >= 0 && c < CHANNELS).toArray();
         int[] pk = tag.getIntArray("picker");
-        if (pk.length == 5) {
+        if (pk.length >= 5) {
+            cpSpace = pk.length >= 7 ? pk[5] : 0;
+            cpMatch = pk.length >= 7 ? pk[6] : 0;
             cpLib = pk[0];
             cpSort = pk[1];
             cpGamut = pk[2];

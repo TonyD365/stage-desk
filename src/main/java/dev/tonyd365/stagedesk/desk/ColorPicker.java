@@ -98,7 +98,7 @@ public final class ColorPicker {
         return new Gel(num, c[0], c[1], c[2]);
     }
 
-    static int[] hsv(double h, double s, double v) {
+    public static int[] hsv(double h, double s, double v) {
         double c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
         double r, g, b;
         if (h < 60) { r = c; g = x; b = 0; } else if (h < 120) { r = x; g = c; b = 0; } else if (h < 180) { r = 0; g = c; b = x; }
@@ -111,7 +111,33 @@ public final class ColorPicker {
     public static final double BR_X0 = 20.6, BR_X1 = 21.6, BR_S0 = 8.6, BR_S1 = 24.2;
     public static final double GAM_S0 = 6.8, GAM_ROW = 0.6;
     public static final double BTN_X0 = 21.8, BTN_X1 = 24.0, BTN_TOP = 24.9, BTN_ROW = 1.05;
-    public static final String[] TOOLS = {"Brightest", "Sort Hue", "Similar", "Cone", "Show"};
+    public static final String[] TOOLS = {"Brightest", "Sort Hue", "Similar", "Cone", "Show", "Sort No.", "Match"};
+    /** The colour spaces of the chart area (Eos Color Tools): CIE xy, CIE u'v', HS wheel, and three sliders each for HSB, RGB, CMY. */
+    public static final String[] SPACES = {"xy", "u'v'", "HS", "HSB", "RGB", "CMY"};
+    /** Gel match modes: Brightest (the gel's colour at full brightness), Spectral (as dim as the gel is), Hybrid (between). */
+    public static final String[] MATCH = {"Brightest", "Spectral", "Hybrid"};
+    public static final double UV_MAX = 0.65;
+
+    /** CIE 1976 u'v' of a chromaticity, and back. */
+    public static double[] uv(double x, double y) {
+        double d = -2 * x + 12 * y + 3;
+        return new double[] {4 * x / d, 9 * y / d};
+    }
+
+    public static double[] xyOfUv(double u, double v) {
+        double d = 6 * u - 16 * v + 12;
+        return new double[] {9 * u / d, 4 * v / d};
+    }
+
+    /** Hue (0-360), saturation (0-1) and brightness (0-1) of an RGB 0-100. */
+    public static double[] hsb(double r, double g, double b) {
+        double max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), d = max - min, h = 0;
+        if (d > 1e-9) {
+            h = max == r ? ((g - b) / d) % 6 : max == g ? (b - r) / d + 2 : (r - g) / d + 4;
+            h = (h * 60 + 360) % 360;
+        }
+        return new double[] {h, max <= 0 ? 0 : d / max, max / 100};
+    }
     public static final double FIELDS_S0 = 3.95, FIELD_ROW = 0.92;
     public static final double SW_X0 = 24.6, SW_X1 = 45.6, SW_TOP = 24.9;
     public static final int SW_COLS = 4;

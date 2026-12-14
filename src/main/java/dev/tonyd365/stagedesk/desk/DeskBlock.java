@@ -398,6 +398,14 @@ public class DeskBlock extends BaseEntityBlock {
             case "rate" -> e.setMaster(1, e.masterB + 5 * dir);
             case "wheel" -> e.wheel(2 * dir);
             case "enc" -> e.encoder(h.index(), 2 * dir);
+            case "mlwheel", "mlrail", "mlhome", "mlbtn", "mlset", "mlslide", "mltool", "mlall", "mlfold" -> {
+                // ML Controls: the wheel moves the first category block
+                var pages = DeskLayout.mlPages(e);
+                int at = Math.max(0, pages.indexOf(e.mlStart));
+                if (!pages.isEmpty()) {
+                    e.mlStart = pages.get(Math.max(0, Math.min(pages.size() - 1, at - dir)));
+                }
+            }
             case "drow", "dlist", "dopen" -> {
                 // a browser row ("dopen") scrolls the list as well
                 int m = h.kind().equals("dlist") ? h.index() : h.index() / 1000;
@@ -684,6 +692,16 @@ public class DeskBlock extends BaseEntityBlock {
                 e.displays.switchWorkspace(h.index());
                 e.syncMode();
             }
+            case "aboutsec" -> {
+                e.aboutSection = h.index();
+                e.aboutMode = "";
+                e.displays.scroll[(int) h.value()] = 0;
+            }
+            case "aboutlink" -> {
+                e.aboutLink = !e.aboutLink;
+                e.message = "About: " + (e.aboutLink ? "linked to the command line" : "not linked");
+            }
+            case "aboutsize" -> e.aboutSize = (e.aboutSize + 1) % 3;
             case "outcell" -> e.outputPick(h.index());
             case "outuni" -> e.outputUniverse(h.index());
             case "outfollow" -> e.outFollow = !e.outFollow;
@@ -760,6 +778,9 @@ public class DeskBlock extends BaseEntityBlock {
                 e.cpBright = (int) Math.round(h.value());
                 e.setColor(c[0] * 100 / m, c[1] * 100 / m, c[2] * 100 / m);
             }
+            case "cspace" -> e.cpSpace = h.index();
+            case "cwheel" -> e.pickHS(h.index() / 10.0, h.value());
+            case "ccomp" -> e.pickComp(h.index() / 10, h.index() % 10, h.value());
             case "cgamut" -> e.cpGamut = e.cpGamut == h.index() ? -1 : h.index();
             case "ctool" -> {
                 switch (h.index()) {
@@ -772,6 +793,11 @@ public class DeskBlock extends BaseEntityBlock {
                     case 1 -> e.cpSort = e.cpSort == 1 ? 0 : 1;
                     case 2 -> e.cpSort = e.cpSort == 2 ? 0 : 2;
                     case 3 -> e.cpCone = !e.cpCone;
+                    case 5 -> e.cpSort = e.cpSort == 3 ? 0 : 3;
+                    case 6 -> {
+                        e.cpMatch = (e.cpMatch + 1) % ColorPicker.MATCH.length;
+                        e.message = "Gel match: " + ColorPicker.MATCH[e.cpMatch];
+                    }
                     default -> e.cpLib = e.cpLib == -2 ? -1 : -2;
                 }
             }
@@ -780,7 +806,7 @@ public class DeskBlock extends BaseEntityBlock {
                 var gels = e.gels();
                 if (h.index() < gels.size()) {
                     var g = gels.get(h.index());
-                    e.setColor(g.r(), g.g(), g.b());
+                    e.pickGel(g);
                     e.message = "Gel " + g.name();
                 }
             }
@@ -798,6 +824,8 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "encpage" -> e.encPage = h.index();
+            case "mlwheel" -> { }
+            case "mlfold" -> e.mlFold ^= 1 << h.index();
             case "mlrail" -> {
                 e.mlStart = h.index();
                 e.encPage = h.index();
@@ -821,6 +849,7 @@ public class DeskBlock extends BaseEntityBlock {
                     e.encoder(h.index(), (int) h.value());
                 }
             }
+            case "encbtn" -> e.encButton(h.index() / 4, h.index() % 4);
             case "ciaparam" -> e.key("PARAM" + h.index());
             case "catfold" -> e.foldCategory(h.index());
             case "ledit" -> {
@@ -845,6 +874,22 @@ public class DeskBlock extends BaseEntityBlock {
     private static void listRow(DeskEngine e, int m, int row, double col) {
         switch (e.displays.current(m)) {
             case Displays.ABOUT -> {
+                if (e.aboutCh >= 0 && e.aboutSection == 0 && e.aboutMode.isEmpty()) {
+                    // About Channel, Current Value: a parameter row puts that parameter on the command line
+                    int r = 0;
+                    for (int q = 0; q < DeskEngine.NP; q++) {
+                        if (e.fixture(e.aboutCh).has(q) && r++ == row) {
+                            e.key("PARAM" + q);
+                        }
+                    }
+                }
+                if (e.aboutCh >= 0 && e.aboutSection == 6 && e.aboutMode.isEmpty()) {
+                    // Lamp Controls: the action tapped goes to the selection
+                    String[] acts = {"HOME", "CENTER", "WHITE", "FLIP"};
+                    if (row >= 1 && row <= acts.length) {
+                        e.fixtureAction(acts[row - 1]);
+                    }
+                }
                 if (e.aboutTarget.startsWith("LIST ")) {
                     int l = Integer.parseInt(e.aboutTarget.substring(5));
                     switch (row) {
@@ -993,13 +1038,18 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.SNAPSHOTS -> {
-                if (row == 0) {
+                if (row < 3) {
                     int n = e.snapshots.isEmpty() ? 1 : e.snapshots.lastKey() + 1;
                     CompoundTag t = new CompoundTag();
                     e.displays.save(t);
+                    int mask = row == 0 ? 3 : row;
+                    if (mask != 3) {
+                        t.putInt("sMons", mask);
+                    }
                     e.snapshots.put(n, t);
-                    e.message = "Snapshot " + n + " recorded";
+                    e.message = "Snapshot " + n + " recorded" + (mask == 3 ? "" : " (monitor " + mask + " only)");
                 } else {
+                    row -= 2;
                     var keys = new java.util.ArrayList<>(e.snapshots.keySet());
                     if (row - 1 < keys.size() && col >= 14) {
                         // a tap on an element column switches that element of the snapshot on or off
