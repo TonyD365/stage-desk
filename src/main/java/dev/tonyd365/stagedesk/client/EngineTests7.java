@@ -32,6 +32,78 @@ final class EngineTests7 {
         cueIndex();
         encoders();
         clicks();
+        gels();
+    }
+
+    private static void gels() {
+        expect("CO2 the libraries are Rosco, Lee, GAM and Apollo", dev.tonyd365.stagedesk.desk.ColorPicker.LIB_NAMES.length == 8
+                && dev.tonyd365.stagedesk.desk.ColorPicker.LIBRARIES[4].equals("Lee"));
+        var rx = dev.tonyd365.stagedesk.desk.ColorPicker.gels(0);
+        expect("CO2 Roscolux holds its catalogue " + rx.size(), rx.size() > 150);
+        var r02 = rx.stream().filter(g -> g.name().equals("R02")).findFirst().orElse(null);
+        expect("CO2 R02 is Bastard Amber", r02 != null && r02.title().equals("Bastard Amber") && r02.r() == 100);
+        var r80 = rx.stream().filter(g -> g.name().equals("R80")).findFirst().orElse(null);
+        expect("CO2 R80 is Primary Blue", r80 != null && r80.title().equals("Primary Blue") && r80.b() == 100 && r80.r() == 0);
+        var lee = dev.tonyd365.stagedesk.desk.ColorPicker.gels(4);
+        expect("CO2 Lee 201 is Full C.T. Blue", lee.stream().anyMatch(g -> g.name().equals("L201") && g.title().equals("Full C.T. Blue")));
+        expect("CO2 GAM and Apollo are there", dev.tonyd365.stagedesk.desk.ColorPicker.gels(5).size() > 100 && dev.tonyd365.stagedesk.desk.ColorPicker.gels(6).size() > 100);
+        DeskEngine e = new DeskEngine();
+        e.type[0] = 0;
+        int rgbType = 0;
+        for (int i = 0; i < DeskEngine.LIBRARY.size(); i++) {
+            if (DeskEngine.LIBRARY.get(i).has(DeskEngine.RED)) {
+                rgbType = i;
+                break;
+            }
+        }
+        e.type[0] = rgbType;
+        e.selection = new int[] {0};
+        e.mlButton("Gel");
+        expect("C29 ML Controls' Gel button opens the Gel Picker window", e.gelWin && e.displays.showing(dev.tonyd365.stagedesk.desk.Displays.COLOR));
+        e.gelLib = 0;
+        e.gelFind = "R8";
+        var l = e.gelWindowList();
+        expect("C29 Find narrows by number " + l.size(), !l.isEmpty() && l.stream().allMatch(g -> g.name().toLowerCase().contains("r8") || g.title().toLowerCase().contains("r8")));
+        e.gelFind = "";
+        e.gelFind = "primary blue";
+        e.gelPick(0);
+        expect("C29 picking a gel colours the channel " + e.message, e.paramOut(0, DeskEngine.BLUE) > 90 && e.paramOut(0, DeskEngine.RED) < 5);
+        expect("CO2 the channel shows G while the gel colour stands", e.gelFlag(0));
+        e.progP[0][DeskEngine.RED] = 40;
+        expect("CO2 the G flag goes when the colour changes", !e.gelFlag(0));
+        // tint
+        e.progP[0][DeskEngine.RED] = 50;
+        e.progP[0][DeskEngine.GREEN] = 50;
+        e.progP[0][DeskEngine.BLUE] = 50;
+        e.tint(0, 1);
+        expect("CO2 Tint warmer: more red, less blue", e.progP[0][DeskEngine.RED] == 55 && e.progP[0][DeskEngine.BLUE] == 45);
+        e.tint(2, 1);
+        expect("CO2 Tint more magenta: less green", e.progP[0][DeskEngine.GREEN] == 45);
+        e.spectrumSet(1, 80);
+        expect("CO2 the Spectrum bars set one emitter", e.progP[0][DeskEngine.GREEN] == 80 && e.progP[0][DeskEngine.RED] == 55);
+        e.holdToggle();
+        expect("CO2 Hold Color Point needs four colour parameters (Eos)", !e.cpHold && e.message.contains("4 or more"));
+        // virtual encoder
+        e.encPage = 1;
+        e.selection = new int[] {0};
+        int pt = 0;
+        for (int i = 0; i < DeskEngine.LIBRARY.size(); i++) {
+            if (DeskEngine.LIBRARY.get(i).has(DeskEngine.PAN)) {
+                pt = i;
+                break;
+            }
+        }
+        e.type[0] = pt;
+        e.mlButton("VEnc");
+        e.mlTool(1, 0.5, 0.5, 1000);
+        float p0 = e.paramOut(0, DeskEngine.PAN);
+        e.mlTool(1, 0.6, 0.5, 1100);
+        expect("C29 virtual encoder: a drag moves Pan by the distance " + p0 + " -> " + e.paramOut(0, DeskEngine.PAN), Math.round(e.paramOut(0, DeskEngine.PAN) - p0) == 10);
+        e.mlTool(1, 0.1, 0.5, 5000);
+        expect("C29 virtual encoder: a new touch does not jump", Math.round(e.paramOut(0, DeskEngine.PAN) - p0) == 10);
+        e.mlButton("VEnc");
+        e.mlTool(1, 0.9, 0.5, 9000);
+        expect("C29 without it the pad sets Pan where touched", Math.round(e.paramOut(0, DeskEngine.PAN)) == 90);
     }
 
     private static void encoders() {

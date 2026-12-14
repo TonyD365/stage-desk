@@ -2109,10 +2109,144 @@ public final class DeskEngine {
         if (cpMatch == 0) {
             cpBright = keep;
         }
+        gelOf.clear();
+        for (int ch : selection) {
+            if (fixture(ch).has(RED)) {
+                gelOf.put(ch, new int[] {progP[ch][RED], progP[ch][GREEN], progP[ch][BLUE]});
+                gelNames.put(ch, g.name());
+            }
+        }
+    }
+
+    /** Channels whose colour was set from a gel and still is (Eos shows a "G" next to such a channel): the RGB at the time. */
+    public final java.util.Map<Integer, int[]> gelOf = new java.util.HashMap<>();
+    public final java.util.Map<Integer, String> gelNames = new java.util.HashMap<>();
+
+    public boolean gelFlag(int ch) {
+        int[] v = gelOf.get(ch);
+        return v != null && progP[ch][RED] == v[0] && progP[ch][GREEN] == v[1] && progP[ch][BLUE] == v[2];
+    }
+
+    /** The Tint tool (relative colour changes whatever the fixture's emitters): 0 cooler / warmer, 1 less / more saturated,
+     * 2 less / more magenta, 3 hue back / forward; {@code dir} -1 or +1; every step is 5 %. Returns false with no colour light. */
+    public boolean tint(int kind, int dir) {
+        int n = 0;
+        for (int ch : selection) {
+            if (!fixture(ch).has(RED)) {
+                continue;
+            }
+            double r = paramOut(ch, RED), g = paramOut(ch, GREEN), b = paramOut(ch, BLUE);
+            double[] hsb = ColorPicker.hsb(r, g, b);
+            switch (kind) {
+                case 0 -> {
+                    r = Math.min(100, Math.max(0, r + dir * 5));
+                    b = Math.min(100, Math.max(0, b - dir * 5));
+                }
+                case 1 -> {
+                    int[] rgb = ColorPicker.hsv(hsb[0], Math.max(0, Math.min(1, hsb[1] + dir * 0.05)), 1);
+                    double k = hsb[2];
+                    r = rgb[0] * k;
+                    g = rgb[1] * k;
+                    b = rgb[2] * k;
+                }
+                case 2 -> g = Math.min(100, Math.max(0, g - dir * 5));
+                default -> {
+                    int[] rgb = ColorPicker.hsv((hsb[0] + dir * 5 + 360) % 360, hsb[1], 1);
+                    double k = hsb[2];
+                    r = rgb[0] * k;
+                    g = rgb[1] * k;
+                    b = rgb[2] * k;
+                }
+            }
+            progP[ch][RED] = (int) Math.round(r);
+            progP[ch][GREEN] = (int) Math.round(g);
+            progP[ch][BLUE] = (int) Math.round(b);
+            n++;
+        }
+        message = n == 0 ? "Tint: select a colour light" : "Tint " + new String[] {"temperature", "saturation", "magenta", "hue"}[kind] + (dir > 0 ? " +" : " -") + ": " + n + " ch";
+        return n > 0;
+    }
+
+    /** Hold Color Point (Spectrum tool): works only for colour systems of four or more emitters. */
+    public boolean cpHold;
+
+    public int colorEmitters(int ch) {
+        return (fixture(ch).has(RED) ? 1 : 0) + (fixture(ch).has(GREEN) ? 1 : 0) + (fixture(ch).has(BLUE) ? 1 : 0);
+    }
+
+    public void holdToggle() {
+        int max = 0;
+        for (int ch : selection) {
+            max = Math.max(max, colorEmitters(ch));
+        }
+        if (max < 4) {
+            cpHold = false;
+            message = "Hold Color Point only works for colour systems of 4 or more parameters";
+        } else {
+            cpHold = !cpHold;
+            message = "Hold Color Point " + (cpHold ? "on" : "off");
+        }
+    }
+
+    /** A bar of the Spectrum tool (0 red, 1 green, 2 blue emitter) set to {@code v} percent on the selected colour lights. */
+    public void spectrumSet(int emitter, double v) {
+        int q = emitter == 0 ? RED : emitter == 1 ? GREEN : BLUE, n = 0;
+        for (int ch : selection) {
+            if (fixture(ch).has(q)) {
+                progP[ch][q] = (int) Math.round(Math.max(0, Math.min(100, v)));
+                n++;
+            }
+        }
+        if (n > 0) {
+            cpPicked[emitter] = (float) Math.max(0, Math.min(100, v));
+        }
+        message = n == 0 ? "Spectrum: select a colour light" : new String[] {"Red", "Green", "Blue"}[emitter] + " " + Math.round(v) + "%";
     }
     /** The colour last picked (RGB 0-100), shown when no colour channel is selected. */
     public float[] cpPicked = {100, 100, 100};
     public boolean cpCone;
+
+    /** The Gel Picker window (opened by ML Controls' Gel button or the picker's Gels tool): the library, the Find text and the last gel. */
+    public boolean gelWin;
+    public int gelLib;
+    public String gelFind = "";
+    public String gelLast = "";
+
+    /** The gels the window lists: the library's catalogue, narrowed by Find (a number or part of a name). */
+    public List<ColorPicker.Gel> gelWindowList() {
+        List<ColorPicker.Gel> l = new ArrayList<>();
+        String f = gelFind.toLowerCase();
+        for (ColorPicker.Gel g : ColorPicker.gels(gelLib)) {
+            if (f.isEmpty() || g.name().toLowerCase().contains(f) || g.title().toLowerCase().contains(f)) {
+                l.add(g);
+            }
+        }
+        return l;
+    }
+
+    public void gelPick(int idx) {
+        List<ColorPicker.Gel> l = gelWindowList();
+        if (idx < 0 || idx >= l.size()) {
+            return;
+        }
+        ColorPicker.Gel g = l.get(idx);
+        pickGel(g);
+        gelLast = g.name();
+        message = "Gel " + g.name() + (g.title().isEmpty() ? "" : " " + g.title());
+    }
+
+    /** The Find box: the number typed on the keypad filters the list; with nothing typed it clears the filter. */
+    public void gelFindKey() {
+        if (tokens.size() == 1 && isNumber(tokens.get(0))) {
+            gelFind = tokens.get(0);
+            tokens.clear();
+            message = "Gels matching " + gelFind + ": " + gelWindowList().size();
+        } else {
+            gelFind = "";
+            message = "Type a gel number on the keypad, then tap Find";
+        }
+        displays.scroll[0] = displays.scroll[1] = 0;
+    }
 
     /** The gels the Color Picker shows now. */
     public List<ColorPicker.Gel> gels() {
@@ -2126,9 +2260,7 @@ public final class DeskEngine {
                 l.add(new ColorPicker.Gel("CP " + n, Math.max(0, v[palSlot(ch, RED)]), Math.max(0, v[palSlot(ch, GREEN)]), Math.max(0, v[palSlot(ch, BLUE)])));
             });
         } else if (cpLib >= 0) {
-            for (int i = 0; i < ColorPicker.SWATCHES; i++) {
-                l.add(ColorPicker.gel(cpLib, i));
-            }
+            l.addAll(ColorPicker.gels(cpLib));
         }
         float[] cur = pickerRgb();
         java.util.function.ToDoubleFunction<ColorPicker.Gel> dist = g -> Math.abs(g.r() - cur[0]) + Math.abs(g.g() - cur[1]) + Math.abs(g.b() - cur[2]);
@@ -5951,14 +6083,51 @@ public final class DeskEngine {
             case "Flip" -> fixtureAction("FLIP");
             case "Open White" -> fixtureAction("WHITE");
             case "Home Focus" -> homePage(1);
-            case "Gel" -> displays.openAuto(0, Displays.COLOR);
+            case "Gel" -> {
+                gelWin = true;
+                displays.openAuto(0, Displays.COLOR);
+            }
+            case "VEnc" -> {
+                mlVirtEnc = !mlVirtEnc;
+                mlLastMs = 0;
+                message = mlVirtEnc ? "Virtual encoder: drag on the pad to move Pan and Tilt by the distance dragged" : "Virtual encoder off: the pad sets Pan and Tilt where you touch";
+            }
             default -> {
             }
         }
     }
 
-    /** A tap in ML Controls' tool area (u across, v up, 0-1) for the page shown. */
+    /** ML Controls Pan/Tilt virtual encoder: the pad moves Pan and Tilt by the distance dragged instead of setting them where it is touched. */
+    public boolean mlVirtEnc;
+    private double mlLastU, mlLastV;
+    private long mlLastMs;
+
     public void mlTool(int page, double u, double v) {
+        mlTool(page, u, v, System.currentTimeMillis());
+    }
+
+    /** A tap in ML Controls' tool area (u across, v up, 0-1) for the page shown. */
+    public void mlTool(int page, double u, double v, long nowMs) {
+        if (page == 1 && mlVirtEnc) {
+            boolean cont = nowMs - mlLastMs < 350;
+            double du = u - mlLastU, dv = v - mlLastV;
+            mlLastU = u;
+            mlLastV = v;
+            mlLastMs = nowMs;
+            if (cont && !blind) {
+                int dp = (int) Math.round(du * (encFine ? 25 : 100)), dt = (int) Math.round(dv * (encFine ? 25 : 100));
+                for (int ch : selection) {
+                    if (hasParam(ch, PAN)) {
+                        progP[ch][PAN] = Math.max(0, Math.min(100, Math.round(paramOut(ch, PAN)) + dp));
+                        progP[ch][TILT] = Math.max(0, Math.min(100, Math.round(paramOut(ch, TILT)) + dt));
+                    }
+                }
+                if (selection.length > 0) {
+                    message = "Pan " + Math.round(paramOut(selection[0], PAN)) + " Tilt " + Math.round(paramOut(selection[0], TILT));
+                }
+            }
+            return;
+        }
         int pu = (int) Math.round(u * 100), pv = (int) Math.round(v * 100);
         switch (page) {
             case 0 -> setParam(INT, pv);
@@ -12941,6 +13110,8 @@ public final class DeskEngine {
         listPart.forEach((ln, pn) -> lps.putInt(Integer.toString(ln), pn));
         tag.put("listPart", lps);
         tag.putBoolean("xyzFormat", xyzFormat);
+        tag.putIntArray("gelUi", new int[] {gelWin ? 1 : 0, gelLib, mlVirtEnc ? 1 : 0});
+        tag.putString("gelFind", gelFind);
         tag.putBoolean("patchByAddr", patchByAddress);
         tag.putInt("msPick", msPick);
         tag.putIntArray("subUp", subUp);
@@ -13377,6 +13548,11 @@ public final class DeskEngine {
             listPart.put(Integer.parseInt(k), lps.getInt(k));
         }
         xyzFormat = tag.getBoolean("xyzFormat");
+        int[] gu = tag.getIntArray("gelUi");
+        gelWin = gu.length == 3 && gu[0] != 0;
+        gelLib = gu.length == 3 ? gu[1] : 0;
+        mlVirtEnc = gu.length == 3 && gu[2] != 0;
+        gelFind = tag.getString("gelFind");
         int[] me = tag.getIntArray("macroEdit");
         macroEdit = me.length == 2 ? me[0] : -1;
         macroCursor = me.length == 2 ? me[1] : 0;

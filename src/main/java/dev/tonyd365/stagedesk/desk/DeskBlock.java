@@ -420,8 +420,8 @@ public class DeskBlock extends BaseEntityBlock {
                     }
                 }
             }
-            case "clib" -> {
-                // the library list of the Color Picker
+            case "clib", "cgelw" -> {
+                // the library list of the Color Picker, the gel list of the Gel Picker window
                 int m = Integer.parseInt(h.key());
                 dev.tonyd365.stagedesk.ui.Box list = dev.tonyd365.stagedesk.ui.Tabs.colorLibList(e, m);
                 if (list == null) {
@@ -801,9 +801,24 @@ public class DeskBlock extends BaseEntityBlock {
                         e.cpMatch = (e.cpMatch + 1) % ColorPicker.MATCH.length;
                         e.message = "Gel match: " + ColorPicker.MATCH[e.cpMatch];
                     }
+                    case 7 -> e.gelWin = true;
                     default -> e.cpLib = e.cpLib == -2 ? -1 : -2;
                 }
             }
+            case "gellib" -> {
+                e.gelLib = h.index();
+                e.displays.scroll[0] = e.displays.scroll[1] = 0;
+            }
+            case "gelfind" -> e.gelFindKey();
+            case "gelmatch" -> {
+                e.cpMatch = (e.cpMatch + 1) % ColorPicker.MATCH.length;
+                e.message = "Gel match: " + ColorPicker.MATCH[e.cpMatch];
+            }
+            case "gelclose" -> e.gelWin = false;
+            case "ctint" -> e.tint(h.index() / 2, h.index() % 2 == 0 ? -1 : 1);
+            case "chold" -> e.holdToggle();
+            case "cspec" -> e.spectrumSet(h.index(), h.value());
+            case "cgelw" -> e.gelPick(h.index());
             case "clib" -> e.cpLib = e.cpLib == h.index() ? -1 : h.index();
             case "cgel" -> {
                 var gels = e.gels();

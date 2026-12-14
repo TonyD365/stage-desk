@@ -184,7 +184,8 @@ public final class Tabs {
                 case "tool" -> (x, s) -> {
                     double b0 = c.s0() + 0.2 + (c.page() == 1 ? ML_BTN : 0), b1 = c.s1() - ML_TITLE;
                     if (c.page() == 1 && s < b0) {
-                        return new Hit("mlbtn", 1, x < (c.x0() + c.x1()) / 2 ? "Home Focus" : "Flip", 0);
+                        double third = (x - c.x0()) / (c.x1() - c.x0());
+                        return new Hit("mlbtn", 1, third < 1.0 / 3 ? "Home Focus" : third < 2.0 / 3 ? "Flip" : "VEnc", 0);
                     }
                     double u = Math.max(0, Math.min(1, (x - c.x0() - 0.2) / (c.x1() - c.x0() - 0.4)));
                     double v = Math.max(0, Math.min(1, (s - b0) / (b1 - b0)));
@@ -254,6 +255,9 @@ public final class Tabs {
      * and the swatch grid follow to the right, the swatches using all the width that remains. Text keeps its size.
      */
     public static Box colorPicker(DeskEngine e, int m) {
+        if (e.gelWin) {
+            return gelPicker(e, m);
+        }
         Box root = rootBox(new Hit("none", 0, null, 0));
         double top = ColorPicker.CH_S1, bottom = area(m)[2] + 0.1, fieldsH = 3 * ColorPicker.FIELD_ROW;
         double spaceH = 1.0, chH = top - bottom - fieldsH - 0.14 - spaceH - 0.1;
@@ -277,6 +281,17 @@ public final class Tabs {
                 case 3, 4, 5 -> {
                     int bar = Math.min(2, (int) (fx * 3));
                     return new Hit("ccomp", space * 10 + bar, null, fy, Box.DRAG);
+                }
+                case 6 -> {
+                    // Tint: four rows of a minus and a plus button
+                    int row = Math.min(3, (int) ((1 - fy) * 4));
+                    return new Hit("ctint", row * 2 + (fx < 0.5 ? 0 : 1), null, 0);
+                }
+                case 7 -> {
+                    if (fy < 0.12) {
+                        return new Hit("chold", 0, null, 0);
+                    }
+                    return new Hit("cspec", Math.min(2, (int) (fx * 3)), null, Math.max(0, Math.min(100, (fy - 0.12) / 0.88 * 100)), Box.DRAG);
                 }
                 default -> {
                     double px = fx * ColorPicker.XMAX, py = fy * ColorPicker.YMAX;
@@ -350,6 +365,49 @@ public final class Tabs {
             fields.add(fb);
         }
         root.add(fields);
+        return root;
+    }
+
+    /** Gel Picker window geometry: six gels across, each a swatch with its number and name. */
+    public static final int GEL_COLS = 6;
+    public static final double GEL_X0 = 0.3, GEL_X1 = 45.5, GEL_ROW_H = 2.0;
+
+    /** The Gel Picker window (Eos: opened from ML Controls' Gel button): a library button for every catalogue, Find, Match and Close,
+     * and the library's gels in a scrolling grid; a tap on a gel applies it to the selected channels. */
+    public static Box gelPicker(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("none", 0, null, 0)).flags(Box.WHEEL);
+        double top = CONTENT_S1 - 0.05, bottom = area(m)[2] + 0.1;
+        root.add(text(0.5, 20, top, 0.7, 0, ORANGE, "Gel Picker"));
+        root.add(text(20, 45.5, top, 0.6, 2, GREY, e.gelWindowList().size() + " gels" + (e.gelFind.isEmpty() ? "" : "  Find \"" + e.gelFind + "\"")));
+        int nl = ColorPicker.LIB_NAMES.length;
+        double bw = (GEL_X1 - GEL_X0 - (nl - 1) * 0.2) / nl, y1 = top - 1.0, y0 = y1 - 1.1;
+        for (int i = 0; i < nl; i++) {
+            root.add(Box.at(GEL_X0 + i * (bw + 0.2), GEL_X0 + i * (bw + 0.2) + bw, y0, y1).noClip()
+                    .paint("aboutBtn", new Object[] {ColorPicker.LIB_NAMES[i], e.gelLib == i}).hit(new Hit("gellib", i, null, 0)));
+        }
+        double b1 = y0 - 0.2, b0 = b1 - 1.0, x = GEL_X0;
+        root.add(Box.at(x, x + 7, b0, b1).noClip().paint("outBtn", "Find" + (e.gelFind.isEmpty() ? "" : " " + e.gelFind)).hit(new Hit("gelfind", 0, null, 0)));
+        x += 7.2;
+        root.add(Box.at(x, x + 9.5, b0, b1).noClip().paint("outBtn", "Match " + ColorPicker.MATCH[e.cpMatch]).hit(new Hit("gelmatch", 0, null, 0)));
+        root.add(Box.at(GEL_X1 - 7, GEL_X1, b0, b1).noClip().paint("outBtn", "Close").hit(new Hit("gelclose", 0, null, 0)));
+        double g1 = b0 - 0.3;
+        int rows = (int) Math.floor((g1 - bottom) / GEL_ROW_H), total = (e.gelWindowList().size() + GEL_COLS - 1) / GEL_COLS;
+        Box list = Box.list(GEL_ROW_H, 0, total, e.displays.scroll[m]).bar().flags(Box.WHEEL).paint("cpLibList", null);
+        list.x0 = GEL_X0;
+        list.x1 = GEL_X1;
+        list.s1 = g1;
+        list.s0 = g1 - Math.max(1, rows) * GEL_ROW_H;
+        list.barInside = true;
+        list.clip = false;
+        double cw = (GEL_X1 - GEL_X0) / GEL_COLS;
+        for (int r = 0; r < total; r++) {
+            int row = r;
+            list.add(Box.at(0, 0, 0, 0).cell(r, 0).noClip().paint("gelRow", r).hit((px, s) -> {
+                int c = Math.max(0, Math.min(GEL_COLS - 1, (int) ((px - GEL_X0) / cw)));
+                return new Hit("cgelw", row * GEL_COLS + c, Integer.toString(m), 0);
+            }));
+        }
+        root.add(list);
         return root;
     }
 

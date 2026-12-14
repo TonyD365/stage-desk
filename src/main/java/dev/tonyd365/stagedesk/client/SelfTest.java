@@ -1470,7 +1470,7 @@ public final class SelfTest {
         expect("Color Picker chart hit", ch != null && ch.kind().equals("cpick"));
         DeskBlock.apply(d, ch);
         expect("Picking red on the chart", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 100 && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] < 15);
-        DeskBlock.apply(d, new DeskLayout.Hit("clib", 9, null, 0));
+        DeskBlock.apply(d, new DeskLayout.Hit("clib", 7, null, 0));
         DeskBlock.apply(d, new DeskLayout.Hit("cgel", 5, null, 0));
         expect("Standard gel Green", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 100 && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] < 20);
         e.displays.close(0, e.displays.active[0]);

@@ -589,9 +589,9 @@ final class DisplayRenderer {
             tCue |= pcue != null && pcue.chTime[ch * 4 + k] >= 0;
         }
         String flags = (tMan || tCue ? "t" : "") + (e.progAssert[ch] || pcue != null && pcue.assertCh[ch] ? "A" : "")
-                + (e.progMark[ch] || pcue != null && pcue.markCh[ch] ? "M" : "");
+                + (e.progMark[ch] || pcue != null && pcue.markCh[ch] ? "M" : "") + (e.gelFlag(ch) ? "G" : "");
         if (!flags.isEmpty()) {
-            boolean man = tMan || e.progAssert[ch] || e.progMark[ch];
+            boolean man = tMan || e.progAssert[ch] || e.progMark[ch] || e.gelFlag(ch);
             text(flags, x0 + 0.15, s1 - 0.66 * z, 0.3 * z, man ? C_MANUAL : C_UP);
         }
         // CP2: "c" a color path on the channel: red while set by hand (until recorded), blue once in the cue that is playing
@@ -2007,6 +2007,15 @@ final class DisplayRenderer {
                     }
                 }
             }
+            if (e.cpLib >= 0) {
+                // Eos: gel dots on the chart show where the chosen library's gels are
+                for (ColorPicker.Gel g : ColorPicker.gels(e.cpLib)) {
+                    double[] gxy = ColorPicker.xy(g.r() / 100.0, g.g() / 100.0, g.b() / 100.0);
+                    double gx = x0 + gxy[0] / ColorPicker.XMAX * (x1 - x0), gs = s0 + gxy[1] / ColorPicker.YMAX * (s1 - s0);
+                    dot(gx - 0.1, gx + 0.1, gs - 0.1, gs + 0.1, 0x101010);
+                    dot(gx - 0.06, gx + 0.06, gs - 0.06, gs + 0.06, 0xF0F0F0);
+                }
+            }
             float[] c = e.pickerRgb();
             double[] xy = ColorPicker.xy(c[0] / 100.0, c[1] / 100.0, c[2] / 100.0);
             double hx = x0 + xy[0] / ColorPicker.XMAX * (x1 - x0), hs = s0 + xy[1] / ColorPicker.YMAX * (s1 - s0);
@@ -2058,6 +2067,26 @@ final class DisplayRenderer {
                 textC(g.name(), gx, gx + gw, gt - rowH + 0.65, 0.42, (g.g() > 60 && g.r() > 40) || g.g() > 80 ? 0xFF101010 : 0xFFF0F0F0);
             }
         });
+        PAINTERS.put("gelRow", (e, b) -> {
+            List<ColorPicker.Gel> gels = e.gelWindowList();
+            int r = (Integer) b.data;
+            double cw = (Tabs.GEL_X1 - Tabs.GEL_X0) / Tabs.GEL_COLS, t = b.s1;
+            for (int c = 0; c < Tabs.GEL_COLS; c++) {
+                int i = r * Tabs.GEL_COLS + c;
+                if (i >= gels.size()) {
+                    break;
+                }
+                ColorPicker.Gel g = gels.get(i);
+                double gx = Tabs.GEL_X0 + c * cw;
+                int col = (Math.round(g.r() * 2.55F) << 16) | (Math.round(g.g() * 2.55F) << 8) | Math.round(g.b() * 2.55F);
+                boolean last = g.name().equals(e.gelLast);
+                frame(gx + 0.1, gx + cw - 0.1, t - Tabs.GEL_ROW_H + 0.1, t - 0.05, last ? 0xFFFFFF : 0x2A2A2C, col);
+                boolean light = (0.2126 * g.r() + 0.7152 * g.g() + 0.0722 * g.b()) > 55;
+                int tc = light ? 0xFF101010 : 0xFFF0F0F0;
+                text(g.name(), gx + 0.3, t - 0.5, 0.5, tc);
+                text(fit(g.title(), 0.38, cw - 0.7), gx + 0.3, t - 1.2, 0.38, tc);
+            }
+        });
         PAINTERS.put("cpField", (e, b) -> {
             int f = (Integer) b.data;
             float[] c = e.pickerRgb();
@@ -2096,6 +2125,23 @@ final class DisplayRenderer {
             dot(hx - 0.04, hx + 0.04, hs - 0.25, hs + 0.25, 0xFFFFFF);
             return;
         }
+        if (e.cpSpace == 6) {
+            // Tint: relative colour moves in four rows of two buttons
+            String[][] t = {{"Cooler", "Warmer"}, {"Less Saturated", "More Saturated"}, {"Less Magenta", "More Magenta"}, {"Hue Back", "Hue Forward"}};
+            double rh = (s1 - s0) / 4;
+            for (int r = 0; r < 4; r++) {
+                for (int k = 0; k < 2; k++) {
+                    double bx0 = x0 + k * (x1 - x0) / 2 + 0.2, bx1 = x0 + (k + 1) * (x1 - x0) / 2 - 0.2, by1 = s1 - r * rh - 0.15, by0 = by1 - rh + 0.3;
+                    frame(bx0, bx1, by0, by1, 0x6A6C72, 0x1E1F23);
+                    textC(t[r][k], bx0, bx1, (by0 + by1) / 2 - 0.15, 0.5, TXT);
+                }
+            }
+            return;
+        }
+        if (e.cpSpace == 7) {
+            spectrumBody(e, b, c);
+            return;
+        }
         // three virtual encoders as vertical sliders: name, value, the bar
         double[] hsb = ColorPicker.hsb(c[0], c[1], c[2]);
         String[] names = e.cpSpace == 3 ? new String[] {"Hue", "Sat", "Bright"} : e.cpSpace == 4 ? new String[] {"Red", "Green", "Blue"} : new String[] {"Cyan", "Magenta", "Yellow"};
@@ -2112,6 +2158,53 @@ final class DisplayRenderer {
             textC(names[k], bx0, bx1, s1 - 0.35, 0.5, ORANGE);
             textC(shown[k], bx0, bx1, s1 - 1.0, 0.5, TXT);
         }
+    }
+
+    /** The Spectrum tool: each colour emitter as a bar across the spectrum (red, green and blue at their wavelengths), the grey line
+     * of the colour they mix, the chosen gel as its dotted levels, and the Hold Color Point button. */
+    private static void spectrumBody(DeskEngine e, Box b, float[] c) {
+        double x0 = b.x0, x1 = b.x1, s0 = b.s0 + (b.s1 - b.s0) * 0.12, s1 = b.s1;
+        for (int i = 0; i < 40; i++) {
+            double nm = 380 + 320.0 * i / 40;
+            int rgb = ColorPicker.wavelengthRgb(nm);
+            rect(x0 + (x1 - x0) * i / 40, x0 + (x1 - x0) * (i + 1) / 40, s0, s1, (rgb & 0xFCFCFC) >> 2);
+        }
+        double w = (x1 - x0) / 3;
+        String[] names = {"Red", "Green", "Blue"};
+        int[] cols = {0xD03030, 0x30C030, 0x3050D0};
+        for (int k = 0; k < 3; k++) {
+            double bx0 = x0 + k * w + 0.5, bx1 = x0 + (k + 1) * w - 0.5, top = s0 + (s1 - s0 - 0.2) * Math.max(0, Math.min(1, c[k] / 100.0));
+            rect(bx0, bx1, s0, top, cols[k]);
+            textC(names[k] + " " + Math.round(c[k]) + "%", bx0 - 0.5, bx1 + 0.5, s1 - 0.4, 0.45, TXT);
+        }
+        // the composite: a grey line through the bar heights
+        for (int i = 0; i <= 60; i++) {
+            double nm = 380 + 320.0 * i / 60, v = 0;
+            double[] cen = {630, 535, 460};
+            for (int k = 0; k < 3; k++) {
+                v = Math.max(v, c[k] / 100.0 * Math.exp(-Math.pow((nm - cen[k]) / 30, 2)));
+            }
+            double px = x0 + (x1 - x0) * i / 60, py = s0 + (s1 - s0 - 0.2) * v;
+            dot(px - 0.05, px + 0.05, py - 0.05, py + 0.05, 0xB0B0B0);
+        }
+        if (!e.gelLast.isEmpty()) {
+            for (var g : ColorPicker.gels(e.gelLib)) {
+                if (g.name().equals(e.gelLast)) {
+                    double[] gv = {g.r(), g.g(), g.b()};
+                    for (int k = 0; k < 3; k++) {
+                        double gy = s0 + (s1 - s0 - 0.2) * gv[k] / 100.0;
+                        for (int d = 0; d < 6; d++) {
+                            double gx = x0 + k * w + 0.5 + d * (w - 1) / 6;
+                            dot(gx, gx + (w - 1) / 12, gy - 0.04, gy + 0.04, 0xFFFFFF);
+                        }
+                    }
+                    text(g.name(), x0 + 0.3, s1 - 1.0, 0.4, TXT);
+                }
+            }
+        }
+        boolean on = e.cpHold;
+        frame(x0 + 0.2, x1 - 0.2, b.s0 + 0.1, s0 - 0.1, on ? 0xF0A030 : 0x6A6C72, on ? 0x3A2A10 : 0x1E1F23);
+        textC("Hold Color Point", x0, x1, b.s0 + 0.35, 0.45, on ? ORANGE : TXT);
     }
 
     /** A thin line / dot in front of a chart, cut to the clip rectangle. */
@@ -2178,9 +2271,11 @@ final class DisplayRenderer {
                     rl(3, px - 0.025, px + 0.025, py - 0.45, py + 0.45, col);
                     rl(4, px - 0.1, px + 0.1, py - 0.1, py + 0.1, col);
                 }
-                fl(1, ix0, mx - 0.05, c.s0() + 0.15, c.s0() + ML_BTN, 0x55575C, 0x232427);
-                homeIcon((ix0 + mx) / 2, c.s0() + 0.5);
-                mlBtn("Flip", mx + 0.05, ix1, c.s0() + 0.15, c.s0() + ML_BTN, false);
+                double w3 = (ix1 - ix0) / 3;
+                fl(1, ix0, ix0 + w3 - 0.05, c.s0() + 0.15, c.s0() + ML_BTN, 0x55575C, 0x232427);
+                homeIcon(ix0 + w3 / 2, c.s0() + 0.5);
+                mlBtn("Flip", ix0 + w3 + 0.05, ix0 + 2 * w3 - 0.05, c.s0() + 0.15, c.s0() + ML_BTN, false);
+                mlBtn("V.Enc", ix0 + 2 * w3 + 0.05, ix1, c.s0() + 0.15, c.s0() + ML_BTN, e.mlVirtEnc);
             }
             case 2 -> {
                 int cols = 28, rws = 12;
