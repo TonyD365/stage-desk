@@ -24,6 +24,7 @@ final class EngineTests5 {
     static void run() {
         palettes();
         subs();
+        effects();
     }
 
     private static void palettes() {
@@ -149,5 +150,102 @@ final class EngineTests5 {
                 && !e.labels.containsKey("SUB 2"));
         fk(e, "SUB 1 COPY SUB 3 LABELSONLY ENTER");
         expect("S8 Labels Only copies only the label", "Wash".equals(e.labels.get("SUB 3")) && e.subPrio[2] == 0 && e.subContent[2][0] == 0);
+    }
+
+    private static void effects() {
+        // F3 Step chart, F12 variables and background values
+        DeskEngine e = new DeskEngine();
+        fk(e, "EFFECT 5 0 ENTER");
+        expect("F2 Effect n Enter opens the effect editor " + e.message, e.fxEdit == 50);
+        fk(e, "TYPE 1 ENTER");
+        fk(e, "STEPK 1 CHAN 1 STEPTIME 1 ENTER");
+        fk(e, "STEPK 2 CHAN 2 ENTER");
+        var f = e.fx.effects.get(50);
+        expect("F3 a chart of two steps " + e.message, f.chart.size() == 2 && f.chart.get(1).chans.length == 1 && f.chart.get(1).chans[0] == 2
+                && f.chart.get(0).stepTime == 10);
+        e.fx.start(50, new int[] {0, 1});
+        e.fx.ticks += 5;
+        expect("F3 step 1: channel 1 on, channel 2 resting " + e.fx.apply(0, -1, 30), e.fx.apply(0, -1, 30) == 100 && e.fx.apply(1, -1, 30) == 0);
+        e.fx.ticks += 20;
+        expect("F3 step 2 takes over", e.fx.apply(0, -1, 30) == 0 && e.fx.apply(1, -1, 30) == 100);
+        fk(e, "STEPK 1 DECAY 1 DWELL 0 . 5 ENTER");
+        e.fx.ticks = e.fx.running.get(0).start() + 14;
+        float mid = e.fx.apply(0, -1, 30);
+        expect("F3 Dwell then Decay fade the step out " + mid, mid > 0 && mid < 100);
+        fk(e, "VARIABLE 3 AT 7 0 ENTER STEPK 1 ONSTATE VARIABLE 3 OFFSTATE ENTER");
+        e.fx.ticks = e.fx.running.get(0).start() + 3;
+        expect("F12 an On state names a variable " + e.fx.apply(0, -1, 30), e.fx.apply(0, -1, 30) == 70 && f.vars[2] == 70);
+        fk(e, "STEPK 1 ONSTATE PLUS 2 0 ENTER");
+        expect("F12 On B+20 adds to the background value " + f.chart.get(0).on, Math.abs(e.fx.apply(0, -1, 30) - 50) < 0.01);
+        fk(e, "STEPK 1 ONSTATE SLASH 2 ENTER");
+        expect("F12 On B/2 divides it", Math.abs(e.fx.apply(0, -1, 30) - 15) < 0.01);
+        CompoundTag tag = new CompoundTag();
+        e.save(tag, true);
+        DeskEngine b = new DeskEngine();
+        b.load(tag);
+        var bf = b.fx.effects.get(50);
+        expect("F3 / F12 the chart and variables are saved", bf != null && bf.chart.size() == 2 && bf.vars[2] == 70 && bf.chart.get(0).on.equals("B/2"));
+
+        // F4 Absolute chart with levels and palettes
+        e = new DeskEngine();
+        fk(e, "EFFECT 6 0 ENTER TYPE 2 ENTER");
+        fk(e, "STEPK 1 STEPPAR 1 LEVELK 2 0 STEPTIME 1 INTIME 1 ENTER");
+        fk(e, "STEPK 2 LEVELK 8 0 ENTER");
+        f = e.fx.effects.get(60);
+        e.fx.start(60, new int[] {0});
+        long st0 = e.fx.running.get(0).start();
+        e.fx.ticks = st0 + 30;
+        float pan = e.fx.apply(0, DeskEngine.PAN, 50);
+        expect("F4 the second row fades Pan from 20 to 80 " + pan, Math.abs(pan - 50) < 1);
+        e.fx.ticks = st0 + 39;
+        expect("F4 at the end of the row Pan is near 80", e.fx.apply(0, DeskEngine.PAN, 50) > 75);
+        e.type[0] = 3;
+        e.progP[0][DeskEngine.RED] = 40;
+        e.selection = new int[] {0};
+        fk(e, "REC CP 4 ENTER");
+        fk(e, "EFFECT 6 0 ENTER STEPK 2 LEVELK CP 4 ENTER");
+        expect("F4 a Level can be a palette " + f.chart.get(1).on, f.chart.get(1).on.equals("CP 4"));
+        e.fx.ticks = st0 + 39;
+        expect("F4 a palette level takes the palette's value " + e.fx.apply(0, DeskEngine.RED, 0), Math.abs(e.fx.apply(0, DeskEngine.RED, 0) - 40) < 5);
+
+        // F5 types, graph tools
+        e = new DeskEngine();
+        fk(e, "EFFECT 7 0 ENTER TYPE 5 ENTER");
+        f = e.fx.effects.get(70);
+        expect("F5 Focus is a relative form on pan", f.type == dev.tonyd365.stagedesk.desk.Effects.FOCUS && dev.tonyd365.stagedesk.desk.Effects.relative(f.type));
+        fk(e, "FORM 2 ENTER");
+        expect("F5 Form 2 draws a square wave " + e.message, f.pattern == dev.tonyd365.stagedesk.desk.Effects.CUSTOM && f.graph[0] == 100 && f.graph[31] == -100);
+        fk(e, "MIRROR ENTER");
+        expect("F5 Mirror reverses the graph", f.graph[0] == -100 && f.graph[31] == 100);
+        fk(e, "SCALE 5 0 ENTER");
+        expect("F5 Scale 50 halves it", f.graph[0] == -50);
+        fk(e, "DRAW 3 AT 7 5 ENTER");
+        expect("F5 Draw sets a point", f.graph[2] == 75);
+        fk(e, "ROTATE 5 0 ENTER");
+        expect("F5 Rotate 50 starts half a cycle on", f.graph[0] == 50 || f.graph[0] == 75 || f.graph[16] == 75 || f.graph[18] == 75 || f.graph[2 + 16] == 75);
+        fk(e, "SUBDIV 2 ENTER SMOOTH 1 ENTER GAMMA 2 ENTER SIZEK 1 0 0 ENTER");
+        expect("F5 the other tools run " + e.message, Arrays.stream(f.graph).max().getAsInt() == 100 || Arrays.stream(f.graph).min().getAsInt() == -100);
+        e.fx.start(70, new int[] {0, 1});
+        e.fx.ticks += 11;
+        expect("F5 a Focus effect moves Pan and Tilt along its graph", Math.abs(e.fx.apply(0, DeskEngine.PAN, 50) - 50) > 0.5
+                || Math.abs(e.fx.apply(0, DeskEngine.TILT, 50) - 50) > 0.5);
+        fk(e, "TYPE 6 ENTER");
+        expect("F5 Color type", f.type == dev.tonyd365.stagedesk.desk.Effects.COLOR && f.param == dev.tonyd365.stagedesk.desk.Effects.P_COLOR);
+
+        // F7 Continuous Run and Repeat on Go
+        e = new DeskEngine();
+        fk(e, "EFFECT 8 0 ENTER");
+        f = e.fx.effects.get(80);
+        f.cycles = 1;
+        f.cycle = 5;
+        e.fx.start(80, new int[] {0});
+        e.fx.ticks += 40;
+        e.fx.cleanup();
+        expect("F7 an effect with a duration ends", e.fx.running.isEmpty());
+        f.attrs = dev.tonyd365.stagedesk.desk.Effects.CONTINUOUS;
+        e.fx.start(80, new int[] {0});
+        e.fx.ticks += 400;
+        e.fx.cleanup();
+        expect("F7 Continuous Run keeps it running past its duration", e.fx.running.size() == 1);
     }
 }

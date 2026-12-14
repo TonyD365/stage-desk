@@ -380,6 +380,20 @@ The Pattern column only shows for *Relative* effects and reads `-` otherwise.
 
 **Related:** `Effect n Enter` runs, `Effect n Out Enter` stops, `Stop FX`, Effect Status (Tab 6).
 
+### The effect editor (F3, F4, F5, F7, F12)
+
+`Effect n Enter` with no channels selected opens the editor on effect n (creating it when it is new); `{Done}` leaves it. The softkeys change to the editor's. `Type k` sets the type: 1 Step, 2 Absolute, 3 Relative, 4 Linear, 5 Focus, 6 Color. Linear, Focus and Color are Relative forms (Focus moves Pan and Tilt along the pattern; Color runs through the colours).
+
+**Step chart (F3).** One row per step: `Step n` selects the row (`Step 4` adds it when the chart has three; `Step 2 {Insert Before}` and `Step 2 Delete` insert and remove). Then name the fields on the same line: `Step 2 Chan 1 Thru 3 Param 0 Step Time 2 In Time 0.5 Dwell 1 Decay 0.5 On State 100 Off State 0 Enter`. `Chan` is the position of the channel in the effect (1 is the first channel it runs on; no `Chan` = all of them). Step Time is the time to the next step, In the fade in, Dwell how long it holds (0 = until the step time is over), Decay the fade out to the Off state. A channel rests at the Off state of the first step that names it until that step starts. The chart repeats; Scale (the list's Size) scales the swing. Param is 0 Intensity, 1 Pan, 2 Tilt, 3-5 Red Green Blue, 6 Zoom, 7 Gobo, 8 Color. Tap a cell of the chart to step through common values.
+
+**Absolute chart (F4).** The same rows: each row moves its parameter to its Level in its Time (the In Time key), after its Dwell, and holds until the next row; the last row goes on to the first again. A level is a number, a variable or a palette (`Step 2 Level CP 3`): the channel's values in that palette.
+
+**Variables and the background value (F12).** Ten variables per effect (`Variable 3 At 70`, or tap the Var rows). On, Off and Level can be a number, `Variable 3`, or relative to the channel's value without the effect (the background): nothing = the background, `+ 20`, `- 20`, `/ 2` (`On State + 20` = background plus 20).
+
+**Pattern graphs (F5).** Relative effects have a graph of 32 points (-100 to 100) drawn in the editor. The tools make it a Custom pattern: `Form n` (0 sine, 1 ramp, 2 square, 3 triangle, 4 ramp down), `Scale %`, `Size %` (the peak), `Gamma g`, `Rotate %`, `Smooth n`, `Mirror`, `Subdivide n` and `Draw p At v` (point p). On a Focus effect the graph is pan, and tilt follows a quarter cycle later; Figure 8 is a built-in focus path next to Circle.
+
+**Attributes (F7).** Tap Attributes to step through them. *Continuous Run* keeps the effect running past its Duration and through the cues of a list that do not mention it (only a Stop FX stops it); *Repeat on Go* starts it again from the beginning each time a cue that runs it is played (otherwise it is left running); *Random Rate* gives each channel its own speed.
+
 ## Layout Sheet List (Tab 14)
 
 ![Layout Sheet List, tab 14](../images/wiki/doc-tab14.jpg)

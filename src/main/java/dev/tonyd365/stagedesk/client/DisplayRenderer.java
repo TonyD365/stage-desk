@@ -216,8 +216,14 @@ final class DisplayRenderer {
                 list(e, m, Displays.def(tab).name(), new String[] {"#", "Chans", "Abs", "Lock", "Type", "Label / Values"},
                         new double[] {1, 4.5, 8, 11, 14, 17.5}, paletteRows(e, k));
             }
-            case Displays.EFFECTS -> list(e, m, "Effect List", new String[] {"Fx", "Label", "Type", "Pattern",
-                "Param", "Scale", "Cycle", "Entry", "Exit", "Grp", "Trail", "Attributes", "Dur"}, DeskLayout.FX_COLS, effectRows(e));
+            case Displays.EFFECTS -> {
+                if (e.fxEdit >= 0 && e.fx.effects.containsKey(e.fxEdit)) {
+                    fxEditor(e, m);
+                } else {
+                    list(e, m, "Effect List", new String[] {"Fx", "Label", "Type", "Pattern",
+                        "Param", "Scale", "Cycle", "Entry", "Exit", "Grp", "Trail", "Attributes", "Dur"}, DeskLayout.FX_COLS, effectRows(e));
+                }
+            }
             case Displays.FXSTATUS -> list(e, m, "Effect Status", new String[] {"Effect", "Type", "Source", "Chans", "Rate", "Size", "Shape", "Running"},
                     new double[] {1, 7, 14, 22, 27, 33, 39, 46}, fxStatusRows(e));
             case Displays.FXCHANS -> list(e, m, "Effect Channels", new String[] {"Chan", "Effect", "Type", "Param", "Now"},
@@ -1639,6 +1645,19 @@ final class DisplayRenderer {
             frame(c.x0(), c.x1(), c.s0(), c.s1(), 0x55575C, 0x232427);
             homeIcon((c.x0() + c.x1()) / 2, (c.s0() + c.s1()) / 2);
         });
+        PAINTERS.put("fxGraph", (e, b) -> {
+            var ef = (dev.tonyd365.stagedesk.desk.Effects.Effect) b.data;
+            double x0 = b.x0, x1 = b.x1, s0 = b.s0, s1 = b.s1, mid = (s0 + s1) / 2;
+            fl(0, x0, x1, s0, s1, 0x55575C, 0x141416);
+            rl(1, x0, x1, mid - 0.02, mid + 0.02, 0x3A3B3E);
+            int[] g = dev.tonyd365.stagedesk.desk.Effects.graphOf(ef);
+            double w = (x1 - x0) / g.length;
+            for (int i = 0; i < g.length; i++) {
+                double h = g[i] / 100.0 * (s1 - s0) / 2 * 0.92;
+                rl(2, x0 + i * w + 0.05, x0 + (i + 1) * w - 0.05, Math.min(mid, mid + h), Math.max(mid, mid + h) + 0.02, 0xF0A030);
+            }
+            textC(dev.tonyd365.stagedesk.desk.Effects.PATTERNS[ef.pattern] + " pattern", x0, x1, s1 - 0.1, 0.45, GREY);
+        });
         PAINTERS.put("mlallnps", (e, b) -> {
             DeskLayout.MlCell c = (DeskLayout.MlCell) b.data;
             frame(c.x0(), c.x1(), c.s0(), c.s1(), e.mlAllNps ? 0xF0A030 : 0x55575C, e.mlAllNps ? 0x3A2810 : 0x232427);
@@ -2433,6 +2452,60 @@ final class DisplayRenderer {
         textC(t, x, x + 12, s - LIST_ROW_H + 0.3, 0.6, TXT);
     }
 
+    /** The effect editor: a chart of steps (Step / Absolute), or the pattern graph (Relative forms), then the variables. */
+    private static void fxEditor(DeskEngine e, int m) {
+        var ef = e.fx.effects.get(e.fxEdit);
+        List<String[]> rows = fxEditorRows(e, ef);
+        String[] head;
+        double[] col;
+        Tabs.Table d;
+        if (dev.tonyd365.stagedesk.desk.Effects.relative(ef.type)) {
+            head = new String[] {"Setting", "Value"};
+            col = new double[] {1, 8};
+            d = new Tabs.Table("Effect Editor: Effect " + e.fxEdit + " " + ef.label, head, col, rows);
+            d.extra.add(Box.at(17, 45.4, LIST_TOP - 11.5, LIST_TOP - 0.2).noClip().paint("fxGraph", ef));
+        } else {
+            head = new String[] {"Step", "Chans", "Param", "Step Time", ef.type == dev.tonyd365.stagedesk.desk.Effects.STEP ? "In" : "Time", "Dwell",
+                "Decay", ef.type == dev.tonyd365.stagedesk.desk.Effects.STEP ? "On" : "Level", "Off"};
+            col = new double[] {1, 4.5, 13, 20, 26, 29.5, 33, 37, 42};
+            d = new Tabs.Table("Effect Editor: Effect " + e.fxEdit + " " + ef.label + " (" + dev.tonyd365.stagedesk.desk.Effects.TYPES[ef.type] + ")", head, col, rows);
+        }
+        int sel = e.fxStep;
+        cellColor = (row, c) -> row == sel && !dev.tonyd365.stagedesk.desk.Effects.relative(ef.type) ? 0xFFF0B030 : TXT;
+        drawTable(e, m, d);
+        cellColor = null;
+    }
+
+    /** The rows of the effect editor (also what a tap on the editor means, see DeskBlock). */
+    public static List<String[]> fxEditorRows(DeskEngine e, dev.tonyd365.stagedesk.desk.Effects.Effect ef) {
+        List<String[]> rows = new ArrayList<>();
+        if (dev.tonyd365.stagedesk.desk.Effects.relative(ef.type)) {
+            rows.add(new String[] {"Type", dev.tonyd365.stagedesk.desk.Effects.TYPES[ef.type]});
+            rows.add(new String[] {"Pattern", dev.tonyd365.stagedesk.desk.Effects.PATTERNS[ef.pattern]});
+            rows.add(new String[] {"Param", dev.tonyd365.stagedesk.desk.Effects.PARAMS[ef.param]});
+            rows.add(new String[] {"Size", ef.size + "%"});
+            rows.add(new String[] {"Cycle", time(ef.cycle)});
+        } else {
+            for (int i = 0; i < ef.chart.size(); i++) {
+                var st = ef.chart.get(i);
+                String chans = st.chans.length == 0 ? "All" : channelsText(st.chans);
+                rows.add(new String[] {Integer.toString(i + 1), chans, dev.tonyd365.stagedesk.desk.Effects.PARAMS[st.param], time(st.stepTime), time(st.in),
+                    time(st.dwell), time(st.decay), st.on, st.off});
+            }
+            rows.add(new String[] {Integer.toString(ef.chart.size() + 1), "(Step n adds a row)"});
+        }
+        rows.add(new String[] {""});
+        for (int i = 0; i < dev.tonyd365.stagedesk.desk.Effects.VARS; i++) {
+            rows.add(new String[] {"Var " + (i + 1), Integer.toString(ef.vars[i])});
+        }
+        return rows;
+    }
+
+    private static String channelsText(int[] c) {
+        int[] z = java.util.Arrays.stream(c).map(x -> x - 1).toArray();
+        return DeskEngine.channelRange(z).replace("-", " Thru ");
+    }
+
     private static List<String[]> effectRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
         String[] ent = {"Imm", "Casc", "Size", "Rate", "S+R", "St+F", "St+H"};
@@ -2443,9 +2516,10 @@ final class DisplayRenderer {
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.NEGATIVE) != 0 ? "Neg " : "")
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.RANDOM_GROUP) != 0 ? "RndGrp " : "")
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.RANDOM_RATE) != 0 ? "RndRate " : "")
-                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.CONTINUOUS) != 0 ? "Cont" : "");
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.CONTINUOUS) != 0 ? "Cont " : "")
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.REPEAT_ON_GO) != 0 ? "Rpt" : "");
             r.add(new String[] {Integer.toString(n), f.label, dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
-                f.type == dev.tonyd365.stagedesk.desk.Effects.RELATIVE ? dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern] : f.steps + " steps",
+                dev.tonyd365.stagedesk.desk.Effects.relative(f.type) ? dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern] : (f.chart.isEmpty() ? f.steps : f.chart.size()) + " steps",
                 dev.tonyd365.stagedesk.desk.Effects.PARAMS[f.param], f.size + "%", time(f.cycle), ent[f.entry], ent[f.exit],
                 f.grouping == 0 ? "Spr" : Integer.toString(f.grouping), f.trail < 0 ? "Even" : f.trail + "%", attr.trim(),
                 f.cycles == 0 ? "Inf" : Integer.toString(f.cycles)});
@@ -2471,7 +2545,7 @@ final class DisplayRenderer {
             String src = run.src() == 0 ? "Man" : run.src() > 0 ? "Cue " + run.src() : "Sub " + (-run.src());
             r.add(new String[] {Integer.toString(run.effect()), f == null ? "?" : dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type], src,
                 Integer.toString(run.chans().length), f == null ? "" : time(f.cycle) + "s " + Math.round(600F / Math.max(1, f.cycle)) + "bpm",
-                f == null ? "" : f.size + "%", f == null || f.type != dev.tonyd365.stagedesk.desk.Effects.RELATIVE ? ""
+                f == null ? "" : f.size + "%", f == null || !dev.tonyd365.stagedesk.desk.Effects.relative(f.type) ? ""
                 : dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern], (e.fx.ticks - run.start()) / 20 + "s"});
         }
         return r;

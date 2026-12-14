@@ -540,6 +540,10 @@ public final class DeskLayout {
         if (e.groupMode || e.macroEdit >= 0 || e.patchMode) {
             return null;
         }
+        if (e.fxEdit >= 0) {
+            var fe = e.fx.effects.get(e.fxEdit);
+            return fe != null && Effects.relative(fe.type) ? FX_REL_PAGES : FX_CHART_PAGES;
+        }
         if (tk.size() >= 2 && java.util.Set.of("IP", "FP", "CP", "BP", "PRESET").contains(tk.get(0))) {
             return null;
         }
@@ -612,6 +616,11 @@ public final class DeskLayout {
     public static final String[] MACRO_SOFT = {"MEDONE", "MEDEL", "LAST", "NEXT", "ENTER", "CLR"};
     public static final String[][] MACRO_PAGES = {MACRO_SOFT, {"LOOPB", "LOOPE", "WAITK", "MEDEL", "MEDONE", "CLR"}};
     public static final String[] PALETTE_SOFT = {"ABSOLUTE", "LOCKED", "BYTYPE", "LABEL", "UPDATE", "QUERY"};
+    /** Effect editor softkeys: the chart of a Step / Absolute effect, the pattern graph tools of a Relative one. */
+    public static final String[][] FX_CHART_PAGES = {{"STEPK", "STEPPAR", "STEPTIME", "INTIME", "DWELL", "DECAY"},
+        {"ONSTATE", "OFFSTATE", "LEVELK", "VARIABLE", "INSBEFORE", "MEDONE"}};
+    public static final String[][] FX_REL_PAGES = {{"FORM", "SCALE", "GAMMA", "SIZEK", "ROTATE", "SMOOTH"},
+        {"MIRROR", "SUBDIV", "DRAW", "VARIABLE", "TYPE", "MEDONE"}};
     public static final String[][] REC_PRESET_PAGES = {{"ALLNPS", "LABEL", "CATFOCUS", "CATCOLOR", "CATBEAM", "CATINT"}};
     public static final String[][] PALETTE_PAGES = {PALETTE_SOFT, {"DISCRETE", "CLEANUP", "OFFSET", "LABEL", "UPDATE", "QUERY"}};
 

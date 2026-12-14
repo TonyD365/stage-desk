@@ -679,6 +679,142 @@ public final class DeskEngine {
         message = PAL_NAMES[kind] + " " + tname(n) + (discrete ? ": discrete data for " : ": cleaned up ") + changed + " value" + (changed == 1 ? "" : "s");
     }
 
+    /** The effect the editor (Tab 13) is open on, -1 none, and its selected step (0-based). */
+    public int fxEdit = -1, fxStep;
+    private static final java.util.Set<String> FX_FIELDS = java.util.Set.of("CHAN", "STEPPAR", "STEPTIME", "INTIME", "DWELL", "DECAY", "ONSTATE",
+        "OFFSTATE", "LEVELK", "INSBEFORE", "DEL");
+    private static final java.util.Map<String, String> FX_TOOLS = java.util.Map.of("FORM", "FORM", "SCALE", "SCALE", "GAMMA", "GAMMA",
+        "SIZEK", "SIZE", "ROTATE", "ROTATE", "SMOOTH", "SMOOTH", "MIRROR", "MIRROR", "SUBDIV", "SUBDIV", "DRAW", "DRAW");
+
+    /** A chart state typed as keys: 50, + 20 (B+20), - 20, / 2, Variable 3, CP 3, nothing (B, the background). */
+    private String fxState(List<String> v) {
+        if (v.isEmpty()) {
+            return "B";
+        }
+        return switch (v.get(0)) {
+            case "PLUS" -> "B+" + fmtNum(number(v, 1));
+            case "MINUS" -> "B-" + fmtNum(number(v, 1));
+            case "SLASH" -> "B/" + fmtNum(number(v, 1));
+            case "VARIABLE" -> "V" + Math.max(1, Math.min(Effects.VARS, (int) number(v, 1)));
+            default -> {
+                if (palKind(v.get(0)) >= 0) {
+                    yield v.get(0) + " " + (int) number(v, 1);
+                }
+                yield fmtNum(Math.max(0, Math.min(100, number(v, 0))));
+            }
+        };
+    }
+
+    private static String fmtNum(double d) {
+        return d == Math.rint(d) ? Integer.toString((int) d) : Double.toString(d);
+    }
+
+    /** Commands of the effect editor (F3 / F4 / F5 / F12): Step n [Chan ...] [Param p] [Step Time s] [In s] [Dwell s] [Decay s]
+     * [On ...] [Off ...] [Level ...] / [Insert Before] / [Delete]; Variable n At v; Type k; the graph tools. */
+    private boolean fxEditCommand(List<String> t) {
+        Effects.Effect f = fx.effects.get(fxEdit);
+        if (f == null) {
+            fxEdit = -1;
+            return false;
+        }
+        String h = t.get(0);
+        if (h.equals("TYPE") && t.size() > 1) {
+            int k = (int) number(t, 1) - 1;
+            if (k < 0 || k >= Effects.TYPES.length) {
+                throw new IllegalArgumentException("type 1-" + Effects.TYPES.length + " (" + String.join(", ", Effects.TYPES) + ")");
+            }
+            f.type = k;
+            if (k == Effects.STEP || k == Effects.ABSOLUTE) {
+                f.size = 100;
+            } else if (k == Effects.FOCUS) {
+                f.param = 1;
+                f.pattern = Effects.CIRCLE;
+            } else if (k == Effects.COLOR) {
+                f.param = Effects.P_COLOR;
+            }
+            message = "Effect " + fxEdit + " is " + Effects.TYPES[k];
+            return true;
+        }
+        if (h.equals("VARIABLE")) {
+            int n = (int) number(t, 1);
+            if (n < 1 || n > Effects.VARS) {
+                throw new IllegalArgumentException("variable 1-" + Effects.VARS);
+            }
+            f.vars[n - 1] = t.size() > 3 && t.get(2).equals("AT") ? Math.max(0, Math.min(100, (int) number(t, 3))) : f.vars[n - 1];
+            message = "Variable " + n + " = " + f.vars[n - 1];
+            return true;
+        }
+        if (FX_TOOLS.containsKey(h)) {
+            double a = t.size() > 1 && isNumber(t.get(1)) ? number(t, 1) : 0;
+            double b = t.size() > 3 && t.get(2).equals("AT") ? number(t, 3) : 0;
+            if (!Effects.relative(f.type)) {
+                throw new IllegalArgumentException("the graph tools are for Relative, Linear, Focus and Color effects");
+            }
+            Effects.tool(f, FX_TOOLS.get(h), a, b);
+            message = "Effect " + fxEdit + ": " + label(h).replace("\n", " ") + (t.size() > 1 ? " " + fmtNum(a) : "");
+            return true;
+        }
+        if (!h.equals("STEPK")) {
+            return false;
+        }
+        if (Effects.relative(f.type)) {
+            throw new IllegalArgumentException("Effect " + fxEdit + " is " + Effects.TYPES[f.type] + ": set its Type to Step or Absolute for a chart");
+        }
+        int n = (int) number(t, 1);
+        if (n < 1 || n > f.chart.size() + 1 || n > 200) {
+            throw new IllegalArgumentException("step 1-" + (f.chart.size() + 1));
+        }
+        if (n == f.chart.size() + 1) {
+            Effects.Step ns = f.chart.isEmpty() ? new Effects.Step() : f.chart.get(f.chart.size() - 1).copy();
+            f.chart.add(ns);
+        }
+        Effects.Step st = f.chart.get(n - 1);
+        fxStep = n - 1;
+        int i = 2;
+        while (i < t.size()) {
+            String w = t.get(i++);
+            if (!FX_FIELDS.contains(w)) {
+                throw new IllegalArgumentException("unexpected " + label(w));
+            }
+            List<String> v = new ArrayList<>();
+            while (i < t.size() && !FX_FIELDS.contains(t.get(i))) {
+                v.add(t.get(i++));
+            }
+            switch (w) {
+                case "CHAN" -> {
+                    v.removeIf(x -> x.equals("CHAN"));
+                    st.chans = v.isEmpty() ? new int[0] : Arrays.stream(parseSelection(new ArrayList<>(v))).map(c -> c + 1).toArray();
+                }
+                case "STEPPAR" -> {
+                    int p = (int) number(v, 0);
+                    if (p < 0 || p >= Effects.PARAMS.length) {
+                        throw new IllegalArgumentException("param 0-" + (Effects.PARAMS.length - 1) + " (" + String.join(", ", Effects.PARAMS) + ")");
+                    }
+                    st.param = p;
+                }
+                case "STEPTIME" -> st.stepTime = (int) Math.max(1, Math.round(number(v, 0) * 10));
+                case "INTIME" -> st.in = (int) Math.round(number(v, 0) * 10);
+                case "DWELL" -> st.dwell = (int) Math.round(number(v, 0) * 10);
+                case "DECAY" -> st.decay = (int) Math.round(number(v, 0) * 10);
+                case "ONSTATE", "LEVELK" -> st.on = fxState(v);
+                case "OFFSTATE" -> st.off = fxState(v);
+                case "INSBEFORE" -> {
+                    f.chart.add(n - 1, st.copy());
+                    fxStep = n - 1;
+                }
+                default -> {
+                    f.chart.remove(n - 1);
+                    fxStep = Math.max(0, Math.min(fxStep, f.chart.size() - 1));
+                }
+            }
+        }
+        if (f.chart.size() == 1 && (f.type == Effects.STEP || f.type == Effects.ABSOLUTE) && f.size < 100) {
+            f.size = 100;
+        }
+        message = "Effect " + fxEdit + " step " + n + " (" + f.chart.size() + " in the chart)";
+        return true;
+    }
+
     /** Captured channels keep their manual values through Clear, Sneak and Record. */
     public final boolean[] captured = new boolean[CHANNELS];
     /** Palette a manual value came from ([ch][0] intensity, [ch][1 + q] parameters): refOf(kind, n)umber, -1 none. */
@@ -1461,6 +1597,14 @@ public final class DeskEngine {
     public final TreeMap<Integer, int[]> groups = new TreeMap<>(TORDER);
     public final Displays displays = new Displays();
     public final Effects fx = new Effects();
+
+    {
+        fx.pal = (kind, n, ch, q) -> {
+            var m = palettes.get(kind);
+            int[] v = m == null ? null : m.get(n);
+            return v == null ? -1 : v[palSlot(ch, q)];
+        };
+    }
     /** Color Picker state: library (-1 none, -2 the show's colour palettes), sort (0 none, 1 hue, 2 similar), cone, gamut, brightness. */
     public int cpLib = -1, cpSort, cpGamut = -1, cpBright = 100;
     /** The colour last picked (RGB 0-100), shown when no colour channel is selected. */
@@ -4583,8 +4727,9 @@ public final class DeskEngine {
                 int[] chans = Arrays.copyOfRange(r, 1, r.length);
                 boolean running = fx.running.stream().anyMatch(x -> x.src() == l && x.stopAt() < 0 && x.effect() == r[0]
                         && Arrays.equals(x.chans(), chans));
-                if (!running && fx.effects.containsKey(r[0])) {
-                    fx.start(r[0], chans, l);
+                if ((!running || (fx.effects.containsKey(r[0]) && (fx.effects.get(r[0]).attrs & Effects.REPEAT_ON_GO) != 0))
+                        && fx.effects.containsKey(r[0])) {
+                    fx.start(r[0], chans, l); // Repeat on Go starts it again; otherwise a running effect is left alone
                 }
             }
             return;
@@ -4595,7 +4740,8 @@ public final class DeskEngine {
                 continue;
             }
             int[] w = want.get(r.effect());
-            if (w == null || !Arrays.equals(w, r.chans())) {
+            Effects.Effect de = fx.effects.get(r.effect());
+            if ((w == null || !Arrays.equals(w, r.chans())) && !(de != null && (de.attrs & Effects.CONTINUOUS) != 0 && w == null)) {
                 fx.stop(r.effect(), null, l);
             }
         }
@@ -5475,6 +5621,13 @@ public final class DeskEngine {
             aboutTarget = "HELP " + k;
             displays.open(1, Displays.ABOUT);
             message = "Help: " + DeskLayout.keyLabel(k).replace("\n", " ");
+            return;
+        }
+        if (fxEdit >= 0 && k.equals("MEDONE")) {
+            message = "Effect " + fxEdit + " editor closed";
+            fxEdit = -1;
+            tokens.clear();
+            softPage = 0;
             return;
         }
         if (macroEdit >= 0) {
@@ -6620,7 +6773,9 @@ public final class DeskEngine {
             int copy = Math.max(t.indexOf("COPY"), t.indexOf("MOVE"));
             int park = t.indexOf("PARK"), recall = t.indexOf("RECALL");
             int remdim = t.indexOf("REMDIM");
-            if (checkKey(t)) {
+            if (fxEdit >= 0 && fxEditCommand(t)) {
+                // an effect editor command
+            } else if (checkKey(t)) {
                 checkCommand(t);
             } else if (t.get(t.size() - 1).equals("HILITE") && (t.size() == 1 || selectionTokensOnly(t.subList(0, t.size() - 1)))) {
                 // [Highlight] [Enter] toggles; [chans] [Highlight] [Enter] selects them and turns it on
@@ -7131,10 +7286,17 @@ public final class DeskEngine {
                         throw new IllegalArgumentException("effect 1-9999");
                     }
                     fx.create(n);
-                    message = "Effect " + n + " created (Relative, Intensity; edit it in the Effect List)";
-                    if (effect + 2 >= t.size() && sel.length == 0) {
-                        return;
-                    }
+                    message = "Effect " + n + " created (Relative, Intensity)";
+                }
+                if (effect + 2 >= t.size() && sel.length == 0) {
+                    // [Effect] n [Enter] with no channels opens the effect editor on it
+                    fxEdit = n;
+                    fxStep = 0;
+                    softPage = 0;
+                    displays.openAuto(1, Displays.EFFECTS);
+                    syncMode();
+                    message = "Effect " + n + " editor: " + Effects.TYPES[fx.effects.get(n).type] + " (Done to leave)";
+                    return;
                 }
                 boolean out = effect + 2 < t.size() && t.get(effect + 2).equals("OUT");
                 if (out) {

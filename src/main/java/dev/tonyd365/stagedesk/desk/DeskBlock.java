@@ -813,7 +813,9 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case Displays.EFFECTS -> {
                 var keys = new java.util.ArrayList<>(e.fx.effects.keySet());
-                if (row < keys.size()) {
+                if (e.fxEdit >= 0 && e.fx.effects.containsKey(e.fxEdit)) {
+                    fxTap(e, row, col);
+                } else if (row < keys.size()) {
                     int n = keys.get(row);
                     Effects.Effect fx = e.fx.effects.get(n);
                     // Effect List (Eos effect editor fields): a tap on a field steps its value
@@ -833,7 +835,7 @@ public class DeskBlock extends BaseEntityBlock {
                         }
                         case 2 -> fx.type = (fx.type + 1) % Effects.TYPES.length;
                         case 3 -> {
-                            if (fx.type == Effects.RELATIVE) {
+                            if (Effects.relative(fx.type)) {
                                 fx.pattern = (fx.pattern + 1) % Effects.PATTERNS.length;
                             } else {
                                 fx.steps = fx.steps >= 8 ? 2 : fx.steps + 1;
@@ -848,7 +850,8 @@ public class DeskBlock extends BaseEntityBlock {
                         case 10 -> fx.trail = fx.trail < 0 ? 0 : fx.trail >= 200 ? -1 : fx.trail + 50;
                         case 11 -> {
                             int[] seq = {0, Effects.BOUNCE, Effects.REVERSE, Effects.POSITIVE, Effects.NEGATIVE, Effects.RANDOM_GROUP,
-                                Effects.BOUNCE | Effects.REVERSE, Effects.RANDOM_RATE, Effects.CONTINUOUS};
+                                Effects.BOUNCE | Effects.REVERSE, Effects.RANDOM_RATE, Effects.CONTINUOUS, Effects.REPEAT_ON_GO,
+                                Effects.CONTINUOUS | Effects.REPEAT_ON_GO};
                             int i = 0;
                             while (i < seq.length && seq[i] != fx.attrs) {
                                 i++;
@@ -1087,6 +1090,86 @@ public class DeskBlock extends BaseEntityBlock {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private static final double[] FX_CHART_COLS = {1, 4.5, 13, 20, 26, 29.5, 33, 37, 42};
+    private static final String[] FX_STATES = {"100", "0", "50", "B", "B+20", "B-20", "B/2", "V1", "V2"};
+    private static final int[] FX_TIMES = {0, 2, 5, 10, 20, 40};
+
+    private static int nextIn(int[] a, int v) {
+        for (int x : a) {
+            if (x > v) {
+                return x;
+            }
+        }
+        return a[0];
+    }
+
+    private static String nextIn(String[] a, String v) {
+        for (int i = 0; i < a.length; i++) {
+            if (a[i].equals(v)) {
+                return a[(i + 1) % a.length];
+            }
+        }
+        return a[0];
+    }
+
+    /** A tap in the effect editor: a chart cell steps its value; a variable row steps by ten; a pattern setting cycles. */
+    private static void fxTap(DeskEngine e, int row, double col) {
+        var ef = e.fx.effects.get(e.fxEdit);
+        if (Effects.relative(ef.type)) {
+            switch (row) {
+                case 0 -> {
+                    ef.type = Effects.RELATIVE + (ef.type - Effects.RELATIVE + 1) % (Effects.TYPES.length - Effects.RELATIVE);
+                    if (ef.type == Effects.FOCUS) {
+                        ef.param = 1;
+                        ef.pattern = Effects.CIRCLE;
+                    } else if (ef.type == Effects.COLOR) {
+                        ef.param = Effects.P_COLOR;
+                    }
+                }
+                case 1 -> ef.pattern = (ef.pattern + 1) % Effects.PATTERNS.length;
+                case 2 -> ef.param = (ef.param + 1) % Effects.PARAMS.length;
+                case 3 -> ef.size = ef.size >= 200 ? 25 : ef.size + 25;
+                case 4 -> ef.cycle = ef.cycle >= 600 ? 5 : ef.cycle * 2;
+                default -> {
+                    int v = row - 6;
+                    if (v >= 0 && v < Effects.VARS) {
+                        ef.vars[v] = ef.vars[v] >= 100 ? 0 : ef.vars[v] + 10;
+                    }
+                }
+            }
+            return;
+        }
+        int n = ef.chart.size();
+        if (row < n) {
+            var st = ef.chart.get(row);
+            e.fxStep = row;
+            int f = 0;
+            while (f + 1 < FX_CHART_COLS.length && col >= FX_CHART_COLS[f + 1]) {
+                f++;
+            }
+            switch (f) {
+                case 1 -> st.chans = st.chans.length == 0 ? new int[] {1, 3, 5, 7, 9, 11, 13, 15} : st.chans.length > 1 && st.chans[0] == 1 && st.chans[1] == 3
+                        ? new int[] {2, 4, 6, 8, 10, 12, 14, 16} : st.chans.length > 1 ? new int[] {1} : st.chans[0] >= 8 ? new int[0] : new int[] {st.chans[0] + 1};
+                case 2 -> st.param = (st.param + 1) % Effects.PARAMS.length;
+                case 3 -> st.stepTime = nextIn(new int[] {5, 10, 20, 40, 80}, st.stepTime);
+                case 4 -> st.in = nextIn(FX_TIMES, st.in);
+                case 5 -> st.dwell = nextIn(FX_TIMES, st.dwell);
+                case 6 -> st.decay = nextIn(FX_TIMES, st.decay);
+                case 7 -> st.on = nextIn(FX_STATES, st.on);
+                case 8 -> st.off = nextIn(FX_STATES, st.off);
+                default -> { }
+            }
+        } else if (row == n) {
+            ef.chart.add(n == 0 ? new Effects.Step() : ef.chart.get(n - 1).copy());
+            e.fxStep = n;
+        } else {
+            int v = row - n - 2;
+            if (v >= 0 && v < Effects.VARS) {
+                ef.vars[v] = ef.vars[v] >= 100 ? 0 : ef.vars[v] + 10;
             }
         }
     }

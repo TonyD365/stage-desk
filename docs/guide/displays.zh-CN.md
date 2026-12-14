@@ -320,6 +320,20 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **相关:** `Effect n Enter` 运行,`Effect n Out Enter` 停止,`Stop FX`,Effect Status(6 号标签)。
 
+### 效果编辑器(F3、F4、F5、F7、F12)
+
+没有选通道时按 `Effect n Enter` 打开第 n 号效果的编辑器(不存在就新建);`{Done}` 退出。软键变成编辑器的软键。`Type k` 设类型:1 Step、2 Absolute、3 Relative、4 Linear、5 Focus、6 Color。Linear、Focus、Color 是 Relative 的几种形式(Focus 让 Pan 和 Tilt 沿图形运动;Color 在颜色里走一圈)。
+
+**Step 图表(F3)。** 每个步骤一行:`Step n` 选行(图表有 3 行时 `Step 4` 新增;`Step 2 {Insert Before}` 插入,`Step 2 Delete` 删除)。字段写在同一行里:`Step 2 Chan 1 Thru 3 Param 0 Step Time 2 In Time 0.5 Dwell 1 Decay 0.5 On State 100 Off State 0 Enter`。`Chan` 是通道在效果中的位置(1 是效果的第一个通道;不写 `Chan` 就是全部)。Step Time 是到下一步的时间,In 是淡入,Dwell 是保持多久(0 = 到步骤时间结束),Decay 是淡出到 Off 状态。通道在第一个提到它的步骤开始之前停在那一步的 Off 状态。图表循环播放;列表里的 Size(Scale)缩放幅度。Param:0 Intensity、1 Pan、2 Tilt、3-5 红绿蓝、6 Zoom、7 Gobo、8 Color。点图表里的格子可以在常用值之间切换。
+
+**Absolute 图表(F4)。** 同样的行:每行在它的 Time(In Time 键)里把参数推到它的 Level(先等 Dwell),然后保持到下一行;最后一行接着回到第一行。Level 可以是数字、变量或 Palette(`Step 2 Level CP 3`):取该 Palette 里通道的值。
+
+**变量与背景值(F12)。** 每个效果十个变量(`Variable 3 At 70`,或点 Var 行)。On、Off、Level 可以是数字、`Variable 3`,或相对于通道没有效果时的值(背景值):什么都不写 = 背景值,`+ 20`、`- 20`、`/ 2`(`On State + 20` = 背景值加 20)。
+
+**图形(F5)。** Relative 效果有一个 32 点的图形(-100 到 100),在编辑器里画出来。用这些工具修改后变成 Custom 图案:`Form n`(0 正弦、1 上升斜波、2 方波、3 三角波、4 下降斜波)、`Scale %`、`Size %`(峰值)、`Gamma g`、`Rotate %`、`Smooth n`、`Mirror`、`Subdivide n`、`Draw p At v`(第 p 点)。Focus 效果的图形是 Pan,Tilt 晚四分之一周期;Figure 8 是 Circle 旁边内置的另一条路径。
+
+**属性(F7)。** 点 Attributes 逐个切换。*Continuous Run* 让效果超过 Duration 后继续运行,并在 Cue 列表里没有提到它的 Cue 之间继续运行(只有 Stop FX 能停);*Repeat on Go* 每次播放运行它的 Cue 时从头再开始(否则保持运行);*Random Rate* 给每个通道各自的速度。
+
 ## Layout Sheet List(Tab 14)
 
 ![Layout Sheet List, tab 14](../images/wiki/doc-tab14.jpg)
