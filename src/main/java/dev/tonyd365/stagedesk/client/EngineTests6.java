@@ -186,13 +186,13 @@ final class EngineTests6 {
         expect("B5 G2 [Last] steps back a whole element", java.util.Arrays.equals(e.selection, new int[] {4}));
         fk(e, "LAST");
         expect("B5 G2 [Last] steps back over the subgroup", java.util.Arrays.equals(e.selection, new int[] {1, 2, 3}));
-        e.key("CLR");
-        e.key("CLR");
+        e.tokens.clear();
+        e.selection = new int[0];
         fk(e, "CHAN 1 PLUS LPAREN 2 THRU 4 RPAREN PLUS 5 REVERSE ENTER");
-        expect("B5 G2 Reverse turns the elements round, a subgroup keeps its order " + java.util.Arrays.toString(e.selection),
+        expect("B5 G2 Reverse turns the elements round, a subgroup keeps its order " + java.util.Arrays.toString(e.selection) + " " + e.message,
                 java.util.Arrays.equals(e.selection, new int[] {4, 1, 2, 3, 0}));
-        e.key("CLR");
-        e.key("CLR");
+        e.tokens.clear();
+        e.selection = new int[0];
         // a group with a subgroup: Reorder sorts by element
         e.groups.put(DeskEngine.tkey(9), new int[] {9, 1, 2, 3, 0});
         e.groupSubs.put(DeskEngine.tkey(9), new int[] {1, 3, 1});
@@ -209,12 +209,16 @@ final class EngineTests6 {
 
     private static int ticksToFollow(int rate) {
         DeskEngine e = new DeskEngine();
-        fk(e, "1 AT 5 0 ENTER REC CUE 1 TIME 0 ENTER 1 AT 1 0 0 ENTER REC CUE 2 TIME 0 ENTER CUE 1 FOLLOW 3 ENTER");
+        fk(e, "1 AT 5 0 ENTER REC CUE 1 TIME 0 ENTER 1 AT 1 0 0 ENTER REC CUE 2 TIME 0 ENTER 1 AT 2 0 ENTER REC CUE 3 TIME 0 ENTER CUE 2 FOLLOW 3 ENTER");
         e.rate = rate;
         fk(e, "GOTOCUE 1 TIME 0 ENTER");
+        for (int i = 0; i < 5; i++) {
+            e.tick();
+        }
+        e.key("GO");
         for (int i = 1; i < 400; i++) {
             e.tick();
-            if (e.current == 2000) {
+            if (e.current == 3000) {
                 return i;
             }
         }
