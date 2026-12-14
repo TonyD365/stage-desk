@@ -482,7 +482,18 @@ public final class SelfTest {
             {"typing", "2", "CLR"},
             {"type-error", "2", "CLR"},
             {"macro-edit", "2", "CLR"},
-            {"list-props", "2", "CLR"}};
+            {"list-props", "2", "CLR"},
+            {"home-layout", "0", "CLR"},
+            {"home-snaps", "0", "CLR"},
+            {"home-workspaces", "0", "CLR"},
+            {"psd-split", "2", "CLR"},
+            {"psd-faders", "2", "CLR"},
+            {"quick-access", "1", "CLR"},
+            {"about-sections", "2", "CLR"},
+            {"history-redo", "2", "CLR"},
+            {"color-spaces", "2", "CLR"},
+            {"ml-fold", "2", "CLR"},
+            {"output-side", "2", "CLR"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -689,6 +700,91 @@ public final class SelfTest {
                         d.engine.macroEdit = 5;
                         d.engine.macroCursor = 6;
                         d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MACROS);
+                        faceMonitor2(server);
+                    }
+                    if (j >= 0 && c[0].matches("home-.*|psd-split|psd-faders|quick-access|about-sections|history-redo|color-spaces|ml-fold|output-side")) {
+                        d.engine.tokens.clear();
+                        d.engine.message = "";
+                    }
+                    if (c[0].startsWith("home-")) {
+                        var ds = d.engine.displays;
+                        ds.open(0, dev.tonyd365.stagedesk.desk.Displays.BROWSER);
+                        ds.home = c[0].equals("home-layout") ? 1 : c[0].equals("home-snaps") ? 2 : 3;
+                        if (c[0].equals("home-snaps")) {
+                            ds.monSnaps.clear();
+                            ds.recordMonSnap(0);
+                            ds.recordMonSnap(1);
+                        }
+                        if (c[0].equals("home-workspaces")) {
+                            ds.switchWorkspace(1);
+                            ds.open(0, dev.tonyd365.stagedesk.desk.Displays.GROUPS);
+                            ds.switchWorkspace(0);
+                            ds.open(0, dev.tonyd365.stagedesk.desk.Displays.BROWSER);
+                        }
+                        ds.home = c[0].equals("home-layout") ? 1 : c[0].equals("home-snaps") ? 2 : 3;
+                        faceMonitor(server);
+                    }
+                    if (c[0].startsWith("psd-split") || c[0].equals("psd-faders")) {
+                        var en = d.engine;
+                        en.menuMon = -1;
+                        en.useList(7);
+                        en.psdFormat = c[0].equals("psd-split") ? 1 : 2;
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.PSD);
+                        en.subLevel[0] = 75;
+                        en.subLevel[1] = 40;
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("quick-access")) {
+                        var en = d.engine;
+                        en.psdFormat = 0;
+                        en.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.CHANNELS);
+                        en.displays.togglePop(0, 0);
+                        faceMonitor(server);
+                    }
+                    if (c[0].equals("about-sections")) {
+                        var en = d.engine;
+                        en.displays.pop[0] = 0;
+                        en.type[100] = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList().indexOf("Spot 14ch");
+                        en.selection = new int[] {100};
+                        en.aboutCh = 100;
+                        en.aboutSection = 3;
+                        en.aboutLink = true;
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.ABOUT);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("history-redo")) {
+                        var en = d.engine;
+                        en.aboutCh = -1;
+                        en.aboutSection = 0;
+                        en.aboutLink = false;
+                        keys(d, "CHAN 1 AT 5 0 ENTER CHAN 2 AT 6 0 ENTER CHAN 3 AT 7 0 ENTER");
+                        keys(d, "UNDO UNDO ENTER");
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.HISTORY);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("color-spaces")) {
+                        var en = d.engine;
+                        en.selection = new int[] {111};
+                        en.cpSpace = 2;
+                        en.pickHS(200, 0.7);
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.COLOR);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("ml-fold")) {
+                        var en = d.engine;
+                        en.cpSpace = 0;
+                        en.selection = new int[] {100};
+                        en.mlFold = 1 << 2;
+                        en.mlStart = 0;
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("output-side")) {
+                        var en = d.engine;
+                        en.mlFold = 0;
+                        en.selection = new int[] {4};
+                        en.outputPick(5);
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.OUTPUT);
                         faceMonitor2(server);
                     }
                     if (c[0].equals("list-props")) {

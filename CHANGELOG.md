@@ -12,6 +12,15 @@
 - Removed: Auto Patch and the Patch Footprint column (not in Eos).
 - Magic Sheet zoom (K3): the tab tools Zoom scales the cells (columns beyond the view are panned with the arrows).
 - Groups (G2): `Next` / `Last` step through a group one element at a time, `Reverse` and `Reorder` work on elements (a subgroup keeps its order).
+- Command History lists only commands that changed something (selection-only lines and failed lines are left out); Undo greys the undone commands and a `{Redo}` row redoes them. Summary: tapping the Intensity header collapses the Live Summary to intensity only.
+- Display Setup: Preserve Blind, Blind Next/Last target, Pop-up Nav Lock, Pop-up Magic Sheet. Reset Columns (tab tools menu) returns a table to the first column.
+- Cue List Index: Partition, List Solo, List Properties and List Edit softkeys. Park shows channels and addresses in two halves.
+- sACN Output Viewer: a side panel with universe arrows and box, Follow Command Line, About, the address, its source and the patch; the Patch Output cell shows every address value (wraps into the free columns, " +n" when it still does not fit).
+- About Channel: sections (Current Value, Background, Moves, Usage, Patch, Fixture Notes, Lamp Controls), Link (follows the selection) and A size. Encoders: Home, Min, Max and Mode buttons.
+- ML Controls: each block folds; the wheel and a scroll bar move through categories. Color Picker: xy, u'v', HS, HSB, RGB and CMY views; gel match Brightest, Spectral or Hybrid; Sort No.
+- Snapshots: record one monitor or both (three `+` rows).
+- Docshots for Home (Layout Options, Monitor Snapshots, Workspaces), Split PSD, Fader Display, Quick Access and the changed views.
+- Not done in this batch: History range select; fader snapshots with pending cues; Cue List Index cue-half columns, real Partition and Solo Mode; encoder Next / Last / Expand / XYZ; gel picker window; real gel catalogues.
 - Rate Master also speeds and slows Follow and Hang times; manual values updated into a cue that is not active show magenta; Update `{All}` also updates the palette nested inside a preset (`{Last Ref}` stops at the preset).
 
 ### Eos audit 2, batch 4 (second half)

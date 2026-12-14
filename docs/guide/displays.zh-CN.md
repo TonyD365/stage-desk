@@ -162,6 +162,8 @@
 
 **Quick Access。** 每块显示器顶部的三个图标(魔杖、光束、相机)把 Magic Sheet、ML Controls 和 Snapshots 作为弹出页盖在前面的 Tab 上;再点一次关闭。顶部的 Blind 标签点一下变回 Live。
 
+**Eos 审计 2 补充(第 5 批)。** Command History 只列出改变了东西的命令;`Undo` 把撤销的命令变灰,`{Redo}` 一行可以重做。点 Live Summary 的 Intensity 表头,摘要折叠成只剩亮度。sACN Output Viewer 有侧栏(通用域箭头和输入框、Follow Command Line、About、地址、来源),Patch 的 Output 格显示全部地址值。About Channel 有分区(Current Value、Background、Moves、Usage、Patch、Fixture Notes、Lamp Controls)、Link 和字号按钮;编码轮有 Home / Min / Max / Mode 按钮。ML Controls 的块可以折叠,滚轮滚动类别。Color Picker 有 xy、u'v'、HS、HSB、RGB、CMY 视图,灰膜匹配模式(Brightest、Spectral、Hybrid)和 Sort No.。快照可只记录一块显示器或两块。显示设置新增 Preserve Blind、Blind Next/Last target、Pop-up Nav Lock、Pop-up Magic Sheet;Cue List Index 新增 Partition、List Solo、List Properties、List Edit。
+
 **点击:** 点某个 cue 行会把 `Cue n` 写入命令行(除非 `Cue` 已经在末尾,否则会先加上它)。
 
 **相关:** `Go`、`Stop/Back`、`Record Cue n`、`Cue n Time`、Show Control(11 号标签)。

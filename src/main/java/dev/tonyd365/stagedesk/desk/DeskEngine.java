@@ -7441,7 +7441,10 @@ public final class DeskEngine {
                     CompoundTag now = new CompoundTag();
                     save(now, true);
                     undo.push(now);
+                    List<String> keepRedo = new ArrayList<>(histRedo);
                     load(redo.pop());
+                    histRedo.clear();
+                    histRedo.addAll(keepRedo);
                     if (!histRedo.isEmpty()) {
                         histRedo.remove(histRedo.size() - 1); // the loaded state lists it again
                     }
@@ -8031,7 +8034,10 @@ public final class DeskEngine {
                     CompoundTag now = new CompoundTag();
                     save(now, true);
                     redo.push(now);
+                    List<String> keepRedo = new ArrayList<>(histRedo);
                     load(undo.pop());
+                    histRedo.clear();
+                    histRedo.addAll(keepRedo);
                     if (!history.isEmpty()) {
                         histRedo.add(history.remove(history.size() - 1));
                     }
@@ -8638,7 +8644,7 @@ public final class DeskEngine {
             return;
         }
         // Eos: the history lists only completed commands that change manual input or record targets (a plain selection is left out)
-        boolean selOnly = t.stream().allMatch(this::isSelectionToken);
+        boolean selOnly = t.stream().allMatch(this::isSelectionToken) || t.get(0).equals("TAB");
         if (!selOnly) {
             history.add((patchMode ? "PATCH: " : groupMode ? "BLIND: " : "LIVE: ") + cmd);
         }
@@ -12556,6 +12562,8 @@ public final class DeskEngine {
         tag.putInt("psdFormat", psdFormat);
         tag.putInt("psdFaderPage", psdFaderPage);
         tag.putBoolean("psdCountdown", psdCountdown);
+        tag.putString("histRedo", String.join("\n", histRedo));
+        tag.putIntArray("aboutUi", new int[] {aboutSection, aboutSize, aboutLink ? 1 : 0, encFine ? 1 : 0, outSel, outSelHash, outFollow ? 1 : 0});
         tag.putBoolean("preserveBlind", preserveBlind);
         tag.putBoolean("blindNextTarget", blindNextTarget);
         tag.putBoolean("popNavLock", popNavLock);
@@ -13045,6 +13053,20 @@ public final class DeskEngine {
         psdFormat = Math.max(0, Math.min(PSD_FORMATS.length - 1, tag.getInt("psdFormat")));
         psdFaderPage = Math.max(0, Math.min(3, tag.getInt("psdFaderPage")));
         psdCountdown = tag.getBoolean("psdCountdown");
+        histRedo.clear();
+        if (!tag.getString("histRedo").isEmpty()) {
+            histRedo.addAll(List.of(tag.getString("histRedo").split("\n")));
+        }
+        int[] au = tag.getIntArray("aboutUi");
+        if (au.length == 7) {
+            aboutSection = Math.max(0, Math.min(ABOUT_SECTIONS.length - 1, au[0]));
+            aboutSize = Math.max(0, Math.min(2, au[1]));
+            aboutLink = au[2] != 0;
+            encFine = au[3] != 0;
+            outSel = au[4];
+            outSelHash = au[5];
+            outFollow = au[6] != 0;
+        }
         preserveBlind = tag.getBoolean("preserveBlind");
         blindNextTarget = tag.getBoolean("blindNextTarget");
         popNavLock = !tag.contains("popNavLock") || tag.getBoolean("popNavLock");

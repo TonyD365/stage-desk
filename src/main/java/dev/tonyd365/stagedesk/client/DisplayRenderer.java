@@ -1123,7 +1123,7 @@ final class DisplayRenderer {
             boolean on = (Boolean) b.data;
             frame(b.x0, b.x0 + 0.9, b.s0 + 0.1, b.s0 + 1.0, 0x8A8C92, 0x000000);
             if (on) {
-                rect(b.x0 + 0.2, b.x0 + 0.7, b.s0 + 0.3, b.s0 + 0.8, 0xF0A030);
+                rectOver(b.x0 + 0.2, b.x0 + 0.7, b.s0 + 0.3, b.s0 + 0.8, 0xF0A030);
             }
             text("Follow Command Line", b.x0 + 1.2, b.s1 - 0.15, 0.55, TXT);
         });
@@ -1753,7 +1753,7 @@ final class DisplayRenderer {
                 frame(x + ew / 2 + 0.1, x + ew - 0.2, up0, up1, 0x5A5B60, 0x1C1D21);
                 textC("-", x + 0.2, x + ew / 2 - 0.1, up1 - 0.12, 0.6, TXT);
                 textC("+", x + ew / 2 + 0.1, x + ew - 0.2, up1 - 0.12, 0.6, TXT);
-                String[] bl = {"Home", "Min", "Max", e.encFine ? "Fine" : "Coarse"};
+                String[] bl = {"Home", "Min", "Max", "Mode"};
                 for (int k = 0; k < 4; k++) {
                     frame(x + k * bw + 0.04, x + (k + 1) * bw - 0.04, s0 + 0.1, s0 + 0.95, 0x5A5B60, k == 3 && e.encFine ? 0x3A2A10 : 0x1C1D21);
                     textC(bl[k], x + k * bw, x + (k + 1) * bw, s0 + 0.78, 0.28, k == 3 && e.encFine ? ORANGE : TXT);
@@ -2060,7 +2060,7 @@ final class DisplayRenderer {
                     : e.cpLib == r - ColorPicker.TOOLS.length;
             int fill = tool ? (r == 4 ? 0x3A3A3C : on ? 0xC01890 : 0x7A1060) : on ? 0x4A4A50 : 0x232326;
             frame(b.x0, b.x1, t - ColorPicker.BTN_ROW + 0.08, t, 0x101012, fill);
-            String[] lines = tool ? new String[] {r == 3 ? "^" : r == 6 ? ColorPicker.MATCH[e.cpMatch] : ColorPicker.TOOLS[r]} : ColorPicker.LIBRARIES[r - ColorPicker.TOOLS.length].split("\n");
+            String[] lines = tool ? r == 6 ? new String[] {"Match", ColorPicker.MATCH[e.cpMatch]} : new String[] {r == 3 ? "^" : ColorPicker.TOOLS[r]} : ColorPicker.LIBRARIES[r - ColorPicker.TOOLS.length].split("\n");
             for (int k = 0; k < lines.length; k++) {
                 double top = t - ColorPicker.BTN_ROW / 2 + lines.length * 0.17 - k * 0.32;
                 textC(lines[k], b.x0, b.x1, top, 0.28, r == 4 ? ORANGE : TXT);
@@ -2770,7 +2770,7 @@ final class DisplayRenderer {
             if (row[4].equals("h")) {
                 // the second half: the parked addresses
                 fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0x3A3B3E, 0x10283C);
-                text("Parked Addresses", 1, s - 0.3, 0.7, 0xFFF0A030);
+                text("Addresses", 1, s - 0.3, 0.7, 0xFFF0A030);
                 text("Parked at", col[1], s - 0.3, 0.6, GREY);
                 text("Affects", col[2], s - 0.3, 0.6, GREY);
                 return;
