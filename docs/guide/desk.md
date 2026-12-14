@@ -415,7 +415,6 @@ See [Getting started](getting-started.md#pick-a-network).
 | A softkey | `Softkey: <name>` |
 | A Displays browser entry | `Patch [Tab 12]` and so on |
 | ML Controls page button, encoder | `Encoder page: Color`, `Red: 100%` |
-| Auto Patch button | `Auto Patch from the DMX network` |
 | A list row or empty list | `List (scroll to move)` |
 
 The readout is hidden when the HUD is hidden (F1).

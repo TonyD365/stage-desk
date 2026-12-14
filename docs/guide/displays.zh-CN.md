@@ -81,8 +81,8 @@
 | Custom Direct Selects [39] | Pixel Maps [9] | ML Controls [5] |
 | Diagnostics [99] | Presets [26] | Pixel Map Preview [10] |
 | Effect Channels [8] | PSD [2] | Virtual Keyboard [7] |
-| Effects [13] | Output Viewer [37] | Video Stream [41] |
-| Encoder Maps [40] | Show Control [11] | File [42] |
+| Effects [13] | Output Viewer [37] | Encoder Maps [40] |
+| Show Control [11] | | |
 | Fader List Display [35] | Snapshots [19] | |
 | Focus Palettes [23] | Submasters [15] | |
 
@@ -157,6 +157,10 @@
 颜色:**当前 cue** 是深绿色底上的绿色,**下一个 cue**(`Go` 将触发的那个)是深黄色底上的黄色,其他为浅灰色。11 行的窗口跟随当前 cue,让它保持在视野内。没有 cue 时显示 `No cues. Record Cue 1 Enter`。
 
 底部是 **master 条**:`Master:  Cue 2  (manual)   A 100%  B 100%   GM 100%`(以及红色的 `BLACKOUT`),其下是十个带橙色条的小推子 `F1`-`F10`。它们是推子选择旋钮所在子推子页的前十个子推子(除非旋钮在 *Faders 41-80*,否则是第 1 页)。
+
+**格式。** PSD 在焦点时按 `Format` 依次切换三种格式:*Expanded Cue List*(上面的列表)、*Split PSD*(上方状态面板加较短的列表)和 *Fader Display*(状态面板加本页推子,用 `<` `>` 翻页)。点状态面板,或用 Setup > Displays: PSD Time Countdown,会让运行中 cue 的 Dur 单元格变成倒计时(`-x.x`)。
+
+**Quick Access。** 每块显示器顶部的三个图标(魔杖、光束、相机)把 Magic Sheet、ML Controls 和 Snapshots 作为弹出页盖在前面的 Tab 上;再点一次关闭。顶部的 Blind 标签点一下变回 Live。
 
 **点击:** 点某个 cue 行会把 `Cue n` 写入命令行(除非 `Cue` 已经在末尾,否则会先加上它)。
 
@@ -279,7 +283,7 @@
 
 **打开方式:** `Address Patch` 键(切换)、softkey `Patch`、`Tab 12 Enter`,或浏览器。只要 Patch 显示页在任一块显示器上显示,控台就处于**补丁模式**:顶栏和命令行变为蓝色,命令行显示 `Patch Channel:`,输入命令即进行补丁。模式改变时命令行会被清空,并提示 `Patch: Chan n @ address Enter`。`Live` 会退出补丁模式并关闭该显示页。
 
-**布局:** `Patch`,列为 `Chan`、`Address`、`Type (tap)` 和 `Footprint`(512 行)。Address 的写法是 `universe/起始-结束`,如 `1/101-104`,未补丁时为 `-`。Footprint 是该类型占用的 DMX 通道数,如 `4 ch`。右上角有一个 **Auto Patch** 按钮。**Text 1-10(P19):** 每个通道有十个自由文本栏(机架、回路、归属等):`Chan 5 Text 3 Enter`(软键 `Text`,Patch 的第 3 页)打开键盘输入第 3 栏,Enter 保存,空文本即清除。第一个有内容的栏显示在 Patch 列表的 `Text` 列(其他栏也有内容时写作 `3: Rack A +1`);每个地址的输出值是按地址排列的 Patch(`Format`)里的 `Output` 列。本版本没有 Interface 列。
+**布局:** `Patch`,列为 `Chan`、`Address`、`Type (tap)`、`Label`、`Output`、`Attributes` 和 `Text`(512 行)。Address 的写法是 `universe/起始-结束`,如 `1/101-104`,未补丁时为 `-`。Output 是当前发出的 DMX 值(地址与别的通道重叠时前面带 `!`)。Attributes 放预热(Preheat)设置。**Text 1-10(P19):** 每个通道有十个自由文本栏(机架、回路、归属等):`Chan 5 Text 3 Enter`(软键 `Text`,Patch 的第 3 页)打开键盘输入第 3 栏,Enter 保存,空文本即清除。第一个有内容的栏显示在 Patch 列表的 `Text` 列(其他栏也有内容时写作 `3: Rack A +1`);每个地址的输出值是按地址排列的 Patch(`Format`)里的 `Output` 列。本版本没有 Interface 列。
 
 **命令:** `1 @ 101 Enter` 设置通道 1 的地址(1-512);对一个范围,会依次给出连续地址(`1 Thru 4 @ 101 Enter` 得到 101-104);`@ Out Enter` 取消补丁。`Univ-` 和 `Univ+` 选择 universe。
 
@@ -289,7 +293,6 @@
 | --- | --- |
 | Type 列(`drow`,约 x 10-22) | 循环切换该通道的灯具类型:Dimmer、LED Fresnel、LED Panel、Moving Light、Moving Wash、Spot 8ch、RGB 3ch、Dimmer + RGB 4ch、RGB + Dimmer 4ch、Moving Head 5ch。消息为 `Chan n: <类型>`。 |
 | 一行的其他位置 | 选中该通道并把它加入命令行。 |
-| `Auto Patch`(`autopatch`) | 取控台 DMX 网络上、控台当前 universe 里的每一个 Theatrical 灯具,按其起始通道补丁:放入已补丁在该地址的通道,否则放入第一个空闲通道,并设置匹配的类型。消息为 `Auto Patch: n fixtures`。 |
 
 参见[快速上手](getting-started.zh-CN.md#patch)。
 
@@ -605,17 +608,11 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 一张参考表,列为 `Page` 和 `Encoders`:Intensity:Intensity;Focus:Pan、Tilt;Color:Red、Green、Blue;Shutter:Strobe;Image:Gobo、Gobo Rot、Prism;Form:Zoom、Iris、Edge、Frost。它与 ML Controls 使用的映射相同。没有可点击的东西。
 
-## Video Stream(Tab 41)
+## Browser(CIA)
 
-![Video Stream, tab 41](../images/wiki/doc-tab41.jpg)
+![Browser, File](../images/wiki/doc-tab42.jpg)
 
-占位页:一个深色的框,写着 `No video source connected`。
-
-## File(Tab 42)
-
-![File, tab 42](../images/wiki/doc-tab42.jpg)
-
-即 Eos 的 Browser > File。Show 保存在整个世界的 **Show File Archive** 里,世界里每台控台都能打开、合并、保存同样的 Show。每次保存都新增一个带日期时间的版本;有多个版本的 Show 显示为**粗体**(最新版本),点它的箭头展开旧版本。
+和 Eos 一样,Browser 不是带编号的 Tab:它盖在显示器 2 的 Central Information Area 上。用 `Displays` > `Browser`(softkey `Browser`)或 `Displays` 键打开;再按 `Displays` 或打开任何 Tab 就关闭。显示列表顶部的四个按钮是 **Home**(Eos 的 Workspace Layout Menu):**Displays / Controls**(显示页列表)、**Layout Options**(`Close All Tabs In This Workspace`、`Reset This Workspace`、`Reset ALL Monitors & Workspaces`,以及 `Monitor Mapping`:交换两块显示器)、**Monitor Snapshots**(记录一块显示器的 Tab,以后放回)和 **Workspaces**(四组保存的 Tab;没用过的工作区是启动时的布局)。**Record Target Lists** 打开 Groups、Palettes、Presets、Subs、Macros、Snapshots、Effects、Curves 和 Magic Sheet 列表(蓝色表头)。**File** 即 Eos 的 Browser > File。Show 保存在整个世界的 **Show File Archive** 里,世界里每台控台都能打开、合并、保存同样的 Show。每次保存都新增一个带日期时间的版本;有多个版本的 Show 显示为**粗体**(最新版本),点它的箭头展开旧版本。
 
 - **Save**(`Save (Show File Archive\名字)`):保存当前 Show 的新版本。任何时候按 `Shift` + `Update` 也是保存。还没保存过的新 Show 会先要求输入名字。
 - **Save As...**:在标签键盘上输入名字,按 `Enter`。

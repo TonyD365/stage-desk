@@ -80,8 +80,6 @@ public final class Tabs {
             homeBody(e, m, root);
             return root;
         }
-        root.add(text(1, 1 + 2 * BR_COL_W - 0.2, 24.6, 0.7, 0, GREY, "Displays"));
-        root.add(text(1 + 2 * BR_COL_W, 1 + 3 * BR_COL_W, 24.6, 0.7, 0, GREY, "Controls"));
         int[] row = new int[3];
         int most = 0;
         // the list fills from the top of the lists down to the tab bar

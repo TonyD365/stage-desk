@@ -63,7 +63,7 @@ game mode, but never through walls.
 
 **Output.** The desk drives 512 channels on one universe of a Theatrical DMX network (only networks
 you may send on are offered), from the server, even with nobody online. Patch Theatrical fixtures by
-hand or with **Auto Patch**. Several DMX channels can be one light:
+hand. Several DMX channels can be one light:
 - Theatrical's own lights: LED Fresnel, LED Panel, Moving Light, Moving Wash.
 - Generic types: RGB 3ch, Dimmer + RGB, Moving Head and others.
 

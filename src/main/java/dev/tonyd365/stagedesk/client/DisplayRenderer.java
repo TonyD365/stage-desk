@@ -198,7 +198,7 @@ final class DisplayRenderer {
                             new double[] {1, 4.4, TYPE_X0, TYPE_X1 + 0.5, 31}, patchAddrRows(e));
                 } else {
                     list(e, m, "Patch", new String[] {"Chan", "Address", "Type", "Label", "Output", "Attributes", "Text"},
-                            new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 31, 38.5, 44.5}, patchRows(e));
+                            new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 28.5, 37, 41.5}, patchRows(e));
                 }
             }
             case Displays.CUES -> list(e, m, "Cue List Index",

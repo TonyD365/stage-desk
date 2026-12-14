@@ -381,7 +381,6 @@ PSD 的底部一行显示 Grand Master(`GM 100%`),以及红色的 `BLACKOUT`。
 | softkey | `Softkey: <名称>` |
 | Displays 浏览器中的条目 | `Patch [Tab 12]` 等 |
 | ML Controls 的页按钮、编码器 | `Encoder page: Color`、`Red: 100%` |
-| Auto Patch 按钮 | `Auto Patch from the DMX network` |
 | 列表行或空列表 | `List (scroll to move)` |
 
 隐藏 HUD(F1)时,读数也会隐藏。
