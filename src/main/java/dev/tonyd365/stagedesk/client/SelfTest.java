@@ -759,7 +759,7 @@ public final class SelfTest {
                         en.aboutSection = 0;
                         en.aboutLink = false;
                         keys(d, "CHAN 1 AT 5 0 ENTER CHAN 2 AT 6 0 ENTER CHAN 3 AT 7 0 ENTER");
-                        keys(d, "UNDO UNDO ENTER");
+                        keys(d, "UNDO UNDO ENTER ENTER");
                         en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.HISTORY);
                         faceMonitor2(server);
                     }
@@ -1774,6 +1774,8 @@ public final class SelfTest {
             keys(d, "6 2 AT 2 ENTER");
             keys(d, "UNDO UNDO");
             expect("Undo Undo takes two commands", e.undoPending && e.undoCount == 2 && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.HISTORY);
+            keys(d, "ENTER");
+            expect("Undoing two commands asks for a second Enter", e.undoPending && e.prog[60] != -1);
             keys(d, "ENTER");
             expect("Enter undoes both", e.prog[60] == -1 && e.prog[61] == -1);
             expect("The history closes again", e.displays.current(1) != dev.tonyd365.stagedesk.desk.Displays.HISTORY);

@@ -1064,6 +1064,9 @@ final class DisplayRenderer {
                 int a = r * cols + c, v = Byte.toUnsignedInt(dmx[a]), ch = owner[a + 1];
                 double x = Tabs.OUT_X0 + c * w;
                 int fill = v == 0 ? 0x000000 : ((40 + v * 215 / 255) << 16) | ((v * 30 / 255) << 8) | (v * 30 / 255);
+                if (a + 1 != pick && e.outInRange(a + 1)) {
+                    frame(x, x + w, s - h + 0.04, s + 0.04, 0xD8A020, ch >= 0 ? fill : 0x202428);
+                }
                 if (a + 1 == pick) {
                     frame(x, x + w, s - h + 0.04, s + 0.04, 0xFFFFFF, ch >= 0 ? fill : 0x202428);
                 }
@@ -1711,20 +1714,24 @@ final class DisplayRenderer {
             int ch = e.selection.length > 0 ? e.selection[0] : -1;
             double s0 = CIA_S0, s1 = CIA_S1, x = b.x0, ew = b.x1 - b.x0;
             frame(x + 0.1, x + ew - 0.1, s0 + 0.1, s1 - 0.05, 0x4A4B50, 0x101114);
-            if (i < ps.length) {
-                int q = ps[i];
-                textC(q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q], x, x + ew, s1 - 0.35, 0.4, ORANGE);
-                String v = ch < 0 ? "" : Math.round(q == DeskEngine.INT ? e.output(ch) : e.paramLive(ch, q)) + "%";
-                textC(v, x, x + ew, s1 - 0.95, 0.45, TXT);
-                double up0 = s0 + 1.0, up1 = s0 + 1.85, bw = ew / 4;
+            boolean xyz = e.xyzActive();
+            if (xyz && i < 3 || !xyz && i < ps.length) {
+                int q = xyz ? -1 : ps[i];
+                String name = xyz ? "XYZ".substring(i, i + 1) : q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q];
+                String v = ch < 0 ? "" : xyz ? dev.tonyd365.stagedesk.desk.Tracking.fmt(e.xyzOf(ch)[i]) : Math.round(q == DeskEngine.INT ? e.output(ch) : e.paramLive(ch, q)) + "%";
+                text(name, x + 0.2, s1 - 0.5, 0.4, ORANGE);
+                textR(v, x + ew - 0.2, s1 - 0.5, 0.4, TXT);
+                double up0 = s0 + 0.9, up1 = s0 + 1.65, bw = ew / 4;
                 frame(x + 0.2, x + ew / 2 - 0.1, up0, up1, 0x5A5B60, 0x1C1D21);
                 frame(x + ew / 2 + 0.1, x + ew - 0.2, up0, up1, 0x5A5B60, 0x1C1D21);
                 textC("-", x + 0.2, x + ew / 2 - 0.1, up1 - 0.12, 0.6, TXT);
                 textC("+", x + ew / 2 + 0.1, x + ew - 0.2, up1 - 0.12, 0.6, TXT);
-                String[] bl = {"Home", "Min", "Max", "Mode"};
-                for (int k = 0; k < 4; k++) {
-                    frame(x + k * bw + 0.04, x + (k + 1) * bw - 0.04, s0 + 0.1, s0 + 0.95, 0x5A5B60, k == 3 && e.encFine ? 0x3A2A10 : 0x1C1D21);
-                    textC(bl[k], x + k * bw, x + (k + 1) * bw, s0 + 0.78, 0.28, k == 3 && e.encFine ? ORANGE : TXT);
+                String[] bl = {"Home", "Min", "Max", "Mode", "Next", "Last", "Expand", e.xyzFormat ? "XYZ on" : "XYZ"};
+                for (int k = 0; k < 8; k++) {
+                    double r0 = k < 4 ? s0 + 0.05 : s0 + 1.7;
+                    boolean on = k == 3 && e.encFine || k == 6 && e.encExpandPrev >= 0 || k == 7 && e.xyzFormat;
+                    frame(x + (k % 4) * bw + 0.04, x + (k % 4 + 1) * bw - 0.04, r0, r0 + 0.8, 0x5A5B60, on ? 0x3A2A10 : 0x1C1D21);
+                    textC(bl[k], x + (k % 4) * bw, x + (k % 4 + 1) * bw, r0 + 0.58, 0.28, on ? ORANGE : TXT);
                 }
             } else {
                 textC("Encoder " + (i + 1), x, x + ew, s1 - 0.4, 0.4, DIM);
@@ -1744,7 +1751,11 @@ final class DisplayRenderer {
             }
             String[] row = d.rows.get(idx);
             boolean hist = d.title.equals("Command History");
-            if (hist && e.undoPending && idx < e.undoCount) {
+            boolean picked = !hist && !e.tokens.isEmpty() && e.listSelMon == curM && e.listSelTab == e.displays.current(curM)
+                    && idx >= Math.min(e.listSelA, e.listSelB) && idx <= Math.max(e.listSelA, e.listSelB);
+            if (picked) {
+                fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
+            } else if (hist && e.undoPending && idx < e.undoCount) {
                 // the commands [Enter] will undo, in gold
                 fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
             } else if (r % 2 == 1) {

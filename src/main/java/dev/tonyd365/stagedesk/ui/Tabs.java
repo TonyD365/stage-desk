@@ -520,13 +520,14 @@ public final class Tabs {
         cia.add(tiles);
         double ew = (46 - CIA_ENC_X0) / 4;
         for (int i = 0; i < 4; i++) {
-            double x = CIA_ENC_X0 + i * ew, up0 = CIA_S0 + 1.0, up1 = CIA_S0 + 1.85, bw = ew / 4;
+            double x = CIA_ENC_X0 + i * ew, up0 = CIA_S0 + 0.9, up1 = CIA_S0 + 1.65, bw = ew / 4;
             Box enc = Box.at(x, x + ew, CIA_S0, CIA_S1).noClip().paint("ciaEnc", i).hit(new Hit("enc", i, null, 0));
             enc.add(Box.at(x, x + ew / 2, up0, up1).noClip().hit(new Hit("enc", i, null, -5)));
             enc.add(Box.at(x + ew / 2, x + ew, up0, up1).noClip().hit(new Hit("enc", i, null, 5)));
-            // Encoder Controls: Home, Min, Max and Mode (fine / coarse) under each encoder
-            for (int k = 0; k < 4; k++) {
-                enc.add(Box.at(x + k * bw, x + (k + 1) * bw, CIA_S0 + 0.1, CIA_S0 + 0.95).noClip().hit(new Hit("encbtn", i * 4 + k, null, 0)));
+            // Encoder Controls: Home, Min, Max, Mode under each encoder, Next, Last, Expand and XYZ Format above them
+            for (int k = 0; k < 8; k++) {
+                double r0 = k < 4 ? CIA_S0 + 0.05 : CIA_S0 + 1.7;
+                enc.add(Box.at(x + (k % 4) * bw, x + (k % 4 + 1) * bw, r0, r0 + 0.8).noClip().hit(new Hit("encbtn", i * 8 + k, null, 0)));
             }
             cia.add(enc);
         }

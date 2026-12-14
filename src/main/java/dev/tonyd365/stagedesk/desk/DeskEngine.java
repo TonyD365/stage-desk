@@ -1307,10 +1307,26 @@ public final class DeskEngine {
         return outSel;
     }
 
-    /** A tap on an Output Viewer cell: it is picked without going on the command line. */
+    /** The far end of a range picked in the Output Viewer (equal to outSel for one address), and whether the next tap extends it. */
+    public int outEnd;
+    public boolean outRangeOpen;
+
+    /** A tap on an Output Viewer cell: it is picked without going on the command line; a second tap picks the range up to it. */
     public void outputPick(int a) {
-        outSel = a;
+        if (outRangeOpen && outSel > 0 && a != outSel) {
+            outEnd = a;
+            outRangeOpen = false;
+            message = "Addresses " + Math.min(outSel, outEnd) + " - " + Math.max(outSel, outEnd);
+        } else {
+            outSel = a;
+            outEnd = a;
+            outRangeOpen = true;
+        }
         outSelHash = Arrays.hashCode(selection);
+    }
+
+    public boolean outInRange(int a) {
+        return outSel > 0 && a >= Math.min(outSel, outEnd) && a <= Math.max(outSel, outEnd);
     }
 
     /** The universe box of the Output Viewer: the number typed on the keypad goes to it. */
@@ -1332,6 +1348,70 @@ public final class DeskEngine {
         }
         message = "Type a universe number 1-" + UNIVERSES + ", then tap the box";
     }
+    /** Clickable displays: the rows picked by taps (a range after a second tap), and the last tap for double-click detection. */
+    public int listSelMon = -1, listSelTab = -1, listSelA = -1, listSelB = -1;
+    public boolean listRangeOpen;
+    private int lastRowMon = -1, lastRowIdx = -1;
+    private long lastRowMs;
+    public static final long DOUBLE_CLICK_MS = 450;
+
+    /**
+     * Eos clickable displays: a tap posts the row on the command line, several taps in a row pick a range ({@code CP 3 Thru 7}) and a
+     * double tap on the row header ({@code x < 3}) picks only that row. {@code post} runs the display's own tap (it puts the row's
+     * target on the line); returns what the tap was: 0 a single pick, 1 a range end, 2 a header double-click.
+     */
+    public int rowClick(int m, int tab, int row, double x, long nowMs, Runnable post) {
+        boolean dbl = lastRowMon == m && lastRowIdx == row && nowMs - lastRowMs < DOUBLE_CLICK_MS;
+        lastRowMon = m;
+        lastRowIdx = row;
+        lastRowMs = nowMs;
+        boolean sameList = listSelMon == m && listSelTab == tab && listRangeOpen && !tokens.isEmpty();
+        List<String> before = new ArrayList<>(tokens);
+        if (dbl && x < 3.0) {
+            tokens.clear();
+            post.run();
+            listSelMon = m;
+            listSelTab = tab;
+            listSelA = listSelB = row;
+            listRangeOpen = false;
+            message = "Row " + (row + 1) + " only";
+            return 2;
+        }
+        if (sameList && row != listSelA) {
+            post.run();
+            List<String> after = new ArrayList<>(tokens);
+            int nb = before.size();
+            if (after.size() == nb + 2 && nb >= 2 && after.get(nb).equals(before.get(nb >= 4 && before.get(nb - 2).equals("THRU") ? nb - 4 : nb - 2))
+                    && isNumber(before.get(nb - 1)) && isNumber(after.get(nb + 1))) {
+                List<String> t = new ArrayList<>(before);
+                if (nb >= 4 && t.get(nb - 2).equals("THRU")) {
+                    t.remove(nb - 1);
+                    t.remove(nb - 2);
+                }
+                t.add("THRU");
+                t.add(after.get(nb + 1));
+                tokens.clear();
+                tokens.addAll(t);
+                listSelB = row;
+                listRangeOpen = false;
+                return 1;
+            }
+            // the display's tap did something of its own: nothing to turn into a range
+            listSelA = listSelB = row;
+            listRangeOpen = !tokens.isEmpty();
+            return 0;
+        }
+        if (listSelMon == m && listSelTab == tab && !listRangeOpen && !tokens.isEmpty() && listSelB != listSelA) {
+            tokens.clear(); // a third tap starts again
+        }
+        post.run();
+        listSelMon = m;
+        listSelTab = tab;
+        listSelA = listSelB = row;
+        listRangeOpen = !tokens.isEmpty();
+        return 0;
+    }
+
     public boolean patchMode;
     /** Group List (Tab 17) showing: the command line edits groups, as Eos's "BLIND: Group n". */
     public boolean groupMode;
@@ -5018,6 +5098,37 @@ public final class DeskEngine {
         return r;
     }
 
+    /** A tap on a Command History row (view row): selects the commands from the newest down to it for the Undo that [Enter] posts. */
+    public void historyTap(int viewRow) {
+        List<String[]> v = historyView();
+        if (viewRow >= v.size()) {
+            return;
+        }
+        if (v.get(viewRow)[2].equals("r")) {
+            key("REDO");
+            return;
+        }
+        if (v.get(viewRow)[2].equals("u")) {
+            message = "That command was undone: {Redo} brings it back";
+            return;
+        }
+        int n = 0;
+        for (int i = 0; i <= viewRow; i++) {
+            n += v.get(i)[2].isEmpty() ? 1 : 0;
+        }
+        if (n > undo.size()) {
+            message = "That command can no longer be undone";
+            return;
+        }
+        undoCount = n;
+        undoPending = true;
+        undoConfirm = false;
+        message = "Undo " + n + " command" + (n == 1 ? "" : "s") + "  [Enter] to undo";
+    }
+
+    /** More than one command to undo needs a second [Enter]. */
+    public boolean undoConfirm;
+
     /** The commands that were undone and can be redone (grey in the Command History, the next to redo first). */
     public final List<String> histRedo = new ArrayList<>();
     public boolean highlight;
@@ -5890,7 +6001,51 @@ public final class DeskEngine {
     /** Encoder Controls {Mode}: fine (1 % a step) or coarse. */
     public boolean encFine;
 
-    /** The Encoder Controls buttons under an encoder: 0 Home, 1 Min, 2 Max, 3 Mode (fine / coarse). */
+    /** Eos {XYZ Format}: Pan and Tilt are set as a point in space (X, Y, Z in blocks), worked out from the fixture's position. */
+    public boolean xyzFormat;
+    public final java.util.Map<Integer, double[]> chXyz = new java.util.HashMap<>();
+    /** The tab on monitor 2 before {Expand} opened About Channel (-1 none). */
+    public int encExpandPrev = -1;
+
+    /** Steps of a parameter that has ranges (a gobo wheel, the prism, the shutter); the others step by 10 %. */
+    public static float[] rangeSteps(int q) {
+        return switch (q) {
+            case GOBO -> new float[] {0, 14, 29, 43, 57, 71, 86, 100};
+            case PRISM -> new float[] {0, 100};
+            case STROBE -> new float[] {0, 25, 50, 75, 100};
+            default -> new float[] {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
+        };
+    }
+
+    /** Whether the Focus page encoders are X, Y and Z now. */
+    public boolean xyzActive() {
+        return xyzFormat && encPage == 1 && selection.length > 0 && hasParam(selection[0], PAN) && hasParam(selection[0], TILT);
+    }
+
+    public double[] xyzOf(int ch) {
+        return chXyz.computeIfAbsent(ch, c -> {
+            double[] f = tracking.fixture[c];
+            return f == null ? new double[] {0, 0, 0} : new double[] {f[0], f[1] - 4, f[2] + 4};
+        });
+    }
+
+    private void xyzMove(int axis, int delta) {
+        for (int ch : selection) {
+            if (!hasParam(ch, PAN) || !hasParam(ch, TILT)) {
+                continue;
+            }
+            double[] t = xyzOf(ch);
+            t[axis] += delta / 5.0;
+            for (int w = 0; w < 2; w++) {
+                progP[ch][w == 0 ? PAN : TILT] = Math.round(tracking.aimAt(ch, t, w, progP[ch][w == 0 ? PAN : TILT]));
+            }
+        }
+        double[] t = xyzOf(selection[0]);
+        message = "XYZ " + Tracking.fmt(t[0]) + " / " + Tracking.fmt(t[1]) + " / " + Tracking.fmt(t[2]);
+    }
+
+    /** The Encoder Controls buttons under an encoder: 0 Home, 1 Min, 2 Max, 3 Mode (fine / coarse), 4 Next and 5 Last (the next range
+     * step), 6 Expand (About Channel with every value of the device, again to go back), 7 XYZ Format. */
     public void encButton(int i, int b) {
         int[] ps = encParams();
         if (b == 3) {
@@ -5898,10 +6053,56 @@ public final class DeskEngine {
             message = "Encoders: " + (encFine ? "fine" : "coarse");
             return;
         }
+        if (b == 7) {
+            xyzFormat = !xyzFormat;
+            message = "XYZ Format " + (xyzFormat ? "enabled: Focus encoders are X, Y, Z" : "disabled: Pan and Tilt");
+            return;
+        }
+        if (b == 6) {
+            if (encExpandPrev >= 0 && displays.current(1) == Displays.ABOUT) {
+                displays.open(1, encExpandPrev);
+                encExpandPrev = -1;
+                message = "Expand off";
+            } else if (selection.length > 0) {
+                encExpandPrev = displays.current(1);
+                aboutTarget = "";
+                aboutCh = selection[0];
+                aboutSection = 0;
+                displays.open(1, Displays.ABOUT);
+                message = "Expand: every value of channel " + (selection[0] + 1);
+            } else {
+                message = "Select a channel first";
+            }
+            return;
+        }
         if (i >= ps.length || selection.length == 0) {
             return;
         }
         int q = ps[i];
+        if (b == 4 || b == 5) {
+            float cur = q == INT ? output(selection[0]) : paramOut(selection[0], q);
+            float[] st = rangeSteps(q);
+            float to = cur;
+            if (b == 4) {
+                to = st[st.length - 1];
+                for (float v : st) {
+                    if (v > cur + 0.5F) {
+                        to = v;
+                        break;
+                    }
+                }
+            } else {
+                to = st[0];
+                for (int k = st.length - 1; k >= 0; k--) {
+                    if (st[k] < cur - 0.5F) {
+                        to = st[k];
+                        break;
+                    }
+                }
+            }
+            setParam(q, Math.round(to));
+            return;
+        }
         setParam(q, b == 1 ? 0 : b == 2 ? 100 : q == INT ? 0 : HOME[q]);
     }
 
@@ -5910,6 +6111,12 @@ public final class DeskEngine {
             delta = Integer.signum(delta);
         }
         cancelSneak(selection);
+        if (xyzActive() && !blind) {
+            if (i < 3) {
+                xyzMove(i, delta);
+            }
+            return;
+        }
         int[] ps = encParams();
         if (i >= ps.length) {
             return;
@@ -7472,6 +7679,7 @@ public final class DeskEngine {
         }
         if (undoPending && !k.equals("ENTER") && !k.equals("UNDO") && !k.startsWith("SK")) {
             undoPending = false;
+            undoConfirm = false;
             undoCount = 0;
             message = "";
             closeUndoHistory();
@@ -7674,8 +7882,15 @@ public final class DeskEngine {
                     }
                     return;
                 }
+                if (undoPending && undoCount > 1 && !undoConfirm) {
+                    // Eos: removing more than one command needs a confirmation
+                    undoConfirm = true;
+                    message = "Undo " + undoCount + " commands: [Enter] again to confirm";
+                    return;
+                }
                 if (undoPending) {
                     undoPending = false;
+                    undoConfirm = false;
                     int n = undoCount;
                     for (int i = 0; i < n; i++) {
                         key("UNDO_NOW");
@@ -12725,6 +12940,7 @@ public final class DeskEngine {
         CompoundTag lps = new CompoundTag();
         listPart.forEach((ln, pn) -> lps.putInt(Integer.toString(ln), pn));
         tag.put("listPart", lps);
+        tag.putBoolean("xyzFormat", xyzFormat);
         tag.putBoolean("patchByAddr", patchByAddress);
         tag.putInt("msPick", msPick);
         tag.putIntArray("subUp", subUp);
@@ -13160,6 +13376,7 @@ public final class DeskEngine {
         for (String k : lps.getAllKeys()) {
             listPart.put(Integer.parseInt(k), lps.getInt(k));
         }
+        xyzFormat = tag.getBoolean("xyzFormat");
         int[] me = tag.getIntArray("macroEdit");
         macroEdit = me.length == 2 ? me[0] : -1;
         macroCursor = me.length == 2 ? me[1] : 0;

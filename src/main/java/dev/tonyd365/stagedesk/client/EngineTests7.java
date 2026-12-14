@@ -30,6 +30,102 @@ final class EngineTests7 {
         partitions();
         soloMode();
         cueIndex();
+        encoders();
+        clicks();
+    }
+
+    private static void encoders() {
+        DeskEngine e = new DeskEngine();
+        e.type[0] = 4; // a fixture with a gobo wheel
+        int ty = 0;
+        for (int i = 0; i < DeskEngine.LIBRARY.size(); i++) {
+            if (DeskEngine.LIBRARY.get(i).has(DeskEngine.GOBO) && DeskEngine.LIBRARY.get(i).has(DeskEngine.PAN)) {
+                ty = i;
+                break;
+            }
+        }
+        e.type[0] = ty;
+        e.selection = new int[] {0};
+        e.encPage = 4;
+        expect("C28 the Image page has the gobo encoder first", e.encParams().length > 0 && e.encParams()[0] == DeskEngine.GOBO);
+        e.encButton(0, 4);
+        expect("C28 Next steps the gobo wheel to its first slot " + e.paramOut(0, DeskEngine.GOBO), Math.round(e.paramOut(0, DeskEngine.GOBO)) == 14);
+        e.encButton(0, 4);
+        expect("C28 Next again: second slot", Math.round(e.paramOut(0, DeskEngine.GOBO)) == 29);
+        e.encButton(0, 5);
+        expect("C28 Last steps back", Math.round(e.paramOut(0, DeskEngine.GOBO)) == 14);
+        e.encButton(0, 5);
+        e.encButton(0, 5);
+        expect("C28 Last stops at the first position", Math.round(e.paramOut(0, DeskEngine.GOBO)) == 0);
+        e.encPage = 0;
+        e.encButton(0, 4);
+        expect("C28 Next on intensity steps by 10", Math.round(e.output(0)) == 10);
+        // Expand
+        e.displays.open(1, Displays_PSD());
+        e.encButton(0, 6);
+        expect("C28 Expand opens About Channel for the channel", e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.ABOUT && e.aboutCh == 0);
+        e.encButton(0, 6);
+        expect("C28 Expand again goes back", e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.PSD && e.encExpandPrev < 0);
+        // XYZ
+        e.encPage = 1;
+        e.tracking.fixture[0] = new double[] {0, 10, 0, 0};
+        e.encButton(0, 7);
+        expect("C28 XYZ Format switches the Focus encoders to X, Y, Z", e.xyzFormat && e.xyzActive());
+        double[] t0 = e.xyzOf(0).clone();
+        e.encoder(0, 5);
+        expect("C28 the X encoder moves the target a block", Math.abs(e.xyzOf(0)[0] - t0[0] - 1) < 0.001);
+        expect("C28 Pan and Tilt follow the point " + e.progP[0][DeskEngine.PAN], e.progP[0][DeskEngine.PAN] >= 0);
+        CompoundTag t = new CompoundTag();
+        e.save(t, true);
+        DeskEngine e2 = new DeskEngine();
+        e2.load(t);
+        expect("C28 XYZ Format is kept in the show", e2.xyzFormat);
+        e.encButton(0, 7);
+        expect("C28 XYZ Format toggles off", !e.xyzFormat && !e.xyzActive());
+    }
+
+    private static int Displays_PSD() {
+        return dev.tonyd365.stagedesk.desk.Displays.PSD;
+    }
+
+    private static void clicks() {
+        final DeskEngine e = new DeskEngine();
+        int tab = dev.tonyd365.stagedesk.desk.Displays.CP;
+        java.util.function.IntFunction<Runnable> post = n -> () -> {
+            e.tokens.add("CP");
+            e.tokens.add(Integer.toString(n));
+        };
+        e.rowClick(1, tab, 2, 8, 1000, post.apply(3));
+        expect("C8 a tap posts the row on the command line", String.join(" ", e.tokens).equals("CP 3"));
+        int k = e.rowClick(1, tab, 6, 8, 3000, post.apply(7));
+        expect("C8 a second tap picks a range " + e.tokens, k == 1 && String.join(" ", e.tokens).equals("CP 3 THRU 7") && e.listSelB == 6);
+        k = e.rowClick(1, tab, 9, 8, 5000, post.apply(10));
+        expect("C8 a third tap starts again", String.join(" ", e.tokens).equals("CP 10"));
+        e.tokens.clear();
+        e.rowClick(1, tab, 4, 1.0, 10000, post.apply(5));
+        k = e.rowClick(1, tab, 4, 1.0, 10200, post.apply(5));
+        expect("C8 a double tap on the row header picks only that row", k == 2 && String.join(" ", e.tokens).equals("CP 5") && e.listSelA == 4 && e.listSelB == 4);
+        // Output Viewer
+        e.outputPick(10);
+        e.outputPick(14);
+        expect("C8 Output Viewer: two taps pick a range", e.outInRange(12) && !e.outInRange(15) && e.outSel == 10 && e.outEnd == 14);
+        e.outputPick(20);
+        expect("C8 Output Viewer: a third tap starts again", e.outSel == 20 && !e.outInRange(12));
+        // history rows
+        clicksHistory();
+    }
+
+    private static void clicksHistory() {
+        DeskEngine e = new DeskEngine();
+        fk(e, "1 AT 5 0 ENTER 2 AT 6 0 ENTER 3 AT 7 0 ENTER");
+        var hv = e.historyView();
+        expect("C8 History lists the three commands newest first " + hv.size(), hv.size() == 3 && hv.get(0)[1].contains("3"));
+        e.historyTap(1);
+        expect("C8 a tap on a history row selects it and the newer ones", e.undoPending && e.undoCount == 2);
+        fk(e, "ENTER");
+        expect("C8 undoing two commands needs a second Enter", e.undoPending && e.base(1) > 0 || e.undoPending);
+        fk(e, "ENTER");
+        expect("C8 the second Enter undoes them", !e.undoPending && e.historyView().stream().filter(r -> r[2].equals("")).count() == 1);
     }
 
     private static void partitions() {

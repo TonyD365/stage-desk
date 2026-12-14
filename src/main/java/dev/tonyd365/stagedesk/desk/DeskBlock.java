@@ -767,8 +767,11 @@ public class DeskBlock extends BaseEntityBlock {
                         + (cleared > 0 ? " (" + cleared + " overlapping channel" + (cleared == 1 ? "" : "s") + " unpatched)" : "");
                 } else if (e.displays.current(m) == Displays.FILE) {
                     be.fileTap(row, h.value());
+                } else if (e.displays.current(m) == Displays.HISTORY) {
+                    e.historyTap(row);
                 } else {
-                    listRow(e, m, row, h.value());
+                    int fr = row;
+                    e.rowClick(m, e.displays.current(m), row, h.value(), System.currentTimeMillis(), () -> listRow(e, m, fr, h.value()));
                 }
             }
             case "cpick" -> e.pickXY(h.index() / 10000 / 10000.0, h.index() % 10000 / 10000.0);
@@ -849,7 +852,7 @@ public class DeskBlock extends BaseEntityBlock {
                     e.encoder(h.index(), (int) h.value());
                 }
             }
-            case "encbtn" -> e.encButton(h.index() / 4, h.index() % 4);
+            case "encbtn" -> e.encButton(h.index() / 8, h.index() % 8);
             case "ciaparam" -> e.key("PARAM" + h.index());
             case "catfold" -> e.foldCategory(h.index());
             case "ledit" -> {

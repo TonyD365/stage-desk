@@ -133,7 +133,15 @@ public final class Tracking {
         if (p == null || f == null || !e.fixture(ch).has(what == 0 ? DeskEngine.PAN : DeskEngine.TILT)) {
             return v;
         }
-        double[] t = target(p);
+        return aimAt(ch, target(p), what, v);
+    }
+
+    /** As {@link #aim} for a point in space instead of a Focus Point. */
+    public float aimAt(int ch, double[] t, int what, float v) {
+        double[] f = fixture[ch];
+        if (f == null || !e.fixture(ch).has(what == 0 ? DeskEngine.PAN : DeskEngine.TILT)) {
+            return v;
+        }
         float[] h = held[ch];
         if (t == null) {
             return h == null ? v : h[what];
