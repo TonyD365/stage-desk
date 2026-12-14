@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Eos audit 2, batch 4 (second half)
+- Palettes: selective Record by category / parameter keys for palettes and presets (T2), `{All NPs}` and `Record Only Preset Next` (T10), Update `{Break Nested}` / `{Last Ref}` / `{Make Absolute}` on presets and palettes (T5), By Type `{Discrete}` / `{Cleanup}` (T6), palettes and presets on faders that follow the palette (T9).
+- Subs: 999 subs, any sub or palette on any fader with Load (S6, T9), button options Bump / Solo / Off / Assert / Group Select / Freeze / Release / Start-Stop Effect / Mark NPs / Macro (S3), Copy To `{Attrs Only}` / `{Labels Only}` (S8).
+
 ### Web mirror
 - Each client runs a web page of the desk on `127.0.0.1` only (port 7711, the next free one when taken; `config/stagedesk-web.properties`), with a random per-session token in its address, which is printed in chat on joining a world. The page shows both monitors and the keys, faders and wheel exactly as in game and follows them live, and every part pops out into its own browser window (`/monitor/1`, `/monitor/2`, `/surface`) for an extended display.
 - Click any desk in game to bind the page to it (normal reach and sight, as when using the desk); clicking another desk rebinds. Once bound there is no distance limit: clicks, right-clicks, drags, the wheel and typing on the command line work from anywhere. The page draws from the same renderers and box trees as the desk and sends its clicks through the same server code as in-game clicks.

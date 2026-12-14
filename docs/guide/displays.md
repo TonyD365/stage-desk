@@ -392,7 +392,7 @@ on the same monitor.
 ![Submasters, tab 15](../images/wiki/doc-tab15.jpg)
 
 **Columns:** `Sub`, `Label`, `Level`, `Mode`, `Chans` (channels it holds), `Button`, `Up`, `Dwell`, `Down` (bump
-times), `Pri` (priority), `HTP` (HTP or LTP), `Ex` (Exclusive); 80 rows. Tap `Pri` to change the priority, `HTP` to
+times), `Pri` (priority), `HTP` (HTP or LTP), `Ex` (Exclusive); 999 rows. Tap `Pri` to change the priority, `HTP` to
 switch between HTP and LTP, and `Ex` to turn Exclusive on or off.
 
 **Label:** as on Eos, `Sub 3 Label` `Enter`, type the name on the keyboard display, `Enter`. The name shows here, in
@@ -401,6 +401,12 @@ the Fader List, on Direct Selects and above the fader on the Faders display.
 **Tap:** the **Chans** column (about x 22-29) assigns the current selection to that fader, each channel at its current level (full where it is at zero), replacing what the fader held (`Fader n: k ch assigned`). The **Mode** column (about x 14-22) toggles Additive / Inhibitive (`Sub n: Inhibitive`); any other part
 of a row selects that submaster (like a fader's Select: its channels are selected and `Sub n` is on the line).
 Aim at the list to see `List (scroll to move)`.
+
+**999 subs (S6):** up to 999 subs (the Sub List scrolls). Any content can go on any fader: `Sub 500` then a fader's Load button puts sub 500 on that fader (it keeps its own level, label and settings); Shift & Load puts the fader back to its own sub. Palettes on faders: see Palettes.
+
+**Button options (S3):** tap `Button` to step through what the sub's button does: Bump, Solo, Off, Assert (the sub's parameters take control again), Grp Sel (selects the sub's channels), Freeze (holds the sub's effects, again lets them run), Release (the fader to 0, bump off), FX On/Off (starts or stops the sub's effects by hand) and Mark NPs (puts the sub's parameters on channels that are at 0); Macro fires the sub's macro.
+
+**Copy To (S8):** `Sub 1 Copy To Sub 2 {Attrs Only}` copies kind, priority, HTP/LTP, Exclusive, button and times but not the contents or the label; `{Labels Only}` copies just the label.
 
 ## Cues (Tab 16)
 
@@ -485,6 +491,14 @@ later changes every cue that uses it.
 **Tap:** a row adds the palette word and number to the command line. If channels are selected and the line was empty,
 it also presses `Enter`, which applies the palette to the selection straight away. Otherwise it waits so
 you can add `@` or `Record`.
+
+**Selective Record (T2):** the category softkeys and parameter keys before `Record` apply to palettes and presets too: `1 Thru 4 {Focus} Record Preset 3` stores only Pan and Tilt in the preset (a parameter marked Null is left out). `Record Preset 5 {All NPs}` stores every non-intensity parameter of the selected channels, changed or not. `Record Only Preset Next` takes the next free number.
+
+**Update options (T5):** while `Update` is on the line, page 2 of the softkeys has `{Break Nested}`. `Update Preset 2 {Break Nested}` writes the current values into the preset and cuts the link to the palettes nested in it; `Update Preset 2 {Last Ref}` (or Setup > Record Defaults > Update Mode = Last Ref) writes each value into the palette it was last recalled from; `{Make Absolute}` leaves plain values (no reference) behind.
+
+**By Type palettes (T6):** the leader of a fixture type is the first channel holding data. With the palette on the line (or as the Blind target) the softkey page 2 has `{Discrete}` (`1 Thru 3 CP 3 Discrete`, or `CP 3 Discrete` for the selection: those channels get their own copy of the leader's data), `{Cleanup}` (removes discrete data equal to the leader's, for the channels named or all), and `{Offset}`.
+
+**On a fader (T9):** put `CP 3` (or `IP`, `FP`, `BP`, `Preset`) on the command line and press a fader's Load button. The palette goes on that fader as a submaster of its own (the highest free sub number; label "CP 3") that follows the palette: recording or updating the palette updates the fader. Shift & Load takes it off again.
 
 ## Color Picker (Tab 27)
 

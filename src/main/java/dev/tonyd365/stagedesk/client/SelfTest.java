@@ -178,6 +178,7 @@ public final class SelfTest {
             EngineTests2b.run();
             EngineTests3.run();
             EngineTests4.run();
+            EngineTests5.run();
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
             if (Boolean.getBoolean("stagedesk.docshots")) {
                 stage = 3;
@@ -1462,7 +1463,7 @@ public final class SelfTest {
         keys(d, "REC");
         e.faderMode = 3;
         DeskBlock.apply(d, new DeskLayout.Hit("select", 4, null, 0));
-        expect("Record + fader 5 select stores sub 5 with the colour", e.subContent[4][89] == 50 && e.subParams[4][89 * dev.tonyd365.stagedesk.desk.DeskEngine.NP + dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 0);
+        expect("Record + fader 5 select stores sub 5 with the colour", e.subContent[4][89] == 50 && e.sp(4)[89 * dev.tonyd365.stagedesk.desk.DeskEngine.NP + dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 0);
         e.setSub(4, 100);
         byte[] dm = e.dmx();
         expect("Fader 5 up: RGB light red at half (virtual intensity)", Byte.toUnsignedInt(dm[299]) == 128 && dm[300] == 0 && dm[301] == 0);
@@ -2458,11 +2459,11 @@ public final class SelfTest {
             keys(d, "DEL CP 6 1 THRU 6 3 ENTER ENTER");
             expect("Delete CP 61 Thru 63", !e.palettes.get("CP").containsKey(61) && !e.palettes.get("CP").containsKey(63));
             e.subContent[69][1] = 50;
-            e.subParams[69][5] = 30;
+            e.sp(69)[5] = 30;
             e.subUp[69] = 5;
             e.labels.put("SUB 70", "Warm");
             keys(d, "DEL SUB 7 0 ENTER ENTER");
-            expect("Delete Sub 70 clears contents, params, label and timing", e.subContent[69][1] == 0 && e.subParams[69][5] == -1
+            expect("Delete Sub 70 clears contents, params, label and timing", e.subContent[69][1] == 0 && e.sp(69)[5] == -1
                     && e.subUp[69] == 0 && !e.labels.containsKey("SUB 70"));
             e.macros.put(77, new java.util.ArrayList<>(java.util.List.of("1")));
             keys(d, "DEL MACRO 7 7 ENTER ENTER");

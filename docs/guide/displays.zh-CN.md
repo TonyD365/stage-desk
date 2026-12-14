@@ -330,11 +330,17 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 ![Submasters, tab 15](../images/wiki/doc-tab15.jpg)
 
-**列:** `Sub`、`Label`、`Level`、`Mode`、`Chans`(它包含的通道数)、`Button`、`Up`、`Dwell`、`Down`(bump 时间)、`Pri`(优先级)、`HTP`(HTP 或 LTP)、`Ex`(Exclusive);共 80 行。点 `Pri` 改优先级,点 `HTP` 在 HTP 和 LTP 之间切换,点 `Ex` 开关 Exclusive。
+**列:** `Sub`、`Label`、`Level`、`Mode`、`Chans`(它包含的通道数)、`Button`、`Up`、`Dwell`、`Down`(bump 时间)、`Pri`(优先级)、`HTP`(HTP 或 LTP)、`Ex`(Exclusive);共 999 行。点 `Pri` 改优先级,点 `HTP` 在 HTP 和 LTP 之间切换,点 `Ex` 开关 Exclusive。
 
 **Label:** 和 Eos 一样,`Sub 3 Label` `Enter`,在键盘显示页上输入名字,再 `Enter`。名字显示在这里、Fader List、Direct Selects,以及 Faders 显示页的推子上方。
 
 **点击:** **Mode** 列(约 x 14-22)切换 Additive / Inhibitive(`Sub n: Inhibitive`);一行的其他位置选中该子推子(与推子的 Select 相同:选中其通道,命令行里出现 `Sub n`)。瞄准列表会看到 `List (scroll to move)`。
+
+**999 个 Sub(S6):** 最多 999 个 Sub(Sub List 可滚动)。任何内容都能放到任何推子上:`Sub 500` 再按某个推子的 Load 键,就把第 500 号 Sub 放到该推子上(保留它自己的电平、标签和设置);Shift + Load 让推子回到它自己的 Sub。推子上放 Palette 见 Palettes。
+
+**按钮选项(S3):** 点 `Button` 列依次切换 Sub 按钮的功能:Bump、Solo、Off、Assert(Sub 的参数重新接管)、Grp Sel(选中 Sub 的通道)、Freeze(冻结 Sub 的效果,再按继续)、Release(推子归 0、Bump 关)、FX On/Off(手动启停 Sub 的效果)、Mark NPs(把 Sub 的参数放到亮度为 0 的通道上),Macro 触发 Sub 的宏。
+
+**Copy To(S8):** `Sub 1 Copy To Sub 2 {Attrs Only}` 复制类型、优先级、HTP/LTP、Exclusive、按钮和时间,不复制内容和标签;`{Labels Only}` 只复制标签。
 
 ## Cues(Tab 16)
 
@@ -404,6 +410,14 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 **列:** `#`、`Chans`(有数值的通道数)、`Values`(它的标签,然后是第一个通道的数值,如 `Ch1: I100 R50`,还有更多时带 `...`)。强度、聚焦、颜色和光束调色板只存储各自的参数;Preset 存储全部参数。调用的数值会保留对调色板的引用,所以之后修改调色板,会改变所有用到它的 cue。
 
 **点击:** 点某一行会把调色板的词和编号加入命令行。如果已选中通道且命令行原本为空,它还会按下 `Enter`,立即把调色板应用到选区。否则会等着你加上 `@` 或 `Record`。
+
+**选择性录制(T2):** 类别软键和参数键写在 `Record` 前面时,对 Palette 和 Preset 同样有效:`1 Thru 4 {Focus} Record Preset 3` 只存 Pan 和 Tilt(设了 Null 的参数不存)。`Record Preset 5 {All NPs}` 存所选通道的全部非亮度参数,不管有没有改过。`Record Only Preset Next` 取下一个空号。
+
+**Update 选项(T5):** 命令行上有 `Update` 时,软键第 2 页有 `{Break Nested}`。`Update Preset 2 {Break Nested}` 把当前值写进 Preset,并断开它与嵌套 Palette 的关联;`Update Preset 2 {Last Ref}`(或 Setup > Record Defaults > Update Mode 设为 Last Ref)把每个值写回它最后一次调用的 Palette;`{Make Absolute}` 留下不带引用的普通值。
+
+**By Type Palette(T6):** 同一灯型的"领头通道"是第一个有数据的通道。命令行上有该 Palette(或它是 Blind 目标)时,软键第 2 页有 `{Discrete}`(`1 Thru 3 CP 3 Discrete`,或 `CP 3 Discrete` 作用于所选通道:这些通道得到领头通道数据的独立副本)、`{Cleanup}`(删除与领头通道相同的独立数据,作用于所给通道,没给就是全部)和 `{Offset}`。
+
+**放到推子上(T9):** 命令行上写 `CP 3`(或 `IP`、`FP`、`BP`、`Preset`),再按某个推子的 Load 键。Palette 就以一个独立 Sub 的形式放到该推子上(用最后一个空 Sub 号,标签 "CP 3"),并跟随 Palette:录制或 Update 该 Palette 时推子内容同步更新。Shift + Load 取下。
 
 ## Color Picker(Tab 27)
 

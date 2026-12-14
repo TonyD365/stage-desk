@@ -130,12 +130,18 @@ public final class DeskLayout {
     }
 
     /** Keys the SD-1 software runs today; the rest say so when pressed. */
-    public static final java.util.Set<String> WORKING = java.util.Set.of(
+    public static final java.util.Set<String> WORKING = withExtra(java.util.Set.of(
         "REC", "CUE", "SUB", "GROUP", "IP", "FP", "CP", "BP", "PRESET", "COPY", "MOVE", "DEL", "TIME", "TIME2", "PATCH", "UNDO",
         "UNIV+", "UNIV-", "REL", "HILITE", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
         "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
         "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
-        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "SEARCH", "ISIN", "ISNTIN", "CANBE", "OR", "LESS", "GREATER", "ONLYLEV", "ONLYACT", "HTP", "CHCHECK", "CHECK", "FLASHSK", "CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "SELNSUB", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "TYPE", "LOOPB", "LOOPE", "WAITK", "BPM", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".");
+        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "SEARCH", "ISIN", "ISNTIN", "CANBE", "OR", "LESS", "GREATER", "ONLYLEV", "ONLYACT", "HTP", "CHCHECK", "CHECK", "FLASHSK", "CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "SELNSUB", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "TYPE", "LOOPB", "LOOPE", "WAITK", "BPM", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."));
+
+    private static java.util.Set<String> withExtra(java.util.Set<String> base) {
+        java.util.Set<String> r = new java.util.HashSet<>(base);
+        r.addAll(Extra.KEYS.keySet());
+        return java.util.Collections.unmodifiableSet(r);
+    }
 
     /** The printed name of a key ("\n" splits a two-line name). */
     public static String keyLabel(String k) {
@@ -314,7 +320,7 @@ public final class DeskLayout {
             case "HANG" -> "Hang";
             case "GM-" -> "GM -";
             case "GM+" -> "GM +";
-            default -> k;
+            default -> Extra.KEYS.containsKey(k) ? Extra.KEYS.get(k)[0] : k;
         };
     }
 
@@ -537,6 +543,9 @@ public final class DeskLayout {
         if (tk.size() >= 2 && java.util.Set.of("IP", "FP", "CP", "BP", "PRESET").contains(tk.get(0))) {
             return null;
         }
+        if ((tk.contains("REC") || tk.contains("RECONLY")) && tk.contains("PRESET")) {
+            return REC_PRESET_PAGES;
+        }
         if (!tk.isEmpty() && (tk.get(0).equals("CUE") || tk.size() > 1 && tk.get(0).equals("REC") && tk.get(1).equals("CUE"))) {
             return CUE_PAGES;
         }
@@ -571,7 +580,7 @@ public final class DeskLayout {
     /** Cue attributes, two pages (More SK): the second holds Note, Manual time, Time Disable, Scene End. */
     public static final String[][] CUE_PAGES = {CUE_SOFT, {"NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "PREHEAT", "STOPFX"}};
     /** While Update is on the line: Make Absolute (the default), Ref Only, All, Last Ref. */
-    public static final String[][] UPDATE_PAGES = {{"MAKEABS", "REFONLY", "UPDALL", "LASTREF", "QONLY", "TRACE"}};
+    public static final String[][] UPDATE_PAGES = {{"MAKEABS", "REFONLY", "UPDALL", "LASTREF", "QONLY", "TRACE"}, {"BREAKNEST", "MAKEABS", "LASTREF"}};
     /** While Go To Cue is on the line. */
     public static final String[][] GTC_PAGES = {{"MOVESONLY", "USEMARKS", "TIME", "AT", "OUT", "NEXT"}};
     /** In the Cue List Index: Autoblock Clean and friends. */
@@ -603,6 +612,8 @@ public final class DeskLayout {
     public static final String[] MACRO_SOFT = {"MEDONE", "MEDEL", "LAST", "NEXT", "ENTER", "CLR"};
     public static final String[][] MACRO_PAGES = {MACRO_SOFT, {"LOOPB", "LOOPE", "WAITK", "MEDEL", "MEDONE", "CLR"}};
     public static final String[] PALETTE_SOFT = {"ABSOLUTE", "LOCKED", "BYTYPE", "LABEL", "UPDATE", "QUERY"};
+    public static final String[][] REC_PRESET_PAGES = {{"ALLNPS", "LABEL", "CATFOCUS", "CATCOLOR", "CATBEAM", "CATINT"}};
+    public static final String[][] PALETTE_PAGES = {PALETTE_SOFT, {"DISCRETE", "CLEANUP", "OFFSET", "LABEL", "UPDATE", "QUERY"}};
 
     public static String[] softkeys(DeskEngine e) {
         if (e.groupMode) {
@@ -612,8 +623,9 @@ public final class DeskLayout {
         if (e.macroEdit >= 0) {
             return MACRO_PAGES[Math.max(0, Math.min(MACRO_PAGES.length - 1, e.softPage))];
         }
-        if (tk.size() >= 2 && java.util.Set.of("IP", "FP", "CP", "BP", "PRESET").contains(tk.get(0))) {
-            return PALETTE_SOFT;
+        if (tk.size() >= 2 && java.util.Set.of("IP", "FP", "CP", "BP", "PRESET").contains(tk.get(0))
+                || e.blind && tk.isEmpty() && DeskEngine.palKind(e.blindKind) >= 0) {
+            return PALETTE_PAGES[Math.max(0, Math.min(PALETTE_PAGES.length - 1, e.softPage))];
         }
         String[][] ctx = contextPages(e);
         if (ctx != null) {
