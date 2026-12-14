@@ -231,6 +231,10 @@ final class DisplayRenderer {
             case Displays.PARK -> list(e, m, "Park", new String[] {"Chan / Address", "Parked at", "Scaled", "Channels"},
                     new double[] {1, 9, 16, 22}, parkRows(e));
             case Displays.INUSE -> list(e, m, "Channels In Use", new String[] {"Chan", "Level", "Type"}, new double[] {1, 8, 15}, inUseRows(e));
+            case Displays.FOCUSPTS -> list(e, m, "Focus Points", new String[] {"#", "Label", "Mode", "Target", "Height", "Lights"},
+                    new double[] {1, 5, 14, 20, 36, 40}, focusRows(e));
+            case Displays.TRACKABLES -> list(e, m, "Trackables", new String[] {"#", "Player", "Distance", "Position", "Online"},
+                    new double[] {1, 5, 18, 24, 40}, trackableRows(e));
             case Displays.SNAPSHOTS -> list(e, m, "Snapshots", new String[] {"#", "Label", "Faders", "Encoders", "Direct Selects", "Monitors"},
                     new double[] {1, 5, 14, 20, 27, 35}, snapRows(e));
             case Displays.MACROS -> {
@@ -522,7 +526,7 @@ final class DisplayRenderer {
             {39, "star"}, {99, "pulse"}, {8, "wave"}, {13, "wave"}, {40, "knob"}, {35, "fader"}, {23, "target"}, {17, "group"}, {22, "bulb"},
             {18, "macro"}, {3, "sheet"}, {14, "sheet"}, {100, "book"}, {20, "park"}, {12, "patch"}, {9, "pixels"}, {26, "swatch"}, {2, "play"},
             {37, "bulb"}, {11, "clock"}, {19, "camera"}, {15, "fader"}, {29, "info"}, {27, "target"}, {30, "history"}, {4, "grid"}, {6, "wave"},
-            {36, "fader"}, {28, "fader"}, {31, "lamp"}, {5, "move"}, {10, "pixels"}, {7, "keys"}, {41, "camera"}, {42, "disk"}};
+            {36, "fader"}, {28, "fader"}, {31, "lamp"}, {5, "move"}, {10, "pixels"}, {7, "keys"}, {41, "camera"}, {42, "disk"}, {43, "target"}, {44, "group"}};
         for (Object[] r : m) {
             GLYPH_OF.put((Integer) r[0], (String) r[1]);
         }
@@ -1030,6 +1034,32 @@ final class DisplayRenderer {
                         : ((int) (255 * lv) << 16) | ((int) (235 * lv) << 8) | (int) (190 * lv);
                 frame(x - 0.5, x + 0.5, s - 0.5, s + 0.5, 0x808080, c);
                 textC(ch < 0 ? "?" : Integer.toString(ch + 1), x - 1, x + 1, s - 0.6, 0.4, GREY);
+            }
+            // players (the trackables) and Focus Points, drawn like the fixtures: the desk's frame, 1 block = sc
+            var tr = e.tracking;
+            for (var t : tr.trackables.values()) {
+                if (!t.online) {
+                    continue;
+                }
+                double x = cx - (t.x - tr.deskX) * sc, s = cs + (t.z - tr.deskZ) * sc;
+                if (x < 1.5 || x > 44.5 || s < b.s0 + 0.4 || s > b.s1 - 0.4) {
+                    continue;
+                }
+                rect(x - 0.35, x + 0.35, s - 0.35, s + 0.35, 0xF0A030);
+                textC(t.name, x - 4, x + 4, s + 0.45, 0.38, ORANGE);
+            }
+            for (var en : tr.points.entrySet()) {
+                double[] tg = tr.target(en.getValue());
+                if (tg == null) {
+                    continue;
+                }
+                double x = cx - (tg[0] - tr.deskX) * sc, s = cs + (tg[2] - tr.deskZ) * sc;
+                if (x < 1.5 || x > 44.5 || s < b.s0 + 0.4 || s > b.s1 - 0.4) {
+                    continue;
+                }
+                rect(x - 0.6, x + 0.6, s - 0.05, s + 0.05, 0x60D060);
+                rect(x - 0.05, x + 0.05, s - 0.6, s + 0.6, 0x60D060);
+                textC("FP" + en.getKey(), x - 2, x + 2, s - 1.2, 0.38, 0x60D060);
             }
             if (r.length == 0) {
                 textC("No fixtures on this universe", 0, 46, b.s1 - 6, 0.7, DIM);
@@ -2353,6 +2383,36 @@ final class DisplayRenderer {
         return sb.toString();
     }
 
+    private static List<String[]> focusRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        var tr = e.tracking;
+        tr.points.forEach((n, p) -> {
+            var t = p.track > 0 ? tr.trackables.get(p.track) : null;
+            String target = p.track > 0 ? "Trackable " + p.track + (t == null ? "" : " " + t.name)
+                    : dev.tonyd365.stagedesk.desk.Tracking.fmt(p.x) + " / " + dev.tonyd365.stagedesk.desk.Tracking.fmt(p.y) + " / " + dev.tonyd365.stagedesk.desk.Tracking.fmt(p.z);
+            r.add(new String[] {Integer.toString(n) + (tr.cur == n ? " <" : ""), p.label.isEmpty() ? e.labels.getOrDefault("FOCUSPT " + n, "") : p.label,
+                p.track > 0 ? "Track" : "Fixed", target, p.track > 0 ? "+" + dev.tonyd365.stagedesk.desk.Tracking.fmt(p.height) : "", Integer.toString(tr.followers(n).size())});
+        });
+        if (r.isEmpty()) {
+            r.add(new String[] {"", "No Focus Points: Focus Point 1 Enter makes one", "", "", "", ""});
+        }
+        return r;
+    }
+
+    private static List<String[]> trackableRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        var tr = e.tracking;
+        tr.trackables.forEach((n, t) -> {
+            double dist = Math.sqrt((t.x - tr.deskX) * (t.x - tr.deskX) + (t.y - tr.deskY) * (t.y - tr.deskY) + (t.z - tr.deskZ) * (t.z - tr.deskZ));
+            r.add(new String[] {Integer.toString(n), t.name, t.online ? String.format("%.1f", dist) : "-", dev.tonyd365.stagedesk.desk.Tracking.fmt(t.x)
+                + " / " + dev.tonyd365.stagedesk.desk.Tracking.fmt(t.y) + " / " + dev.tonyd365.stagedesk.desk.Tracking.fmt(t.z), t.online ? "Online" : "Offline"});
+        });
+        if (r.isEmpty()) {
+            r.add(new String[] {"", "No players yet", "", "", ""});
+        }
+        return r;
+    }
+
     private static List<String[]> snapRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
         r.add(new String[] {"+", "New snapshot: records the monitors (Record Snapshot n adds more)", "", "", "", ""});
@@ -2554,6 +2614,9 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         String[] ent = {"Imm", "Casc", "Size", "Rate", "S+R", "St+F", "St+H"};
         e.fx.effects.forEach((n, f) -> {
+            if (dev.tonyd365.stagedesk.desk.Effects.isTrack(n)) {
+                return;
+            }
             String attr = ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.BOUNCE) != 0 ? "Bounce " : "")
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.REVERSE) != 0 ? "Rev " : "")
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.POSITIVE) != 0 ? "Pos " : "")

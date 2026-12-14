@@ -488,6 +488,13 @@ public class DeskBlock extends BaseEntityBlock {
     }
 
     public static void apply(DeskBlockEntity be, DeskLayout.Hit h, @Nullable Player player) {
+        if (player != null) {
+            // where the operator stands: Record Focus Point puts a point here
+            be.engine.tracking.opX = player.getX();
+            be.engine.tracking.opY = player.getY();
+            be.engine.tracking.opZ = player.getZ();
+            be.engine.tracking.opKnown = true;
+        }
         if (h.kind().equals("net")) {
             be.toggleNetworks(player);
             return;
@@ -813,6 +820,7 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case Displays.EFFECTS -> {
                 var keys = new java.util.ArrayList<>(e.fx.effects.keySet());
+                keys.removeIf(Effects::isTrack);
                 if (e.fxEdit >= 0 && e.fx.effects.containsKey(e.fxEdit)) {
                     fxTap(e, row, col);
                 } else if (row < keys.size()) {
@@ -894,6 +902,27 @@ public class DeskBlock extends BaseEntityBlock {
                         e.tokens.clear();
                         e.tapChannel(ch);
                     }
+                }
+            }
+            case Displays.FOCUSPTS -> {
+                var keys = new java.util.ArrayList<>(e.tracking.points.keySet());
+                if (row < keys.size()) {
+                    e.tracking.cur = keys.get(row);
+                    e.tokens.clear();
+                    e.tokens.add("FOCUSPT");
+                    e.tokens.add(Integer.toString(keys.get(row)));
+                    e.message = "Focus Point " + keys.get(row) + ": " + e.tracking.describe(keys.get(row)) + " (Enter points the selected channels at it)";
+                }
+            }
+            case Displays.TRACKABLES -> {
+                var keys = new java.util.ArrayList<>(e.tracking.trackables.keySet());
+                if (row < keys.size() && e.tracking.points.containsKey(e.tracking.cur)) {
+                    // a tap links the current Focus Point to that player
+                    var p = e.tracking.points.get(e.tracking.cur);
+                    p.track = keys.get(row);
+                    e.message = "Focus Point " + e.tracking.cur + ": " + e.tracking.describe(e.tracking.cur);
+                } else if (row < keys.size()) {
+                    e.message = "Make a Focus Point first (Focus Point 1 Enter), then tap the player to follow";
                 }
             }
             case Displays.SNAPSHOTS -> {
@@ -1148,7 +1177,7 @@ public class DeskBlock extends BaseEntityBlock {
         if (Effects.relative(ef.type)) {
             switch (row) {
                 case 0 -> {
-                    ef.type = Effects.RELATIVE + (ef.type - Effects.RELATIVE + 1) % (Effects.TYPES.length - Effects.RELATIVE);
+                    ef.type = Effects.RELATIVE + (ef.type - Effects.RELATIVE + 1) % (Effects.TRACK - Effects.RELATIVE);
                     if (ef.type == Effects.FOCUS) {
                         ef.param = 1;
                         ef.pattern = Effects.CIRCLE;

@@ -1597,6 +1597,12 @@ public final class DeskEngine {
     public final TreeMap<Integer, int[]> groups = new TreeMap<>(TORDER);
     public final Displays displays = new Displays();
     public final Effects fx = new Effects();
+    /** Moving lights that follow a player: Focus Points and the trackables (the players). */
+    public final Tracking tracking = new Tracking(this);
+
+    {
+        fx.aimer = tracking::aim;
+    }
 
     {
         fx.pal = (kind, n, ch, q) -> {
@@ -3048,6 +3054,129 @@ public final class DeskEngine {
 
     private static final String[] CURVE_FORMS = {"linear", "square law", "inverse square", "S curve", "switch at 50%"};
 
+    /** A signed number at t[i]: an optional Minus, then the number; returns {value, next index}. */
+    private static double[] signedAt(List<String> t, int i) {
+        boolean neg = i < t.size() && t.get(i).equals("MINUS");
+        double v = number(t, neg ? i + 1 : i);
+        return new double[] {neg ? -v : v, neg ? i + 2 : i + 1};
+    }
+
+    /**
+     * Focus Points (moving lights that follow a player). {@code Focus Point n} (alone, nothing selected) makes or selects point n;
+     * {@code Focus Point n Track m} links it to trackable m (a player), {@code Track} alone makes it fixed again,
+     * {@code Height h} sets how far above the player's feet it looks, {@code Fixed x / y / z} puts it at a place;
+     * {@code [chans] Focus Point n} points those channels at it (they start to follow); {@code Record Focus Point n} puts it where the
+     * operator stands; {@code Delete Focus Point n}; {@code Label}.
+     */
+    private boolean focusPointCommand(List<String> t) {
+        int fi = t.indexOf("FOCUSPT");
+        boolean rec = t.get(0).equals("REC") || t.get(0).equals("RECONLY");
+        boolean del = t.get(0).equals("DEL");
+        if (!(fi == 0 || fi == 1 && (rec || del) || fi > 0 && !rec && !del && !t.contains("COPY") && !t.contains("MOVE") && !t.contains("LABEL"))) {
+            return false;
+        }
+        if (t.contains("COPY") || t.contains("MOVE") || t.contains("LABEL")) {
+            return false;
+        }
+        if (fi + 1 >= t.size() || !isNumber(t.get(fi + 1))) {
+            throw new IllegalArgumentException("Focus Point n");
+        }
+        int n = (int) number(t, fi + 1);
+        if (n < 1 || n > 999) {
+            throw new IllegalArgumentException("focus point 1-999");
+        }
+        if (del) {
+            tracking.points.remove(n);
+            fx.stop(Effects.TRACK_BASE + n, null);
+            fx.effects.remove(Effects.TRACK_BASE + n);
+            labels.remove("FOCUSPT " + n);
+            message = "Deleted Focus Point " + n;
+            return true;
+        }
+        if (rec) {
+            if (!tracking.opKnown) {
+                throw new IllegalArgumentException("the operator's place is not known (use the desk in the world, or Fixed x / y / z)");
+            }
+            Tracking.Point p = tracking.points.computeIfAbsent(n, k -> new Tracking.Point());
+            p.track = 0;
+            p.x = tracking.opX;
+            p.y = tracking.opY + 1.2;
+            p.z = tracking.opZ;
+            fx.ensureTrack(n);
+            message = "Focus Point " + n + " recorded at " + fmtNum(p.x) + " / " + fmtNum(p.y) + " / " + fmtNum(p.z);
+            return true;
+        }
+        int sub = fi + 2;
+        if (fi > 0) {
+            // [chans] Focus Point n: the channels look at it
+            if (sub < t.size()) {
+                throw new IllegalArgumentException("unexpected " + label(t.get(sub)));
+            }
+            if (!tracking.points.containsKey(n)) {
+                throw new IllegalArgumentException("no focus point " + n);
+            }
+            int[] sel = parseSelection(t.subList(0, fi));
+            fx.ensureTrack(n);
+            fx.start(Effects.TRACK_BASE + n, sel);
+            selection = sel;
+            tracking.cur = n;
+            message = "Focus Point " + n + " on " + channelRange(sel);
+            return true;
+        }
+        if (sub >= t.size() && selection.length > 0 && tracking.points.containsKey(n)) {
+            // Focus Point n with channels already selected: they look at it
+            fx.ensureTrack(n);
+            fx.start(Effects.TRACK_BASE + n, selection);
+            tracking.cur = n;
+            message = "Focus Point " + n + " on " + channelRange(selection);
+            return true;
+        }
+        boolean fresh = !tracking.points.containsKey(n);
+        Tracking.Point p = tracking.points.computeIfAbsent(n, k -> new Tracking.Point());
+        fx.ensureTrack(n);
+        tracking.cur = n;
+        int i = sub;
+        while (i < t.size()) {
+            switch (t.get(i)) {
+                case "TRACKK" -> {
+                    if (i + 1 < t.size() && isNumber(t.get(i + 1))) {
+                        int m = (int) number(t, i + 1);
+                        if (!tracking.trackables.containsKey(m)) {
+                            throw new IllegalArgumentException("no trackable " + m + " (Trackables list: players who have been online)");
+                        }
+                        p.track = m;
+                        i += 2;
+                    } else {
+                        p.track = 0;
+                        i++;
+                    }
+                }
+                case "HEIGHTK" -> {
+                    p.height = Math.max(-10, Math.min(10, number(t, i + 1)));
+                    i += 2;
+                }
+                case "FIXEDK" -> {
+                    p.track = 0;
+                    if (i + 1 < t.size() && !t.get(i + 1).equals("SLASH") && (isNumber(t.get(i + 1)) || t.get(i + 1).equals("MINUS"))) {
+                        double[] x = signedAt(t, i + 1);
+                        double[] y = signedAt(t, t.get((int) x[1]).equals("SLASH") ? (int) x[1] + 1 : (int) x[1]);
+                        double[] z = signedAt(t, t.get((int) y[1]).equals("SLASH") ? (int) y[1] + 1 : (int) y[1]);
+                        p.x = x[0];
+                        p.y = y[0];
+                        p.z = z[0];
+                        i = (int) z[1];
+                    } else {
+                        i++;
+                    }
+                }
+                default -> throw new IllegalArgumentException("unexpected " + label(t.get(i)));
+            }
+        }
+        message = "Focus Point " + n + (fresh ? " created" : "") + ": " + tracking.describe(n);
+        displays.openAuto(1, Displays.FOCUSPTS);
+        return true;
+    }
+
     /** Commands of the curve editor (C1): Draw p At v, Form n, Points n, Stepped, Interpolated; Done leaves. */
     private boolean curveEditCommand(List<String> t) {
         Curve cv = curves.get(curveEdit);
@@ -3148,7 +3277,7 @@ public final class DeskEngine {
                 }
             }
             case 7 -> macros.keySet().forEach(n -> l.add(new String[] {"Macro " + n + lbl("MACRO " + n), "MACRO " + n + " ENTER"}));
-            case 8 -> fx.effects.forEach((n, f) -> l.add(new String[] {"Effect " + n + (f.label.isEmpty() ? "" : " " + f.label), "EFFECT " + n + " ENTER"}));
+            case 8 -> fx.effects.forEach((n, f) -> { if (!Effects.isTrack(n)) { l.add(new String[] {"Effect " + n + (f.label.isEmpty() ? "" : " " + f.label), "EFFECT " + n + " ENTER"}); } });
             default -> {
                 for (int s = 0; s < SUBS; s++) {
                     l.add(new String[] {"Sub " + (s + 1) + lbl("SUB " + (s + 1)), "SUBSEL " + s});
@@ -6970,7 +7099,9 @@ public final class DeskEngine {
             int copy = Math.max(t.indexOf("COPY"), t.indexOf("MOVE"));
             int park = t.indexOf("PARK"), recall = t.indexOf("RECALL");
             int remdim = t.indexOf("REMDIM");
-            if (fxEdit >= 0 && fxEditCommand(t)) {
+            if (t.contains("FOCUSPT") && focusPointCommand(t)) {
+                // a Focus Point command
+            } else if (fxEdit >= 0 && fxEditCommand(t)) {
                 // an effect editor command
             } else if (curveEdit >= 0 && curveEditCommand(t)) {
                 // a curve editor command
@@ -10759,6 +10890,7 @@ public final class DeskEngine {
         snapshots.forEach((n, c) -> sn.put(Integer.toString(n), c));
         tag.put("snapshots", sn);
         fx.save(tag);
+        tracking.save(tag);
         tag.putString("history", String.join("\n", history));
         tag.putBoolean("highlight", highlight);
         fades.save(tag, "fades");
@@ -11214,6 +11346,7 @@ public final class DeskEngine {
             }
         }
         fx.load(tag);
+        tracking.load(tag);
         history.clear();
         if (!tag.getString("history").isEmpty()) {
             history.addAll(List.of(tag.getString("history").split("\n")));

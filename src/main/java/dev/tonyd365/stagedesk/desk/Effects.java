@@ -14,14 +14,40 @@ import net.minecraft.nbt.Tag;
  */
 public final class Effects {
 
-    public static final String[] TYPES = {"Step", "Absolute", "Relative", "Linear", "Focus", "Color"};
+    public static final String[] TYPES = {"Step", "Absolute", "Relative", "Linear", "Focus", "Color", "Track"};
     public static final String[] PATTERNS = {"Sine", "Ramp", "Square", "Circle", "Triangle", "Figure 8", "Custom"};
-    public static final int STEP = 0, ABSOLUTE = 1, RELATIVE = 2, LINEAR = 3, FOCUS = 4, COLOR = 5, SINE = 0, RAMP = 1, SQUARE = 2, CIRCLE = 3,
+    public static final int STEP = 0, ABSOLUTE = 1, RELATIVE = 2, LINEAR = 3, FOCUS = 4, COLOR = 5, TRACK = 6, SINE = 0, RAMP = 1, SQUARE = 2, CIRCLE = 3,
         TRIANGLE = 4, FIGURE8 = 5, CUSTOM = 6;
 
     /** Relative effects: the plain Relative one and its Linear / Focus / Color forms. */
     public static boolean relative(int type) {
-        return type >= RELATIVE;
+        return type >= RELATIVE && type != TRACK;
+    }
+
+    /** Effects 9001-9999 are the Focus Points' followers: effect 9000 + n points its channels at Focus Point n (moving lights that
+     * follow a player). They are not in the effect list. */
+    public static final int TRACK_BASE = 9000;
+
+    public static boolean isTrack(int n) {
+        return n > TRACK_BASE && n <= TRACK_BASE + 999;
+    }
+
+    /** Where a moving light must point (Pan / Tilt, 0-100) to look at Focus Point fp; {@code held} is what it had. */
+    public interface Aim {
+        float aim(int ch, int fp, int what, float held);
+    }
+
+    public Aim aimer;
+
+    /** The follower of Focus Point fp, made when first used. */
+    public void ensureTrack(int fp) {
+        effects.computeIfAbsent(TRACK_BASE + fp, k -> {
+            Effect e = new Effect();
+            e.type = TRACK;
+            e.attrs = CONTINUOUS;
+            e.label = "Focus Point " + fp;
+            return e;
+        });
     }
     /** Parameter choices for an effect: intensity, then DeskEngine params; "Color" steps red/green/blue together. */
     public static final String[] PARAMS = {"Intensity", "Pan", "Tilt", "Red", "Green", "Blue", "Zoom", "Gobo", "Color"};
@@ -575,6 +601,9 @@ public final class Effects {
             }
             if (idx < 0) {
                 return v;
+            }
+            if (e.type == TRACK) {
+                return (what == 0 || what == 1) && aimer != null ? aimer.aim(ch, r.effect() - TRACK_BASE, what, v) : v;
             }
             final int pos = idx + 1;
             double cyc = Math.max(1, e.cycle * 2);

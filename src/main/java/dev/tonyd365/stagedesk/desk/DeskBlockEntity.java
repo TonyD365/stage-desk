@@ -6,6 +6,7 @@ import dev.tonyd365.stagedesk.StageDesk;
 import java.util.Arrays;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -545,6 +546,9 @@ public class DeskBlockEntity extends BlockEntity {
         if (ticks % 40 == 0) {
             scanRig();
         }
+        if (ticks % 2 == 0) {
+            scanPlayers();
+        }
         if (engine.tick() && (ticks % 4 == 0 || !engine.fading() && !engine.fx.active())) {
             changed();
         }
@@ -552,6 +556,29 @@ public class DeskBlockEntity extends BlockEntity {
         if (lastDmx == null || !Arrays.equals(dmx, lastDmx) || ticks % 20 == 0) {
             send(dmx);
         }
+    }
+
+    /** The players are the trackables: their places feed the Focus Points (twenty times a second is plenty to follow a walker). */
+    private void scanPlayers() {
+        if (!(level instanceof ServerLevel sl)) {
+            return;
+        }
+        java.util.List<java.util.UUID> ids = new java.util.ArrayList<>();
+        java.util.List<String> names = new java.util.ArrayList<>();
+        java.util.List<double[]> pos = new java.util.ArrayList<>();
+        for (var pl : sl.players()) {
+            if (pl.isSpectator()) {
+                continue;
+            }
+            ids.add(pl.getUUID());
+            names.add(pl.getGameProfile().getName());
+            pos.add(new double[] {pl.getX(), pl.getY(), pl.getZ()});
+        }
+        var tr = engine.tracking;
+        tr.players(ids, names, pos);
+        tr.deskX = worldPosition.getX() + 0.5;
+        tr.deskY = worldPosition.getY() + 0.5;
+        tr.deskZ = worldPosition.getZ() + 0.5;
     }
 
     private void scanRig() {
@@ -574,6 +601,15 @@ public class DeskBlockEntity extends BlockEntity {
                     r.add(b.getBlockPos().getX() - worldPosition.getX());
                     r.add(b.getBlockPos().getZ() - worldPosition.getZ());
                     r.add(ch);
+                    if (ch >= 0) {
+                        // where the fixture hangs and which way it faces (Pan 0): for the Focus Points
+                        float yaw = 0;
+                        var st = b.getBlockState();
+                        if (st.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+                            yaw = st.getValue(BlockStateProperties.HORIZONTAL_FACING).toYRot();
+                        }
+                        engine.tracking.fixture[ch] = new double[] {b.getBlockPos().getX() + 0.5, b.getBlockPos().getY() + 0.5, b.getBlockPos().getZ() + 0.5, yaw};
+                    }
                 }
             }
         }

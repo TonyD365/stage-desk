@@ -36,6 +36,10 @@ final class Extra {
         k("SMOOTH", "Smooth", "Smooth: rounds the pattern graph (the number is the passes).", "Smooth 2 Enter");
         k("SUBDIV", "Subdivide", "Subdivide: repeats the pattern graph n times in one cycle.", "Subdivide 2 Enter");
         k("DRAW", "Draw", "Draw: sets one point of the pattern graph (Draw 12 At 50).", "Draw 1 2 At 5 0 Enter");
+        k("FOCUSPT", "Focus\nPoint", "Focus Point: a place that moving lights look at, fixed or following a player. Focus Point n makes it; 1 Thru 4 Focus Point 1 Enter points those channels at it.", "1 Thru 4 Focus Point 1 Enter");
+        k("TRACKK", "Track", "Track: links the Focus Point to a trackable (a player from the Trackables list); Track alone makes it fixed again.", "Focus Point 1 Track 2 Enter");
+        k("HEIGHTK", "Height", "Height: how many blocks above the player's feet a tracked Focus Point looks (chest height 1.2 by default).", "Focus Point 1 Height 1 . 6 Enter");
+        k("FIXEDK", "Fixed", "Fixed: puts the Focus Point at a place, x / y / z in blocks (Minus for negative).", "Focus Point 2 Fixed 1 0 / 6 5 / Minus 3 Enter");
         k("SNMON", "Monitors", "Monitors: the tabs of both monitors. Record Snapshot n {Faders} ... adds elements; Snapshot n {Monitors} Enter switches one on or off.", "Record Snapshot 1 Faders Enter");
         k("SNFAD", "Faders", "Faders: the fader page and what is loaded on the faders.", "Record Snapshot 1 Faders Enter");
         k("SNENC", "Encoders", "Encoders: the encoder page.", "Record Snapshot 1 Encoders Enter");

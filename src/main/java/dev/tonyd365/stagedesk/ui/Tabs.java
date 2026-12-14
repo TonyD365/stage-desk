@@ -315,7 +315,7 @@ public final class Tabs {
                     Displays.FXSTATUS, Displays.FXCHANS, Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS, Displays.DIRECT,
                     Displays.INUSE, Displays.FILE, Displays.PIXMAPS, Displays.SHOWCTRL, Displays.DIAG, Displays.MANUAL,
                     Displays.ENCMAPS, Displays.FADERCFG, Displays.FADERLIST, Displays.PATHS, Displays.SHEETLIST, Displays.LAMP,
-                    Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> true;
+                    Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS, Displays.FOCUSPTS, Displays.TRACKABLES -> true;
             default -> false;
         };
     }

@@ -550,6 +550,33 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **标题:** `3D View (plan)`。控台所在 universe 上的灯具围绕控台(画成中间的一条)的俯视图。每个灯具是一个小方块,以其输出颜色点亮,并标有通道编号(没有则为 `?`)。没有灯具时显示 `No fixtures on this universe`。没有可点击的东西。
 
+玩家显示为带名字的橙色方块,Focus Point 显示为绿色十字并标 `FPn`(见下面的 Focus Points 与 Trackables)。
+
+
+## Focus Points(Tab 43)与 Trackables(Tab 44)
+
+摇头灯可以跟随玩家。参照 Eos 的 Focus Point 和追踪器输入(RTTrP、BlackTrax):这里的追踪器就是玩家。
+
+**Trackables(Tab 44)。** 每个和灯控台一起进过世界的玩家都是一个 trackable,按第一次见到的顺序编号。列:`#`、`Player`、`Distance`(离灯控台多少格,离线显示 `-`)、`Position`、`Online`。列表随演出保存,玩家保留自己的编号。已有当前 Focus Point 时,点一个玩家就把它链接到他。
+
+**Focus Points(Tab 43)。** Focus Point 是摇头灯看向的一个地点:**Fixed**(固定在 x / y / z),或 **Track**(跟随一个 trackable,在脚上方某个高度,默认 1.2 格,约胸口)。列:`#`(带 `<` 的是命令行正在用的)、`Label`、`Mode`、`Target`、`Height`、`Lights`(现在有多少个通道在跟随它)。点一行会把 `Focus Point n` 放到命令行。
+
+| 命令 | 作用 |
+| --- | --- |
+| `Focus Point 1 Enter` | 新建 Focus Point 1(固定在 0 / 0 / 0)或设为当前;已选了通道且这个点已存在时,让它们看向它。 |
+| `Focus Point 1 Track 2 Enter` | 链接到 2 号 trackable。`Focus Point 1 Track Enter` 变回固定点。 |
+| `Focus Point 1 Height 1 . 6 Enter` | 在玩家脚上方的高度。 |
+| `Focus Point 2 Fixed 1 0 / 6 5 / Minus 3 Enter` | 固定在 x 10、y 65(光束目标的高度)、z -3。 |
+| `Record Focus Point 3 Enter` | 在操作者(最后一个用灯控台的玩家)站的地方记一个固定点,高度为胸口附近。 |
+| `1 Thru 4 Focus Point 1 Enter` | 通道 1 到 4 看向 Focus Point 1。它们会一直跟随(玩家走动、点本身变化),直到被别的东西停止。 |
+| `Delete Focus Point 3 Enter` | 删除(立即删除,不需要第二次 Enter)。 |
+
+跟随的存储方式和效果一样:录进 Cue,Go 时开始;后面没有它的 Cue 会像对其他效果一样停止它;`Stop FX` 和 `Chan n Effect Enter` 也能停止。跟随用的是隐藏的 9001 到 9999 号效果,不会出现在效果列表里。
+
+每个 tick 的 Pan 和 Tilt 是这样算的:从灯具方块的位置(灯控台根据通道上 Patch 的 Theatrical 方块找到,即它悬挂的位置)指向目标。**Pan 0 度是灯具方块朝向的方向,从上往下看顺时针为正;Tilt 0 度为水平,正值向下看。** 单位是灯具类型的度数,所以灯具库里的 Pan、Tilt 范围同样适用(Moving Light 类型:Pan -270 到 270,Tilt -135 到 135)。目标超出范围,或玩家已离开,灯就停在最后指向的位置。只有带 Pan 和 Tilt 的灯具才会被驱动,其他灯具忽略 Focus Point。
+
+注意:这些零点是灯控台的约定。这一点只在灯控台自己的测试里验证过,没有对照放置的 Theatrical 摇头灯自己的零点;如果那盏灯的零点不同,请反馈。
+
 ## Custom Direct Selects(Tab 39)
 
 ![Custom Direct Selects, tab 39](../images/wiki/doc-tab39.jpg)

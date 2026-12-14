@@ -19,7 +19,7 @@ public final class Displays {
             FADERS = 28, ABOUT = 29, HISTORY = 30, OUTPUT = 37, IP = 22, FP = 23, CP = 24, BP = 25, PRESETS = 26, EFFECTS = 13, FXSTATUS = 6, PARK = 20, SNAPSHOTS = 19,
             MACROS = 18, DIRECT = 4, INUSE = 32, FILE = 42, COLOR = 27, CURVES = 21, SHEET = 3, VIEW3D = 38, PIXMAPS = 9, PIXPREVIEW = 10,
             SHOWCTRL = 11, DIAG = 99, MANUAL = 100, ENCMAPS = 40, FADERCFG = 36, FADERLIST = 35, PATHS = 33, CUSTOMDS = 39, SHEETLIST = 14,
-            LAMP = 31, FXCHANS = 8, MLCTRL = 5, VIDEO = 41;
+            LAMP = 31, FXCHANS = 8, MLCTRL = 5, VIDEO = 41, FOCUSPTS = 43, TRACKABLES = 44;
 
     /** The palette kind (index in DeskEngine.PAL_KINDS) a display lists, or -1. */
     public static int paletteKind(int tab) {
@@ -49,7 +49,8 @@ public final class Displays {
         new Def(ABOUT, "About", 2, true), new Def(COLOR, "Color Picker", 2, true), new Def(HISTORY, "Command History", 2, true),
         new Def(DIRECT, "Direct Selects", 2, true), new Def(FXSTATUS, "Effect Status", 2, true), new Def(36, "Fader Configuration", 2, true),
         new Def(FADERS, "Virtual Faders", 2, true), new Def(31, "Lamp Controls", 2, true), new Def(5, "ML Controls", 2, true),
-        new Def(10, "Pixel Preview", 2, true), new Def(VKEY, "Virtual Keyboard", 2, true), new Def(41, "Video Stream", 2, true), new Def(FILE, "File", 2, true));
+        new Def(10, "Pixel Preview", 2, true), new Def(VKEY, "Virtual Keyboard", 2, true), new Def(41, "Video Stream", 2, true), new Def(FILE, "File", 2, true),
+        new Def(FOCUSPTS, "Focus Points", 0, true), new Def(TRACKABLES, "Trackables", 2, true));
 
     /** A second (third ...) instance of a display is stored as tab + 1000 * (instance - 1): Tab 1.2 = 1001. */
     public static int base(int raw) {

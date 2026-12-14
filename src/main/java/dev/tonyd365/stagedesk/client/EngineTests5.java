@@ -27,6 +27,7 @@ final class EngineTests5 {
         effects();
         curves();
         snapshots();
+        tracking();
     }
 
     private static void palettes() {
@@ -328,5 +329,61 @@ final class EngineTests5 {
         DeskEngine b = new DeskEngine();
         b.load(tag);
         expect("N1 the elements are saved", DeskEngine.snapshotBits(b.snapshots.get(2)) == 11);
+    }
+
+    private static void tracking() {
+        DeskEngine e = new DeskEngine();
+        java.util.UUID id = java.util.UUID.randomUUID();
+        e.tracking.players(java.util.List.of(id), java.util.List.of("Steve"), java.util.List.of(new double[] {0.5, 0, 10.5}));
+        expect("Track: a player is trackable 1", e.tracking.trackables.size() == 1 && e.tracking.trackables.get(1).name.equals("Steve"));
+        fk(e, "FOCUSPT 1 TRACKK 1 ENTER");
+        expect("Track: Focus Point 1 follows trackable 1 " + e.message, e.tracking.points.get(1).track == 1);
+        fk(e, "FOCUSPT 2 FIXEDK 1 0 SLASH 6 SLASH MINUS 3 ENTER");
+        var p2 = e.tracking.points.get(2);
+        expect("Track: Fixed x / y / z with a negative number " + e.message, p2.track == 0 && p2.x == 10 && p2.y == 6 && p2.z == -3);
+        fk(e, "FOCUSPT 1 HEIGHTK 2 ENTER");
+        expect("Track: Height", e.tracking.points.get(1).height == 2);
+        fk(e, "FOCUSPT 1 HEIGHTK 1 . 2 ENTER");
+        // a moving light hanging 5 blocks up, facing south
+        e.type[0] = 3;
+        e.tracking.fixture[0] = new double[] {0.5, 5, 0.5, 0};
+        fk(e, "1 FOCUSPT 1 ENTER");
+        expect("Track: channels sent to a Focus Point follow it " + e.message, e.fx.running.size() == 1 && e.fx.running.get(0).effect() == 9001);
+        float pan = e.fx.apply(0, DeskEngine.PAN, 0), tilt = e.fx.apply(0, DeskEngine.TILT, 0);
+        expect("Track: a player straight ahead: Pan 0 degrees (50%), Tilt down about 21 degrees " + pan + " " + tilt,
+                Math.abs(pan - 50) < 0.5 && Math.abs(tilt - 57.7) < 0.7);
+        e.tracking.players(java.util.List.of(id), java.util.List.of("Steve"), java.util.List.of(new double[] {10.5, 0, 0.5}));
+        pan = e.fx.apply(0, DeskEngine.PAN, 0);
+        expect("Track: the player walks east, Pan swings to -90 degrees " + pan, Math.abs(pan - 33.3) < 0.7);
+        e.tracking.players(java.util.List.of(), java.util.List.of(), java.util.List.of());
+        expect("Track: the player leaves, the light holds its last position", Math.abs(e.fx.apply(0, DeskEngine.PAN, 0) - 33.3) < 0.7
+                && !e.tracking.trackables.get(1).online);
+        e.tracking.players(java.util.List.of(id), java.util.List.of("Steve"), java.util.List.of(new double[] {0.5, 0, -9.5}));
+        pan = e.fx.apply(0, DeskEngine.PAN, 0);
+        expect("Track: a player behind the light: Pan 180 degrees (" + pan + ")", Math.abs(pan - 83.3) < 0.7 || Math.abs(pan - 16.7) < 0.7);
+        fk(e, "2 FOCUSPT 2 ENTER");
+        e.tracking.fixture[1] = new double[] {10.5, 5, 0.5, 0};
+        e.type[1] = 3;
+        expect("Track: a fixed Focus Point straight below-ahead", Math.abs(e.fx.apply(1, DeskEngine.PAN, 0) - 50) < 40);
+        // recorded in a cue the follower runs again on Go
+        fk(e, "CLR CLR 1 AT 5 0 ENTER REC CUE 1 ENTER");
+        expect("Track: a cue records the follower", e.cues.get(1000) != null);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        e.save(tag, true);
+        DeskEngine b = new DeskEngine();
+        b.load(tag);
+        expect("Track: Focus Points and trackables are saved", b.tracking.points.size() == 2 && b.tracking.trackables.get(1).name.equals("Steve")
+                && b.tracking.points.get(1).track == 1 && b.tracking.points.get(1).height == 1.2);
+        fk(e, "REC FOCUSPT 3 ENTER");
+        expect("Track: Record Focus Point needs a known operator place " + e.message, !e.tracking.points.containsKey(3));
+        e.tracking.opKnown = true;
+        e.tracking.opX = 4;
+        e.tracking.opY = 64;
+        e.tracking.opZ = 8;
+        fk(e, "REC FOCUSPT 3 ENTER");
+        expect("Track: Record Focus Point puts it where the operator stands " + e.message, e.tracking.points.get(3).x == 4 && e.tracking.points.get(3).y == 65.2);
+        fk(e, "DEL FOCUSPT 3 ENTER");
+        expect("Track: Delete Focus Point " + e.message, !e.tracking.points.containsKey(3));
+        expect("Track: the followers are not in the effect list", dev.tonyd365.stagedesk.desk.Effects.isTrack(9001));
     }
 }

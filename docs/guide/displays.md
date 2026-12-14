@@ -651,6 +651,33 @@ Nothing to tap.
 in the middle). Each is a small square lit with its output colour and labelled with its channel number
 (`?` if it has none). With no fixtures: `No fixtures on this universe`. Nothing to tap.
 
+Players show as orange squares with their name, and Focus Points as green crosshairs labelled `FPn` (see Focus Points and Trackables below).
+
+
+## Focus Points (Tab 43) and Trackables (Tab 44)
+
+Moving lights can follow a player. Modelled on Eos Focus Points and tracker input (RTTrP, BlackTrax): here the trackers are the players.
+
+**Trackables (Tab 44).** Every player who has been in the world with the desk is a trackable, numbered in the order they were first seen. Columns: `#`, `Player`, `Distance` (blocks from the desk, `-` offline), `Position`, `Online`. The list is saved with the show, so a player keeps their number. With a Focus Point current, a tap on a player links it to them.
+
+**Focus Points (Tab 43).** A Focus Point is a place moving lights look at: **Fixed** at x / y / z, or **Track** a trackable at a height above their feet (1.2 blocks by default, about the chest). Columns: `#` (a `<` marks the one the command line works on), `Label`, `Mode`, `Target`, `Height`, `Lights` (how many channels follow it now). A tap puts `Focus Point n` on the command line.
+
+| Command | Does |
+| --- | --- |
+| `Focus Point 1 Enter` | Makes Focus Point 1 (fixed at 0 / 0 / 0) or makes it current; with channels selected and the point made, points them at it. |
+| `Focus Point 1 Track 2 Enter` | Links it to trackable 2. `Focus Point 1 Track Enter` makes it fixed again. |
+| `Focus Point 1 Height 1 . 6 Enter` | The height above the player's feet. |
+| `Focus Point 2 Fixed 1 0 / 6 5 / Minus 3 Enter` | Fixed at x 10, y 65 (the height of the beam target), z -3. |
+| `Record Focus Point 3 Enter` | A fixed point where the operator stands (the player who last used the desk), at eye-chest height. |
+| `1 Thru 4 Focus Point 1 Enter` | Channels 1 to 4 look at Focus Point 1. They keep following (the player walking, the point changing) until something else stops them. |
+| `Delete Focus Point 3 Enter` | Removes it (deleted at once, no second Enter). |
+
+Following is stored like an effect: record it in a cue and a Go starts it; a later cue that does not have it stops it, as for any effect; `Stop FX` and `Chan n Effect Enter` also stop it. The followers are the hidden effects 9001 to 9999 and do not appear in the effect list.
+
+How Pan and Tilt are worked out each tick: from the fixture's block position (found by the desk from the Theatrical block patched to the channel, from where it hangs) to the target. **Pan 0 degrees is the way the fixture block faces, positive clockwise seen from above; Tilt 0 is level and positive looks down.** These are in the fixture type's degrees, so the Pan and Tilt ranges of the fixture library apply (the Moving Light types: Pan -270 to 270, Tilt -135 to 135). A target out of range, or a player who has left, leaves the light where it last pointed. Only fixtures that have Pan and Tilt are driven; others ignore the Focus Point.
+
+Note: these zero points are a convention of the desk. This has been checked in the desk's own tests, not against a placed Theatrical moving light's own zero; if that light's zero differs, tell us.
+
 ## Custom Direct Selects (Tab 39)
 
 ![Custom Direct Selects, tab 39](../images/wiki/doc-tab39.jpg)

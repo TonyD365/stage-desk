@@ -517,7 +517,8 @@ public final class DeskLayout {
         {"FORMAT", "BLIND", "LIVE", "CAPTURE", "ADDRESS", "RECALL"},
         {"ODD", "EVEN", "REVERSE", "OFFSET", "REMDIM", "TRACE"},
         {"MAKEMAN", "MAKEABS", "MAKENULL", "CHCHECK", "PARK", "FLASHSK"},
-        {"CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "QONLY", "TRACE"}};
+        {"CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "QONLY", "TRACE"},
+        {"FOCUSPT", "TRACKK", "HEIGHTK", "FIXEDK"}};
     /** Blind softkey pages: {Release} takes the selected channels' data out of the Blind cue or target. */
     public static final String[][] BLIND_PAGES = {
         {"REL", "MAKENULL", "HILITE", "HOME", "PATCH", "SELMAN"},
@@ -545,6 +546,9 @@ public final class DeskLayout {
         }
         if (tk.size() >= 2 && tk.contains("SNAPSHOT")) {
             return SNAP_PAGES;
+        }
+        if (tk.contains("FOCUSPT")) {
+            return FOCUSPT_PAGES;
         }
         if (e.fxEdit >= 0) {
             var fe = e.fx.effects.get(e.fxEdit);
@@ -629,6 +633,7 @@ public final class DeskLayout {
     public static final String[][] FX_REL_PAGES = {{"FORM", "SCALE", "GAMMA", "SIZEK", "ROTATE", "SMOOTH"},
         {"MIRROR", "SUBDIV", "DRAW", "VARIABLE", "TYPE", "MEDONE"}};
     public static final String[][] SNAP_PAGES = {{"SNMON", "SNFAD", "SNENC", "SNDS", "LABEL"}};
+    public static final String[][] FOCUSPT_PAGES = {{"TRACKK", "HEIGHTK", "FIXEDK", "LABEL"}};
     public static final String[][] REC_PRESET_PAGES = {{"ALLNPS", "LABEL", "CATFOCUS", "CATCOLOR", "CATBEAM", "CATINT"}};
     public static final String[][] PALETTE_PAGES = {PALETTE_SOFT, {"DISCRETE", "CLEANUP", "OFFSET", "LABEL", "UPDATE", "QUERY"}};
 
