@@ -699,7 +699,7 @@ public final class DeskLayout {
     }
     /** Cue List Index columns: List, Cues, Playback, Current, Pending, Priority, Background, Assert, Mode, Back From First, Go From
      * Last, Stomp, Master. */
-    public static final double[] CUES_COLS = {0.8, 3.0, 5.4, 10.6, 14.2, 17.8, 20.2, 22.8, 25.4, 28.6, 33.8, 39.0, 42.2};
+    public static final double[] CUES_COLS = {0.8, 2.8, 4.8, 9.2, 12.4, 15.6, 17.6, 19.8, 22.0, 24.6, 29.6, 34.6, 37.6, 40.4, 42.6};
     /** Fader Configuration columns: Fader, Level, Mode, Chans, Bump, Type, Button A, Button B. */
     public static final double[] FADER_COLS = {0.8, 6.3, 10.3, 17, 21, 26.5, 35, 40.5};
     // list displays

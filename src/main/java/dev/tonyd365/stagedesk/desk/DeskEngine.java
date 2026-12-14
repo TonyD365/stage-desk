@@ -2685,8 +2685,8 @@ public final class DeskEngine {
         java.util.Map.entry("MOVESONLY", new String[] {"Moves Only: Go To Cue plays only the channels the cue moves.", "Go To Cue 6 Moves Only Enter"}),
         java.util.Map.entry("USEMARKS", new String[] {"Use Marks: Go To Cue sets the marked channels' parameters first.", "Go To Cue 6 Use Marks Enter"}),
         java.util.Map.entry("ABCLEAN", new String[] {"Autoblock Clean (Cue List Index): removes the blocks that hold nothing new.", "Autoblock Clean"}),
-        java.util.Map.entry("PARTITION", new String[] {"Partition (Cue List Index): Partitioned Control gives users their own channels; this desk has no other users, so every channel is its own.", "Partition"}),
-        java.util.Map.entry("LISTSOLO", new String[] {"Solo Mode (Cue List Index): takes the selected cue list out of sync with other lists, for editing. A toggle.", "Cue 2 / Solo Mode Enter"}),
+        java.util.Map.entry("PARTITION", new String[] {"Partition (Cue List Index): attaches a cue list to a partition of channels; the list then stores and plays only those channels. Define one with channels Record Partition n.", "1 Thru 20 Record Partition 1 Enter", "Cue 2 / Partition 1 Enter", "Cue 2 / Partition Enter (removes it)"}),
+        java.util.Map.entry("LISTSOLO", new String[] {"Solo Mode (Cue List Index): pulls a cue list out of the others for editing; Go To Cue Out and Go To Cue 0 leave it alone. A toggle.", "Cue 2 / Solo Mode Enter"}),
         java.util.Map.entry("LISTPROPS", new String[] {"Properties (Cue List Index): opens the properties of the selected cue list.", "Cue 2 / About"}),
         java.util.Map.entry("LISTEDIT", new String[] {"Edit (Cue List Index): opens a Blind view of the selected cue.", "Blind"}),
         java.util.Map.entry("REFONLY", new String[] {"Ref Only: Update changes the palettes and presets the values refer to, not the cue.", "Update Ref Only Enter"}),
@@ -3682,6 +3682,97 @@ public final class DeskEngine {
     }
 
     private static final String[] CURVE_FORMS = {"linear", "square law", "inverse square", "S curve", "switch at 50%"};
+
+    /** Partitioned Control: partition number -> its channels; the partition a cue list is attached to (0 none). */
+    public final TreeMap<Integer, int[]> partitions = new TreeMap<>();
+    public final TreeMap<Integer, Integer> listPart = new TreeMap<>();
+
+    /** Whether a cue list uses the channel: a list attached to a partition stores and plays only that partition's channels. */
+    public boolean partOk(int l, int ch) {
+        Integer p = listPart.get(l);
+        if (p == null || p == 0) {
+            return true;
+        }
+        int[] chs = partitions.get(p);
+        return chs != null && Arrays.binarySearch(chs, ch) >= 0;
+    }
+
+    /** A tap on the Partition column: the next defined partition, then none. */
+    public void cyclePartition(int l) {
+        int cur = listPart.getOrDefault(l, 0);
+        Integer nx = cur == 0 ? partitions.isEmpty() ? null : partitions.firstKey() : partitions.higherKey(cur);
+        if (nx == null) {
+            listPart.remove(l);
+            message = "Cue List " + l + (partitions.isEmpty() ? ": no partitions yet (channels Record Partition n)" : " has no partition");
+        } else {
+            listPart.put(l, nx);
+            message = "Cue List " + l + " is in partition " + nx;
+        }
+    }
+
+    public String partitionName(int l) {
+        Integer p = listPart.get(l);
+        return p == null || p == 0 ? "" : Integer.toString(p);
+    }
+
+    /** Cue List Index commands: {@code Cue n / Partition [p]}, {@code Cue n / Solo Mode}, {@code [chans] Record Partition p},
+     * {@code Delete Partition p}. */
+    private boolean listIndexCommand(List<String> t) {
+        int pi = t.indexOf("PARTITION");
+        if (t.size() >= 4 && t.get(0).equals("CUE") && t.get(2).equals("SLASH") && isNumber(t.get(1)) && (t.get(3).equals("LISTSOLO") || t.get(3).equals("PARTITION"))) {
+            int l = (int) number(t, 1);
+            if (!lists.containsKey(l)) {
+                throw new IllegalArgumentException("no cue list " + l);
+            }
+            if (t.get(3).equals("LISTSOLO")) {
+                if (t.size() > 4) {
+                    throw new IllegalArgumentException("Cue n / Solo Mode");
+                }
+                toggleListProp(l, L_SOLO);
+                message = "Cue List " + l + (listProp(l, L_SOLO) ? " in Solo Mode" : " out of Solo Mode");
+                return true;
+            }
+            if (t.size() == 4) {
+                listPart.remove(l);
+                message = "Cue List " + l + " has no partition";
+                return true;
+            }
+            int p = (int) number(t, 4);
+            if (!partitions.containsKey(p)) {
+                throw new IllegalArgumentException("no partition " + p + " (select channels, Record Partition " + p + ")");
+            }
+            listPart.put(l, p);
+            message = "Cue List " + l + " is in partition " + p + ": " + channelRange(partitions.get(p));
+            return true;
+        }
+        if (pi < 0) {
+            return false;
+        }
+        if (t.get(t.size() - 2).equals("PARTITION") && isNumber(t.get(t.size() - 1)) && (t.contains("REC") || t.contains("DEL"))) {
+            int p = (int) number(t, t.size() - 1);
+            if (p < 1 || p > 99) {
+                throw new IllegalArgumentException("partition 1-99");
+            }
+            if (t.contains("DEL")) {
+                if (partitions.remove(p) == null) {
+                    throw new IllegalArgumentException("no partition " + p);
+                }
+                listPart.values().removeIf(v -> v == p);
+                message = "Partition " + p + " deleted";
+                return true;
+            }
+            int[] chs = t.indexOf("REC") > 0 ? parseSelection(new ArrayList<>(t.subList(0, t.indexOf("REC")))) : selection;
+            if (chs.length == 0) {
+                throw new IllegalArgumentException("no channels selected");
+            }
+            int[] sorted = chs.clone();
+            Arrays.sort(sorted);
+            partitions.put(p, sorted);
+            message = "Partition " + p + ": " + channelRange(sorted);
+            return true;
+        }
+        return false;
+    }
 
     /** F13: the delay and the part of an effect. {@code Effect n Delay t Enter} sets a delay by hand (recorded with the next cue, sub
      * or preset that holds the effect; no time removes it), {@code Cue c Effect n Delay t} / {@code Cue c Effect n Part p} /
@@ -6441,6 +6532,12 @@ public final class DeskEngine {
     }
 
     /** Whether the cue moves parameters of a channel that is at 0 in it (a dark move, PSD "D"). */
+    /** The move column of the PSD flags as Eos: L live moves, D dark moves, + both. */
+    public String moveInd(TreeMap<Integer, Cue> cs, int key) {
+        boolean l = CueRun.liveMoves(this, cs, key), d = CueRun.darkMoves(this, cs, key);
+        return l && d ? "+" : l ? "L" : d ? "D" : "";
+    }
+
     public boolean darkMoves(TreeMap<Integer, Cue> cs, int key) {
         return CueRun.darkMoves(this, cs, key);
     }
@@ -6675,9 +6772,14 @@ public final class DeskEngine {
         if (t.size() == 1 && (t.get(0).equals("OUT") || t.get(0).equals("0"))) {
             // every list: the master and every playback (Out also sends every parameter home)
             boolean out = t.get(0).equals("OUT");
-            cueOutMaster(goToTime, out);
+            // a list in Solo Mode is left alone (Eos: Solo Mode pulls a list out of the others)
+            if (!listProp(list, L_SOLO)) {
+                cueOutMaster(goToTime, out);
+            }
             for (Playback p : others) {
-                p.cueOut(this, ++moveStamp, goToTime, out);
+                if (!listProp(p.list, L_SOLO)) {
+                    p.cueOut(this, ++moveStamp, goToTime, out);
+                }
             }
             message = out ? "Go To Cue Out" : "Go To Cue 0";
             return;
@@ -7896,10 +7998,14 @@ public final class DeskEngine {
             case "BACK" -> stopBack();
             case "NOTEKEY" -> noteKey();
             case "ABCLEAN" -> autoblockClean();
-            case "PARTITION" -> message = "Partitioned Control is off: this desk has no other users, every channel belongs to it";
-            case "LISTSOLO" -> {
-                toggleListProp(list, L_SOLO);
-                message = "Cue List " + list + (listProp(list, L_SOLO) ? " in Solo Mode" : " out of Solo Mode");
+            case "PARTITION", "LISTSOLO" -> {
+                // Eos: Cue 2 / {Partition} 3 [Enter], Cue 2 / {Solo Mode} [Enter]; with an empty line the list index's list is typed first
+                if (tokens.isEmpty()) {
+                    tokens.add("CUE");
+                    tokens.add(Integer.toString(list));
+                    tokens.add("SLASH");
+                }
+                tokens.add(k);
             }
             case "LISTPROPS" -> {
                 aboutTarget = "LIST " + list;
@@ -8677,6 +8783,8 @@ public final class DeskEngine {
             int remdim = t.indexOf("REMDIM");
             if (t.contains("FOCUSPT") && focusPointCommand(t)) {
                 // a Focus Point command
+            } else if (listIndexCommand(t)) {
+                // Cue n / Partition [p], Cue n / Solo Mode, Record Partition p (Cue List Index)
             } else if (iconCommand(t)) {
                 // Group n Icon k (G6)
             } else if (msCommand(t)) {
@@ -11855,8 +11963,8 @@ public final class DeskEngine {
         for (int ch = 0; ch < CHANNELS; ch++) {
             boolean zeroOnly = storeZeroOthers && storeOnly != null && !contains(storeOnly, ch);
             curStoreCh = ch;
-            if (nulled[ch] || storeOnly != null && !contains(storeOnly, ch) && !zeroOnly || storeExclude != null && contains(storeExclude, ch)) {
-                continue; // {Make Null}, not in a selective store, or left out by a negative store
+            if (nulled[ch] || !partOk(list, ch) || storeOnly != null && !contains(storeOnly, ch) && !zeroOnly || storeExclude != null && contains(storeExclude, ch)) {
+                continue; // {Make Null}, a channel outside the list's partition, not in a selective store, or left out by a negative store
             }
             if (!storeKeepManual) {
                 for (int k = 0; k < 4; k++) {
@@ -12611,6 +12719,12 @@ public final class DeskEngine {
         CompoundTag lcf = new CompoundTag();
         listCfg.forEach((l, c) -> lcf.putIntArray(Integer.toString(l), c));
         tag.put("listCfg", lcf);
+        CompoundTag pts = new CompoundTag();
+        partitions.forEach((pn, c) -> pts.putIntArray(Integer.toString(pn), c));
+        tag.put("partitions", pts);
+        CompoundTag lps = new CompoundTag();
+        listPart.forEach((ln, pn) -> lps.putInt(Integer.toString(ln), pn));
+        tag.put("listPart", lps);
         tag.putBoolean("patchByAddr", patchByAddress);
         tag.putInt("msPick", msPick);
         tag.putIntArray("subUp", subUp);
@@ -13035,6 +13149,16 @@ public final class DeskEngine {
             if (c.length == LC_DEFAULT.length) {
                 listCfg.put(Integer.parseInt(k), c);
             }
+        }
+        partitions.clear();
+        CompoundTag pts = tag.getCompound("partitions");
+        for (String k : pts.getAllKeys()) {
+            partitions.put(Integer.parseInt(k), pts.getIntArray(k));
+        }
+        listPart.clear();
+        CompoundTag lps = tag.getCompound("listPart");
+        for (String k : lps.getAllKeys()) {
+            listPart.put(Integer.parseInt(k), lps.getInt(k));
         }
         int[] me = tag.getIntArray("macroEdit");
         macroEdit = me.length == 2 ? me[0] : -1;

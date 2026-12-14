@@ -204,9 +204,7 @@ final class DisplayRenderer {
                             new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 28.5, 37, 41.5}, patchRows(e));
                 }
             }
-            case Displays.CUES -> list(e, m, "Cue List Index",
-                    new String[] {"List", "Cues", "Playback", "Current", "Pending", "Pri", "Bkg", "Asrt", "Mode", "Back From First", "Go From Last", "Stomp", "Master"},
-                    DeskLayout.CUES_COLS, cueListIndexRows(e));
+            case Displays.CUES -> cueListIndex(e, m);
             case Displays.GROUPS -> groupList(e, m);
             case Displays.SUBS -> list(e, m, "Submaster List", new String[] {"Sub", "Label", "Level", "Mode", "Chans", "Button", "Up", "Dwell", "Down", "Pri", "HTP", "Ex"},
                     new double[] {1, 3.5, 10.5, 14, 19.5, 22.5, 27, 30.5, 34.5, 38.5, 41.5, 44.5}, subRows(e));
@@ -971,39 +969,9 @@ final class DisplayRenderer {
                 fl(1, 0.3, 45.7, s - CUE_ROW_H + 0.04, s - 0.02, 0xD8A020, isCur ? (running ? 0x3A1010 : 0x2E2410) : 0x0A0A0B);
             }
             int color = running ? 0xFFFF5050 : isCur ? 0xFFF0B030 : TXT;
-            Integer prev = vc.lowerKey(k);
-            DeskEngine.Cue pc = prev == null ? null : vc.get(prev);
-            boolean fired = pc != null && (pc.follow >= 0 || pc.hang != -1);
-            int dur = c.delay + Math.max(Math.max(c.up, c.down), Math.max(c.ftime, Math.max(c.ctime, c.btime)));
-            boolean partAssert = false, partMark = false;
-            boolean[] disc = new boolean[4];
-            for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-                partAssert |= c.assertCh[ch];
-                partMark |= c.markCh[ch];
-                for (int kk = 0; kk < 4; kk++) {
-                    disc[kk] |= c.chTime[ch * 4 + kk] >= 0;
-                }
-            }
-            String flags = (c.mark || partMark ? "M" : e.autoMark && e.autoMarked(vc, k) ? "m" : "") + (e.darkMoves(vc, k) ? "D" : "") + (c.blocked ? "B" : anyBlock(c) ? "b" : "") + (c.iblock ? "I" : "") + (c.asserted ? "A" : partAssert ? "a" : "")
-                    + (c.allFade ? "*" : "") + (c.preheat ? "P" : "");
-            String link = c.linkKey < 0 ? "" : vc.containsKey(c.linkKey) || c.linkList != vl
-                    ? (c.linkList == vl || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
-            Integer rt = e.rtc.get(k);
-            // Man: the master faders run the cue (red while they do), TD: Time Disable, the cue is a cut
             boolean manRun = k == e.manualCue() && vl == e.list;
+            String[] cells = psdCells(e, vc, vl, k, running, manRun);
             String mt = manRun || c.manualTime ? "Man" : c.timeDis ? "TD" : null;
-            String[] cells = {(fired ? ">" : "") + DeskEngine.cueName(k), mt != null ? mt : time(c.up) + (disc[0] ? "+" : ""), mt != null ? mt : time(c.down),
-                mt != null ? mt : time(c.ftime >= 0 ? c.ftime : c.up) + (disc[1] ? "+" : ""),
-                mt != null ? mt : time(c.ctime >= 0 ? c.ctime : c.up) + (disc[2] ? "+" : ""),
-                mt != null ? mt : time(c.btime >= 0 ? c.btime : c.up) + (disc[3] ? "+" : ""),
-                mt != null ? mt : running && e.psdCountdown ? "-" + String.format("%.1f", e.fades.remaining()) : time(dur), flags,
-                c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
-                c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve >= 1000 ? c.curve - 1000 : 901 + c.curve),
-                c.rate == 100 ? "" : c.rate + "%", c.label, c.fxText(), c.note,
-                (c.execMacro >= 0 ? "M" + c.execMacro + " " : "")
-                + (c.execCue >= 0 ? "Q" + (c.execList == vl ? "" : c.execList + "/") + DeskEngine.cueName(c.execCue) + " " : "")
-                + (c.execSnap >= 0 ? "Snap " + c.execSnap + " " : "")
-                + (rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24))};
             if (!c.scene.isEmpty()) {
                 // a scene starts here: a green bar above the cue, with its name
                 rl(2, 0.3, 45.7, s - 0.12, s - 0.02, 0x30C048);
@@ -2438,15 +2406,41 @@ final class DisplayRenderer {
         return r;
     }
 
-    private static List<String[]> cueRows(DeskEngine e) {
-        List<String[]> r = new ArrayList<>();
-        for (Map.Entry<Integer, DeskEngine.Cue> c : e.cues.entrySet()) {
-            DeskEngine.Cue q = c.getValue();
-            r.add(new String[] {e.cueLabel(c.getKey()), time(q.up), time(q.down), q.delay > 0 ? time(q.delay) : "",
-                q.follow >= 0 ? "F" + time(q.follow) : q.hang != -1 ? "H" + time(q.hang) : "",
-                (q.mark ? "M" : "") + (q.blocked ? "B" : anyBlock(q) ? "b" : "") + (q.iblock ? "I" : "") + (q.asserted ? "A" : "") + (q.allFade ? "*" : ""), Integer.toString(q.moves()), q.label});
+    /** The cells of a cue row as the PSD and the Cue List Index write them (columns {@link Tabs#CUE_HEAD}). */
+    static String[] psdCells(DeskEngine e, java.util.TreeMap<Integer, DeskEngine.Cue> vc, int vl, int k, boolean running, boolean manRun) {
+        DeskEngine.Cue c = vc.get(k);
+        Integer prev = vc.lowerKey(k);
+        DeskEngine.Cue pc = prev == null ? null : vc.get(prev);
+        boolean fired = pc != null && (pc.follow >= 0 || pc.hang != -1);
+        int dur = c.delay + Math.max(Math.max(c.up, c.down), Math.max(c.ftime, Math.max(c.ctime, c.btime)));
+        boolean partAssert = false, partMark = false;
+        boolean[] disc = new boolean[4];
+        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
+            partAssert |= c.assertCh[ch];
+            partMark |= c.markCh[ch];
+            for (int kk = 0; kk < 4; kk++) {
+                disc[kk] |= c.chTime[ch * 4 + kk] >= 0;
+            }
         }
-        return r;
+        String flags = (c.mark || partMark ? "M" : e.autoMark && e.autoMarked(vc, k) ? "m" : "") + e.moveInd(vc, k) + (c.blocked ? "B" : anyBlock(c) ? "b" : "") + (c.iblock ? "I" : "") + (c.asserted ? "A" : partAssert ? "a" : "")
+                + (c.allFade ? "*" : "") + (c.preheat ? "P" : "");
+        String link = c.linkKey < 0 ? "" : vc.containsKey(c.linkKey) || c.linkList != vl
+                ? (c.linkList == vl || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
+        Integer rt = e.rtc.get(k);
+        // Man: the master faders run the cue (red while they do), TD: Time Disable, the cue is a cut
+        String mt = manRun || c.manualTime ? "Man" : c.timeDis ? "TD" : null;
+        return new String[] {(fired ? ">" : "") + DeskEngine.cueName(k), mt != null ? mt : time(c.up) + (disc[0] ? "+" : ""), mt != null ? mt : time(c.down),
+            mt != null ? mt : time(c.ftime >= 0 ? c.ftime : c.up) + (disc[1] ? "+" : ""),
+            mt != null ? mt : time(c.ctime >= 0 ? c.ctime : c.up) + (disc[2] ? "+" : ""),
+            mt != null ? mt : time(c.btime >= 0 ? c.btime : c.up) + (disc[3] ? "+" : ""),
+            mt != null ? mt : running && e.psdCountdown ? "-" + String.format("%.1f", e.fades.remaining()) : time(dur), flags,
+            c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
+            c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve >= 1000 ? c.curve - 1000 : 901 + c.curve),
+            c.rate == 100 ? "" : c.rate + "%", c.label, c.fxText(), c.note,
+            (c.execMacro >= 0 ? "M" + c.execMacro + " " : "")
+            + (c.execCue >= 0 ? "Q" + (c.execList == vl ? "" : c.execList + "/") + DeskEngine.cueName(c.execCue) + " " : "")
+            + (c.execSnap >= 0 ? "Snap " + c.execSnap + " " : "")
+            + (rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24))};
     }
 
     /** Group List [Tab 17] after Eos: blind-blue header, one row per group (number, label, channels in stored or numeric order),
@@ -2514,7 +2508,10 @@ final class DisplayRenderer {
         }
     }
 
-    /** Cue List Index (Tab 16) as Eos: every cue list with where it plays, then the cues of the master's list. */
+    /** Cue List Index (Tab 16) as Eos: the cues of the working list on top (the PSD's columns), then every cue list with where it
+     * plays and its properties. */
+    private static final String[] INDEX_HEAD = {"List", "Cues", "Playback", "Current", "Pending", "Pri", "Bkg", "Asrt", "Mode", "Back 1st", "Go Last", "Stomp", "Master", "Solo", "Partition"};
+
     private static List<String[]> cueListIndexRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
         for (var en : e.lists.entrySet()) {
@@ -2536,13 +2533,64 @@ final class DisplayRenderer {
             }
             r.add(new String[] {Integer.toString(n), Integer.toString(en.getValue().size()), pb, cur, pend,
                 Integer.toString(e.priority(n)), e.listProp(n, DeskEngine.L_BACKGROUND) ? "Yes" : "-", e.listProp(n, DeskEngine.L_ASSERT) ? "Yes" : "-",
-                (e.listProp(n, DeskEngine.L_HTP) ? "HTP" : "LTP") + (e.listProp(n, DeskEngine.L_SOLO) ? " Solo" : ""), DeskEngine.LC_BACK_NAMES[e.backFromFirst(n)], DeskEngine.LC_BACK_NAMES[e.goFromLast(n)],
-                DeskEngine.LC_STOMP_NAMES[e.listCfg(n, DeskEngine.LC_STOMP)], new String[] {"Prop", "Int", "Man"}[e.masterType(n)]});
+                e.listProp(n, DeskEngine.L_HTP) ? "HTP" : "LTP", DeskEngine.LC_BACK_NAMES[e.backFromFirst(n)], DeskEngine.LC_BACK_NAMES[e.goFromLast(n)],
+                DeskEngine.LC_STOMP_NAMES[e.listCfg(n, DeskEngine.LC_STOMP)], new String[] {"Prop", "Int", "Man"}[e.masterType(n)],
+                e.listProp(n, DeskEngine.L_SOLO) ? "Solo" : "-", e.partitionName(n).isEmpty() ? "-" : e.partitionName(n)});
         }
-        r.add(new String[] {""});
-        r.add(new String[] {"Cue", "Up", "Down", "Delay", "Fw/Hg", "M", "Moves", "Label"});
-        r.addAll(cueRows(e));
         return r;
+    }
+
+    /** The Cue List Index: the list half (a row per cue list) and under it the cue half with the PSD's cue columns. */
+    private static void cueListIndex(DeskEngine e, int m) {
+        List<String[]> lists = cueListIndexRows(e);
+        var keys = new ArrayList<>(e.cues.keySet());
+        double[] col = DeskLayout.CUES_COLS;
+        Tabs.Table d = new Tabs.Table("Cue List Index", INDEX_HEAD, col, null);
+        int nl = lists.size();
+        d.total = nl + 2 + keys.size();
+        d.countX = 40;
+        d.rowDraw = (b, idx) -> {
+            double s = b.s1;
+            if (idx < nl) {
+                if (b.row % 2 == 1) {
+                    rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
+                }
+                int listNo = Integer.parseInt(lists.get(idx)[0]);
+                if (listNo == e.list) {
+                    fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
+                }
+                String[] row = lists.get(idx);
+                for (int i = 0; i < row.length; i++) {
+                    double wMax = (i + 1 < col.length ? col[i + 1] : 45.5) - col[i] - 0.2;
+                    text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, listNo == e.list && i == 0 ? ORANGE : TXT);
+                }
+            } else if (idx == nl) {
+                text("Cues of list " + e.list, col[0], s - 0.3, 0.6, ORANGE);
+            } else if (idx == nl + 1) {
+                rect(0.3, 45.7, s - LIST_ROW_H, s, 0x161618);
+                double x = 0.4;
+                for (int i = 0; i < Tabs.CUE_HEAD.length; i++) {
+                    text(Tabs.CUE_HEAD[i], x + 0.15, s - 0.3, 0.46, GREY);
+                    x += Tabs.CUE_W[i];
+                }
+            } else {
+                int k = keys.get(idx - nl - 2);
+                boolean isCur = k == e.current;
+                if (isCur) {
+                    rect(0.3, 45.7, s - LIST_ROW_H + 0.05, s, 0x2E2410);
+                }
+                if (k == e.selCue) {
+                    fl(1, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.03, 0xD8A020, isCur ? 0x2E2410 : 0x0A0A0B);
+                }
+                String[] cells = psdCells(e, e.cues, e.list, k, false, false);
+                double x = 0.4;
+                for (int i = 0; i < cells.length; i++) {
+                    text(fit(cells[i], 0.62, Tabs.CUE_W[i] - 0.2), x + 0.15, s - 0.3, 0.62, isCur ? 0xFFF0B030 : TXT);
+                    x += Tabs.CUE_W[i];
+                }
+            }
+        };
+        drawTable(e, m, d);
     }
 
     private static List<String[]> subRows(DeskEngine e) {

@@ -1150,8 +1150,12 @@ public class DeskBlock extends BaseEntityBlock {
                         e.cycleListCfg(l, DeskEngine.LC_GO);
                     } else if (col < cc[12]) {
                         e.cycleListCfg(l, DeskEngine.LC_STOMP);
-                    } else {
+                    } else if (col < cc[13]) {
                         e.cycleListCfg(l, DeskEngine.LC_MASTER);
+                    } else if (col < cc[14]) {
+                        e.toggleListProp(l, DeskEngine.L_SOLO);
+                    } else {
+                        e.cyclePartition(l);
                     }
                 } else if (row < lists.size()) {
                     e.tokens.clear();
