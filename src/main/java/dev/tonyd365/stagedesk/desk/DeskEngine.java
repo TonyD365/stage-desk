@@ -1034,7 +1034,23 @@ public final class DeskEngine {
     public final boolean[] subExcl = new boolean[SUBS];
     /** M4: macro a sub's button fires (0 none). */
     public final int[] subMacro = new int[SUBS];
-    public static final String[] SUB_KINDS = {"Intensity", "Effect Rate", "Effect Size"};
+    public static final String[] SUB_KINDS = {"Intensity", "Effect Rate", "Effect Size", "Rate Master", "Effect Master"};
+
+    /** S3: the mode column of a sub: its master (Additive / Inhibitive) or the fader type it was given. */
+    public String subModeName(int s) {
+        return subInhibit[s] ? "Inhibitive" : subFxMode[s] == 0 ? "Additive" : SUB_KINDS[subFxMode[s]];
+    }
+
+    /** S3: the product of the sub faders of kind Rate Master (50 % = as recorded, 100 % = twice as fast) over the cue playback. */
+    public float subRateFactor() {
+        float f = 1;
+        for (int s = 0; s < SUBS; s++) {
+            if (subFxMode[s] == 3) {
+                f *= Math.max(0, subEff(s)) / 50F;
+            }
+        }
+        return f;
+    }
 
     public int subPriority(int s) {
         return subPrio[s] == 0 ? 4 : subPrio[s];
@@ -1044,15 +1060,16 @@ public final class DeskEngine {
     public void cycleSubProp(int s, int what) {
         switch (what) {
             case 0 -> {
+                // Additive -> Inhibitive -> Effect Rate -> Effect Size -> Rate Master -> Effect Master -> Additive
                 if (!subInhibit[s] && subFxMode[s] == 0) {
                     subInhibit[s] = true;
                 } else if (subInhibit[s]) {
                     subInhibit[s] = false;
                     subFxMode[s] = 1;
                 } else {
-                    subFxMode[s] = subFxMode[s] == 1 ? 2 : 0;
+                    subFxMode[s] = (subFxMode[s] + 1) % SUB_KINDS.length;
                 }
-                message = "Sub " + (s + 1) + ": " + (subInhibit[s] ? "Inhibitive" : subFxMode[s] == 0 ? "Additive" : SUB_KINDS[subFxMode[s]]);
+                message = "Sub " + (s + 1) + ": " + subModeName(s);
             }
             case 1 -> {
                 subPrio[s] = subPriority(s) % 10 + 1;
@@ -2416,7 +2433,7 @@ public final class DeskEngine {
                     on += b != 0 ? 1 : 0;
                 }
                 l.add("Label: " + subLabel(s));
-                l.add("Channels: " + on + "    Level: " + subEff(s) + "%    " + (subInhibit[s] ? "Inhibitive" : "Additive"));
+                l.add("Channels: " + on + "    Level: " + subEff(s) + "%    " + subModeName(s));
                 l.add("Kind: " + SUB_KINDS[subFxMode[s]] + "    Master: " + (subInhibit[s] ? "Inhibitive" : "Additive") + "    "
                         + (subLtp[s] ? "LTP" : "HTP") + "    Priority " + subPriority(s) + (subExcl[s] ? "    Exclusive" : ""));
                 l.add("Bump: " + SUB_BTN[Math.max(0, Math.min(SUB_BTN.length - 1, subBumpMode[s]))]
@@ -2542,12 +2559,38 @@ public final class DeskEngine {
         return c != null && (q == INT ? c.expl[ch] : c.explP[ch * NP + q]);
     }
 
+    /** T6: in Blind on a By Type palette, what a channel's data is: 0 none (or not a By Type palette), 1 the leader of its fixture type
+     * (shown blue), 2 discrete data of its own (white), 3 a follower that uses the leader's data (magenta). */
+    public int blindRole(int ch, int q) {
+        int k = palKind(blindKind);
+        if (k < 0 || !palFlag(k, blindKey, PAL_BY_TYPE)) {
+            return 0;
+        }
+        int[] v = palettes.get(blindKind).get(blindKey);
+        int lead = v == null ? -1 : byTypeLeader(v, ch, q);
+        return lead < 0 ? 0 : lead == ch ? 1 : v[palSlot(ch, q)] >= 0 ? 2 : 3;
+    }
+
+    private int byTypeLeader(int[] v, int ch, int q) {
+        for (int o = 0; o < CHANNELS; o++) {
+            if (fixture(o) == fixture(ch) && v[palSlot(o, q)] >= 0) {
+                return o;
+            }
+        }
+        return -1;
+    }
+
     /** The Blind target's value for a channel / parameter (a cue: what tracks into it), -1 when it holds none. */
     public int blindValue(int ch, int q) {
         int k = palKind(blindKind);
         if (k >= 0) {
             int[] v = palettes.get(blindKind).get(blindKey);
-            return v == null ? -1 : v[palSlot(ch, q)];
+            int x = v == null ? -1 : v[palSlot(ch, q)];
+            if (x < 0 && v != null && palFlag(k, blindKey, PAL_BY_TYPE)) {
+                int lead = byTypeLeader(v, ch, q);
+                x = lead < 0 ? -1 : v[palSlot(lead, q)]; // a follower shows the leader's data
+            }
+            return x;
         }
         if (blindKind.equals("SUB")) {
             return q == INT ? (subContent[blindKey][ch] != 0 ? subContent[blindKey][ch] : -1) : sp(blindKey)[ch * NP + q];
@@ -2593,6 +2636,16 @@ public final class DeskEngine {
     public boolean inhibited(int ch) {
         for (int s = 0; s < SUBS; s++) {
             if (subInhibit[s] && subContent[s][ch] != 0 && subLevel[s] < 100) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** S9: a channel held by an Exclusive sub that is up: nothing else may move it (shown "s" in Live). */
+    public boolean shielded(int ch) {
+        for (int s = 0; s < SUBS; s++) {
+            if (subExcl[s] && subFxMode[s] == 0 && !subInhibit[s] && subContent[s][ch] != 0 && subEff(s) > 0) {
                 return true;
             }
         }
@@ -2791,6 +2844,74 @@ public final class DeskEngine {
 
     public String pathName(int v) {
         return v < PATHS.length ? PATHS[v] : userPaths.containsKey(v) ? "User " + v : "?";
+    }
+
+    /** CP2: a color path chosen by hand for channels, kept until the next Record / Update puts it in the cue (red "c" in Live). */
+    public final int[] progPath = new int[CHANNELS];
+    /** CP2 Fade display: the path whose fade shows large, how far the scrub bar is (0-100) and whether Replay is running it. */
+    public int pathSel;
+    public float pathScrub = 100;
+    public boolean pathPlay;
+
+    /** CP2: the channel has a color path in the cue that is playing (blue "c"). */
+    public boolean pathInCue(int ch) {
+        Cue pc = playCue();
+        return pc != null && pc.chPath.containsKey(ch);
+    }
+
+    /** CP2: the two colours (R G B, 0-100) the Fade display fades between: the first selected channel as it is now and as it was
+     * programmed by hand; red to blue when there is no such fade. */
+    public float[][] pathEnds() {
+        if (selection.length > 0) {
+            int ch = selection[0];
+            float[] a = {playP[ch][RED], playP[ch][GREEN], playP[ch][BLUE]};
+            float[] b = {progP[ch][RED], progP[ch][GREEN], progP[ch][BLUE]};
+            if (b[0] >= 0 && b[1] >= 0 && b[2] >= 0 && (a[0] != b[0] || a[1] != b[1] || a[2] != b[2])) {
+                return new float[][] {a, b};
+            }
+        }
+        return new float[][] {{100, 0, 0}, {0, 0, 100}};
+    }
+
+    /** CP2: the colour (0xRRGGBB) of path p, {@code tp} (0-1) of the way from one end to the other. */
+    public int pathColorAt(int p, float tp) {
+        Object[] r = Fades.resolvePath(p >= PATHS.length ? 2 : p, userPaths.containsKey(p) && p >= PATHS.length ? userPaths.get(p) : pathVia);
+        float[][] ends = pathEnds();
+        int[] via = (int[]) r[2];
+        float[] c = Fades.pathAt((Integer) r[0], (Boolean) r[1], new float[] {via[0], via[1], via[2]}, ends[0], ends[1], Math.max(0, Math.min(1, tp)));
+        return Math.round(Math.max(0, Math.min(100, c[0])) * 2.55F) << 16 | Math.round(Math.max(0, Math.min(100, c[1])) * 2.55F) << 8
+                | Math.round(Math.max(0, Math.min(100, c[2])) * 2.55F);
+    }
+
+    /** CP2: the paths the Color Path display lists, in order (the eight built-in ones, then the user's). */
+    public List<Integer> pathList() {
+        List<Integer> l = new ArrayList<>();
+        for (int i = 0; i < PATHS.length; i++) {
+            l.add(i);
+        }
+        l.addAll(userPaths.keySet());
+        return l;
+    }
+
+    /** CP2: {@code [chans] Path p Enter} chooses a color path for those channels by hand (0 takes it off); the next Record / Update
+     * stores it in the cue. */
+    private boolean manualPathCommand(List<String> t) {
+        int pi = t.indexOf("PATH");
+        if (pi < 0 || patchMode || pi + 2 != t.size() || !isNumber(t.get(pi + 1)) || t.contains("CUE") || t.contains("REC") || t.contains("RECONLY")
+                || t.contains("ABOUT") || t.contains("COPY") || t.contains("MOVE") || t.contains("LABEL") || t.contains("UPDATE")) {
+            return false;
+        }
+        int[] sel = pi == 0 ? selection : parseSelection(new ArrayList<>(t.subList(0, pi)));
+        if (sel.length == 0) {
+            throw new IllegalArgumentException("select channels first (or: Cue n Path p)");
+        }
+        int p = clampPath((int) number(t, pi + 1));
+        for (int ch : sel) {
+            progPath[ch] = p;
+        }
+        selection = sel;
+        message = channelRange(sel) + (p == 0 ? ": color path off" : " on " + pathName(p) + " (Record to keep it)");
+        return true;
     }
 
     public static final String[] PATHS = {"Linear", "Hue", "User (via colour)", "Hue (other way)", "Via White", "Via Black", "Via Grey", "Via Saturation"};
@@ -3116,6 +3237,11 @@ public final class DeskEngine {
             throw new IllegalArgumentException("focus point 1-999");
         }
         if (del) {
+            if (!confirmed && deleteConfirm) {
+                confirmLine = new ArrayList<>(lastLine);
+                message = "Delete " + commandLineOf(t.subList(1, t.size())) + "? [Enter] to confirm";
+                return true;
+            }
             tracking.points.remove(n);
             fx.stop(Effects.TRACK_BASE + n, null);
             fx.effects.remove(Effects.TRACK_BASE + n);
@@ -4091,8 +4217,8 @@ public final class DeskEngine {
     private void tickFxMasters() {
         for (int s = 0; s < SUBS; s++) {
             // S1: a sub in Effect Rate / Effect Size mode masters the effects it started (50 % = as recorded)
-            fx.sizeOf(-(s + 1), subFxMode[s] == 2 ? subEff(s) * 2 : 100);
-            if (subFxMode[s] == 1) {
+            fx.sizeOf(-(s + 1), subFxMode[s] == 2 || subFxMode[s] == 4 ? subEff(s) * 2 : 100);
+            if (subFxMode[s] == 1 || subFxMode[s] == 4) {
                 fx.rate(-(s + 1), subEff(s) * 2);
             }
         }
@@ -4655,6 +4781,11 @@ public final class DeskEngine {
         }
         stepMacros();
         tickSubSneak();
+        if (pathPlay) {
+            pathScrub = Math.min(100, pathScrub + 2.5F);
+            pathPlay = pathScrub < 100;
+            moved = true;
+        }
         for (Playback p : others) {
             moved |= p.tick(this);
         }
@@ -5721,6 +5852,33 @@ public final class DeskEngine {
     public void setSub(int s, int level) {
         subSneakTo[s] = -1;
         subLevel[s] = Math.max(0, Math.min(100, level));
+        subHome[s] = true;
+    }
+
+    /** S9: where each sub's fader really is (a hand moved it there); a sub set by a command, a macro or a sneak is somewhere else
+     * until the fader is moved: its bump LED blinks until then ("needs homing"). */
+    public final int[] subFaderPos = new int[SUBS];
+    private final boolean[] subHome = new boolean[SUBS];
+
+    /** A fader moved by hand. */
+    public void moveSubFader(int s, int level) {
+        setSub(s, level);
+        subFaderPos[s] = subLevel[s];
+        subHome[s] = false;
+    }
+
+    /** S9: the sub's level is not where its fader is. */
+    public boolean subNeedsHoming(int s) {
+        return subHome[s] && subLevel[s] != subFaderPos[s];
+    }
+
+    public boolean anySubHoming() {
+        for (int s = 0; s < SUBS; s++) {
+            if (subNeedsHoming(s)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ---- command line ----
@@ -7133,6 +7291,8 @@ public final class DeskEngine {
                 // a Focus Point command
             } else if (chanPathCommand(t)) {
                 // [chans] Cue n Path p: a color path for those channels in that cue
+            } else if (manualPathCommand(t)) {
+                // [chans] Path p: a color path by hand, stored by the next Record
             } else if (fxEdit >= 0 && fxEditCommand(t)) {
                 // an effect editor command
             } else if (curveEdit >= 0 && curveEditCommand(t)) {
@@ -8091,6 +8251,7 @@ public final class DeskEngine {
             // [Sub] n [At] level [Sneak]: the fader level fades there over the sneak time
             int s = subIndex(head, 1);
             subSneakTo[s] = Math.max(0, Math.min(100, level(head.subList(at + 1, head.size()))));
+            subHome[s] = true;
             subSneakStep[s] = Math.max(0.05F, Math.abs(subSneakTo[s] - subLevel[s]) / Math.max(1F, tenths * 2F));
             message = "Sub " + (s + 1) + " sneaks to " + subSneakTo[s] + " in " + tenths / 10F + " s";
             return;
@@ -10166,6 +10327,10 @@ public final class DeskEngine {
                     c.markCh[ch] = true;
                     progMark[ch] = false;
                 }
+                if (progPath[ch] != 0) {
+                    c.chPath.put(ch, progPath[ch]);
+                    progPath[ch] = 0;
+                }
             }
             if (update && removedMove[ch]) {
                 // chan At Enter then Update: the channel's moves come out of the cue
@@ -10753,6 +10918,7 @@ public final class DeskEngine {
         putSparse(tag, "progTime", progTime, -1);
         tag.putByteArray("progAssert", bits(progAssert));
         tag.putByteArray("progMark", bits(progMark));
+        putSparse(tag, "progPath", progPath, 0);
         CompoundTag pbs = new CompoundTag();
         for (int sl : pbSlots) {
             CompoundTag pt = new CompoundTag();
@@ -11128,6 +11294,8 @@ public final class DeskEngine {
         getSparse(tag, "progTime", progTime, -1);
         unbits(tag.getByteArray("progAssert"), progAssert);
         unbits(tag.getByteArray("progMark"), progMark);
+        Arrays.fill(progPath, 0);
+        getSparse(tag, "progPath", progPath, 0);
         moveStamp = tag.getLong("moveStamp");
         long[] mm = tag.getLongArray("masterMoved");
         Arrays.fill(masterMoved, 0);

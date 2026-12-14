@@ -43,7 +43,7 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         double dist = cam.distanceTo(be.getBlockPos().getCenter());
         int tier = dist < 16 ? 0 : dist < 32 ? 1 : 2;
         long minute = be.getLevel() == null ? 0 : be.getLevel().getDayTime() / 17;
-        java.util.List<Object> key = java.util.List.of(be.version, light, tier, minute, CommandTyping.word(be));
+        java.util.List<Object> key = java.util.List.of(be.version, light, tier, minute, CommandTyping.word(be), be.engine.anySubHoming() ? System.currentTimeMillis() / 500 % 2 : 2);
         long t0 = System.nanoTime();
         if (!Baked.direct()) {
             Baked.draw(be, key, pose, buf, (p, out) -> part(be, p, out, light, tier, 1));
@@ -138,8 +138,9 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
             }
             p.box(c - BTN_W, c + BTN_W, selD0(i), selD0(i) + SEL_LEN, DECK, DECK + 0.4, KEY, light);
             p.box(c - BTN_W, c + BTN_W, bumpD0(i), bumpD0(i) + BUMP_LEN, DECK, DECK + 0.4, KEY, light);
-            int led = (e.faderSub(i) >= 0 ? e.subBump[e.faderSub(i)] : fch >= 0 && e.chanFlash[fch]) ? 0xFFF04A : loaded ? 0x9AA82A : 0x2A2C20;
-            p.box(c - 0.2, c + 0.2, bumpD0(i) + BUMP_LEN - 0.7, bumpD0(i) + BUMP_LEN - 0.3, DECK + 0.4, DECK + 0.5, led, (e.faderSub(i) >= 0 ? e.subBump[e.faderSub(i)] : fch >= 0 && e.chanFlash[fch]) || loaded ? FB : light);
+            boolean homing = e.faderSub(i) >= 0 && e.subNeedsHoming(e.faderSub(i)) && System.currentTimeMillis() / 500 % 2 == 0;
+            int led = (e.faderSub(i) >= 0 ? e.subBump[e.faderSub(i)] : fch >= 0 && e.chanFlash[fch]) || homing ? 0xFFF04A : loaded ? 0x9AA82A : 0x2A2C20;
+            p.box(c - 0.2, c + 0.2, bumpD0(i) + BUMP_LEN - 0.7, bumpD0(i) + BUMP_LEN - 0.3, DECK + 0.4, DECK + 0.5, led, (e.faderSub(i) >= 0 ? e.subBump[e.faderSub(i)] : fch >= 0 && e.chanFlash[fch]) || homing || loaded ? FB : light);
         }
 
         // centre column: paging knob, Master button, fader pair, Stop, Go

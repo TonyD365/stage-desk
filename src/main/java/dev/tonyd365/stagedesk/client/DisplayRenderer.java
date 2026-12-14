@@ -293,9 +293,7 @@ final class DisplayRenderer {
             case Displays.ENCMAPS -> list(e, m, "Encoder Mapping", new String[] {"Page", "Encoders"}, new double[] {1, 10}, encMapRows());
             case Displays.FADERCFG, Displays.FADERLIST -> list(e, m, tab == Displays.FADERCFG ? "Fader Configuration" : "Fader List",
                     new String[] {"Fader", "Level", "Mode", "Chans", "Bump", "Type", "Button A", "Button B"}, DeskLayout.FADER_COLS, faderRows(e));
-            case Displays.PATHS -> list(e, m, "Color Path", new String[] {"#", "Path"}, new double[] {1, 5},
-                    List.<String[]>of(new String[] {"0", "Linear (straight through RGB)"}, new String[] {"1", "Hue (around the colour circle)"},
-                            new String[] {"2", "User: via " + e.pathVia[0] + " " + e.pathVia[1] + " " + e.pathVia[2] + "   [Set from picker]"}));
+            case Displays.PATHS -> pathsTab(e, m);
             case Displays.SHEETLIST -> list(e, m, "Layout Sheet List", new String[] {"#", "Sheet"}, new double[] {1, 5},
                     List.<String[]>of(new String[] {"1", "Layout Sheet: all channels, stage plan"}));
             case Displays.LAMP -> list(e, m, "Lamp Controls",
@@ -569,8 +567,9 @@ final class DisplayRenderer {
         if (!e.blind && e.prog[ch] >= 0 && e.progRef[ch][0] < 0 && rc != null && rc.refs[ch * (DeskEngine.NP + 1)] >= 0) {
             textR("R", x1 - 0.12, s1 - 0.68 * z, 0.32 * z, C_MANUAL);
         }
-        if (!e.blind && e.inhibited(ch)) {
-            textR("I", x1 - 0.12, s1 - 0.68 * z, 0.32 * z, C_SUB);
+        String subFlag = (!e.blind && e.inhibited(ch) ? "I" : "") + (!e.blind && e.shielded(ch) ? "s" : "");
+        if (!subFlag.isEmpty()) {
+            textR(subFlag, x1 - 0.12, s1 - 0.68 * z, 0.32 * z, C_SUB);
         }
         if (e.parked[ch] >= 0 || e.parkP[ch] != 0) {
             text("P", x0 + 0.15, s0 + 0.45 * z, 0.32 * z, 0xFFFFFFFF);
@@ -590,6 +589,10 @@ final class DisplayRenderer {
         if (!flags.isEmpty()) {
             boolean man = tMan || e.progAssert[ch] || e.progMark[ch];
             text(flags, x0 + 0.15, s1 - 0.66 * z, 0.3 * z, man ? C_MANUAL : C_UP);
+        }
+        // CP2: "c" a color path on the channel: red while set by hand (until recorded), blue once in the cue that is playing
+        if (e.progPath[ch] != 0 || e.pathInCue(ch)) {
+            text("c", x0 + 0.15 + (flags.isEmpty() ? 0 : PanelDraw.width(flags, 0.3 * z) + 0.05), s1 - 0.66 * z, 0.3 * z, e.progPath[ch] != 0 ? C_MANUAL : C_UP);
         }
         if (!DeskLayout.tall(e, ch) || s1 - s0 < 2.6 * z) {
             return; // intensity only, or the 100 Channel Display Mode's short rows
@@ -615,7 +618,7 @@ final class DisplayRenderer {
                     differ |= first != Integer.MIN_VALUE && first != bv;
                     first = first == Integer.MIN_VALUE ? bv : first;
                     ref = -1;
-                    color = e.blindHas(ch, q) ? C_UP : color == C_DEFAULT ? C_TRACK : color;
+                    color = byTypeColor(e, ch, q, e.blindHas(ch, q) ? C_UP : color == C_DEFAULT ? C_TRACK : color);
                     continue;
                 }
                 int val = Math.round(e.paramLive(ch, q));
@@ -679,11 +682,21 @@ final class DisplayRenderer {
         return 0xFF000000 | (r + (255 - r) / 2) << 16 | (g + (255 - g) / 2) << 8 | (b + (255 - b) / 2);
     }
 
+    /** T6: Blind on a By Type palette: leader blue, discrete data white, followers magenta; other targets keep {@code base}. */
+    private static int byTypeColor(DeskEngine e, int ch, int q, int base) {
+        return switch (e.blindRole(ch, q)) {
+            case 1 -> C_UP;
+            case 2 -> C_BLOCK;
+            case 3 -> C_TRACK;
+            default -> base;
+        };
+    }
+
     private static int intColor(DeskEngine e, int ch, int out) {
         if (e.blind) {
             // Blind colours: a cue's moves blue (up) / green (down), tracked magenta, blocked white; a palette's or sub's data blue
             if (!e.blindKind.equals("CUE")) {
-                return e.blindHas(ch, DeskEngine.INT) ? C_UP : C_DEFAULT;
+                return byTypeColor(e, ch, DeskEngine.INT, e.blindHas(ch, DeskEngine.INT) ? C_UP : C_DEFAULT);
             }
             DeskEngine.Cue bc = e.blindCues().get(e.blindKey);
             if (bc == null) {
@@ -1154,7 +1167,7 @@ final class DisplayRenderer {
                         int ref = man ? e.progRef[ch][1 + q] : -1;
                         int color = man ? C_MANUAL : C_DEFAULT;
                         if (e.blind) {
-                            color = e.blindHas(ch, q) ? C_UP : C_TRACK;
+                            color = byTypeColor(e, ch, q, e.blindHas(ch, q) ? C_UP : C_TRACK);
                         } else if (!man && e.playCue() != null) {
                             color = paramColor(e, ch, q);
                         }
@@ -1991,6 +2004,49 @@ final class DisplayRenderer {
         curTable = null;
     }
 
+    /** CP2: the Color Path display: every path with the fade it gives (from the first selected channel as it is to what was set by
+     * hand; red to blue without one), the scrub bar of the Fade display and Replay. */
+    private static void pathsTab(DeskEngine e, int m) {
+        List<Integer> ps = e.pathList();
+        double[] col = {1, 4, 20};
+        Tabs.Table d = new Tabs.Table("Color Path", new String[] {"#", "Path", "Fade"}, col, null);
+        d.total = ps.size() + 2;
+        d.rowDraw = (b, idx) -> {
+            double s = b.s1;
+            if (b.row % 2 == 1) {
+                rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
+            }
+            int n = 24;
+            double x0 = col[2], w = (44.5 - x0) / n;
+            if (idx < ps.size()) {
+                int p = ps.get(idx);
+                boolean sel = p == e.pathSel;
+                text(Integer.toString(p), col[0], s - 0.3, 0.7, sel ? ORANGE : TXT);
+                text(fit(p < DeskEngine.PATHS.length ? DeskEngine.PATHS[p] : "User " + p + (e.labels.containsKey("PATH " + p) ? " " + e.labels.get("PATH " + p) : ""), 0.7, col[2] - col[1] - 0.3),
+                        col[1], s - 0.3, 0.7, sel ? ORANGE : TXT);
+                for (int i = 0; i < n; i++) {
+                    rect(x0 + i * w, x0 + (i + 1) * w, s - LIST_ROW_H + 0.12, s - 0.12, e.pathColorAt(p, (i + 0.5F) / n));
+                }
+                if (sel) {
+                    double mx = x0 + n * w * e.pathScrub / 100;
+                    rect(mx - 0.06, mx + 0.06, s - LIST_ROW_H + 0.02, s - 0.02, 0xFFFFFF);
+                }
+            } else if (idx == ps.size()) {
+                text("Scrub", col[0], s - 0.3, 0.7, TXT);
+                text(Math.round(e.pathScrub) + "%", col[1], s - 0.3, 0.7, DIM);
+                rect(x0, x0 + n * w, s - 0.65, s - 0.55, 0x4A4B50);
+                double mx = x0 + n * w * e.pathScrub / 100;
+                rect(mx - 0.15, mx + 0.15, s - LIST_ROW_H + 0.1, s - 0.1, 0xF0A030);
+            } else {
+                text("Replay", col[0], s - 0.3, 0.7, e.pathPlay ? ORANGE : TXT);
+                int c = e.pathColorAt(e.pathSel, e.pathScrub / 100);
+                rect(col[2], col[2] + 4, s - LIST_ROW_H + 0.12, s - 0.12, c);
+                text("tap a path, then Replay or the scrub bar", col[2] + 5, s - 0.3, 0.6, DIM);
+            }
+        };
+        drawTable(e, m, d);
+    }
+
     private static List<String[]> patchRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
@@ -2137,7 +2193,7 @@ final class DisplayRenderer {
                 on += b != 0 ? 1 : 0;
             }
             String btn = DeskEngine.SUB_BTN[Math.max(0, Math.min(DeskEngine.SUB_BTN.length - 1, e.subBumpMode[s]))];
-            r.add(new String[] {Integer.toString(s + 1), e.subLabel(s), e.subEff(s) + "%", e.subInhibit[s] ? "Inhibitive" : e.subFxMode[s] == 1 ? "Fx Rate" : e.subFxMode[s] == 2 ? "Fx Size" : "Additive",
+            r.add(new String[] {Integer.toString(s + 1), e.subLabel(s), e.subEff(s) + "%", e.subModeName(s),
                 Integer.toString(on), btn + (e.subBump[s] ? " *" : ""), e.subTimed(s) ? time(e.subUp[s]) : "",
                 e.subTimed(s) ? (e.subDwell[s] < 0 ? "Hold" : time(e.subDwell[s])) : "", e.subTimed(s) ? time(e.subDown[s]) : "",
                 Integer.toString(e.subPriority(s)), e.subLtp[s] ? "LTP" : "HTP", e.subExcl[s] ? "Ex" : ""});
@@ -2624,7 +2680,11 @@ final class DisplayRenderer {
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.RANDOM_GROUP) != 0 ? "RndGrp " : "")
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.RANDOM_RATE) != 0 ? "RndRate " : "")
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.CONTINUOUS) != 0 ? "Cont " : "")
-                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.REPEAT_ON_GO) != 0 ? "Rpt" : "");
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.REPEAT_ON_GO) != 0 ? "Rpt " : "")
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.BUILD) != 0 ? "Build " : "")
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.BREAK_MODE) != 0 ? "Break " : "")
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.BOUNCE_CHANNELS) != 0 ? "BncCh " : "")
+                    + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.FORWARD) != 0 ? "Fwd" : "");
             r.add(new String[] {Integer.toString(n), f.label, dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
                 dev.tonyd365.stagedesk.desk.Effects.relative(f.type) ? dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern] : (f.chart.isEmpty() ? f.steps : f.chart.size()) + " steps",
                 dev.tonyd365.stagedesk.desk.Effects.PARAMS[f.param], f.size + "%", time(f.cycle), ent[f.entry], ent[f.exit],

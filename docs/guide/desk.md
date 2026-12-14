@@ -64,7 +64,7 @@ and above it **Select**. What a fader controls is chosen by the
 | Right-click | Sets the level to the point of the track you aim at (clamped to 0-100, with a little room beyond both ends). Hold and sweep to drag. |
 | Scroll | 5 % per notch. |
 | Channel positions | The fader is a direct manual level for one channel (see the table below). It is combined with the channel's other levels by taking the highest. |
-| Faders positions | The fader is submaster `n`. Submasters are additive by default; Fader Config can make one inhibitive, which limits its channels to the fader level. |
+| Faders positions | The fader is submaster `n`. Submasters are additive by default; Fader Config can make one inhibitive, which limits its channels to the fader level. In the Sub List a sub can also be given a fader type: Effect Rate, Effect Size, Rate Master (50 % = the cues' own times, 100 % twice as fast, 0 % stopped; for every cue list) or Effect Master (rate and size together). A sub whose level was set by a command, a macro or a Sneak (not by hand) blinks its bump LED until its fader is moved (S9). |
 | Readout | Channel positions: `Fader 3 (Chan 43): 75%`. Faders positions: `Fader 3: 75%` (the number is the submaster number). |
 | Visual | The cap's position is the level. While the fader's bump is on, the cap sits at 100. |
 

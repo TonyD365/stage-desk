@@ -386,7 +386,7 @@ public class DeskBlock extends BaseEntityBlock {
                 if (ch >= 0) {
                     e.chanFader[ch] = Math.max(0, Math.min(100, e.chanFader[ch] + 5 * dir));
                 } else if (e.faderSub(h.index()) >= 0) {
-                    e.setSub(e.faderSub(h.index()), e.subLevel[e.faderSub(h.index())] + 5 * dir);
+                    e.moveSubFader(e.faderSub(h.index()), e.subLevel[e.faderSub(h.index())] + 5 * dir);
                 }
             }
             case "fswitch" -> e.faderMode = Math.floorMod(e.faderMode + dir, 5);
@@ -510,7 +510,7 @@ public class DeskBlock extends BaseEntityBlock {
                 if (ch >= 0) {
                     e.chanFader[ch] = (int) Math.round(h.value());
                 } else if (e.faderSub(h.index()) >= 0) {
-                    e.setSub(e.faderSub(h.index()), (int) Math.round(h.value()));
+                    e.moveSubFader(e.faderSub(h.index()), (int) Math.round(h.value()));
                 }
             }
             case "fswitch" -> {
@@ -859,7 +859,8 @@ public class DeskBlock extends BaseEntityBlock {
                         case 11 -> {
                             int[] seq = {0, Effects.BOUNCE, Effects.REVERSE, Effects.POSITIVE, Effects.NEGATIVE, Effects.RANDOM_GROUP,
                                 Effects.BOUNCE | Effects.REVERSE, Effects.RANDOM_RATE, Effects.CONTINUOUS, Effects.REPEAT_ON_GO,
-                                Effects.CONTINUOUS | Effects.REPEAT_ON_GO};
+                                Effects.CONTINUOUS | Effects.REPEAT_ON_GO, Effects.BUILD, Effects.BREAK_MODE, Effects.BOUNCE_CHANNELS, Effects.FORWARD,
+                                Effects.BUILD | Effects.BREAK_MODE};
                             int i = 0;
                             while (i < seq.length && seq[i] != fx.attrs) {
                                 i++;
@@ -1080,11 +1081,23 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.PATHS -> {
-                if (row == 2 && col >= 30) {
-                    e.setPathVia();
-                } else if (row < DeskEngine.PATHS.length) {
-                    e.tokens.add("PATH");
-                    e.tokens.add(Integer.toString(row));
+                // CP2: a path row picks the path (and puts Path n on the command line); the scrub row moves the Fade display; Replay
+                // plays it from the start; a user path's via colour is set from the picker with a tap on the first column
+                var ps = e.pathList();
+                if (row < ps.size()) {
+                    e.pathSel = ps.get(row);
+                    if (ps.get(row) == 2 && col >= 30) {
+                        e.setPathVia();
+                    } else {
+                        e.tokens.add("PATH");
+                        e.tokens.add(Integer.toString(ps.get(row)));
+                    }
+                } else if (row == ps.size()) {
+                    e.pathPlay = false;
+                    e.pathScrub = (float) Math.max(0, Math.min(100, (col - 20) / (44.5 - 20) * 100));
+                } else if (row == ps.size() + 1) {
+                    e.pathScrub = 0;
+                    e.pathPlay = true;
                 }
             }
             case Displays.CUSTOMDS -> {

@@ -104,7 +104,7 @@
 
 **显示器上的鼠标操作(同 Eos):** 左键点显示器就是点屏幕,手里拿什么都行,不会拆掉控台;其他地方右键和左键一样。**标签工具菜单**(同 Eos):点标签栏最左边的齿轮,或在标签上右键 / 双击,菜单从标签上方弹出:Close Tab、Replace Tab(Tab 1 Live 和 Tab 2 PSD 不能关,是灰的)、Close All Tabs But This、Close All Tabs、Reset Columns(灰:这里的列宽固定)、Lock Frame(新标签不再开在这块屏,除非在浏览器里选)、Open New Tabs In This Frame、Zoom Out / Zoom In(Live:每行 30、25、20、15 或 10 个方块)。Live 标签的最后一行("Live Summary >")打开 Live / Blind 设置:Suppress Target Status Bar、MC Line Wrap、Suppress Target Labels、Show Reference Labels、Group Channels By 5、High Contrast、100 通道模式(关、5x20、4x25)、Reset to Default、Set Current as Default、Reset to Eos Default。点菜单外关闭。**Shift + 右键**显示器进入屏幕模式:视角移到两块屏幕正前方,鼠标解锁,左右键和滚轮直接操作屏幕;按 **Esc** 退出。要拆控台,左键点台面(按键、推子):第一下会弹出提示,1 秒内再点一下才拆除。
 
-**Blind(同 Eos):** 按 `Blind` 打开选中的 Cue(没有就用当前 Cue)作为 Blind 目标;顶栏和命令行变蓝,任何操作都不影响舞台。`Cue 3 Enter`、`CP 4 Enter`(任何调色板或 Preset)、`Sub 2 Enter` 打开别的目标;空命令行按 `Next` / `Last` 在同类目标之间切换。电平、`At + n`、`At Enter`(删除数据)、调色板引用、ML Controls 和编码器都只改目标。数值按目标显示颜色(Cue:move 蓝 / 绿,沿用洋红,Block 白)。Blind 里按 `Format` 多一个表格视图:每个 Cue 一行,通道横排。`Data` 锁定显示调色板引用背后的数值("Data Latched")。选中通道后按 `About` 在右屏打开 About Channel(类型、地址、电平、来源、每个参数)。Live 方块还会显示 `R`(手动值盖过 Cue 的调色板引用)、`I`(被抑制型 Sub 压住)、`t` / `A` / `M`(独立时间、Assert、Mark),正在渐变的数值颜色变浅。
+**Blind(同 Eos):** 按 `Blind` 打开选中的 Cue(没有就用当前 Cue)作为 Blind 目标;顶栏和命令行变蓝,任何操作都不影响舞台。`Cue 3 Enter`、`CP 4 Enter`(任何调色板或 Preset)、`Sub 2 Enter` 打开别的目标;空命令行按 `Next` / `Last` 在同类目标之间切换。电平、`At + n`、`At Enter`(删除数据)、调色板引用、ML Controls 和编码器都只改目标。数值按目标显示颜色(Cue:move 蓝 / 绿,沿用洋红,Block 白)。Blind 里按 `Format` 多一个表格视图:每个 Cue 一行,通道横排。`Data` 锁定显示调色板引用背后的数值("Data Latched")。选中通道后按 `About` 在右屏打开 About Channel(类型、地址、电平、来源、每个参数)。Live 方块还会显示 `R`(手动值盖过 Cue 的调色板引用)、`I`(被抑制型 Sub 压住)、`s`(被已推起的 Exclusive Sub 屏蔽)、`c`(颜色路径:手动红色 / 在 Cue 里蓝色)、`t` / `A` / `M`(独立时间、Assert、Mark),正在渐变的数值颜色变浅。
 
 **Group List(Tab 17):** 打开后命令行变成蓝色的 `BLIND: Group n`,同 Eos。`Group 4` Enter 选中(或新建)组 4,再输入 `7 1 Thru 8 2` Enter 就把这些通道放进去(按输入顺序)。`+ 39` Enter 加到末尾,`- 39` Enter 移除,`11 {Insert Before} 7` Enter 把 11 移到 7 前面(`{Insert After}` 移到后面),`7 Delete` Enter 删除 7,`{Reorder}`、`{Reverse}`、`{Random}` Enter 重新排序,`Label` 命名。`Format` 切换按存储顺序/按编号显示。点一行即选中该组。
 
@@ -332,7 +332,7 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **图形(F5)。** Relative 效果有一个 32 点的图形(-100 到 100),在编辑器里画出来。用这些工具修改后变成 Custom 图案:`Form n`(0 正弦、1 上升斜波、2 方波、3 三角波、4 下降斜波)、`Scale %`、`Size %`(峰值)、`Gamma g`、`Rotate %`、`Smooth n`、`Mirror`、`Subdivide n`、`Draw p At v`(第 p 点)。Focus 效果的图形是 Pan,Tilt 晚四分之一周期;Figure 8 是 Circle 旁边内置的另一条路径。
 
-**属性(F7)。** 点 Attributes 逐个切换。*Continuous Run* 让效果超过 Duration 后继续运行,并在 Cue 列表里没有提到它的 Cue 之间继续运行(只有 Stop FX 能停);*Repeat on Go* 每次播放运行它的 Cue 时从头再开始(否则保持运行);*Random Rate* 给每个通道各自的速度。
+**属性(F7)。** 点 Attributes 逐个切换。*Continuous Run* 让效果超过 Duration 后继续运行,并在 Cue 列表里没有提到它的 Cue 之间继续运行(只有 Stop FX 能停);*Repeat on Go* 每次播放运行它的 Cue 时从头再开始(否则保持运行);*Random Rate* 给每个通道各自的速度。*Build* 让某一步的通道保持在 On 状态直到这一周期重新开始(图表里:该步的通道在步时间之后仍亮着);*Break Mode* 像一个光点滚过静态背景:通道不互相等待,一个淡出时下一个淡入(图表里忽略 Dwell);*Bounce Channels* 通道顺序一次正向、一次反向交替运行;*Forward* 按编程方向运行(它会关掉 Reverse,Reverse 也会关掉它)。
 
 ## Layout Sheet List(Tab 14)
 
@@ -450,6 +450,8 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **Update 选项(T5):** 命令行上有 `Update` 时,软键第 2 页有 `{Break Nested}`。`Update Preset 2 {Break Nested}` 把当前值写进 Preset,并断开它与嵌套 Palette 的关联;`Update Preset 2 {Last Ref}`(或 Setup > Record Defaults > Update Mode 设为 Last Ref)把每个值写回它最后一次调用的 Palette;`{Make Absolute}` 留下不带引用的普通值。
 
+**By Type Palette 在 Blind 里(T6):** 领头通道的数据显示蓝色,通道自己的独立数据白色,跟随者(用领头通道数据的通道)洋红色并显示领头通道的值。
+
 **By Type Palette(T6):** 同一灯型的"领头通道"是第一个有数据的通道。命令行上有该 Palette(或它是 Blind 目标)时,软键第 2 页有 `{Discrete}`(`1 Thru 3 CP 3 Discrete`,或 `CP 3 Discrete` 作用于所选通道:这些通道得到领头通道数据的独立副本)、`{Cleanup}`(删除与领头通道相同的独立数据,作用于所给通道,没给就是全部)和 `{Offset}`。
 
 **放到推子上(T9):** 命令行上写 `CP 3`(或 `IP`、`FP`、`BP`、`Preset`),再按某个推子的 Load 键。Palette 就以一个独立 Sub 的形式放到该推子上(用最后一个空 Sub 号,标签 "CP 3"),并跟随 Palette:录制或 Update 该 Palette 时推子内容同步更新。Shift + Load 取下。
@@ -519,9 +521,11 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 ![Color Paths, tab 33](../images/wiki/doc-tab33.jpg)
 
-**标题:** `Color Paths (tap to use: Cue n Path p)`。两行:`0  Linear (straight through RGB)` 和 `1  Hue (around the colour circle)`。**点击:** 把 `Path 0`、`Path 1` 或 `Path 2` 加入命令行。第 `2` 行 `User: via R G B` 是可编辑的路径:渐变会在中途经过这个颜色。先在 Color Picker 上选好颜色,再点该行右侧的 `[Set from picker]`(x 30 以右)保存(`Path 2 via 0 100 0`)。用法:`Cue n Path 2 Enter`。该颜色随控台保存。
+**标题:** `Color Paths (tap to use: Cue n Path p)`。两行:`0  Linear (straight through RGB)` 和 `1  Hue (around the colour circle)`。**点击:** 把 `Path 0`、`Path 1` 或 `Path 2` 加入命令行。**Fade 预览(CP2)。** 每个路径行都画出它的渐变:从第一个所选通道现在的颜色到手动设定的颜色(没有时是红到蓝)。点路径行选中它(同时把 `Path n` 放到命令行);`Scrub` 行上点击进度条任意位置移动标记,`Replay` 从头播放。列出内置路径 0-7 和用户路径(7 以上)。
 
-**Cue 里按通道设置(CP2)。** `1 Thru 4 Cue 5 Path 2 Enter` 让通道 1 到 4 在 Cue 5 里用 2 号颜色路径,优先于 Cue 自己的 `Cue 5 Path n`;`Path 0` 取消。随 Cue 保存。
+第 `2` 行 `User: via R G B` 是可编辑的路径:渐变会在中途经过这个颜色。先在 Color Picker 上选好颜色,再点该行右侧的 `[Set from picker]`(x 30 以右)保存(`Path 2 via 0 100 0`)。用法:`Cue n Path 2 Enter`。该颜色随控台保存。
+
+**Cue 里按通道设置(CP2)。** `1 Thru 4 Cue 5 Path 2 Enter` 让通道 1 到 4 在 Cue 5 里用 2 号颜色路径,优先于 Cue 自己的 `Cue 5 Path n`;`Path 0` 取消。随 Cue 保存。手动:`1 Thru 4 Path 2 Enter`(或选好通道后点一个路径再按 Enter)给这些通道设路径;下一次 Record / Update 把它写进 Cue。Live 里通道在路径只是手动设定时显示**红色** `c`,在正在播放的 Cue 里有路径时显示**蓝色** `c`。
 
 ## Fader List Display(Tab 35)与 Fader Config(Tab 36)
 

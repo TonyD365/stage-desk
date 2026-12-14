@@ -59,7 +59,23 @@ public final class Effects {
     public static final String[] EXIT = {"Immediate", "Cascade", "Fade by Size", "Fade by Rate", "Fade by Size and Rate", "Stop and Fade",
         "Stop and Hold"};
     /** Attribute flags (Eos effect attributes). */
-    public static final int BOUNCE = 1, REVERSE = 2, POSITIVE = 4, NEGATIVE = 8, RANDOM_GROUP = 16, RANDOM_RATE = 32, CONTINUOUS = 64, REPEAT_ON_GO = 128;
+    public static final int BOUNCE = 1, REVERSE = 2, POSITIVE = 4, NEGATIVE = 8, RANDOM_GROUP = 16, RANDOM_RATE = 32, CONTINUOUS = 64, REPEAT_ON_GO = 128,
+        /** F7: Build keeps a step's channels at their on state until the cycle ends; Break Mode scrolls a spot across a static background
+         * (the channels do not wait for each other: a short tail); Bounce Channels runs the channel order forward, then reverse, on
+         * alternate passes; Forward is the programmed direction (never together with Reverse). */
+        BUILD = 256, BREAK_MODE = 512, BOUNCE_CHANNELS = 1024, FORWARD = 2048;
+
+    /** Sets or clears one attribute flag; Forward and Reverse switch each other off. */
+    public static int toggleAttr(int attrs, int flag) {
+        boolean on = (attrs & flag) == 0;
+        attrs = on ? attrs | flag : attrs & ~flag;
+        if (on && flag == FORWARD) {
+            attrs &= ~REVERSE;
+        } else if (on && flag == REVERSE) {
+            attrs &= ~FORWARD;
+        }
+        return attrs;
+    }
 
     public static final class Effect {
         public int type = RELATIVE, pattern = SINE, param, size = 50, cycle = 20, steps = 4;
@@ -488,6 +504,7 @@ public final class Effects {
 
     /** F3: value of a Step chart for channel position pos (1-based) at tick t of the effect. */
     private float stepChart(Effect e, int pos, int what, float v, double t, int esize) {
+        boolean build = (e.attrs & BUILD) != 0, brk = (e.attrs & BREAK_MODE) != 0;
         double total = 0;
         for (Step st : e.chart) {
             total += Math.max(1, st.stepTime * 2);
@@ -501,8 +518,8 @@ public final class Effects {
                 double lt = t - start;
                 if (lt >= 0) {
                     lt -= Math.floor(lt / total) * total;
-                    double in = st.in * 2, dec = st.decay * 2, hold = st.dwell > 0 ? st.dwell * 2 : Math.max(0, len - in);
-                    double f = lt < in ? lt / in : lt < in + hold ? 1 : lt < in + hold + dec ? 1 - (lt - in - hold) / dec : 0;
+                    double in = st.in * 2, dec = st.decay * 2, hold = st.dwell > 0 && !brk ? st.dwell * 2 : Math.max(0, len - in);
+                    double f = lt < in ? lt / in : build || lt < in + hold ? 1 : lt < in + hold + dec ? 1 - (lt - in - hold) / dec : 0;
                     if (f > best) {
                         best = f;
                         on = st.on;
@@ -630,6 +647,7 @@ public final class Effects {
                     return v;
                 }
             }
+            boolean bch = (e.attrs & BOUNCE_CHANNELS) != 0 && Math.floorMod((long) Math.floor(ph), 2L) == 1;
             if ((e.attrs & BOUNCE) != 0) {
                 double f = ph - Math.floor(ph);
                 ph = Math.floor(ph) + (((long) Math.floor(ph * 2)) % 2 == 0 ? f * 2 : 2 - f * 2) / 2;
@@ -658,8 +676,23 @@ public final class Effects {
             switch (e.type) {
                 case STEP -> {
                     if (what == -1) {
-                        int step = (int) Math.floor(ph * e.steps) % Math.max(1, e.steps);
-                        v = idx % Math.max(1, e.steps) == step ? esize : 0;
+                        int ns = Math.max(1, e.steps);
+                        int step = (int) Math.floorMod((long) Math.floor(ph * ns), (long) ns);
+                        int slot = idx % ns;
+                        if (bch) {
+                            slot = ns - 1 - slot;
+                        }
+                        if ((e.attrs & BREAK_MODE) != 0) {
+                            // a spot scrolling over a static background: it fades from one channel to the next, no waiting
+                            double head = Math.floorMod((long) Math.floor(ph * ns), (long) ns) + (ph * ns - Math.floor(ph * ns));
+                            double dist = Math.abs(head - (slot + 0.5));
+                            dist = Math.min(dist, ns - dist);
+                            v = (float) (esize * Math.max(0, 1 - dist));
+                        } else if ((e.attrs & BUILD) != 0) {
+                            v = slot <= step ? esize : 0; // channels stay on until the cycle starts over
+                        } else {
+                            v = slot == step ? esize : 0;
+                        }
                     }
                 }
                 case ABSOLUTE -> {
@@ -673,7 +706,8 @@ public final class Effects {
                 }
                 default -> {
                     // Trail: Even spreads the groups over one cycle; else trail % of a cycle between groups
-                    double spread = groups > 1 ? (e.trail < 0 ? (double) idx / groups : idx * e.trail / 100.0 / groups) : 0;
+                    int ridx = bch ? groups - 1 - idx : idx;
+                    double spread = groups > 1 ? (e.trail < 0 ? (double) ridx / groups : ridx * e.trail / 100.0 / groups) : 0;
                     boolean pt = (what == DeskEngine.PAN || what == DeskEngine.TILT) && (target == DeskEngine.PAN || target == DeskEngine.TILT);
                     if (pt && (e.pattern == CIRCLE || e.pattern == FIGURE8 || e.pattern == CUSTOM && e.type == FOCUS)) {
                         // a path in pan and tilt: circle, figure of eight, or the drawn graph (tilt a quarter cycle later)

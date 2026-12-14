@@ -29,6 +29,8 @@ final class EngineTests5 {
         snapshots();
         tracking();
         chanPaths();
+        chunk1();
+        fxAttrs();
     }
 
     private static void palettes() {
@@ -384,6 +386,8 @@ final class EngineTests5 {
         fk(e, "REC FOCUSPT 3 ENTER");
         expect("Track: Record Focus Point puts it where the operator stands " + e.message, e.tracking.points.get(3).x == 4 && e.tracking.points.get(3).y == 65.2);
         fk(e, "DEL FOCUSPT 3 ENTER");
+        expect("Track: Delete Focus Point waits for the second Enter " + e.message, e.tracking.points.containsKey(3));
+        fk(e, "ENTER");
         expect("Track: Delete Focus Point " + e.message, !e.tracking.points.containsKey(3));
         expect("Track: the followers are not in the effect list", dev.tonyd365.stagedesk.desk.Effects.isTrack(9001));
     }
@@ -403,5 +407,117 @@ final class EngineTests5 {
         DeskEngine b = new DeskEngine();
         b.load(tag);
         expect("CP2 saved", b.cues.get(1000).chPath.size() == 1 && b.cues.get(1000).chPath.get(1) == 4);
+    }
+
+    /** Second half of batch 4: S3 sub fader kinds, S9 homing and "s", CP2 manual path and Fade display. */
+    private static void chunk1() {
+        DeskEngine e = new DeskEngine();
+        for (int i = 0; i < 4; i++) {
+            e.cycleSubProp(0, 0);
+        }
+        expect("S3 a sub can be a Rate Master " + e.subModeName(0), e.subFxMode[0] == 3 && e.subModeName(0).equals("Rate Master"));
+        e.setSub(0, 100);
+        expect("S3 Rate Master at 100% doubles the cue rate", Math.abs(e.subRateFactor() - 2) < 0.001);
+        e.setSub(0, 25);
+        expect("S3 Rate Master at 25% halves it", Math.abs(e.subRateFactor() - 0.5) < 0.001);
+        e.cycleSubProp(0, 0);
+        expect("S3 Effect Master follows", e.subFxMode[0] == 4 && e.subRateFactor() == 1);
+        e.cycleSubProp(0, 0);
+        expect("S3 and back to Additive", e.subFxMode[0] == 0 && !e.subInhibit[0] && e.subModeName(0).equals("Additive"));
+
+        e = new DeskEngine();
+        e.setSub(5, 60);
+        expect("S9 a sub set by command needs homing", e.subNeedsHoming(5) && e.anySubHoming());
+        e.moveSubFader(5, 60);
+        expect("S9 the fader moved: homed", !e.subNeedsHoming(5) && !e.anySubHoming());
+        e.setSub(5, 20);
+        expect("S9 set again by command: not homed", e.subNeedsHoming(5));
+        e.moveSubFader(5, 20);
+        e.subContent[6][2] = 100;
+        e.subExcl[6] = true;
+        e.setSub(6, 50);
+        expect("S9 an Exclusive sub shields its channels (s)", e.shielded(2) && !e.shielded(3));
+
+        // T6 Blind on a By Type palette: leader blue, discrete white, follower magenta (shows the leader's data)
+        e = new DeskEngine();
+        for (int ch = 0; ch < 3; ch++) {
+            e.type[ch] = 3;
+        }
+        int rs = DeskEngine.palSlot(0, DeskEngine.RED);
+        e.selection = new int[] {0};
+        e.progP[0][DeskEngine.RED] = 80;
+        fk(e, "REC CP 3 ENTER");
+        e.palettes.get("CP").get(3)[DeskEngine.palSlot(1, DeskEngine.RED)] = 50;
+        e.palFlags.put("CP 3", DeskEngine.PAL_BY_TYPE);
+        e.blind = true;
+        e.blindKind = "CP";
+        e.blindKey = 3;
+        expect("T6 Blind: the leader is blue (role 1)", e.blindRole(0, DeskEngine.RED) == 1);
+        expect("T6 Blind: discrete data is white (role 2)", e.blindRole(1, DeskEngine.RED) == 2);
+        expect("T6 Blind: a follower is magenta and shows the leader's value", e.blindRole(2, DeskEngine.RED) == 3 && e.blindValue(2, DeskEngine.RED) == 80);
+        e.palFlags.remove("CP 3");
+        expect("T6 Blind: no By Type, no roles", e.blindRole(2, DeskEngine.RED) == 0 && e.blindValue(2, DeskEngine.RED) < 0);
+
+        e = new DeskEngine();
+        fk(e, "1 AT 5 0 ENTER PATH 3 ENTER");
+        expect("CP2 a color path by hand " + e.message, e.progPath[0] == 3);
+        fk(e, "REC CUE 1 ENTER");
+        expect("CP2 Record stores it in the cue", e.cues.get(1000).chPath.get(0) != null && e.cues.get(1000).chPath.get(0) == 3 && e.progPath[0] == 0);
+        expect("CP2 Fade display: red to blue by default", e.pathColorAt(0, 0) == 0xFF0000 && e.pathColorAt(0, 1) == 0x0000FF);
+        expect("CP2 Via White passes white in the middle", e.pathColorAt(4, 0.5F) == 0xFFFFFF);
+        e.pathScrub = 0;
+        e.pathPlay = true;
+        for (int i = 0; i < 50; i++) {
+            e.tick();
+        }
+        expect("CP2 Replay runs the scrub bar to the end", e.pathScrub == 100 && !e.pathPlay);
+    }
+
+    private static float stepOut(dev.tonyd365.stagedesk.desk.Effects fx, int ch, long tick) {
+        fx.ticks = tick;
+        return fx.apply(ch, -1, 0);
+    }
+
+    /** F7: Build, Break Mode, Bounce Channels and Forward on a four-step effect (40 ticks a cycle, 10 a step). */
+    private static void fxAttrs() {
+        var fx = new dev.tonyd365.stagedesk.desk.Effects();
+        var f = fx.create(50);
+        f.type = dev.tonyd365.stagedesk.desk.Effects.STEP;
+        f.size = 100;
+        f.steps = 4;
+        f.cycle = 20;
+        fx.start(50, new int[] {0, 1, 2, 3});
+        expect("F7 plain step: only the channel of the step is on", stepOut(fx, 2, 25) == 100 && stepOut(fx, 1, 25) == 0 && stepOut(fx, 3, 25) == 0);
+        f.attrs = dev.tonyd365.stagedesk.desk.Effects.BUILD;
+        expect("F7 Build keeps the earlier channels on", stepOut(fx, 0, 25) == 100 && stepOut(fx, 1, 25) == 100 && stepOut(fx, 2, 25) == 100 && stepOut(fx, 3, 25) == 0);
+        expect("F7 Build starts over with the next cycle", stepOut(fx, 0, 45) == 100 && stepOut(fx, 1, 45) == 0);
+        f.attrs = dev.tonyd365.stagedesk.desk.Effects.BREAK_MODE;
+        expect("F7 Break Mode: the spot sits on the first channel at the start", stepOut(fx, 0, 5) == 100 && stepOut(fx, 1, 5) == 0);
+        expect("F7 Break Mode: between two channels both are half up (no waiting)", Math.abs(stepOut(fx, 0, 10) - 50) < 0.5 && Math.abs(stepOut(fx, 1, 10) - 50) < 0.5);
+        f.attrs = dev.tonyd365.stagedesk.desk.Effects.BOUNCE_CHANNELS;
+        expect("F7 Bounce Channels: forward on the first pass", stepOut(fx, 0, 5) == 100 && stepOut(fx, 3, 5) == 0);
+        expect("F7 Bounce Channels: reverse on the second", stepOut(fx, 3, 45) == 100 && stepOut(fx, 0, 45) == 0);
+        expect("F7 Bounce Channels: forward again on the third", stepOut(fx, 0, 85) == 100);
+        f.attrs = dev.tonyd365.stagedesk.desk.Effects.FORWARD;
+        expect("F7 Forward runs as programmed", stepOut(fx, 2, 25) == 100 && stepOut(fx, 1, 25) == 0);
+        int a = dev.tonyd365.stagedesk.desk.Effects.toggleAttr(dev.tonyd365.stagedesk.desk.Effects.REVERSE, dev.tonyd365.stagedesk.desk.Effects.FORWARD);
+        expect("F7 Forward switches Reverse off", (a & dev.tonyd365.stagedesk.desk.Effects.REVERSE) == 0 && (a & dev.tonyd365.stagedesk.desk.Effects.FORWARD) != 0);
+        a = dev.tonyd365.stagedesk.desk.Effects.toggleAttr(a, dev.tonyd365.stagedesk.desk.Effects.REVERSE);
+        expect("F7 Reverse switches Forward off", (a & dev.tonyd365.stagedesk.desk.Effects.FORWARD) == 0 && (a & dev.tonyd365.stagedesk.desk.Effects.REVERSE) != 0);
+
+        // Build on a chart: a step's channels stay on after its step time
+        f.attrs = dev.tonyd365.stagedesk.desk.Effects.BUILD;
+        f.chart.clear();
+        for (int c = 1; c <= 2; c++) {
+            var st = new dev.tonyd365.stagedesk.desk.Effects.Step();
+            st.chans = new int[] {c};
+            st.stepTime = 10;
+            st.in = 0;
+            f.chart.add(st);
+        }
+        f.type = dev.tonyd365.stagedesk.desk.Effects.STEP;
+        expect("F7 Build on a chart keeps step 1's channel on in step 2", stepOut(fx, 0, 30) == 100 && stepOut(fx, 1, 30) == 100);
+        f.attrs = 0;
+        expect("F7 without Build step 1's channel is off in step 2", stepOut(fx, 0, 30) == 0 && stepOut(fx, 1, 30) == 100);
     }
 }
