@@ -330,7 +330,7 @@ public final class SelfTest {
                 {
                     // a tab of monitor 1
                     var bar = dev.tonyd365.stagedesk.ui.Tabs.layoutChrome(dev.tonyd365.stagedesk.ui.Tabs.chrome(ce, 0));
-                    var tab0 = bar.kids.get(0).kids.stream().filter(c -> "tab".equals(c.paint) && Integer.valueOf(0).equals(c.data)).findFirst().orElseThrow();
+                    var tab0 = dev.tonyd365.stagedesk.ui.Tabs.find(bar, "tabBar").kids.stream().filter(c -> "tab".equals(c.paint) && Integer.valueOf(0).equals(c.data)).findFirst().orElseThrow();
                     web.apply(0, new double[] {tab0.x0 + 0.5, (tab0.s0 + tab0.s1) / 2});
                     expect("Web click on a tab of monitor 1 brings it to the front", await(() -> ce.displays.current(0) != dev.tonyd365.stagedesk.desk.Displays.MLCTRL));
                 }
