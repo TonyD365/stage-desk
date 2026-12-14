@@ -78,6 +78,9 @@ final class DisplayRenderer {
         return c != null && x < c[1] && x + PanelDraw.width(t, size) > c[0] && sTop > c[2] && sTop - size < c[3];
     }
 
+    /** The colour of this desk as an sACN source in the Output Viewer. */
+    private static final int SRC_COLOR = 0x3AA6A0;
+
     private static void text(String t, double x, double sTop, double size, int argb) {
         if (under(clip, t, x, sTop, size) || under(clip2, t, x, sTop, size)) {
             return;
@@ -207,7 +210,13 @@ final class DisplayRenderer {
             case Displays.GROUPS -> groupList(e, m);
             case Displays.SUBS -> list(e, m, "Submaster List", new String[] {"Sub", "Label", "Level", "Mode", "Chans", "Button", "Up", "Dwell", "Down", "Pri", "HTP", "Ex"},
                     new double[] {1, 3.5, 10.5, 14, 19.5, 22.5, 27, 30.5, 34.5, 38.5, 41.5, 44.5}, subRows(e));
-            case Displays.HISTORY -> list(e, m, "Command History", new String[] {"#", "Command"}, new double[] {1, 5}, historyRows(e));
+            case Displays.HISTORY -> {
+                List<String[]> hv = historyRows(e);
+                // Eos: undone commands that can be redone are grey, a command that cannot be undone is grey too
+                cellColor = (row, c) -> row < hv.size() && hv.get(row)[2].equals("u") ? 0xFF7A7F88 : row < hv.size() && hv.get(row)[2].equals("r") ? 0xFFF0B030 : TXT;
+                list(e, m, "Command History", new String[] {"#", "Command"}, new double[] {1, 5}, hv);
+                cellColor = null;
+            }
             case Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> {
                 int k = Displays.paletteKind(tab);
                 list(e, m, Displays.def(tab).name(), new String[] {"#", "Chans", "Abs", "Lock", "Type", "Label / Values"},
@@ -225,8 +234,7 @@ final class DisplayRenderer {
                     new double[] {1, 7, 14, 22, 27, 33, 39, 46}, fxStatusRows(e));
             case Displays.FXCHANS -> list(e, m, "Effect Channels", new String[] {"Chan", "Effect", "Type", "Param", "Now"},
                     new double[] {1, 8, 15, 24, 33}, fxChanRows(e));
-            case Displays.PARK -> list(e, m, "Park", new String[] {"Chan / Address", "Parked at", "Scaled", "Channels"},
-                    new double[] {1, 9, 16, 22}, parkRows(e));
+            case Displays.PARK -> parkTab(e, m);
             case Displays.INUSE -> list(e, m, "Channels In Use", new String[] {"Chan", "Level", "Type"}, new double[] {1, 8, 15}, inUseRows(e));
             case Displays.FOCUSPTS -> list(e, m, "Focus Points", new String[] {"#", "Label", "Mode", "Target", "Height", "Lights"},
                     new double[] {1, 5, 14, 20, 36, 40}, focusRows(e));
@@ -1082,20 +1090,77 @@ final class DisplayRenderer {
             for (int c : e.selection) {
                 sel.add(c);
             }
-            int cols = 32, r = (Integer) b.data;
-            double w = 45.6 / cols, h = b.s1 - b.s0, s = b.s1;
+            int cols = 32, r = (Integer) b.data, pick = e.outputAddress();
+            double w = Tabs.OUT_W, h = b.s1 - b.s0, s = b.s1;
             for (int c = 0; c < cols; c++) {
                 int a = r * cols + c, v = Byte.toUnsignedInt(dmx[a]), ch = owner[a + 1];
-                double x = 0.2 + c * w;
+                double x = Tabs.OUT_X0 + c * w;
                 int fill = v == 0 ? 0x000000 : ((40 + v * 215 / 255) << 16) | ((v * 30 / 255) << 8) | (v * 30 / 255);
+                if (a + 1 == pick) {
+                    frame(x, x + w, s - h + 0.04, s + 0.04, 0xFFFFFF, ch >= 0 ? fill : 0x202428);
+                }
                 if (ch >= 0) {
-                    frame(x + 0.04, x + w - 0.04, s - h + 0.08, s, sel.contains(ch) ? 0xF0B030 : 0x3A5A7A, fill);
+                    // patched cells take the colour of their source (this desk's DMX network)
+                    frame(x + 0.04, x + w - 0.04, s - h + 0.08, s, sel.contains(ch) ? 0xF0B030 : SRC_COLOR, fill);
                     textC(Integer.toString(v), x, x + w, s - 0.62, 0.4, v > 160 ? 0xFFFFFFFF : TXT);
                 } else if (v > 0) {
                     rect(x + 0.04, x + w - 0.04, s - h + 0.08, s, fill);
                 }
                 text(Integer.toString(a + 1), x + 0.1, s - 0.12, 0.26, ch >= 0 ? GREY : 0xFF4A4D52);
             }
+        });
+        PAINTERS.put("outBtn", (e, b) -> {
+            frame(b.x0, b.x1, b.s0, b.s1, 0x6A6C72, 0x1E1F23);
+            textC((String) b.data, b.x0, b.x1, b.s1 - 0.3, 0.6, TXT);
+        });
+        PAINTERS.put("outCheck", (e, b) -> {
+            boolean on = (Boolean) b.data;
+            frame(b.x0, b.x0 + 0.9, b.s0 + 0.1, b.s0 + 1.0, 0x8A8C92, 0x000000);
+            if (on) {
+                rect(b.x0 + 0.2, b.x0 + 0.7, b.s0 + 0.3, b.s0 + 0.8, 0xF0A030);
+            }
+            text("Follow Command Line", b.x0 + 1.2, b.s1 - 0.15, 0.55, TXT);
+        });
+        PAINTERS.put("outInfo", (e, b) -> {
+            int a = e.outputAddress();
+            double x = b.x0, s = b.s1;
+            text("Address", x, s, 0.55, ORANGE);
+            s -= 0.9;
+            if (a < 1) {
+                text("none picked", x, s, 0.55, DIM);
+            } else {
+                int abs = e.universe * 512 + a, ch = e.channelAt(abs), v = Byte.toUnsignedInt(e.dmx()[a - 1]);
+                text((e.universe + 1) + "/" + a + "  " + v + " (" + Math.round(v * 100F / 255) + "%)", x, s, 0.55, TXT);
+                s -= 0.8;
+                if (ch >= 0) {
+                    var ft = e.fixture(ch);
+                    int[] sl = ft.slots();
+                    int q = sl[Math.max(0, Math.min(sl.length - 1, abs - e.patch[ch]))];
+                    text("Chan " + (ch + 1) + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]) : ""), x, s, 0.55, TXT);
+                    s -= 0.8;
+                    text(fit(ft.name(), 0.55, b.x1 - x - 0.2), x, s, 0.55, GREY);
+                    s -= 0.8;
+                    String lb = e.chanLabel(ch);
+                    if (!lb.isEmpty()) {
+                        text(fit(lb, 0.55, b.x1 - x - 0.2), x, s, 0.55, GREY);
+                        s -= 0.8;
+                    }
+                } else {
+                    text("not patched", x, s, 0.55, DIM);
+                    s -= 0.8;
+                }
+            }
+            s -= 0.4;
+            text("Sources", x, s, 0.55, ORANGE);
+            s -= 0.9;
+            int n = 0;
+            for (int c = 0; c < DeskEngine.CHANNELS; c++) {
+                n += e.patch[c] > 0 ? 1 : 0;
+            }
+            rect(x, x + 0.6, s - 0.55, s - 0.1, SRC_COLOR);
+            text(fit("StageDesk" + (curBe != null && !curBe.netName.isEmpty() ? " (" + curBe.netName + ")" : ""), 0.55, b.x1 - x - 1), x + 0.9, s, 0.55, TXT);
+            s -= 0.8;
+            text(n + " channels patched", x + 0.9, s, 0.5, GREY);
         });
         // About Channel: patch and type, current value and where it comes from
         PAINTERS.put("aboutChLine", (e, b) -> {
@@ -1714,7 +1779,7 @@ final class DisplayRenderer {
                 }
                 double wMax = (nx < col.length ? col[nx] : 45.5) - col[i] - 0.3;
                 int cc = DisplayRenderer.cellColor == null ? TXT : DisplayRenderer.cellColor.apply(idx, i);
-                if (hist && idx == 0 && !e.undoPending) {
+                if (hist && row.length > 2 && row[2].isEmpty() && idx == firstNormal(d.rows) && !e.undoPending) {
                     cc = 0xFFF0B030; // Eos: the most recent command in gold
                 }
                 text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, cc);
@@ -2220,12 +2285,27 @@ final class DisplayRenderer {
                     addr += "  + P" + pe.getKey() + " " + (pe.getValue()[1] > 0 ? DeskEngine.addrStr(pe.getValue()[1]) : "-");
                 }
             }
+            String attr = e.attrTags(ch) + (e.preheat[ch] > 0 ? " Preheat " + e.preheat[ch] + "%" : ""), txt = patchText(e, ch);
+            // Output: the value of every address of the fixture. The cell runs over the empty Attributes and Text cells after it; what
+            // still does not fit is left out whole value by whole value and counted ("+3"), never shrunk
+            double room = (!attr.isEmpty() ? 37 : !txt.isEmpty() ? 41.5 : 45.5) - 28.5 - 0.4;
             String out = "";
-            if (e.patch[ch] > 0) {
-                out = e.patch[ch] <= all.length ? Integer.toString(all[e.patch[ch] - 1] & 0xFF) + (len > 1 ? " ..." : "") : "";
+            if (e.patch[ch] > 0 && e.patch[ch] <= all.length) {
+                int n = Math.min(len, all.length - e.patch[ch] + 1), shown = 0;
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < n; i++) {
+                    String v = Integer.toString(all[e.patch[ch] - 1 + i] & 0xFF);
+                    String more = i + 1 < n ? " +" + (n - i - 1) : "";
+                    String next = sb + (i > 0 ? " " : "") + v;
+                    if (i > 0 && PanelDraw.width(next + more, 0.7) > room) {
+                        break;
+                    }
+                    sb.append(i > 0 ? " " : "").append(v);
+                    shown++;
+                }
+                out = sb + (shown < n ? " +" + (n - shown) : "");
             }
-            r.add(new String[] {(e.overlaps(ch) ? "! " : "") + (ch + 1), addr, e.fixture(ch).name(), e.chanLabel(ch), out,
-                e.attrTags(ch) + (e.preheat[ch] > 0 ? " Preheat " + e.preheat[ch] + "%" : ""), patchText(e, ch)});
+            r.add(new String[] {(e.overlaps(ch) ? "! " : "") + (ch + 1), addr, e.fixture(ch).name(), e.chanLabel(ch), out, attr, txt});
         }
         return r;
     }
@@ -2370,7 +2450,7 @@ final class DisplayRenderer {
             }
             r.add(new String[] {Integer.toString(n), Integer.toString(en.getValue().size()), pb, cur, pend,
                 Integer.toString(e.priority(n)), e.listProp(n, DeskEngine.L_BACKGROUND) ? "Yes" : "-", e.listProp(n, DeskEngine.L_ASSERT) ? "Yes" : "-",
-                e.listProp(n, DeskEngine.L_HTP) ? "HTP" : "LTP", DeskEngine.LC_BACK_NAMES[e.backFromFirst(n)], DeskEngine.LC_BACK_NAMES[e.goFromLast(n)],
+                (e.listProp(n, DeskEngine.L_HTP) ? "HTP" : "LTP") + (e.listProp(n, DeskEngine.L_SOLO) ? " Solo" : ""), DeskEngine.LC_BACK_NAMES[e.backFromFirst(n)], DeskEngine.LC_BACK_NAMES[e.goFromLast(n)],
                 DeskEngine.LC_STOMP_NAMES[e.listCfg(n, DeskEngine.LC_STOMP)], new String[] {"Prop", "Int", "Man"}[e.masterType(n)]});
         }
         r.add(new String[] {""});
@@ -2395,15 +2475,17 @@ final class DisplayRenderer {
         return r;
     }
 
-    private static List<String[]> historyRows(DeskEngine e) {
-        List<String[]> r = new ArrayList<>();
-        for (int i = e.history.size() - 1; i >= 0; i--) {
-            if (!e.searchText.isEmpty() && !e.history.get(i).toLowerCase().contains(e.searchText.toLowerCase())) {
-                continue; // command-line search
+    private static int firstNormal(List<String[]> rows) {
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).length > 2 && rows.get(i)[2].isEmpty()) {
+                return i;
             }
-            r.add(new String[] {Integer.toString(i + 1), e.history.get(i)});
         }
-        return r;
+        return -1;
+    }
+
+    private static List<String[]> historyRows(DeskEngine e) {
+        return e.historyView();
     }
 
     /** Color Picker, laid out like the reference: chart, brightness bar, tool and library buttons, gels, fields. */
@@ -2590,9 +2672,40 @@ final class DisplayRenderer {
         return Math.round(e.output(ch));
     }
 
+    /** Park display (Eos): two halves, the parked channels and their parameters, then the parked addresses with the channel and
+     * parameter each affects; the parked values are white. */
+    private static void parkTab(DeskEngine e, int m) {
+        List<String[]> rows = parkRows(e);
+        double[] col = {1, 9, 16, 22};
+        Tabs.Table d = new Tabs.Table("Parked Channels", new String[] {"Channel", "Parked at", "Scaled", "Parameters"}, col, rows);
+        d.rowDraw = (b, idx) -> {
+            String[] row = rows.get(idx);
+            double s = b.s1;
+            if (row[4].equals("h")) {
+                // the second half: the parked addresses
+                fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0x3A3B3E, 0x10283C);
+                text("Parked Addresses", 1, s - 0.3, 0.7, 0xFFF0A030);
+                text("Parked at", col[1], s - 0.3, 0.6, GREY);
+                text("Affects", col[2], s - 0.3, 0.6, GREY);
+                return;
+            }
+            if (b.row % 2 == 1) {
+                rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
+            }
+            for (int i = 0; i < 4; i++) {
+                int nx = i + 1;
+                while (nx < 4 && row[nx].isEmpty()) {
+                    nx++;
+                }
+                double w = (nx < 4 ? col[nx] : 45.5) - col[i] - 0.3;
+                text(fit(row[i], 0.7, w), col[i], s - 0.3, 0.7, 0xFFFFFFFF);
+            }
+        };
+        drawTable(e, m, d);
+    }
+
     private static List<String[]> parkRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
-        // Eos Park display: parked channels on top, parked addresses below
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
             if (e.parked[ch] >= 0 || e.parkScale[ch] >= 0 || e.parkP[ch] != 0) {
                 StringBuilder pp = new StringBuilder();
@@ -2601,14 +2714,20 @@ final class DisplayRenderer {
                         pp.append(DeskEngine.PARAMS[q]).append(' ').append(e.parkPV[ch][q]).append("  ");
                     }
                 }
-                r.add(new String[] {"Chan " + (ch + 1), e.parked[ch] >= 0 ? e.parked[ch] + "%" : "", e.parkScale[ch] >= 0 ? e.parkScale[ch] + "%" : "", pp.toString().trim()});
+                r.add(new String[] {"Chan " + (ch + 1), e.parked[ch] >= 0 ? e.parked[ch] + "%" : "", e.parkScale[ch] >= 0 ? e.parkScale[ch] + "%" : "", pp.toString().trim(), "c"});
             }
         }
         if (!e.parkedAddr.isEmpty()) {
-            r.add(new String[] {"Addresses:", "", "", ""});
+            r.add(new String[] {"", "", "", "", "h"});
             e.parkedAddr.forEach((a, v) -> {
                 int ch = e.channelAt(a);
-                r.add(new String[] {"Addr " + DeskEngine.addrStr(a), v + "%", "", ch < 0 ? "" : "Chan " + (ch + 1)});
+                String aff = "";
+                if (ch >= 0) {
+                    int[] sl = e.fixture(ch).slots();
+                    int q = sl[Math.max(0, Math.min(sl.length - 1, a - e.patch[ch]))];
+                    aff = "Chan " + (ch + 1) + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]) : "");
+                }
+                r.add(new String[] {"Addr " + DeskEngine.addrStr(a), v + "%", aff, "", "a"});
             });
         }
         return r;

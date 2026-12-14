@@ -1289,6 +1289,49 @@ public final class DeskEngine {
     /** Turns of the level wheel (for drawing it). */
     public int wheelPos;
     public int universe;
+    /** sACN Output Viewer: the address picked with a tap (1-512 of the universe, 0 none), the selection it was picked under, and
+     * whether the viewer follows the command line. */
+    public int outSel;
+    public int outSelHash;
+    public boolean outFollow = true;
+
+    /** The address the Output Viewer details show: the first selected channel's (Follow Command Line) unless a cell was tapped after
+     * that selection, else the tapped one. 0 none. */
+    public int outputAddress() {
+        if (outFollow && selection.length > 0 && Arrays.hashCode(selection) != outSelHash && patch[selection[0]] > 0) {
+            int rel = patch[selection[0]] - universe * 512;
+            if (rel >= 1 && rel <= 512) {
+                return rel;
+            }
+        }
+        return outSel;
+    }
+
+    /** A tap on an Output Viewer cell: it is picked without going on the command line. */
+    public void outputPick(int a) {
+        outSel = a;
+        outSelHash = Arrays.hashCode(selection);
+    }
+
+    /** The universe box of the Output Viewer: the number typed on the keypad goes to it. */
+    public void outputUniverse(int d) {
+        if (d != 0) {
+            universe = Math.max(0, Math.min(UNIVERSES - 1, universe + d));
+            outSel = 0;
+            return;
+        }
+        if (tokens.size() == 1 && isNumber(tokens.get(0))) {
+            int n = (int) number(tokens, 0);
+            if (n >= 1 && n <= UNIVERSES) {
+                universe = n - 1;
+                tokens.clear();
+                outSel = 0;
+                message = "Universe " + n;
+                return;
+            }
+        }
+        message = "Type a universe number 1-" + UNIVERSES + ", then tap the box";
+    }
     public boolean patchMode;
     /** Group List (Tab 17) showing: the command line edits groups, as Eos's "BLIND: Group n". */
     public boolean groupMode;
@@ -1945,6 +1988,10 @@ public final class DeskEngine {
      * down (Setup > Displays > PSD Time Countdown). */
     public int psdFormat, psdFaderPage;
     public boolean psdCountdown;
+    /** Setup > Displays (Eos): Blind opens on the last cue it showed; Next / Last in Blind step the channels of a selection on the
+     * line; the Magic Sheet the Quick Access wand pops up (0 = the sheet in use); the pop-up Magic Sheet ignores zoom and scroll. */
+    public boolean preserveBlind, blindNextTarget, popNavLock = true;
+    public int popupMagic;
     public static final String[] PSD_FORMATS = {"Expanded Cue List", "Split PSD", "Fader Display"};
     /** Record Defaults > Update Mode: 0 Make Absolute, 1 Ref Only, 2 All, 3 Last Ref. */
     public int updateMode;
@@ -1970,6 +2017,10 @@ public final class DeskEngine {
         updateMode = 0;
         refLabels = groupBy5 = highContrast = true;
         psdCountdown = false;
+        preserveBlind = blindNextTarget = false;
+        popNavLock = true;
+        displays.navLock = true;
+        popupMagic = 0;
         tableView = false;
     }
     private static final int[] PCT_STEPS = {0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100};
@@ -1988,6 +2039,8 @@ public final class DeskEngine {
         {"recordConfirm", "User", "Record Defaults: Record Confirm"}, {"deleteConfirm", "User", "Record Defaults: Delete Confirm"},
         {"updateMode", "User", "Record Defaults: Update Mode"},
         {"refLabels", "User", "Displays: Show Reference Labels"}, {"psdCountdown", "User", "Displays: PSD Time Countdown"},
+        {"preserveBlind", "User", "Displays: Preserve Blind Cue"}, {"blindNextTarget", "User", "Displays: Blind Next/Last Affects Target"},
+        {"popupMagic", "User", "Displays: Popup Magic Sheet"}, {"popNavLock", "User", "Displays: Popup Nav Lock"},
         {"table", "Device", "Displays: Live opens in Table view"}, {"contrast", "Device", "Displays: High Contrast"},
         {"group5", "Device", "Displays: Group channels by 5"}};
     static final int[] TIME_STEPS = {0, 5, 10, 20, 30, 50, 80, 100, 150, 200};
@@ -2018,6 +2071,10 @@ public final class DeskEngine {
             case "track" -> trackMode ? "Yes" : "No";
             case "refLabels" -> refLabels ? "Yes" : "No";
             case "psdCountdown" -> psdCountdown ? "Yes" : "No";
+            case "preserveBlind" -> preserveBlind ? "Yes" : "No";
+            case "blindNextTarget" -> blindNextTarget ? "Yes" : "No";
+            case "popupMagic" -> popupMagic == 0 ? "In use" : "Sheet " + popupMagic;
+            case "popNavLock" -> popNavLock ? "On" : "Off";
             case "table" -> tableView ? "Yes" : "No";
             case "contrast" -> highContrast ? "Yes" : "No";
             case "group5" -> groupBy5 ? "Yes" : "No";
@@ -2051,6 +2108,22 @@ public final class DeskEngine {
             case "track" -> trackMode = !trackMode;
             case "refLabels" -> refLabels = !refLabels;
             case "psdCountdown" -> psdCountdown = !psdCountdown;
+            case "preserveBlind" -> preserveBlind = !preserveBlind;
+            case "blindNextTarget" -> blindNextTarget = !blindNextTarget;
+            case "popupMagic" -> {
+                // the next sheet that exists, then back to "in use"
+                int next = 0;
+                for (int n : msNumbers()) {
+                    if (n > popupMagic && next == 0) {
+                        next = n;
+                    }
+                }
+                popupMagic = next;
+            }
+            case "popNavLock" -> {
+                popNavLock = !popNavLock;
+                displays.navLock = popNavLock;
+            }
             case "table" -> tableView = !tableView;
             case "contrast" -> highContrast = !highContrast;
             case "group5" -> groupBy5 = !groupBy5;
@@ -2164,7 +2237,7 @@ public final class DeskEngine {
     /** Cue list properties (Eos): list -> bits ASSERT (every cue asserts), WRAP (Go after the last cue runs the first), HTP
      * (the list's intensity combines highest-takes-precedence instead of latest-takes-precedence). */
     public final java.util.TreeMap<Integer, Integer> listProps = new java.util.TreeMap<>();
-    public static final int L_ASSERT = 1, L_WRAP = 2, L_HTP = 4, L_BACKGROUND = 8;
+    public static final int L_ASSERT = 1, L_WRAP = 2, L_HTP = 4, L_BACKGROUND = 8, L_SOLO = 16;
     /** More list properties (list -> values): Priority 1-10 (4), Back From First and Go From Last (0 Do Nothing, 1 Cue Out,
      * 2 Wrap, 3 Restore Background; Wrap for Go From Last is the L_WRAP bit), Stomp (0 Disabled, 1 Off, 2 Release) and
      * Master type (0 Proportional, 1 Intensity Master, 2 Manual Master). */
@@ -2285,10 +2358,16 @@ public final class DeskEngine {
 
     /** Live / Blind table categories collapsed with [Data] & a category key: bit 1 Focus, 2 Color, 4 Beam. */
     public int collapsedCats;
+    /** The Summary view shows intensity only. */
+    public boolean sumIntensity;
 
     /** [Data] & a category key: that category's columns collapse in the table (again expands them). Encoder pages
      * Intensity, Focus, Color, Shutter, Image, Form; Shutter / Image / Form are Beam. */
     public void foldCategory(int page) {
+        if (!tableView) {
+            // Summary view (Eos): [Data] and an encoder paging key collapse the tiles to intensity only; again shows every category
+            sumIntensity = page != 0 && !sumIntensity;
+        }
         if (page == 0) {
             collapsedCats = 0;
             message = "All categories expanded";
@@ -2456,6 +2535,10 @@ public final class DeskEngine {
         java.util.Map.entry("MOVESONLY", new String[] {"Moves Only: Go To Cue plays only the channels the cue moves.", "Go To Cue 6 Moves Only Enter"}),
         java.util.Map.entry("USEMARKS", new String[] {"Use Marks: Go To Cue sets the marked channels' parameters first.", "Go To Cue 6 Use Marks Enter"}),
         java.util.Map.entry("ABCLEAN", new String[] {"Autoblock Clean (Cue List Index): removes the blocks that hold nothing new.", "Autoblock Clean"}),
+        java.util.Map.entry("PARTITION", new String[] {"Partition (Cue List Index): Partitioned Control gives users their own channels; this desk has no other users, so every channel is its own.", "Partition"}),
+        java.util.Map.entry("LISTSOLO", new String[] {"Solo Mode (Cue List Index): takes the selected cue list out of sync with other lists, for editing. A toggle.", "Cue 2 / Solo Mode Enter"}),
+        java.util.Map.entry("LISTPROPS", new String[] {"Properties (Cue List Index): opens the properties of the selected cue list.", "Cue 2 / About"}),
+        java.util.Map.entry("LISTEDIT", new String[] {"Edit (Cue List Index): opens a Blind view of the selected cue.", "Blind"}),
         java.util.Map.entry("REFONLY", new String[] {"Ref Only: Update changes the palettes and presets the values refer to, not the cue.", "Update Ref Only Enter"}),
         java.util.Map.entry("UPDALL", new String[] {"All: Update changes the cue and the palettes and presets it refers to.", "Update All Enter"}),
         java.util.Map.entry("LASTREF", new String[] {"Last Ref: Update changes the last palette or preset a value was recalled from.", "Update Last Ref Enter"}),
@@ -2951,10 +3034,17 @@ public final class DeskEngine {
 
     /** [Blind]: the selected cue (else the active one, else the pending one), as Eos opens Blind. */
     private void enterBlind() {
+        // Preserve Blind Cue (Setup > Displays): Blind opens on the cue it showed last time
+        boolean keep = preserveBlind && blindKind.equals("CUE") && blindKey >= 0 && cues.containsKey(blindKey);
         blind = true;
         blindKind = "CUE";
         Integer pend = pending();
         blindList = -1;
+        if (keep) {
+            displays.openAuto(0, Displays.CHANNELS);
+            message = "Blind: " + blindTitle();
+            return;
+        }
         blindKey = selCue >= 0 && cues.containsKey(selCue) ? selCue : current >= 0 ? current : pend != null ? pend : -1;
         displays.openAuto(0, Displays.CHANNELS);
         message = "Blind: " + blindTitle();
@@ -3044,6 +3134,10 @@ public final class DeskEngine {
             case "closeall" -> {
                 t.removeIf(Displays::closable);
                 displays.active[m] = 0;
+            }
+            case "resetcols" -> {
+                displays.scroll[m] = 0;
+                message = "Columns are at their default widths";
             }
             case "lock" -> displays.locked[m] = !displays.locked[m];
             case "newtabs" -> displays.newTabsMon = displays.newTabsMon == m ? -1 : m;
@@ -4662,6 +4756,29 @@ public final class DeskEngine {
     }
     /** Executed command lines, newest last. */
     public final List<String> history = new ArrayList<>();
+    /** The rows of the Command History: a {Redo} button when something was undone, the undone commands (grey), then the commands
+     * newest first (kind "r" button, "u" undone, "" normal); the command-line search keeps only the lines holding its text. */
+    public List<String[]> historyView() {
+        List<String[]> r = new ArrayList<>();
+        String q = searchText.toLowerCase();
+        if (!histRedo.isEmpty()) {
+            r.add(new String[] {"", "{Redo}", "r"});
+            for (int i = 0; i < histRedo.size(); i++) {
+                if (q.isEmpty() || histRedo.get(i).toLowerCase().contains(q)) {
+                    r.add(new String[] {"", histRedo.get(i), "u"});
+                }
+            }
+        }
+        for (int i = history.size() - 1; i >= 0; i--) {
+            if (q.isEmpty() || history.get(i).toLowerCase().contains(q)) {
+                r.add(new String[] {Integer.toString(i + 1), history.get(i), ""});
+            }
+        }
+        return r;
+    }
+
+    /** The commands that were undone and can be redone (grey in the Command History, the next to redo first). */
+    public final List<String> histRedo = new ArrayList<>();
     public boolean highlight;
     private final java.util.ArrayDeque<CompoundTag> undo = new java.util.ArrayDeque<>();
 
@@ -6816,6 +6933,10 @@ public final class DeskEngine {
             case "MOVESONLY" -> "Moves Only";
             case "USEMARKS" -> "Use Marks";
             case "ABCLEAN" -> "Autoblock Clean";
+            case "PARTITION" -> "Partition";
+            case "LISTSOLO" -> "Solo Mode";
+            case "LISTPROPS" -> "Properties";
+            case "LISTEDIT" -> "Edit";
             case "REFONLY" -> "Ref Only";
             case "UPDALL" -> "All";
             case "LASTREF" -> "Last Ref";
@@ -7142,6 +7263,9 @@ public final class DeskEngine {
                     save(now, true);
                     undo.push(now);
                     load(redo.pop());
+                    if (!histRedo.isEmpty()) {
+                        histRedo.remove(histRedo.size() - 1); // the loaded state lists it again
+                    }
                     tokens.clear();
                     message = "Redone";
                 }
@@ -7510,7 +7634,7 @@ public final class DeskEngine {
                     tokens.add(k); // Record [Next]: the next cue number
                     return;
                 }
-                if (blind && tokens.isEmpty()) {
+                if (blind && (tokens.isEmpty() ? !(blindNextTarget && selection.length > 0) : !blindNextTarget && selectionLine())) {
                     blindStep(d);
                     return;
                 }
@@ -7590,6 +7714,20 @@ public final class DeskEngine {
             case "BACK" -> stopBack();
             case "NOTEKEY" -> noteKey();
             case "ABCLEAN" -> autoblockClean();
+            case "PARTITION" -> message = "Partitioned Control is off: this desk has no other users, every channel belongs to it";
+            case "LISTSOLO" -> {
+                toggleListProp(list, L_SOLO);
+                message = "Cue List " + list + (listProp(list, L_SOLO) ? " in Solo Mode" : " out of Solo Mode");
+            }
+            case "LISTPROPS" -> {
+                aboutTarget = "LIST " + list;
+                aboutCh = -1;
+                displays.open(1, Displays.ABOUT);
+            }
+            case "LISTEDIT" -> {
+                enterBlind();
+                syncMode();
+            }
             case "CUTGO" -> go(true);
             case "CUTBACK" -> stopBack(true);
             case "PATCH" -> {
@@ -7715,6 +7853,9 @@ public final class DeskEngine {
                     save(now, true);
                     redo.push(now);
                     load(undo.pop());
+                    if (!history.isEmpty()) {
+                        histRedo.add(history.remove(history.size() - 1));
+                    }
                     tokens.clear();
                     message = "Undone";
                 }
@@ -8317,7 +8458,11 @@ public final class DeskEngine {
         if (t.isEmpty()) {
             return;
         }
-        history.add((patchMode ? "PATCH: " : groupMode ? "BLIND: " : "LIVE: ") + cmd);
+        // Eos: the history lists only completed commands that change manual input or record targets (a plain selection is left out)
+        boolean selOnly = t.stream().allMatch(this::isSelectionToken);
+        if (!selOnly) {
+            history.add((patchMode ? "PATCH: " : groupMode ? "BLIND: " : "LIVE: ") + cmd);
+        }
         lastLine = new ArrayList<>(t);
         lineHist.remove(lastLine);
         lineHist.add(0, lastLine);
@@ -9090,14 +9235,20 @@ public final class DeskEngine {
                 selection = new int[0];
                 walkList = new int[0];
             }
-            undo.push(before);
-            redo.clear();
+            if (!selOnly) {
+                undo.push(before);
+                redo.clear();
+                histRedo.clear();
+            }
             editCount++;
             while (undo.size() > 100) {
                 undo.removeLast();
             }
         } catch (IllegalArgumentException e) {
             message = "Error: " + e.getMessage() + " (" + cmd + ")";
+            if (!selOnly && !history.isEmpty()) {
+                history.remove(history.size() - 1); // a command that failed is not listed
+            }
         }
     }
 
@@ -12225,10 +12376,15 @@ public final class DeskEngine {
         tag.putInt("psdFormat", psdFormat);
         tag.putInt("psdFaderPage", psdFaderPage);
         tag.putBoolean("psdCountdown", psdCountdown);
+        tag.putBoolean("preserveBlind", preserveBlind);
+        tag.putBoolean("blindNextTarget", blindNextTarget);
+        tag.putBoolean("popNavLock", popNavLock);
+        tag.putInt("popupMagic", popupMagic);
         CompoundTag cp = new CompoundTag();
         chParts.forEach((ch, ps) -> ps.forEach((pn, v) -> cp.putIntArray(ch + "." + pn, v)));
         tag.put("chParts", cp);
         tag.putInt("collapsedCats", collapsedCats);
+        tag.putBoolean("sumIntensity", sumIntensity);
         tag.putIntArray("macroEdit", new int[] {macroEdit, macroCursor});
         CompoundTag sfx = new CompoundTag();
         for (int s = 0; s < SUBS; s++) {
@@ -12695,6 +12851,7 @@ public final class DeskEngine {
         macroEdit = me.length == 2 ? me[0] : -1;
         macroCursor = me.length == 2 ? me[1] : 0;
         collapsedCats = tag.getInt("collapsedCats");
+        sumIntensity = tag.getBoolean("sumIntensity");
         chParts.clear();
         CompoundTag cp = tag.getCompound("chParts");
         for (String k : cp.getAllKeys()) {
@@ -12707,6 +12864,11 @@ public final class DeskEngine {
         psdFormat = Math.max(0, Math.min(PSD_FORMATS.length - 1, tag.getInt("psdFormat")));
         psdFaderPage = Math.max(0, Math.min(3, tag.getInt("psdFaderPage")));
         psdCountdown = tag.getBoolean("psdCountdown");
+        preserveBlind = tag.getBoolean("preserveBlind");
+        blindNextTarget = tag.getBoolean("blindNextTarget");
+        popNavLock = !tag.contains("popNavLock") || tag.getBoolean("popNavLock");
+        displays.navLock = popNavLock;
+        popupMagic = tag.getInt("popupMagic");
         int[] st = tag.getIntArray("setupTimes");
         if (st.length == 4) {
             cueTime = st[0];

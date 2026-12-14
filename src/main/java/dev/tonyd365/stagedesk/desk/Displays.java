@@ -379,7 +379,13 @@ public final class Displays {
     /** Tab tools Zoom: per monitor and tab (m * 1000 + tab), -2 (out) .. +2 (in). */
     public final java.util.Map<Integer, Integer> zoom = new java.util.HashMap<>();
 
+    /** Setup > Popup Nav Lock: a pop-up Magic Sheet keeps the normal zoom and scroll. */
+    public boolean navLock = true;
+
     public int zoomOf(int m) {
+        if (pop[m] == SHEET && navLock) {
+            return 0;
+        }
         return zoom.getOrDefault(m * 1000 + current(m), 0);
     }
 

@@ -30,6 +30,7 @@ final class EngineTests6 {
         leftovers();
         sheetZoom();
         home();
+        styleOne();
     }
 
     private static void browser() {
@@ -305,5 +306,77 @@ final class EngineTests6 {
         Displays d2 = new Displays();
         d2.load(nbt);
         expect("B5 C5 Home is saved", d2.monSnaps.size() == 2);
+    }
+
+    /** Style items C19, C21, C26, C30 and the Output Viewer. */
+    private static void styleOne() {
+        DeskEngine e = new DeskEngine();
+        fk(e, "1 AT 5 0 ENTER");
+        fk(e, "CHAN 2 ENTER");
+        expect("B5 C21 the history lists a command that changes levels and not a plain selection " + e.history, e.history.size() == 1);
+        fk(e, "2 AT 6 0 ENTER");
+        fk(e, "UNDO ENTER");
+        var hv = e.historyView();
+        expect("B5 C21 after an Undo the history has a {Redo} row and the undone command in grey " + hv.stream().map(x -> x[2]).toList(),
+                hv.size() >= 3 && hv.get(0)[2].equals("r") && hv.get(1)[2].equals("u"));
+        fk(e, "REDO");
+        expect("B5 C21 Redo brings the command back " + e.histRedo + e.history, e.histRedo.isEmpty() && e.history.size() == 2);
+        // C30: Reset Columns only where a display has columns
+        e.displays.open(0, Displays.PATCH);
+        e.menuMon = 0;
+        e.menuTab = e.displays.active[0];
+        expect("B5 C30 Reset Columns is offered on a list display", DeskLayout.menuRows(e).stream().anyMatch(r -> r.key().equals("resetcols") && r.enabled()));
+        e.displays.open(0, Displays.VKEY);
+        e.menuTab = e.displays.active[0];
+        expect("B5 C30 and not on a display without columns", DeskLayout.menuRows(e).stream().noneMatch(r -> r.key().equals("resetcols")));
+        // C19: Summary view to intensity only
+        DeskEngine s = new DeskEngine();
+        s.tableView = false;
+        s.type[0] = DeskEngine.LIBRARY.size() > 1 ? 1 : 0;
+        boolean tallBefore = DeskLayout.tall(s, 0);
+        s.foldCategory(2);
+        expect("B5 C19 Data + a paging key collapses the Summary to intensity only", s.sumIntensity && !DeskLayout.tall(s, 0));
+        s.foldCategory(1);
+        expect("B5 C19 pressed again it shows every category", !s.sumIntensity && DeskLayout.tall(s, 0) == tallBefore);
+        // C26: Display Setup options
+        for (String k : new String[] {"preserveBlind", "blindNextTarget", "popupMagic", "popNavLock"}) {
+            expect("B5 C26 Setup has " + k, java.util.Arrays.stream(DeskEngine.SETUP).anyMatch(r -> r[0].equals(k)));
+        }
+        DeskEngine b = new DeskEngine();
+        fk(b, "1 AT 5 0 ENTER REC CUE 1 ENTER 1 AT 1 0 0 ENTER REC CUE 2 ENTER");
+        fk(b, "BLIND");
+        b.blindKey = 1000;
+        fk(b, "LIVE BLIND");
+        int without = b.blindKey;
+        b.setupTap("preserveBlind");
+        b.blindKey = 1000;
+        fk(b, "LIVE BLIND");
+        expect("B5 C26 Preserve Blind Cue keeps the cue Blind showed last (" + without + " otherwise) " + b.blindKey, b.blindKey == 1000);
+        b.setupTap("popNavLock");
+        expect("B5 C26 Popup Nav Lock can be switched off", !b.popNavLock && !b.displays.navLock);
+        b.displays.pop[0] = Displays.SHEET;
+        b.displays.zoom.put(Displays.SHEET, 2);
+        expect("B5 C26 with Nav Lock off a pop-up Magic Sheet follows the zoom", b.displays.zoomOf(0) == 2);
+        b.setupTap("popNavLock");
+        expect("B5 C26 with Nav Lock on it keeps the normal zoom", b.displays.zoomOf(0) == 0);
+        // C15 / C8: Output Viewer picks a cell without the command line
+        DeskEngine o = new DeskEngine();
+        o.patch[4] = 5;
+        o.outputPick(5);
+        expect("B5 C15 a picked cell is the Output Viewer address " + o.outputAddress(), o.outputAddress() == 5 && o.tokens.isEmpty());
+        o.selection = new int[] {4};
+        expect("B5 C15 Follow Command Line moves it to the selected channel's address", o.outputAddress() == 5);
+        o.patch[7] = 9;
+        o.selection = new int[] {7};
+        expect("B5 C15 and follows a new selection " + o.outputAddress(), o.outputAddress() == 9);
+        o.outFollow = false;
+        expect("B5 C15 not when Follow is off", o.outputAddress() == 5);
+        o.outputUniverse(1);
+        expect("B5 C15 the universe arrows step the universe", o.universe == 1);
+        var root = dev.tonyd365.stagedesk.ui.Tabs.root(o, 1, Displays.OUTPUT);
+        var rows = new java.util.ArrayList<dev.tonyd365.stagedesk.ui.Box>();
+        collect(root, "outRow", rows);
+        var hit = rows.get(0).hit((dev.tonyd365.stagedesk.ui.Tabs.OUT_X0 + dev.tonyd365.stagedesk.ui.Tabs.OUT_W * 2.5), (rows.get(0).s0 + rows.get(0).s1) / 2);
+        expect("B5 C15 a tap on the third cell of the first row gives address 3 " + hit, hit != null && hit.kind().equals("outcell") && hit.index() == 3);
     }
 }

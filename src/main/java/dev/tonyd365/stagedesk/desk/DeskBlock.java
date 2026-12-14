@@ -684,6 +684,20 @@ public class DeskBlock extends BaseEntityBlock {
                 e.displays.switchWorkspace(h.index());
                 e.syncMode();
             }
+            case "outcell" -> e.outputPick(h.index());
+            case "outuni" -> e.outputUniverse(h.index());
+            case "outfollow" -> e.outFollow = !e.outFollow;
+            case "outabout" -> {
+                // {About}: the console's About for the address picked
+                int a = e.outputAddress(), ch = a > 0 ? e.channelAt(e.universe * 512 + a) : -1;
+                if (ch >= 0) {
+                    e.aboutCh = ch;
+                    e.aboutTarget = "";
+                    e.displays.open(1, Displays.ABOUT);
+                } else {
+                    e.message = "Pick a patched address first";
+                }
+            }
             case "dscustom" -> e.directCustom(h.index());
             case "psdtime" -> {
                 e.psdCountdown = !e.psdCountdown;
@@ -692,6 +706,9 @@ public class DeskBlock extends BaseEntityBlock {
             case "psdpage" -> e.psdFaderPage = Math.floorMod(e.psdFaderPage + h.index(), 4);
             case "qa" -> {
                 e.displays.togglePop(h.index() / 10, h.index() % 10);
+                if (e.displays.pop[h.index() / 10] == Displays.SHEET && e.popupMagic > 0 && e.msNumbers().contains(e.popupMagic)) {
+                    e.msSwitch(e.popupMagic); // Setup > Popup Magic Sheet
+                }
                 e.syncMode();
             }
             case "dopen" -> {
@@ -1184,9 +1201,13 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.HISTORY -> {
-                if (row < e.history.size()) {
-                    String line = e.history.get(e.history.size() - 1 - row);
-                    e.message = line;
+                var hv = e.historyView();
+                if (row < hv.size()) {
+                    if (hv.get(row)[2].equals("r")) {
+                        e.key("REDO");
+                    } else {
+                        e.message = hv.get(row)[1];
+                    }
                 }
             }
             default -> {

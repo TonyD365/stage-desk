@@ -722,20 +722,39 @@ public final class Tabs {
 
     // ---- sACN Output Viewer: 512 cells in rows of 32, the rows that fit scroll ----
 
+    /** Output Viewer cells: 32 across, 16 rows, in the left part of the display; the right part holds the navigation, the details of
+     * the picked address and the sACN sources. */
+    public static final double OUT_X0 = 0.2, OUT_W = 1.04, OUT_PX = 33.9;
+
     public static Box output(DeskEngine e, int m) {
         Box root = rootBox(new Hit("dlist", m, null, 0)).flags(Box.WHEEL);
-        root.add(text(0.5, 40, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "sACN Output Viewer: Universe " + (e.universe + 1)));
+        root.add(text(0.5, 40, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "sACN Output Viewer"));
         Box list = Box.list(1.25, 0, 16, e.displays.scroll[m]);
-        list.x0 = 0.2;
-        list.x1 = 45.8;
+        list.x0 = OUT_X0;
+        list.x1 = OUT_X0 + 32 * OUT_W + 0.1;
         list.s1 = 23.6;
         list.s0 = area(m)[2] - 0.15;
         list.barInside = true;
         list.clip = false;
         for (int r = 0; r < 16; r++) {
-            list.add(Box.at(0, 0, 0, 0).cell(r, 0).noClip().paint("outRow", r));
+            int row = r;
+            list.add(Box.at(0, 0, 0, 0).cell(r, 0).noClip().paint("outRow", r).hit((x, s) -> {
+                int c = (int) Math.floor((x - OUT_X0) / OUT_W);
+                return c < 0 || c > 31 ? new Hit("none", 0, null, 0) : new Hit("outcell", row * 32 + c + 1, null, m);
+            }));
         }
         root.add(list);
+        // right part: universe arrows and box, Follow Command Line, About, details, sources
+        double x0 = OUT_PX, x1 = 45.8, y = 23.6;
+        root.add(Box.at(x0, x0 + 1.6, y - 1.2, y).noClip().paint("outBtn", "<").hit(new Hit("outuni", -1, null, m)));
+        root.add(Box.at(x0 + 1.75, x1 - 1.75, y - 1.2, y).noClip().paint("outBtn", "Universe " + (e.universe + 1)).hit(new Hit("outuni", 0, null, m)));
+        root.add(Box.at(x1 - 1.6, x1, y - 1.2, y).noClip().paint("outBtn", ">").hit(new Hit("outuni", 1, null, m)));
+        y -= 1.5;
+        root.add(Box.at(x0, x1, y - 1.1, y).noClip().paint("outCheck", e.outFollow).hit(new Hit("outfollow", 0, null, m)));
+        y -= 1.4;
+        root.add(Box.at(x0, x0 + 5, y - 1.1, y).noClip().paint("outBtn", "About").hit(new Hit("outabout", 0, null, m)));
+        y -= 1.5;
+        root.add(Box.at(x0, x1, area(m)[2] - 0.15, y).paint("outInfo", null));
         return root;
     }
 

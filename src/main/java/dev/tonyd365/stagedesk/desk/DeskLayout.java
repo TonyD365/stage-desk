@@ -135,7 +135,7 @@ public final class DeskLayout {
         "UNIV+", "UNIV-", "REL", "HILITE", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
         "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
         "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
-        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "SEARCH", "ISIN", "ISNTIN", "CANBE", "OR", "LESS", "GREATER", "ONLYLEV", "ONLYACT", "HTP", "CHCHECK", "CHECK", "FLASHSK", "CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "SELNSUB", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "TYPE", "LOOPB", "LOOPE", "WAITK", "BPM", "LOAD", "FADER", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."));
+        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "PARTITION", "LISTSOLO", "LISTPROPS", "LISTEDIT", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "SEARCH", "ISIN", "ISNTIN", "CANBE", "OR", "LESS", "GREATER", "ONLYLEV", "ONLYACT", "HTP", "CHCHECK", "CHECK", "FLASHSK", "CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "SELNSUB", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "TYPE", "LOOPB", "LOOPE", "WAITK", "BPM", "LOAD", "FADER", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."));
 
     private static java.util.Set<String> withExtra(java.util.Set<String> base) {
         java.util.Set<String> r = new java.util.HashSet<>(base);
@@ -273,6 +273,10 @@ public final class DeskLayout {
             case "MOVESONLY" -> "Moves\nOnly";
             case "USEMARKS" -> "Use\nMarks";
             case "ABCLEAN" -> "Autoblock\nClean";
+            case "PARTITION" -> "Partition";
+            case "LISTSOLO" -> "Solo\nMode";
+            case "LISTPROPS" -> "Properties";
+            case "LISTEDIT" -> "Edit";
             case "REFONLY" -> "Ref Only";
             case "UPDALL" -> "All";
             case "LASTREF" -> "Last Ref";
@@ -609,7 +613,7 @@ public final class DeskLayout {
     /** While Go To Cue is on the line. */
     public static final String[][] GTC_PAGES = {{"MOVESONLY", "USEMARKS", "TIME", "AT", "OUT", "NEXT"}};
     /** In the Cue List Index: Autoblock Clean and friends. */
-    public static final String[][] CUES_PAGES = {{"ABCLEAN", "BLIND", "SELMAN", "STOPFX", "PATCH", "HILITE"}};
+    public static final String[][] CUES_PAGES = {{"PARTITION", "ABCLEAN", "LISTSOLO", "EXECUTE", "LISTPROPS", "LISTEDIT"}};
     /** {Offset} softkeys, while Offset is on the command line. */
     public static final String[][] OFFSET_PAGES = {{"ODD", "EVEN", "REVERSE", "RANDOM", "MIRRORIN", "MIRROROUT"},
         {"CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "MIRRORIN", "MIRROROUT"}};
@@ -764,6 +768,9 @@ public final class DeskLayout {
 
     /** A channel whose fixture has more than intensity: its tile shows the Focus, Color and Beam rows. */
     public static boolean tall(DeskEngine e, int ch) {
+        if (e.sumIntensity && !e.tableView) {
+            return false;
+        }
         for (int q = 0; q < DeskEngine.NP; q++) {
             if (e.fixture(ch).has(q)) {
                 return true;
@@ -956,7 +963,10 @@ public final class DeskLayout {
         r.add(new MenuRow("row", "replace", "Replace Tab", false, cl, null, null));
         r.add(new MenuRow("row", "closeothers", "Close All Tabs But This", false, true, null, null));
         r.add(new MenuRow("row", "closeall", "Close All Tabs", false, true, null, null));
-        r.add(new MenuRow("row", "resetcols", "Reset Columns", false, false, null, null));
+        if (tab >= 0 && dev.tonyd365.stagedesk.ui.Tabs.isTable(e, Displays.base(tab))) {
+            // Eos: only a display that has columns offers them to be reset
+            r.add(new MenuRow("row", "resetcols", "Reset Columns", false, true, null, null));
+        }
         r.add(new MenuRow("row", "lock", "Lock Frame", e.menuMon >= 0 && e.displays.locked[e.menuMon], true, null, null));
         r.add(new MenuRow("row", "newtabs", "Open New Tabs In This Frame", e.displays.newTabsMon == e.menuMon, true, null, null));
         r.add(new MenuRow("zoom", "zoomout", "Zoom Out", false, true, "zoomin", "Zoom In"));
