@@ -655,6 +655,10 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "dplus" -> e.displays.open(h.index(), Displays.BROWSER);
+            case "mspan" -> {
+                int m = (int) h.value(), vc = DeskLayout.sheetCols(e, m);
+                e.displays.panX[m] = Math.max(0, Math.min(DeskLayout.SHEET_COLS - vc, e.displays.panX[m] + h.index()));
+            }
             case "dstype" -> e.dsBanks[h.index()] = (e.dsBanks[h.index()] + 1) % DeskEngine.DS_TYPES.length;
             case "dspage" -> {
                 int b = h.index() / 2;

@@ -625,7 +625,7 @@ final class DisplayRenderer {
                 int r = e.progP[ch][q] >= 0 ? e.progRef[ch][1 + q] : -1;
                 ref = ref == -2 ? r : ref == r ? ref : -1;
                 if (e.progP[ch][q] >= 0) {
-                    color = C_MANUAL;
+                    color = e.manualUpdated(ch, q) ? C_TRACK : C_MANUAL;
                 } else if (color != C_MANUAL && e.playCue() != null) {
                     int pc = paramColor(e, ch, q);
                     color = pc == C_UP ? C_UP : color == C_DEFAULT ? pc : color;
@@ -714,7 +714,7 @@ final class DisplayRenderer {
             return C_DEFAULT; // {Make Null}: grey, ignored by Record
         }
         if (e.prog[ch] >= 0) {
-            return C_MANUAL;
+            return e.manualUpdated(ch, DeskEngine.INT) ? C_TRACK : C_MANUAL;
         }
         if (e.sub(ch) > e.base(ch)) {
             return C_SUB;
@@ -1250,7 +1250,7 @@ final class DisplayRenderer {
                                 int rank = man ? 2 : 1;
                                 if (rank > best) {
                                     best = rank;
-                                    bestColor = man ? C_MANUAL : e.blind ? C_UP : paramColor(e, ch, pq);
+                                    bestColor = man ? (e.manualUpdated(ch, pq) ? C_TRACK : C_MANUAL) : e.blind ? C_UP : paramColor(e, ch, pq);
                                 }
                             }
                             if (best >= 0) {
@@ -1260,7 +1260,7 @@ final class DisplayRenderer {
                         }
                         boolean man = !e.blind && e.progP[ch][q] >= 0;
                         int ref = man ? e.progRef[ch][1 + q] : -1;
-                        int color = man ? C_MANUAL : C_DEFAULT;
+                        int color = man ? (e.manualUpdated(ch, q) ? C_TRACK : C_MANUAL) : C_DEFAULT;
                         if (e.blind) {
                             color = byTypeColor(e, ch, q, e.blindHas(ch, q) ? C_UP : C_TRACK);
                         } else if (!man && e.playCue() != null) {
@@ -1374,10 +1374,15 @@ final class DisplayRenderer {
             rect(1, 45, SHEET_TOP + 0.6, SHEET_TOP + 0.75, 0x404040);
             textC("Stage", 0, 46, SHEET_TOP + 0.55, 0.45, DIM);
         });
+        PAINTERS.put("sheetPan", (e, b) -> {
+            frame(b.x0, b.x1, b.s0, b.s1, 0x6A6C72, 0x1E1F23);
+            textC((String) b.data, b.x0, b.x1, b.s1 - 0.2, 0.6, TXT);
+        });
         PAINTERS.put("sheetCell", (e, b) -> {
             int[] d = (int[]) b.data;
             int cell = d[0], ch = d[1], col = d[2], abs = cell / SHEET_COLS;
             double x = b.x0, t = b.s1;
+            final double SHEET_W = b.x1 - b.x0, SHEET_ROW = b.s1 - b.s0; // the cell at the sheet's zoom
             if (e.layoutEdit) {
                 // edit grid: dotted cell corners, like the Eos magic sheet editor's grid
                 rect(x - 0.04, x + 0.04, t - 0.08, t, 0x3A3A3A);

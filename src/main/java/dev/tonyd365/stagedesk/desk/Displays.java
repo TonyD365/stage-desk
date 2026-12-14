@@ -123,6 +123,8 @@ public final class Displays {
     /** Quick Access pop-ups (Eos: the wand, the beams and the camera at the top of a monitor): a display shown over the front tab of
      * that monitor until the icon is pressed again or a tab is picked (0 none). */
     public final int[] pop = new int[MONITORS];
+    /** The first column the Magic Sheet shows on each monitor (zoomed in, it shows part of its width). */
+    public final int[] panX = new int[MONITORS];
     public static final int[] QUICK = {SHEET, MLCTRL, SNAPSHOTS};
 
     public void togglePop(int m, int i) {
@@ -286,6 +288,7 @@ public final class Displays {
         tag.putInt("tabFocus", focus);
         tag.putBoolean("tabCia", cia);
         tag.putIntArray("tabPop", pop);
+        tag.putIntArray("tabPanX", panX);
         int[] z = new int[zoom.size() * 2];
         int i = 0;
         for (var en : zoom.entrySet()) {
@@ -321,6 +324,9 @@ public final class Displays {
         focus = Math.max(0, Math.min(MONITORS - 1, tag.getInt("tabFocus")));
         cia = tag.getBoolean("tabCia");
         java.util.Arrays.fill(pop, 0);
+        java.util.Arrays.fill(panX, 0);
+        int[] px = tag.getIntArray("tabPanX");
+        System.arraycopy(px, 0, panX, 0, Math.min(MONITORS, px.length));
         int[] pp = tag.getIntArray("tabPop");
         System.arraycopy(pp, 0, pop, 0, Math.min(MONITORS, pp.length));
         zoom.clear();

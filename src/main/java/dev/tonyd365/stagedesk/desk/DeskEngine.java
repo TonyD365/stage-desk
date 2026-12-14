@@ -1192,7 +1192,8 @@ public final class DeskEngine {
     /** Record mode: tracking (true) or cue only. */
     public boolean trackMode = true;
     /** Ticks since the last Go, and when a follow or hang time fires the next Go (-1 none). */
-    private int sinceGo, autoGoAt = -1;
+    private int autoGoAt = -1;
+    private float sinceGo;
     /** The pending cue (what Go runs; -1 = the next one after the current cue) and the selected cue (-1 none), as on Eos. */
     public int pendingKey = -1, selCue = -1;
     /** Go To Cue time in tenths (Setup > Manual Control; Eos default). */
@@ -1533,6 +1534,24 @@ public final class DeskEngine {
     private int selHistoryPos = -1;
     /** [Next] / [Last] walk this list (the selection they started from); [Select Last] gives it back. */
     private int[] walkList = new int[0];
+    /** G2: the element sizes of the walk list, and the element [Next] / [Last] is on. */
+    private int[] walkElems;
+    /** Manual values (+ 1) that an Update put into a cue that is not the active one: shown magenta while they are unchanged. */
+    public final int[] manUpdI = new int[CHANNELS], manUpdP = new int[CHANNELS * NP];
+
+    /** Whether the manual value of a channel's parameter (INT intensity) is one that was updated into an inactive cue. */
+    public boolean manualUpdated(int ch, int q) {
+        return q == INT ? prog[ch] >= 0 && manUpdI[ch] == prog[ch] + 1 : progP[ch][q] >= 0 && manUpdP[ch * NP + q] == progP[ch][q] + 1;
+    }
+    private int walkIdx = -1;
+
+    private int[] walkElem(int i) {
+        int at = 0;
+        for (int j = 0; j < i; j++) {
+            at += walkElems[j];
+        }
+        return Arrays.copyOfRange(walkList, at, at + walkElems[i]);
+    }
     /** [Undo] on an empty line opens the command history with the last command in gold; [Undo] again adds the one before;
      * [Enter] undoes them. */
     public boolean undoPending;
@@ -5773,7 +5792,7 @@ public final class DeskEngine {
             Arrays.fill(masterMoved, 0);
             return true;
         }
-        if (autoGoAt >= 0 && !fades.paused && ++sinceGo >= autoGoAt) {
+        if (autoGoAt >= 0 && !fades.paused && (sinceGo += (float) Math.pow(2, (rate - 50) / 25.0)) >= autoGoAt) {
             autoGoAt = -1;
             go();
             return true;
@@ -7517,6 +7536,29 @@ public final class DeskEngine {
                         return;
                     }
                 }
+                // G2: a list with subgroups is stepped an element at a time (a subgroup is one element)
+                int[] el = elemsFor(selection);
+                boolean cont = walkElems != null && walkIdx >= 0 && walkIdx < walkElems.length && Arrays.stream(walkElems).sum() == walkList.length
+                        && Arrays.equals(selection, walkElem(walkIdx));
+                if (cont || selection.length > 1 && el != null && el.length > 1) {
+                    if (cont) {
+                        walkIdx = Math.floorMod(walkIdx + d, walkElems.length);
+                    } else {
+                        walkList = selection.clone();
+                        walkElems = el.clone();
+                        walkIdx = d > 0 ? 0 : el.length - 1;
+                    }
+                    selection = walkElem(walkIdx);
+                    tokens.clear();
+                    tokens.add("CHAN");
+                    for (int i = 0; i < selection.length; i++) {
+                        if (i > 0) {
+                            tokens.add("PLUS");
+                        }
+                        tokens.add(Integer.toString(selection[i] + 1));
+                    }
+                    return;
+                }
                 int ch;
                 if (selection.length > 1) {
                     // with a list selected, [Next] takes its first channel (and [Last] its last) and keeps the list
@@ -7869,10 +7911,29 @@ public final class DeskEngine {
             startLabel(List.of("GROUP", Integer.toString(groupEdit)));
             return true;
         } else if (t.size() == 1 && (last.equals("REORDER") || last.equals("REVERSE") || last.equals("RANDOM"))) {
-            switch (last) {
-                case "REORDER" -> java.util.Collections.sort(list);
-                case "REVERSE" -> java.util.Collections.reverse(list);
-                default -> java.util.Collections.shuffle(list);
+            int[] sz = groupSubs.get(groupEdit);
+            if (sz != null && Arrays.stream(sz).sum() == list.size()) {
+                // G2: a subgroup is one element: the elements change their order, the channels inside keep theirs
+                List<List<Integer>> els = new ArrayList<>();
+                int at = 0;
+                for (int n : sz) {
+                    els.add(new ArrayList<>(list.subList(at, at + n)));
+                    at += n;
+                }
+                switch (last) {
+                    case "REORDER" -> els.sort(java.util.Comparator.comparingInt(x -> java.util.Collections.min(x)));
+                    case "REVERSE" -> java.util.Collections.reverse(els);
+                    default -> java.util.Collections.shuffle(els);
+                }
+                list.clear();
+                els.forEach(list::addAll);
+                groupSubs.put(groupEdit, els.stream().mapToInt(List::size).toArray());
+            } else {
+                switch (last) {
+                    case "REORDER" -> java.util.Collections.sort(list);
+                    case "REVERSE" -> java.util.Collections.reverse(list);
+                    default -> java.util.Collections.shuffle(list);
+                }
             }
         } else if (ins > 0) {
             int[] move = parseSelection(t.subList(0, ins));
@@ -10150,6 +10211,7 @@ public final class DeskEngine {
             if (cur != null) {
                 throw new IllegalArgumentException("( is not closed");
             }
+            boolean rev = plain.remove("REVERSE");
             int[] r = parseSelection0(plain);
             List<int[]> bl = new ArrayList<>();
             for (List<String> b : blocks) {
@@ -10169,6 +10231,18 @@ public final class DeskEngine {
                 }
                 sizes.add(size);
                 i += size;
+            }
+            if (rev) {
+                // Reverse turns the elements round (a subgroup stays in its own order)
+                List<int[]> els = new ArrayList<>();
+                int at = 0;
+                for (int n : sizes) {
+                    els.add(Arrays.copyOfRange(r, at, at + n));
+                    at += n;
+                }
+                java.util.Collections.reverse(els);
+                r = els.stream().flatMapToInt(Arrays::stream).toArray();
+                java.util.Collections.reverse(sizes);
             }
             selElems = sizes.stream().mapToInt(Integer::intValue).toArray();
             selElemsFor = r.clone();
@@ -11622,6 +11696,15 @@ public final class DeskEngine {
         if (update && ufl >= 1) {
             updatePalettes(ufl);
         }
+        if (update && key != current) {
+            // the manual values that went into a cue that is not active: they stay, shown magenta (Eos) until they change
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                manUpdI[ch] = prog[ch] >= 0 ? prog[ch] + 1 : 0;
+                for (int q = 0; q < NP; q++) {
+                    manUpdP[ch * NP + q] = progP[ch][q] >= 0 ? progP[ch][q] + 1 : 0;
+                }
+            }
+        }
         if (!storeKeepManual && !(update && key != current)) {
             // updating a cue that is not the active one keeps the manual values (they are not yet in the stage)
             if (ufl == 1) {
@@ -11712,8 +11795,18 @@ public final class DeskEngine {
                 }
                 int[] pv = palettes.get(PAL_KINDS[refKind(ref)]).get(refNum(ref));
                 if (pv != null) {
-                    pv[ch * (NP + 1) + slot] = slot == 0 ? Math.round(base(ch)) : Math.round(paramOut(ch, slot - 1));
+                    int val = slot == 0 ? Math.round(base(ch)) : Math.round(paramOut(ch, slot - 1));
+                    pv[ch * (NP + 1) + slot] = val;
                     n++;
+                    // {All} follows the nesting: a preset's value that is a palette's goes into that palette too ({Last Ref} stops at the preset)
+                    int nr = mode == 2 && refKind(ref) == 4 ? presetNest(refNum(ref), ch * (NP + 1) + slot) : -1;
+                    if (nr >= 0 && refKind(nr) < 4) {
+                        int[] np = palettes.get(PAL_KINDS[refKind(nr)]).get(refNum(nr));
+                        if (np != null && np[ch * (NP + 1) + slot] >= 0) {
+                            np[ch * (NP + 1) + slot] = val;
+                            n++;
+                        }
+                    }
                 }
             }
         }

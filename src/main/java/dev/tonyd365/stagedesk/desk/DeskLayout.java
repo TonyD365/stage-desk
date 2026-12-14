@@ -928,7 +928,7 @@ public final class DeskLayout {
         }
         int n = d == Displays.SHEET ? SHEET_COLS : layout ? GRID_COLS : cols(e, m);
         int rows = ((d == Displays.SHEET ? SHEET_CELLS : layout ? LAYOUT_CELLS : e.flexiChans().length) + n - 1) / n;
-        int vis = layout ? layoutRows(d, m) : e.hundredMode == 1 ? 5 : e.hundredMode == 2 ? 4
+        int vis = d == Displays.SHEET ? sheetRows(e, m) : layout ? layoutRows(d, m) : e.hundredMode == 1 ? 5 : e.hundredMode == 2 ? 4
                 : Math.max(1, (int) ((GRID_TOP - gridBottom(e, m)) / (TILE_SHORT * scale(e, m) + 0.3)));
         return Math.max(0, Math.min(e.displays.scroll[m], rows - vis));
     }
@@ -1196,6 +1196,21 @@ public final class DeskLayout {
             return h != null ? h : new Hit("none", 0, null, 0);
         }
         return new Hit("none", 0, null, 0);
+    }
+
+    /** K3: the Magic Sheet's zoom (the tab tools Zoom -2 .. +2) as the factor its cells are drawn at. */
+    public static double sheetScale(DeskEngine e, int m) {
+        return new double[] {0.6, 0.8, 1, 1.4, 1.9}[Math.max(-2, Math.min(2, e.displays.zoomOf(m))) + 2];
+    }
+
+    /** Columns of the Magic Sheet that show at its zoom (zoomed in, the rest are reached with the pan arrows). */
+    public static int sheetCols(DeskEngine e, int m) {
+        return Math.max(1, Math.min(SHEET_COLS, (int) Math.floor(44.5 / (SHEET_W * sheetScale(e, m)))));
+    }
+
+    /** Rows of the Magic Sheet that fit above the tab bar at its zoom. */
+    public static int sheetRows(DeskEngine e, int m) {
+        return Math.max(1, Math.min(40, (int) Math.floor((SHEET_TOP - (TAB_S1 + off(m) + 0.15)) / (SHEET_ROW * sheetScale(e, m)))));
     }
 
     /** Rows of the Layout Sheet or Pixel Preview that fit above the tab bar of monitor {@code m} (at most {@link #LAYOUT_ROWS}). */

@@ -26,6 +26,9 @@ final class EngineTests6 {
         topBar();
         psd();
         directSelects();
+        subgroups();
+        leftovers();
+        sheetZoom();
     }
 
     private static void browser() {
@@ -165,5 +168,101 @@ final class EngineTests6 {
         e.key("REC");
         e.directCustom(1);
         expect("B5 an empty Custom tile takes the target on the line", e.customDs.containsKey(1));
+    }
+
+    private static void subgroups() {
+        DeskEngine e = new DeskEngine();
+        fk(e, "CHAN 1 PLUS LPAREN 2 THRU 4 RPAREN PLUS 5 ENTER");
+        expect("B5 G2 a list with a subgroup selects its channels", java.util.Arrays.equals(e.selection, new int[] {0, 1, 2, 3, 4}));
+        fk(e, "NEXT");
+        expect("B5 G2 [Next] takes the first element", java.util.Arrays.equals(e.selection, new int[] {0}));
+        fk(e, "NEXT");
+        expect("B5 G2 [Next] takes the whole subgroup as one element", java.util.Arrays.equals(e.selection, new int[] {1, 2, 3}));
+        fk(e, "NEXT");
+        expect("B5 G2 [Next] goes on to the last element", java.util.Arrays.equals(e.selection, new int[] {4}));
+        fk(e, "NEXT");
+        expect("B5 G2 [Next] wraps to the first element", java.util.Arrays.equals(e.selection, new int[] {0}));
+        fk(e, "LAST");
+        expect("B5 G2 [Last] steps back a whole element", java.util.Arrays.equals(e.selection, new int[] {4}));
+        fk(e, "LAST");
+        expect("B5 G2 [Last] steps back over the subgroup", java.util.Arrays.equals(e.selection, new int[] {1, 2, 3}));
+        e.key("CLR");
+        e.key("CLR");
+        fk(e, "CHAN 1 PLUS LPAREN 2 THRU 4 RPAREN PLUS 5 REVERSE ENTER");
+        expect("B5 G2 Reverse turns the elements round, a subgroup keeps its order " + java.util.Arrays.toString(e.selection),
+                java.util.Arrays.equals(e.selection, new int[] {4, 1, 2, 3, 0}));
+        e.key("CLR");
+        e.key("CLR");
+        // a group with a subgroup: Reorder sorts by element
+        e.groups.put(DeskEngine.tkey(9), new int[] {9, 1, 2, 3, 0});
+        e.groupSubs.put(DeskEngine.tkey(9), new int[] {1, 3, 1});
+        e.groupMode = true;
+        e.groupEdit = DeskEngine.tkey(9);
+        fk(e, "REORDER ENTER");
+        expect("B5 G2 Reorder sorts a group's elements " + java.util.Arrays.toString(e.groups.get(DeskEngine.tkey(9))),
+                java.util.Arrays.equals(e.groups.get(DeskEngine.tkey(9)), new int[] {0, 1, 2, 3, 9}));
+        fk(e, "REVERSE ENTER");
+        expect("B5 G2 Reverse turns a group's elements round " + java.util.Arrays.toString(e.groups.get(DeskEngine.tkey(9))),
+                java.util.Arrays.equals(e.groups.get(DeskEngine.tkey(9)), new int[] {9, 1, 2, 3, 0}));
+        expect("B5 G2 the element sizes follow", java.util.Arrays.equals(e.groupSubs.get(DeskEngine.tkey(9)), new int[] {1, 3, 1}));
+    }
+
+    private static int ticksToFollow(int rate) {
+        DeskEngine e = new DeskEngine();
+        fk(e, "1 AT 5 0 ENTER REC CUE 1 TIME 0 ENTER 1 AT 1 0 0 ENTER REC CUE 2 TIME 0 ENTER CUE 1 FOLLOW 3 ENTER");
+        e.rate = rate;
+        fk(e, "GOTOCUE 1 TIME 0 ENTER");
+        for (int i = 1; i < 400; i++) {
+            e.tick();
+            if (e.current == 2000) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static void leftovers() {
+        // the master's rate also speeds the follow time (a 3 s follow at 4 times the rate comes after about 0.75 s)
+        int slow = ticksToFollow(50), fast = ticksToFollow(100);
+        expect("B5 follow runs in its recorded time at the default rate " + slow, slow >= 55 && slow <= 65);
+        expect("B5 a faster Rate scales the follow time too " + fast, fast > 0 && fast < slow / 2);
+        // a manual value updated into a cue that is not active shows magenta (tracked) until it changes
+        DeskEngine e = new DeskEngine();
+        fk(e, "1 AT 5 0 ENTER REC CUE 1 ENTER 1 AT 1 0 0 ENTER REC CUE 2 ENTER");
+        fk(e, "GOTOCUE 1 TIME 0 ENTER");
+        for (int i = 0; i < 5; i++) {
+            e.tick();
+        }
+        fk(e, "1 AT 8 0 ENTER UPDATE CUE 2 ENTER");
+        expect("B5 a manual value updated into another cue stays manual " + e.prog[0], e.prog[0] == 80);
+        expect("B5 and is marked as one that went into an inactive cue", e.manualUpdated(0, DeskEngine.INT));
+        fk(e, "1 AT 6 0 ENTER");
+        expect("B5 a new manual value is red again", !e.manualUpdated(0, DeskEngine.INT));
+    }
+
+    private static void sheetZoom() {
+        DeskEngine e = new DeskEngine();
+        e.displays.open(1, Displays.SHEET);
+        int vc0 = DeskLayout.sheetCols(e, 1), vr0 = DeskLayout.sheetRows(e, 1);
+        expect("B5 K3 the Magic Sheet shows all its columns at the normal zoom " + vc0, vc0 == DeskLayout.SHEET_COLS);
+        e.displays.zoom.put(1000 + Displays.SHEET, 2);
+        int vc = DeskLayout.sheetCols(e, 1), vr = DeskLayout.sheetRows(e, 1);
+        expect("B5 K3 zoomed in the sheet shows fewer, bigger cells " + vc + " x " + vr, vc < vc0 && vr < vr0);
+        var root = dev.tonyd365.stagedesk.ui.Tabs.root(e, 1, Displays.SHEET);
+        var cells = new java.util.ArrayList<dev.tonyd365.stagedesk.ui.Box>();
+        collect(root, "sheetCell", cells);
+        expect("B5 K3 the zoomed sheet draws only the cells in view " + cells.size(), cells.size() <= vc * vr && cells.size() > 0);
+        var pans = new java.util.ArrayList<dev.tonyd365.stagedesk.ui.Box>();
+        collect(root, "sheetPan", pans);
+        var right = pans.stream().filter(p -> ">".equals(p.data)).findFirst().orElseThrow();
+        var h = root.hit((right.x0 + right.x1) / 2, (right.s0 + right.s1) / 2);
+        expect("B5 K3 a pan arrow shows when zoomed in", h != null && h.kind().equals("mspan") && h.index() == 1);
+        e.displays.panX[1] = 3;
+        root = dev.tonyd365.stagedesk.ui.Tabs.root(e, 1, Displays.SHEET);
+        cells.clear();
+        collect(root, "sheetCell", cells);
+        expect("B5 K3 panned, the first column in view is the third", cells.stream().anyMatch(c -> ((int[]) c.data)[2] == 3) && cells.stream().noneMatch(c -> ((int[]) c.data)[2] < 3));
+        e.displays.zoom.put(1000 + Displays.SHEET, -2);
+        expect("B5 K3 zoomed out shows more rows " + DeskLayout.sheetRows(e, 1), DeskLayout.sheetRows(e, 1) > vr0);
     }
 }

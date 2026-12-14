@@ -30,7 +30,9 @@ public final class Playback {
     public final long[] moved = new long[CH];
     public final Fades fades = new Fades(play, playP);
     private final Map<Integer, Integer> loopsLeft = new HashMap<>();
-    private int sinceGo, autoGoAt = -1;
+    private int autoGoAt = -1;
+    /** Ticks since the last Go, scaled by the rate (a Rate Master slows or speeds follow and hang times as it does the fades). */
+    private float sinceGo;
     /** Off / Release: the values fade out; the playback owns nothing and lets go of its channels when the fade is done. */
     public boolean releasing;
     public boolean solo;
@@ -337,7 +339,9 @@ public final class Playback {
         if (manualKey >= 0) {
             return manualStep(e);
         }
-        if (autoGoAt >= 0 && !fades.paused && ++sinceGo >= autoGoAt) {
+        float factor = slot >= 0 && e.pbType(this) == DeskEngine.FT_RATE ? e.subLevel[slot] / 50F : 1;
+        factor *= e.subRateFactor();
+        if (autoGoAt >= 0 && !fades.paused && (sinceGo += factor) >= autoGoAt) {
             autoGoAt = -1;
             go(e, ++e.moveStamp);
             return true;
@@ -345,8 +349,6 @@ public final class Playback {
         if (!fades.fading() || fades.paused) {
             return false;
         }
-        float factor = slot >= 0 && e.pbType(this) == DeskEngine.FT_RATE ? e.subLevel[slot] / 50F : 1;
-        factor *= e.subRateFactor();
         fades.tick(factor, e::curveOut);
         if (!fades.fading()) {
             if (releasing) {

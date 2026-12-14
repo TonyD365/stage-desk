@@ -795,26 +795,33 @@ public final class Tabs {
 
     public static Box sheet(DeskEngine e, int m) {
         Box root = rootBox(new Hit("none", 0, null, 0));
-        int top = DeskLayout.gridTop(e, m), vis = DeskLayout.layoutRows(Displays.SHEET, m);
+        int top = DeskLayout.gridTop(e, m), vis = DeskLayout.sheetRows(e, m);
+        double sc = DeskLayout.sheetScale(e, m), cw = SHEET_W * sc, rh = SHEET_ROW * sc;
+        int vcols = DeskLayout.sheetCols(e, m), pan = Math.max(0, Math.min(e.displays.panX[m], SHEET_COLS - vcols));
         int rowsAll = (SHEET_CELLS + SHEET_COLS - 1) / SHEET_COLS;
         Box head = layoutHead(e, m, Displays.SHEET, "Magic Sheet " + e.msCur + (e.labels.getOrDefault("MSHEET " + e.msCur, "").isEmpty() ? "" : ": " + e.labels.get("MSHEET " + e.msCur)),
                 top, vis, rowsAll);
         head.add(Box.at(1, 45, SHEET_TOP + 0.4, SHEET_TOP + 0.9).noClip().paint("sheetStage", null));
+        if (vcols < SHEET_COLS) {
+            // zoomed in: arrows pan the sheet sideways
+            head.add(Box.at(36, 38.5, CONTENT_S1 - 0.8, CONTENT_S1 + 0.05).noClip().paint("sheetPan", "<").hit(new Hit("mspan", -1, null, m)));
+            head.add(Box.at(39, 41.5, CONTENT_S1 - 0.8, CONTENT_S1 + 0.05).noClip().paint("sheetPan", ">").hit(new Hit("mspan", 1, null, m)));
+        }
         root.add(head);
-        Box grid = Box.at(0, 46, SHEET_TOP - vis * SHEET_ROW, SHEET_TOP).noClip().flags(Box.WHEEL);
+        Box grid = Box.at(0, 46, SHEET_TOP - vis * rh, SHEET_TOP).noClip().flags(Box.WHEEL);
         for (int vr = 0; vr < vis; vr++) {
             int abs = top + vr;
-            for (int col = 0; col < SHEET_COLS; col++) {
+            for (int col = pan; col < pan + vcols; col++) {
                 int cell = abs * SHEET_COLS + col;
                 if (cell >= SHEET_CELLS) {
                     break;
                 }
-                double x = 1 + col * SHEET_W + (abs % 2) * SHEET_W / 2, t = SHEET_TOP - vr * SHEET_ROW;
+                double x = 1 + (col - pan) * cw + (abs % 2) * cw / 2 * (vcols == SHEET_COLS ? 1 : 0), t = SHEET_TOP - vr * rh;
                 int ch = DeskEngine.inCell(e.sheetCell, cell);
                 int cover = e.msAnchorOf(cell, -1); // K2: a big object covers several cells; a tap on any of them is a tap on it
                 Hit h = e.layoutEdit ? new Hit("msedit", cell, null, m) : cover >= 0 ? new Hit("msobj", cover, null, m)
                         : ch < 0 ? new Hit("dlist", m, null, 0) : new Hit("grid", ch, Integer.toString(m), 0);
-                grid.add(Box.at(x, x + SHEET_W, t - SHEET_ROW, t).noClip().paint("sheetCell", new int[] {cell, ch, col}).hit(h));
+                grid.add(Box.at(x, x + cw, t - rh, t).noClip().paint("sheetCell", new int[] {cell, ch, col}).hit(h));
             }
         }
         root.add(grid);
