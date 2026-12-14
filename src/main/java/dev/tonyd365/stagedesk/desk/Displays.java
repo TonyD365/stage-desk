@@ -120,6 +120,21 @@ public final class Displays {
 
     /** The Browser (Eos: a window in the CIA, opened with [Displays] {Browser}); it covers the front tab of monitor 2 while open. */
     public boolean cia;
+    /** Quick Access pop-ups (Eos: the wand, the beams and the camera at the top of a monitor): a display shown over the front tab of
+     * that monitor until the icon is pressed again or a tab is picked (0 none). */
+    public final int[] pop = new int[MONITORS];
+    public static final int[] QUICK = {SHEET, MLCTRL, SNAPSHOTS};
+
+    public void togglePop(int m, int i) {
+        int tab = QUICK[i];
+        pop[m] = pop[m] == tab ? 0 : tab;
+        if (pop[m] != 0) {
+            if (m == 1) {
+                cia = false;
+            }
+            focus = m;
+        }
+    }
 
     public void openCia() {
         cia = true;
@@ -130,6 +145,9 @@ public final class Displays {
     public int rawCurrent(int m) {
         if (cia && m == 1) {
             return FILE;
+        }
+        if (pop[m] != 0) {
+            return pop[m];
         }
         List<Integer> t = tabs.get(m);
         return t.isEmpty() ? BROWSER : t.get(Math.min(active[m], t.size() - 1));
@@ -146,6 +164,7 @@ public final class Displays {
 
     /** Opens {@code tab} on monitor m (or brings it forward if it is already open there). */
     public void open(int m, int tab) {
+        pop[m] = 0;
         if (m == 1) {
             cia = false;
         }
@@ -165,6 +184,7 @@ public final class Displays {
     }
 
     public void select(int m, int i) {
+        pop[m] = 0;
         if (m == 1) {
             cia = false;
         }
@@ -265,6 +285,7 @@ public final class Displays {
         tag.putInt("newTabsMon", newTabsMon);
         tag.putInt("tabFocus", focus);
         tag.putBoolean("tabCia", cia);
+        tag.putIntArray("tabPop", pop);
         int[] z = new int[zoom.size() * 2];
         int i = 0;
         for (var en : zoom.entrySet()) {
@@ -299,6 +320,9 @@ public final class Displays {
         newTabsMon = tag.contains("newTabsMon") ? tag.getInt("newTabsMon") : -1;
         focus = Math.max(0, Math.min(MONITORS - 1, tag.getInt("tabFocus")));
         cia = tag.getBoolean("tabCia");
+        java.util.Arrays.fill(pop, 0);
+        int[] pp = tag.getIntArray("tabPop");
+        System.arraycopy(pp, 0, pop, 0, Math.min(MONITORS, pp.length));
         zoom.clear();
         int[] z = tag.getIntArray("tabZoom");
         for (int i = 0; i + 1 < z.length; i += 2) {

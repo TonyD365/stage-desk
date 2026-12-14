@@ -138,9 +138,6 @@ final class DisplayRenderer {
         }
         frame(ix, ix + 1.2, TOP_S0 + 0.2, GLASS_S1 - 0.2, GREY, 0x000000);
         textC(Integer.toString(m + 1), ix, ix + 1.2, GLASS_S1 - 0.35, 0.6, TXT);
-        for (int i = 0; i < 3; i++) {
-            frame(ix + 1.8 + i * 1.6, ix + 3.0 + i * 1.6, TOP_S0 + 0.3, GLASS_S1 - 0.3, i == 0 ? ORANGE : GREY, 0x000000);
-        }
         // the open show's name, with "*" while it has unsaved changes (Eos)
         textC((be.showName.isEmpty() ? "(new show)" : be.showName) + (be.dirty() ? "*" : ""), 0, 46, GLASS_S1 - 0.3, 0.6, blue ? 0xFF4AA8FF : TXT);
         long t = Minecraft.getInstance().level == null ? 0 : (Minecraft.getInstance().level.getDayTime() + 6000) % 24000;
@@ -1458,6 +1455,33 @@ final class DisplayRenderer {
         PAINTERS.put("text", (e, b) -> {
         });
         // frame chrome
+        PAINTERS.put("qaIcon", (e, b) -> {
+            int i = (Integer) b.data;
+            boolean on = e.displays.pop[curM] == Displays.QUICK[i];
+            int c = on ? 0xFFF0A030 : 0xFF9AA0A8;
+            frame(b.x0, b.x1, b.s0, b.s1, on ? ORANGE : GREY, 0x000000);
+            double w = b.x1 - b.x0, h = b.s1 - b.s0, x = b.x0, s = b.s0;
+            switch (i) {
+                case 0 -> { // wand: a stick going up to the right and a star on its tip
+                    for (int k = 0; k < 5; k++) {
+                        rectOver(x + w * (0.15 + 0.12 * k), x + w * (0.25 + 0.12 * k), s + h * (0.15 + 0.11 * k), s + h * (0.25 + 0.11 * k), c);
+                    }
+                    rectOver(x + w * 0.66, x + w * 0.9, s + h * 0.62, s + h * 0.78, c);
+                    rectOver(x + w * 0.74, x + w * 0.82, s + h * 0.52, s + h * 0.9, c);
+                }
+                case 1 -> { // moving light: a lamp with three beams
+                    rectOver(x + w * 0.12, x + w * 0.34, s + h * 0.3, s + h * 0.7, c);
+                    for (int k = 0; k < 3; k++) {
+                        rectOver(x + w * 0.44, x + w * 0.9, s + h * (0.2 + 0.28 * k), s + h * (0.26 + 0.28 * k), c);
+                    }
+                }
+                default -> { // camera: body, lens and the viewfinder bump
+                    rectOver(x + w * 0.15, x + w * 0.85, s + h * 0.15, s + h * 0.7, c);
+                    rectOver(x + w * 0.3, x + w * 0.5, s + h * 0.7, s + h * 0.85, c);
+                    rectOver(x + w * 0.4, x + w * 0.6, s + h * 0.3, s + h * 0.55, 0xFF000000);
+                }
+            }
+        });
         PAINTERS.put("tabBar", (e, b) -> rect(0, 46, b.s0 - 0.15, b.s1 + 0.15, BAR));
         PAINTERS.put("tabGear", (e, b) -> gear(0.7, (b.s0 + b.s1) / 2, e.menuMon == curM ? 0xF0A030 : 0x9A9CA3));
         PAINTERS.put("tab", (e, b) -> {
@@ -1566,7 +1590,8 @@ final class DisplayRenderer {
                 return;
             }
             String[] row = d.rows.get(idx);
-            if (d.title.equals("Command History") && e.undoPending && idx < e.undoCount) {
+            boolean hist = d.title.equals("Command History");
+            if (hist && e.undoPending && idx < e.undoCount) {
                 // the commands [Enter] will undo, in gold
                 fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
             } else if (r % 2 == 1) {
@@ -1579,7 +1604,11 @@ final class DisplayRenderer {
                     nx++; // a cell may run over the empty ones after it
                 }
                 double wMax = (nx < col.length ? col[nx] : 45.5) - col[i] - 0.3;
-                text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, DisplayRenderer.cellColor == null ? TXT : DisplayRenderer.cellColor.apply(idx, i));
+                int cc = DisplayRenderer.cellColor == null ? TXT : DisplayRenderer.cellColor.apply(idx, i);
+                if (hist && idx == 0 && !e.undoPending) {
+                    cc = 0xFFF0B030; // Eos: the most recent command in gold
+                }
+                text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, cc);
             }
         });
         PAINTERS.put("vkey", (e, b) -> {
@@ -1667,6 +1696,13 @@ final class DisplayRenderer {
         PAINTERS.put("tblCount", (e, b) -> {
             Tabs.Table d = curTable;
             int vis = DeskLayout.listRows(curM), off = e.displays.scroll[curM];
+            if (d != null && d.total > vis) {
+                // the scroll bar at the right: the part of the list on show
+                double top = LIST_TOP, bot = LIST_TOP - vis * LIST_ROW_H;
+                rect(45.45, 45.95, bot, top, 0x1C1D20);
+                double h = (top - bot) * vis / d.total, y1 = top - (top - bot) * off / d.total;
+                rect(45.5, 45.9, y1 - h, y1, 0x8A8E96);
+            }
             if (d != null && d.count && d.total > vis) {
                 textR((off + 1) + "-" + Math.min(d.total, off + vis) + " of " + d.total, d.countX, d.countS, 0.55, DIM);
             }

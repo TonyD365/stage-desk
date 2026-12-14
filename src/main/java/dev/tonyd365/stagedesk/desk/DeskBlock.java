@@ -655,6 +655,10 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "dplus" -> e.displays.open(h.index(), Displays.BROWSER);
+            case "qa" -> {
+                e.displays.togglePop(h.index() / 10, h.index() % 10);
+                e.syncMode();
+            }
             case "dopen" -> {
                 int m = h.index() / 1000, tab = h.index() % 1000;
                 if (e.replaceTab >= 0 && e.replaceTab / 32 == m && e.replaceTab % 32 < e.displays.tabs.get(m).size()) {

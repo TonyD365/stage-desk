@@ -275,6 +275,11 @@ public final class DeskHud {
                 yield (q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]) + ": " + v;
             }
             case "dplus" -> "Displays / Controls";
+            case "qa" -> switch (h.index() % 10) {
+                case 0 -> "Quick Access: pop-up Magic Sheet";
+                case 1 -> "Quick Access: pop-up ML Controls";
+                default -> "Quick Access: pop-up Snapshots";
+            };
             case "dopen" -> dev.tonyd365.stagedesk.desk.Displays.def(h.index() % 1000).name() + " [Tab " + h.index() % 1000 + "]";
             case "dlist", "drow" -> "List (scroll to move)";
             case "netpick" -> h.index() < be.netNames.size() ? "Use network: " + be.netNames.get(h.index()) : null;

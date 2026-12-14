@@ -306,6 +306,15 @@ public final class Tabs {
         }
     }
 
+    /** The record target lists (Eos shows them with the blue Blind header). */
+    public static boolean blueList(int tab) {
+        return switch (tab) {
+            case Displays.CUES, Displays.SUBS, Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS, Displays.EFFECTS,
+                    Displays.MACROS, Displays.SNAPSHOTS, Displays.CURVES, Displays.SHEETLIST, Displays.PIXMAPS, Displays.PATHS -> true;
+            default -> false;
+        };
+    }
+
     /** Tabs whose rows are a list the user taps (a row gives {@code drow}). */
     public static boolean isTable(DeskEngine e, int tab) {
         return switch (tab) {
@@ -333,7 +342,11 @@ public final class Tabs {
         root.data = d;
         if (d != null) {
             d.extra.forEach(root::add);
-            root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, d.title));
+            if (blueList(tab)) {
+                // Eos: the record target lists are Blind-type displays, with the blue header
+                root.add(Box.at(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05).style(0x10283C, -1));
+            }
+            root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.7, 0, blueList(tab) ? 0x4AA8FF : ORANGE, d.title));
             for (int i = 0; i < d.head.length; i++) {
                 root.add(text(d.col[i], 45.7, LIST_HEAD, 0.6, 0, GREY, d.head[i]));
             }
@@ -371,6 +384,15 @@ public final class Tabs {
     public static Box chrome(DeskEngine e, int m) {
         double o = off(m);
         Box root = Box.at(0, 46, GLASS_S0, GLASS_S1).noClip();
+        // top bar: the Blind label goes back to Live; the three Quick Access icons (wand, beams, camera) open pop-ups
+        boolean blue = e.blind || e.patchMode;
+        double ix = blue ? 3.0 : 0.4;
+        if (blue) {
+            root.add(Box.at(0.2, 2.8, TOP_S0, GLASS_S1).noClip().hit(new Hit("key", 0, "LIVE", 0)));
+        }
+        for (int i = 0; i < 3; i++) {
+            root.add(Box.at(ix + 1.8 + i * 1.6, ix + 3.0 + i * 1.6, TOP_S0 + 0.3, GLASS_S1 - 0.3).noClip().paint("qaIcon", i).hit(new Hit("qa", m * 10 + i, null, 0)));
+        }
         // tab bar: the tab tools gear, the tabs, the plus
         Box bar = Box.at(0, 46, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabBar", null).hit(new Hit("none", 0, null, 0));
         bar.add(Box.at(0, TAB_X0, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabGear", null).hit(new Hit("dgear", m, null, 0)));

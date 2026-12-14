@@ -23,6 +23,7 @@ final class EngineTests6 {
 
     static void run() {
         browser();
+        topBar();
     }
 
     private static void browser() {
@@ -53,5 +54,28 @@ final class EngineTests6 {
         Displays d3 = new Displays();
         d3.load(c);
         expect("B5 the open browser is part of the synced state", d3.cia);
+    }
+
+    private static void topBar() {
+        DeskEngine e = new DeskEngine();
+        double mid = (DeskLayout.TOP_S0 + DeskLayout.GLASS_S1) / 2;
+        var h = DeskLayout.screen(DeskLayout.S1_U0 + 0.4 + 1.8 + 0.6, mid, e);
+        expect("B5 the first Quick Access icon is a button", h != null && h.kind().equals("qa") && h.index() == 0);
+        h = DeskLayout.screen(DeskLayout.S2_U0 + 0.4 + 1.8 + 1.6 + 1.6 + 0.6, mid, e);
+        expect("B5 the third icon of monitor 2 is the camera", h != null && h.kind().equals("qa") && h.index() == 12);
+        e.displays.togglePop(0, 0);
+        expect("B5 the wand pops the Magic Sheet up over the front tab", e.displays.current(0) == Displays.SHEET && e.displays.tabs.get(0).size() == 1);
+        e.displays.togglePop(0, 1);
+        expect("B5 another icon changes the pop-up", e.displays.current(0) == Displays.MLCTRL);
+        e.displays.togglePop(0, 1);
+        expect("B5 the same icon again closes the pop-up", e.displays.current(0) == Displays.CHANNELS);
+        e.displays.togglePop(0, 2);
+        e.displays.select(0, 0);
+        expect("B5 picking a tab closes the pop-up", e.displays.current(0) == Displays.CHANNELS);
+        fk(e, "BLIND");
+        h = DeskLayout.screen(DeskLayout.S1_U0 + 1.0, mid, e);
+        expect("B5 the Blind label is a button for Live", e.blind && h != null && h.kind().equals("key") && "LIVE".equals(h.key()));
+        e.key(h.key());
+        expect("B5 pressing it goes back to Live", !e.blind);
     }
 }
