@@ -1279,6 +1279,7 @@ public final class SelfTest {
         DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000, null, 1));
         expect("Snapshot recorded", e.snapshots.size() == 1);
         e.displays.close(1, e.displays.active[1]);
+        e.displays.focus = 0;
         keys(d, "FORMAT");
         expect("Format in Live: Table view", e.tableView && !e.format);
         {

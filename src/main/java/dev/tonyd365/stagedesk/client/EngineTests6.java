@@ -124,7 +124,7 @@ final class EngineTests6 {
     private static void directSelects() {
         DeskEngine e = new DeskEngine();
         for (int g = 1; g <= 40; g++) {
-            e.groups.put(g * 1000, new int[] {g});
+            e.groups.put(DeskEngine.tkey(g), new int[] {g});
         }
         e.dsBanks[0] = 0;
         var root = dev.tonyd365.stagedesk.ui.Tabs.root(e, 1, Displays.DIRECT);
@@ -136,7 +136,7 @@ final class EngineTests6 {
         expect("B5 the first button of bank 1 gives dsbtn 0", h != null && h.kind().equals("dsbtn") && h.index() == 0);
         e.selection = new int[0];
         e.directSelect(h.index() / 1000, h.index() % 1000);
-        expect("B5 pressing a group button selects its channels", e.selection.length == 1 && e.selection[0] == 0);
+        expect("B5 pressing a group button selects its channels ", e.selection.length == 1 && e.selection[0] == 1);
         expect("B5 a group that holds the selection is a solid button", e.dsStateKey("GROUP 1 ENTER") == 1);
         e.key("GROUP");
         e.key("2");
