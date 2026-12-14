@@ -494,7 +494,7 @@ public final class SelfTest {
             {"history-redo", "2", "CLR"},
             {"color-spaces", "2", "CLR"},
             {"ml-fold", "2", "CLR"},
-            {"output-side", "2", "CLR"}};
+            {"output-side", "2", "CLR"}, {"gel-picker", "2", "CLR"}, {"cue-partition", "2", "CLR"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -703,7 +703,7 @@ public final class SelfTest {
                         d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MACROS);
                         faceMonitor2(server);
                     }
-                    if (j >= 0 && c[0].matches("home-.*|psd-split|psd-faders|quick-access|about-sections|history-redo|color-spaces|ml-fold|output-side")) {
+                    if (j >= 0 && c[0].matches("home-.*|psd-split|psd-faders|quick-access|about-sections|history-redo|color-spaces|ml-fold|output-side|gel-picker|cue-partition")) {
                         d.engine.tokens.clear();
                         d.engine.message = "";
                     }
@@ -761,6 +761,23 @@ public final class SelfTest {
                         keys(d, "CHAN 1 AT 5 0 ENTER CHAN 2 AT 6 0 ENTER CHAN 3 AT 7 0 ENTER");
                         keys(d, "UNDO UNDO ENTER ENTER");
                         en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.HISTORY);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("gel-picker")) {
+                        var en = d.engine;
+                        en.selection = new int[] {111};
+                        en.gelWin = true;
+                        en.gelLib = 0;
+                        en.gelFind = "";
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.COLOR);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("cue-partition")) {
+                        var en = d.engine;
+                        en.gelWin = false;
+                        keys(d, "CHAN 1 THRU 3 AT 5 0 ENTER REC CUE 1 ENTER CHAN 4 AT 6 0 ENTER REC CUE 2 ENTER");
+                        keys(d, "CHAN 1 THRU 3 REC PARTITION 1 ENTER CUE 1 SLASH PARTITION 1 ENTER CUE 1 SLASH LISTSOLO ENTER");
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.CUES);
                         faceMonitor2(server);
                     }
                     if (c[0].equals("color-spaces")) {

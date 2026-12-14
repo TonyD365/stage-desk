@@ -749,3 +749,12 @@ A two-column list: `DMX network`, `Universe`, `Fixtures on the universe`, `Chann
 A scrolling cheat sheet with the columns `Command` and `Does`, about twenty lines such as
 `1 Thru 10 @ Full Enter`, `Record Cue 5 Time 3 / 5` and `Tab 27 Enter`. Nothing to tap. See
 [Commands](commands.md) for the full list.
+
+
+## Partitions, Solo Mode and the Cue List Index
+
+`Cue 2 / {Partition} 1 Enter` puts cue list 2 in partition 1; `Record Partition 1` with channels selected defines it and `Delete Partition 1` removes it. A list in a partition records and plays only the channels of the partition. `Cue 2 / {Solo Mode} Enter` toggles solo for the list; Go To Cue Out leaves a solo list playing. In the Cue List Index the top half lists the lists, the bottom half the cues of the chosen list; the move column shows L (live), D (dark) or + (both).
+
+## Gel Picker
+
+ML Controls `Gel` (or `Gels` in the Color Picker) opens the Gel Picker window: Rosco (Roscolux, E-Colour+, Roscolene, Cinegel), Lee, GAM and Apollo. Find narrows by number or name, Match chooses Brightest, Spectral or Hybrid. Gel colours come from a public dataset (eosti/color-filter-sds); the catalogue is not complete and the swatches are display colours, not spectral data. A channel coloured from a gel shows `G` until its colour changes. `Tint` and `Spectrum` (Hold Color Point, four or more colour parameters) are in the Color Picker space buttons.

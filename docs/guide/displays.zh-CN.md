@@ -637,3 +637,12 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 ![Manual, tab 100](../images/wiki/doc-tab100.jpg)
 
 一份可滚动的速查表,列为 `Command` 和 `Does`,约二十行,如 `1 Thru 10 @ Full Enter`、`Record Cue 5 Time 3 / 5` 和 `Tab 27 Enter`。没有可点击的东西。完整列表见[命令](commands.zh-CN.md)。
+
+
+## 分区、独奏模式和 Cue List Index
+
+`Cue 2 / {Partition} 1 Enter` 把 Cue 列表 2 放进分区 1；选中通道后 `Record Partition 1` 定义分区，`Delete Partition 1` 删除。属于分区的列表只录制、播放分区内的通道。`Cue 2 / {Solo Mode} Enter` 切换列表的独奏；Go To Cue Out 不影响独奏列表。Cue List Index 上半部分是列表，下半部分是所选列表的 Cue；Move 列显示 L（现场）、D（暗场）或 +（两者）。
+
+## 色纸选择器（Gel Picker）
+
+ML Controls 的 `Gel`（或颜色选择器里的 `Gels`）打开色纸窗口：Rosco（Roscolux、E-Colour+、Roscolene、Cinegel）、Lee、GAM、Apollo。Find 按编号或名称筛选，Match 选 Brightest、Spectral 或 Hybrid。色纸数据来自公开数据集（eosti/color-filter-sds），目录不完整，色块是显示颜色而不是光谱数据。用色纸设色的通道显示 `G`，颜色改变后消失。颜色选择器的 `Tint` 和 `Spectrum`（Hold Color Point，需四个或更多颜色参数）在颜色空间按钮里。

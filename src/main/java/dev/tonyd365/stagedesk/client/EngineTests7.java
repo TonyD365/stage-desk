@@ -33,6 +33,23 @@ final class EngineTests7 {
         encoders();
         clicks();
         gels();
+        faderSnapshot();
+    }
+
+    private static void faderSnapshot() {
+        DeskEngine e = new DeskEngine();
+        fk(e, "1 AT 50 ENTER REC CUE 1 ENTER 2 AT 50 ENTER REC CUE 2 ENTER 3 AT 50 ENTER REC CUE 3 ENTER");
+        e.loadFader(2, 1);
+        e.fpb[2].pending = 3;
+        e.snapshots.put(4, new net.minecraft.nbt.CompoundTag());
+        net.minecraft.nbt.CompoundTag st = e.snapshots.get(4);
+        e.displays.save(st);
+        e.snapshotElements4(st);
+        e.unloadFader(2);
+        expect("C27 the fader is empty before the recall", e.fpb[2] == null);
+        e.recallSnapshot(st);
+        expect("C27 a faders snapshot loads the cue list back on its fader", e.fpb[2] != null && e.fpb[2].list == 1);
+        expect("C27 and keeps its pending cue " + (e.fpb[2] == null ? -1 : e.fpb[2].pending), e.fpb[2] != null && e.fpb[2].pending == 3);
     }
 
     private static void gels() {

@@ -5134,6 +5134,18 @@ public final class DeskEngine {
         if ((el & 2) != 0) {
             st.putInt("sFaderMode", faderMode);
             st.putIntArray("sFaderMap", faderMap.clone());
+            // Eos: a fader snapshot holds what is on the faders, the pending cue of each cue list included
+            int[] fl = new int[SUBS], fc = new int[SUBS], fp = new int[SUBS];
+            for (int i = 0; i < SUBS; i++) {
+                Playback pb = fpb[i];
+                fl[i] = pb == null ? -1 : pb.list;
+                fc[i] = pb == null ? -1 : pb.current;
+                Integer pd = pb == null ? null : pb.pending(this);
+                fp[i] = pd == null ? -1 : pd;
+            }
+            st.putIntArray("sFaderList", fl);
+            st.putIntArray("sFaderCur", fc);
+            st.putIntArray("sFaderPend", fp);
         }
         if ((el & 4) != 0) {
             st.putInt("sEncPage", encPage);
@@ -5168,6 +5180,26 @@ public final class DeskEngine {
         if ((el & 2) != 0 && st.contains("sFaderMap")) {
             faderMode = st.getInt("sFaderMode");
             copy(st.getIntArray("sFaderMap"), faderMap);
+            if (st.contains("sFaderList")) {
+                int[] fl = st.getIntArray("sFaderList"), fc = st.getIntArray("sFaderCur"), fp = st.getIntArray("sFaderPend");
+                for (int i = 0; i < SUBS && i < fl.length; i++) {
+                    if (fl[i] < 0) {
+                        if (fpb[i] != null && fpb[i].list <= TEMP_LIST) {
+                            continue; // a list loaded since stays: the snapshot did not hold it
+                        }
+                        continue;
+                    }
+                    if (!lists.containsKey(fl[i]) || lists.get(fl[i]).isEmpty()) {
+                        continue;
+                    }
+                    if (fpb[i] == null || fpb[i].list != fl[i]) {
+                        loadFader(i, fl[i]);
+                    }
+                    if (fpb[i] != null) {
+                        fpb[i].pending = i < fp.length && fp[i] >= 0 && lists.get(fl[i]).containsKey(fp[i]) ? fp[i] : -1;
+                    }
+                }
+            }
         }
         if ((el & 4) != 0) {
             encPage = st.getInt("sEncPage");
@@ -5175,6 +5207,11 @@ public final class DeskEngine {
         if ((el & 8) != 0 && st.contains("sDsBanks")) {
             copy(st.getIntArray("sDsBanks"), dsBanks);
         }
+    }
+
+    /** Test hook: stores the desk's faders into a snapshot tag. */
+    public void snapshotElements4(CompoundTag st) {
+        captureSnapshot(st, 2);
     }
 
     /** `Snapshot n {Faders} Enter`: switches an element of a recorded snapshot on (recording the desk's present state of it) or off. */

@@ -20,7 +20,13 @@
 - ML Controls: each block folds; the wheel and a scroll bar move through categories. Color Picker: xy, u'v', HS, HSB, RGB and CMY views; gel match Brightest, Spectral or Hybrid; Sort No.
 - Snapshots: record one monitor or both (three `+` rows).
 - Docshots for Home (Layout Options, Monitor Snapshots, Workspaces), Split PSD, Fader Display, Quick Access and the changed views.
-- Not done in this batch: History range select; fader snapshots with pending cues; Cue List Index cue-half columns, real Partition and Solo Mode; encoder Next / Last / Expand / XYZ; gel picker window; real gel catalogues.
+- Cue List Index: the top half lists the cue lists (List, Cues, Playback, Current, Pending, Pri, Bkg, Asrt, Mode, Back 1st, Go Last, Stomp, Master, Solo, Partition), the bottom half the cues of the chosen list with the PSD columns; moves show L (live), D (dark) or + (both).
+- Partitions and Solo Mode: `Cue n / {Partition} p`, `[chans] Record Partition p`, `Delete Partition p`; a partitioned list records and plays only its own channels. `Cue n / {Solo Mode}` toggles solo; Go To Cue Out does not touch a solo list.
+- Encoders: Next and Last (range steps), Expand (frame table on monitor 2, again to return) and XYZ (X, Y, Z encoders move the target of the selected lights). Virtual encoder on ML Controls Pan/Tilt (`V.Enc`).
+- Clickable displays: several clicks select a range, double-click on a row header picks only that row; History rows select down to the clicked one for undo and undoing several commands needs a second Enter; Output Viewer range select.
+- Gel Picker window (ML Controls `Gel`, or `Gels` tool of the Color Picker): library buttons, Find by number or name, Match, scrolling swatch grid. Libraries are Rosco (Roscolux, E-Colour+, Roscolene, Cinegel), Lee, GAM GamColor and Apollo, with the published numbers and names; swatch colours are the dataset's display RGB (eosti/color-filter-sds, MIT), not spectral data. Omitted: Permacolor, OPTI-FLECS, the white diffusions and a few entries that could not be read. Gel dots show on the chart; a channel set from a gel shows "G".
+- Color Picker `Tint` (cooler / warmer, saturation, magenta, hue) and `Spectrum` (emitter bars, grey composite line, gel levels dotted, Hold Color Point; needs four or more colour parameters, so it refuses on RGB).
+- Faders snapshots hold which cue list is on each fader and its pending cue.
 - Rate Master also speeds and slows Follow and Hang times; manual values updated into a cue that is not active show magenta; Update `{All}` also updates the palette nested inside a preset (`{Last Ref}` stops at the preset).
 
 ### Eos audit 2, batch 4 (second half)
