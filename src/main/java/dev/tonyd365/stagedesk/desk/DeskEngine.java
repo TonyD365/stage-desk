@@ -1665,7 +1665,7 @@ public final class DeskEngine {
     }
 
     private boolean isSelectionToken(String x) {
-        return isNumber(x) || x.equals("CHAN") || x.equals("THRU") || x.equals("PLUS") || x.equals("MINUS") || x.equals("GROUP");
+        return isNumber(x) || x.equals("CHAN") || x.equals("THRU") || x.equals("PLUS") || x.equals("MINUS") || x.equals("GROUP") || x.equals("LPAREN") || x.equals("RPAREN");
     }
 
     /** True when the line is a channel / group selection (the keys [Full], [Out] and [Level] can follow without [At]). */
@@ -3607,7 +3607,7 @@ public final class DeskEngine {
     public List<String[]> dsItems(int bank) {
         List<String[]> l = new ArrayList<>();
         switch (dsBanks[bank]) {
-            case 0 -> groups.keySet().forEach(n -> l.add(new String[] {"Group " + tname(n) + lbl("GROUP " + n), "GROUP " + tname(n) + " ENTER"}));
+            case 0 -> groups.keySet().forEach(n -> l.add(new String[] {"Group " + tname(n) + (groupIcon(n).isEmpty() ? "" : " [" + groupIcon(n) + "]") + lbl("GROUP " + n), "GROUP " + tname(n) + " ENTER"}));
             case 1, 2, 3, 4, 5 -> {
                 String k = new String[] {"", "CP", "PRESET", "IP", "FP", "BP"}[dsBanks[bank]];
                 palettes.get(k).keySet().forEach(n -> l.add(new String[] {label(k) + " " + tname(n) + lbl(k + " " + n), k + " " + tname(n) + " ENTER"}));
@@ -8106,6 +8106,8 @@ public final class DeskEngine {
             int remdim = t.indexOf("REMDIM");
             if (t.contains("FOCUSPT") && focusPointCommand(t)) {
                 // a Focus Point command
+            } else if (iconCommand(t)) {
+                // Group n Icon k (G6)
             } else if (msCommand(t)) {
                 // Magic Sheet n, object looks, Quick Layout (K1-K3)
             } else if (textCommand(t)) {
@@ -8653,7 +8655,7 @@ public final class DeskEngine {
                     if (sel.length == 0) {
                         throw new IllegalArgumentException("no channels selected");
                     }
-                    fx.start(n, sel);
+                    fx.start(n, sel, Effects.MANUAL, null, 0, elemsFor(sel));
                     message = "Effect " + n + " (" + Effects.TYPES[fx.effects.get(n).type] + ") on " + sel.length + " ch";
                 }
                 selection = sel;
@@ -9840,8 +9842,18 @@ public final class DeskEngine {
                 throw new IllegalArgumentException("no group " + from);
             }
             groups.put(to, g.clone());
+            if (groupSubs.containsKey(from)) {
+                groupSubs.put(to, groupSubs.get(from).clone());
+            } else {
+                groupSubs.remove(to);
+            }
             if (move && from != to) {
                 groups.remove(from);
+                groupSubs.remove(from);
+                labels.remove("GROUPICON " + from);
+            }
+            if (labels.containsKey("GROUPICON " + from)) {
+                labels.put("GROUPICON " + to, labels.get("GROUPICON " + from));
             }
             message = what + "Group " + tname(from) + " to " + tname(to);
             return;
@@ -9919,7 +9931,83 @@ public final class DeskEngine {
     }
 
     /** Selection with Odd / Even / Reverse / Offset n applied (in this order of the list). */
+    /** G2: the elements of each group (sizes, in channel order) that has subgroups: a subgroup is one element for effects. */
+    public final TreeMap<Integer, int[]> groupSubs = new TreeMap<>();
+    /** The elements of the selection when it has subgroups (valid while the selection is {@link #selElemsFor}), else null. */
+    private int[] selElems;
+    private int[] selElemsFor;
+
+    /** The element sizes of a channel list that is the selection (or a group) with subgroups, else null. */
+    public int[] elemsFor(int[] chans) {
+        return selElems != null && selElemsFor != null && Arrays.equals(chans, selElemsFor) ? selElems : null;
+    }
+
     private int[] parseSelection(List<String> t) {
+        if (t.contains("LPAREN") || t.contains("RPAREN")) {
+            // G2: ( ... ) makes a subgroup: its channels are one element
+            List<String> plain = new ArrayList<>();
+            List<List<String>> blocks = new ArrayList<>();
+            List<String> cur = null;
+            for (String x : t) {
+                if (x.equals("LPAREN")) {
+                    if (cur != null) {
+                        throw new IllegalArgumentException("subgroups cannot sit inside subgroups");
+                    }
+                    cur = new ArrayList<>();
+                } else if (x.equals("RPAREN")) {
+                    if (cur == null || cur.isEmpty()) {
+                        throw new IllegalArgumentException("( ) does not match");
+                    }
+                    blocks.add(cur);
+                    cur = null;
+                } else {
+                    plain.add(x);
+                    if (cur != null) {
+                        cur.add(x);
+                    }
+                }
+            }
+            if (cur != null) {
+                throw new IllegalArgumentException("( is not closed");
+            }
+            int[] r = parseSelection0(plain);
+            List<int[]> bl = new ArrayList<>();
+            for (List<String> b : blocks) {
+                List<String> bb = new ArrayList<>(b);
+                if (!bb.isEmpty() && (bb.get(0).equals("PLUS") || bb.get(0).equals("MINUS"))) {
+                    bb.remove(0);
+                }
+                bl.add(parseSelection0(bb));
+            }
+            List<Integer> sizes = new ArrayList<>();
+            int bi = 0;
+            for (int i = 0; i < r.length;) {
+                int size = 1;
+                if (bi < bl.size() && bl.get(bi).length > 0 && i + bl.get(bi).length <= r.length
+                        && Arrays.equals(Arrays.copyOfRange(r, i, i + bl.get(bi).length), bl.get(bi))) {
+                    size = bl.get(bi++).length;
+                }
+                sizes.add(size);
+                i += size;
+            }
+            selElems = sizes.stream().mapToInt(Integer::intValue).toArray();
+            selElemsFor = r.clone();
+            return r;
+        }
+        int[] r = parseSelection0(t);
+        List<String> pure = new ArrayList<>(t);
+        if (!pure.isEmpty() && pure.get(0).equals("CHAN")) {
+            pure.remove(0);
+        }
+        if (pure.size() == 2 && pure.get(0).equals("GROUP") && isNumber(pure.get(1)) && groupSubs.containsKey(tnum(pure, 1))
+                && groups.containsKey(tnum(pure, 1)) && Arrays.equals(groups.get(tnum(pure, 1)), r)) {
+            selElems = groupSubs.get(tnum(pure, 1));
+            selElemsFor = r.clone();
+        }
+        return r;
+    }
+
+    private int[] parseSelection0(List<String> t) {
         // Offset works per sub-list: 1 Thru 20 Offset Even + 60 Thru 80 Offset 3
         int firstMod = -1, lastOp = -1;
         for (int i = 0; i < t.size(); i++) {
@@ -10303,6 +10391,12 @@ public final class DeskEngine {
                 return;
             }
             groups.put(g, chs.clone());
+            int[] subs = elemsFor(chs);
+            if (subs != null) {
+                groupSubs.put(g, subs.clone());
+            } else {
+                groupSubs.remove(g);
+            }
             if (tt.size() > 2 && tt.get(2).equals("LABEL")) {
                 startLabel(List.of("GROUP", Integer.toString(g)));
             }
@@ -11636,7 +11730,9 @@ public final class DeskEngine {
             List<Integer> ns = deleteKeys(t, 1, groups::containsKey, () -> new ArrayList<>(groups.keySet()), true, "group");
             for (int g : ns) {
                 groups.remove(g);
+                groupSubs.remove(g);
                 labels.remove("GROUP " + g);
+                labels.remove("GROUPICON " + g);
             }
             message = "Deleted Group " + names(ns, true);
             return;
@@ -12076,6 +12172,9 @@ public final class DeskEngine {
         CompoundTag gr = new CompoundTag();
         groups.forEach((k, v) -> gr.putIntArray(Integer.toString(k), v));
         tag.put("groups", gr);
+        CompoundTag gsb = new CompoundTag();
+        groupSubs.forEach((k, v) -> gsb.putIntArray(Integer.toString(k), v));
+        tag.put("groupSubs", gsb);
         CompoundTag pals = new CompoundTag();
         palettes.forEach((k, m) -> {
             CompoundTag c = new CompoundTag();
@@ -12552,6 +12651,11 @@ public final class DeskEngine {
                 groups.put(Integer.parseInt(k), gr.getIntArray(k));
             }
         }
+        groupSubs.clear();
+        CompoundTag gsl = tag.getCompound("groupSubs");
+        for (String k : gsl.getAllKeys()) {
+            groupSubs.put(Integer.parseInt(k), gsl.getIntArray(k));
+        }
         int[] f = tag.getIntArray("fade");
         int[] ff = tag.getIntArray("fadeFrom"), ftt = tag.getIntArray("fadeTo");
         fades.load(tag, "fades");
@@ -12989,6 +13093,40 @@ public final class DeskEngine {
     /** A channel's label (Eos: [n] [Label] in Patch), "" none. */
     public String chanLabel(int ch) {
         return labels.getOrDefault("CHAN " + (ch + 1), "");
+    }
+
+    /** G6: the symbols a group can carry on its Direct Select button and in the Group List. */
+    public static final String[] GROUP_ICONS = {"", "*", "+", "#", "o", "^", "v", "<", ">", "=", "~", "x", "!"};
+
+    public String groupIcon(int g) {
+        String v = labels.getOrDefault("GROUPICON " + g, "");
+        return v.isEmpty() ? "" : GROUP_ICONS[Math.max(0, Math.min(GROUP_ICONS.length - 1, parseIntOr(v)))];
+    }
+
+    /** {@code Group n Icon k Enter} (G6): k 1-12 is a symbol, 0 takes it off. */
+    private boolean iconCommand(List<String> t) {
+        int ii = t.indexOf("ICONK");
+        if (ii < 0) {
+            return false;
+        }
+        if (ii < 2 || !t.get(0).equals("GROUP") || ii + 2 > t.size()) {
+            throw new IllegalArgumentException("Group n Icon 1-12");
+        }
+        int g = tnum(t.subList(0, ii), 1);
+        int k = (int) number(List.of(String.join("", t.subList(ii + 1, t.size()))), 0);
+        if (!groups.containsKey(g)) {
+            throw new IllegalArgumentException("no group " + tname(g));
+        }
+        if (k < 0 || k >= GROUP_ICONS.length) {
+            throw new IllegalArgumentException("Icon 0 - " + (GROUP_ICONS.length - 1));
+        }
+        if (k == 0) {
+            labels.remove("GROUPICON " + g);
+        } else {
+            labels.put("GROUPICON " + g, Integer.toString(k));
+        }
+        message = "Group " + tname(g) + (k == 0 ? ": icon off" : ": icon " + GROUP_ICONS[k]);
+        return true;
     }
 
     /** P19: a channel's text field 1-10 (Patch {Text n}), "" none. */

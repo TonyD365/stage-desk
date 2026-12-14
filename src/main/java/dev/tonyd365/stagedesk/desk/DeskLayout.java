@@ -518,7 +518,8 @@ public final class DeskLayout {
         {"ODD", "EVEN", "REVERSE", "OFFSET", "REMDIM", "TRACE"},
         {"MAKEMAN", "MAKEABS", "MAKENULL", "CHCHECK", "PARK", "FLASHSK"},
         {"CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "QONLY", "TRACE"},
-        {"FOCUSPT", "TRACKK", "HEIGHTK", "FIXEDK", "MSHEET"}};
+        {"FOCUSPT", "TRACKK", "HEIGHTK", "FIXEDK", "MSHEET"},
+        {"LPAREN", "RPAREN", "ICONK"}};
     /** The Magic Sheet editor (edit mode): sheets, object looks and quick placing. */
     public static final String[][] MS_PAGES = {{"MSHEET", "MSSIZE", "MSSHAPE", "MSFONT", "MSCOLOR", "QLAYOUT"},
         {"QTARGET", "MSBTN", "MSSOFT", "MSCMD", "MSFADER", "PIXMAPK"}, {"LABEL", "SNAPSHOT", "GROUP", "MACRO", "CP", "PRESET"}};
@@ -626,7 +627,8 @@ public final class DeskLayout {
     /** Group List softkeys, as on Eos. */
     public static final String[] GROUP_SOFT = {"INSBEFORE", "INSAFTER", "REORDER", "REVERSE", "RANDOM", "FORMAT"};
     /** Group List, {Offset} page (More SK): Offset and its sub-group words. */
-    public static final String[][] GROUP_PAGES = {GROUP_SOFT, {"OFFSET", "ODD", "EVEN", "MIRRORIN", "CHPERGRP", "INTERLEAVE"}};
+    public static final String[][] GROUP_PAGES = {GROUP_SOFT, {"OFFSET", "ODD", "EVEN", "MIRRORIN", "CHPERGRP", "INTERLEAVE"},
+        {"LPAREN", "RPAREN", "ICONK"}};
 
     /** Palette softkeys (Eos palette list): the palette's options. */
     /** Macro Editor softkeys. */

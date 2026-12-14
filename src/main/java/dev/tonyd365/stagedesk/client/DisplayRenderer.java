@@ -2169,10 +2169,23 @@ final class DisplayRenderer {
             } else if (b.row % 2 == 1) {
                 rect(0.3, 45.7, s - LIST_ROW_H, s, 0x0E0E10);
             }
-            text(DeskEngine.tname(k), col[0], s - 0.3, 0.7, ed ? ORANGE : TXT);
+            text(DeskEngine.tname(k) + (e.groupIcon(k).isEmpty() ? "" : " " + e.groupIcon(k)), col[0], s - 0.3, 0.7, ed ? ORANGE : TXT);
             text(fit(e.labels.getOrDefault("GROUP " + k, ""), 0.65, col[2] - col[1] - 0.3), col[1], s - 0.32, 0.65, TXT);
             text(Integer.toString(v.length), col[2], s - 0.32, 0.65, DIM);
             StringBuilder sb = new StringBuilder();
+            int[] subs = e.groupSubs.get(k);
+            if (subs != null && !e.groupNumeric) {
+                // G2: a subgroup is written in parentheses
+                int at = 0;
+                for (int sz : subs) {
+                    sb.append(sb.isEmpty() ? "" : ", ").append(sz > 1 ? "(" : "");
+                    for (int q = 0; q < sz && at < v.length; q++, at++) {
+                        sb.append(q > 0 ? " " : "").append(v[at] + 1);
+                    }
+                    sb.append(sz > 1 ? ")" : "");
+                }
+                v = new int[0];
+            }
             for (int i = 0; i < v.length; i++) {
                 // runs of consecutive channels read as "1 Thru 5", as Eos prints them
                 int j = i;
@@ -2185,7 +2198,7 @@ final class DisplayRenderer {
                     i = j;
                 }
             }
-            text(fit(sb.toString(), 0.65, 45.4 - col[3]), col[3], s - 0.32, 0.65, v.length == 0 ? DIM : TXT);
+            text(fit(sb.toString(), 0.65, 45.4 - col[3]), col[3], s - 0.32, 0.65, sb.isEmpty() ? DIM : TXT);
         };
         drawTable(e, m, d);
         if (keys.isEmpty()) {

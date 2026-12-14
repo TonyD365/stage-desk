@@ -440,6 +440,10 @@ Aim at the list to see `List (scroll to move)`.
 
 **Tap:** a row runs `Group n Enter`, which selects the group's channels.
 
+**Subgroups (G2).** Parentheses (softkeys `(` and `)`, on the last Group List softkey page and the last Live page) make a subgroup: `1 + ( 2 Thru 4 ) + 5 Record Group 3 Enter` records the group with channels 2-4 as one element. The Group List writes it `1, (2 3 4), 5`. An effect started on that group (`Group 3 Enter`, `Effect 1 Enter`) treats each element as one channel for its steps, grouping, cascade and chart rows: the three channels of the subgroup move together. Copy To / Move To carry the subgroups. Not in this version: Next / Last, Reverse and Reorder do not step by element.
+
+**Icons (G6).** `Group 3 Icon 5 Enter` (softkey `Icon`, 1-12 `* + # o ^ v < > = ~ x !`, 0 takes it off) puts a small symbol after the group's number on its Direct Select button (`Group 3 [^]`) and in the Group List.
+
 ## Macros (Tab 18)
 
 ![Macros, tab 18](../images/wiki/doc-tab18.jpg)

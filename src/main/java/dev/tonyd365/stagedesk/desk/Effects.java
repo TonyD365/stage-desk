@@ -132,7 +132,11 @@ public final class Effects {
     public static final int MANUAL = 0;
 
     /** A running effect; {@code stopAt} >= 0 once it is exiting (its exit mode runs out from then); {@code src} who started it. */
-    public record Run(int effect, int[] chans, long start, long stopAt, int src, Effect snap) {
+    public record Run(int effect, int[] chans, long start, long stopAt, int src, Effect snap, int[] sizes) {
+        public Run(int effect, int[] chans, long start, long stopAt, int src, Effect snap) {
+            this(effect, chans, start, stopAt, src, snap, null);
+        }
+
         public Run(int effect, int[] chans, long start, long stopAt, int src) {
             this(effect, chans, start, stopAt, src, null);
         }
@@ -280,9 +284,14 @@ public final class Effects {
 
     /** Starts effect n with its own copy of the settings {@code snap} (null: the effect list's), {@code delay} ticks from now. */
     public void start(int n, int[] chans, int src, Effect snap, long delay) {
+        start(n, chans, src, snap, delay, null);
+    }
+
+    /** G2: {@code sizes} are the elements of the channels, in order (a subgroup counts as one element), null: every channel is one. */
+    public void start(int n, int[] chans, int src, Effect snap, long delay, int[] sizes) {
         running.removeIf(r -> r.effect() == n && java.util.Arrays.equals(r.chans(), chans));
         stopNow(n, chans);
-        running.add(new Run(n, chans.clone(), ticks + Math.max(0, delay), -1, src, snap));
+        running.add(new Run(n, chans.clone(), ticks + Math.max(0, delay), -1, src, snap, sizes));
     }
 
     /** Takes effect n off the channels at once (no exit). */
@@ -340,7 +349,7 @@ public final class Effects {
             }
             Effect fe = settings(r);
             if (chans == null && fe != null && fe.exit != 0 && r.stopAt() < 0) {
-                keep.add(new Run(r.effect(), r.chans(), r.start(), ticks, r.src(), r.snap())); // exiting: fades / holds out in its exit time
+                keep.add(new Run(r.effect(), r.chans(), r.start(), ticks, r.src(), r.snap(), r.sizes())); // exiting: fades / holds out in its exit time
                 continue;
             }
             if (chans != null) {
@@ -634,6 +643,20 @@ public final class Effects {
             if (idx < 0) {
                 return v;
             }
+            int nElems = r.chans().length;
+            if (r.sizes() != null) {
+                // G2: a subgroup is one element of the effect
+                int acc = 0, el = 0;
+                for (int sz : r.sizes()) {
+                    if (idx < acc + sz) {
+                        break;
+                    }
+                    acc += sz;
+                    el++;
+                }
+                idx = el;
+                nElems = r.sizes().length;
+            }
             if (e.type == TRACK) {
                 return (what == 0 || what == 1) && aimer != null ? aimer.aim(ch, r.effect() - TRACK_BASE, what, v) : v;
             }
@@ -646,7 +669,7 @@ public final class Effects {
             double now = r.stopAt() >= 0 && e.exit == 6 ? r.stopAt() : clock(r.src()); // Stop and Hold freezes it
             int esize = e.size * sizePct.getOrDefault(r.src(), 100) / 100;
             // Grouping: channels in groups of n move together; Random Group shuffles the order once
-            int n = r.chans().length;
+            int n = nElems;
             int ord = idx;
             if ((e.attrs & RANDOM_GROUP) != 0) {
                 ord = (int) Math.floorMod((long) idx * 7919L + r.start(), (long) Math.max(1, n));
@@ -874,6 +897,9 @@ public final class Effects {
             c.putLong("start", r.start());
             c.putLong("stopAt", r.stopAt());
             c.putInt("src", r.src());
+            if (r.sizes() != null) {
+                c.putIntArray("sizes", r.sizes());
+            }
             if (r.snap() != null) {
                 c.put("snap", toTag(r.snap()));
             }
@@ -938,7 +964,7 @@ public final class Effects {
         for (Tag t : tag.getList("fxRunning", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             running.add(new Run(c.getInt("fx"), c.getIntArray("chans"), c.getLong("start"), c.contains("stopAt") ? c.getLong("stopAt") : -1, c.getInt("src"),
-                    c.contains("snap") ? fromTag(c.getCompound("snap")) : null));
+                    c.contains("snap") ? fromTag(c.getCompound("snap")) : null, c.contains("sizes") ? c.getIntArray("sizes") : null));
         }
         ticks = tag.getLong("fxTicks");
     }

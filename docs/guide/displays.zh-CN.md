@@ -376,6 +376,10 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **点击:** 点某一行会执行 `Group n Enter`,选中该编组的通道。
 
+**子编组(G2)。** 括号(软键 `(` 和 `)`,在 Group List 软键最后一页和 Live 的最后一页)构成子编组:`1 + ( 2 Thru 4 ) + 5 Record Group 3 Enter` 把通道 2-4 作为一个元素记录进编组。Group List 写作 `1, (2 3 4), 5`。对该编组启动的效果(`Group 3 Enter`、`Effect 1 Enter`)把每个元素当作一个通道来处理步进、分组、级联和图表行:子编组的三个通道一起动。Copy To / Move To 会带上子编组。本版本没有:Next / Last、Reverse、Reorder 不按元素步进。
+
+**图标(G6)。** `Group 3 Icon 5 Enter`(软键 `Icon`,1-12 对应 `* + # o ^ v < > = ~ x !`,0 取消)在该编组的 Direct Select 按钮(`Group 3 [^]`)和 Group List 的编号后面加一个小符号。
+
 ## Macros(Tab 18)
 
 ![Macros, tab 18](../images/wiki/doc-tab18.jpg)

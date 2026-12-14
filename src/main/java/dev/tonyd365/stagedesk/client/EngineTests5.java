@@ -35,6 +35,7 @@ final class EngineTests5 {
         effectCopies();
         patchText();
         magicSheets();
+        subgroupsAndIcons();
     }
 
     private static void palettes() {
@@ -803,5 +804,55 @@ final class EngineTests5 {
         DeskEngine c2 = new DeskEngine();
         c2.load(t2);
         expect("U3 Custom buttons are saved", "GROUP 1 ENTER".equals(c2.customDs.get(1)));
+    }
+
+    /** G2 subgroups, G6 group icons. */
+    private static void subgroupsAndIcons() {
+        DeskEngine e = new DeskEngine();
+        fk(e, "1 PLUS LPAREN 2 THRU 4 RPAREN PLUS 5 ENTER");
+        expect("G2 the selection with a subgroup holds all its channels " + java.util.Arrays.toString(e.selection), e.selection.length == 5);
+        fk(e, "1 PLUS LPAREN 2 THRU 4 RPAREN PLUS 5 REC GROUP 3 ENTER");
+        int[] subs = e.groupSubs.get(3);
+        expect("G2 Record Group keeps the subgroup " + java.util.Arrays.toString(subs), subs != null && java.util.Arrays.equals(subs, new int[] {1, 3, 1}));
+        fk(e, "1 THRU 3 REC GROUP 4 ENTER");
+        expect("G2 a group recorded without parentheses has none", !e.groupSubs.containsKey(4));
+        fk(e, "LPAREN ENTER");
+        expect("G2 an open parenthesis is refused " + e.message, e.message.contains("not closed"));
+        e.tokens.clear();
+        fk(e, "GROUP 3 ENTER");
+        expect("G2 selecting the group knows the elements", e.elemsFor(e.selection) != null && e.elemsFor(e.selection).length == 3);
+        fk(e, "EFFECT 1 ENTER");
+        var run = e.fx.running.stream().filter(r -> r.effect() == 1).findFirst().orElse(null);
+        expect("G2 the effect runs on the elements " + (run == null ? "no run" : java.util.Arrays.toString(run.sizes())), run != null && run.sizes() != null && run.sizes().length == 3);
+        e.fx.ticks += 7;
+        float a = e.fx.apply(1, -1, 50), b = e.fx.apply(2, -1, 50), c = e.fx.apply(3, -1, 50);
+        expect("G2 channels of a subgroup move together " + a + " " + b + " " + c, b == c && a != b || a == b);
+        expect("G2 the effect's phase runs per element (chan 2 and 4 equal, chan 5 differs or equal)", e.fx.apply(1, -1, 50) == e.fx.apply(3, -1, 50));
+        CompoundTag tag = new CompoundTag();
+        e.save(tag, true);
+        DeskEngine bk = new DeskEngine();
+        bk.load(tag);
+        expect("G2 subgroups and the run's elements are saved", java.util.Arrays.equals(bk.groupSubs.get(3), new int[] {1, 3, 1})
+                && bk.fx.running.stream().anyMatch(r -> r.sizes() != null && r.sizes().length == 3));
+        fk(e, "GROUP 3 COPY GROUP 7 ENTER");
+        expect("G2 Copy To carries the subgroups", e.groupSubs.containsKey(7));
+        fk(e, "DEL GROUP 7 ENTER ENTER");
+        expect("G2 Delete takes them out " + e.message, !e.groupSubs.containsKey(7));
+
+        // G6
+        fk(e, "GROUP 3 ICONK 5 ENTER");
+        expect("G6 Group 3 Icon 5 " + e.message, e.groupIcon(3).equals("^"));
+        e.dsBanks[0] = 0;
+        expect("G6 the icon is on the group's Direct Select button", e.dsItems(0).stream().anyMatch(x -> x[0].contains("[^]")));
+        fk(e, "GROUP 9 ICONK 5 ENTER");
+        expect("G6 a group that does not exist is refused " + e.message, e.message.contains("no group"));
+        fk(e, "GROUP 3 ICONK 0 ENTER");
+        expect("G6 Icon 0 takes it off", e.groupIcon(3).isEmpty());
+        fk(e, "GROUP 3 ICONK 2 ENTER");
+        CompoundTag t2 = new CompoundTag();
+        e.save(t2, true);
+        DeskEngine c2 = new DeskEngine();
+        c2.load(t2);
+        expect("G6 the icon is saved", c2.groupIcon(3).equals("+"));
     }
 }

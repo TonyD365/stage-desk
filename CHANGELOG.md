@@ -15,6 +15,7 @@
 - Magic Sheets: many sheets (`Magic Sheet n`, list in Tab 14, labels, delete) (K1); objects for snapshots, magic sheets, faders, console buttons, softkeys, commands and pixel maps, with size, shape, font and colour (K2); Quick Layout and Quick Target, grid snap (K3, no zoom).
 - Direct Selects: Snapshots, Magic Sheets and Custom banks, `Record` + button, group buttons that go on an open line without Enter (U3).
 - Patch: Text 1-10 fields per channel (P19).
+- Groups: subgroups with parentheses, effects treat a subgroup as one element (G2, Next/Last/Reverse/Reorder not by element yet); group icons (G6).
 - Temporary fader lists: `Load` + an empty fader's button, then Presets / Palettes on the Direct Selects (or `Fader 10 Preset 1 Preset 2 Enter`), Enter makes a cue list with a cue per item on that fader (T9).
 
 ### Web mirror
