@@ -537,6 +537,8 @@ you can add `@` or `Record`.
 
 **On a fader (T9):** put `CP 3` (or `IP`, `FP`, `BP`, `Preset`) on the command line and press a fader's Load button. The palette goes on that fader as a submaster of its own (the highest free sub number; label "CP 3") that follows the palette: recording or updating the palette updates the fader. Shift & Load takes it off again.
 
+**Temporary fader list (T9).** Press `Load`, then the button of an *empty* fader (nothing loaded, no sub content): the command line says what to do. Tap Presets / Palettes on the Direct Selects (they are added, not recalled) or type them, then `Enter`: the fader gets a cue list with one cue per item, in the order chosen, played with the fader's Go / Stop-Back like any playback fader (timing: the fader's / default cue time). `Escape` cancels. By command: `Fader 10 Preset 1 Preset 2 CP 3 Enter`. The list is kept with the show (cue list 9001 + fader number, shown in the Cue List Index) and in the Fader List / Fader Configuration as the items ("Color Palette 2, Preset 1"); unloading the fader (Shift & Load) deletes it.
+
 ## Color Picker (Tab 27)
 
 ![Color Picker, tab 27](../images/wiki/doc-tab27.jpg)

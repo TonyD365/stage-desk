@@ -2286,7 +2286,7 @@ final class DisplayRenderer {
             }
             boolean pb = e.fpb[s] != null;
             r.add(new String[] {Integer.toString(s + 1) + (e.subLabel(s).isEmpty() ? "" : " " + e.subLabel(s)), e.subLevel[s] + "%", e.subInhibit[s] ? "Inhibitive" : "Additive", Integer.toString(on),
-                DeskEngine.SUB_BTN[Math.max(0, Math.min(DeskEngine.SUB_BTN.length - 1, e.subBumpMode[s]))], DeskEngine.FT_NAMES[pb ? e.pbType(e.fpb[s]) : e.fType[s]] + (pb ? " (L" + e.fpb[s].list + ")" : ""),
+                DeskEngine.SUB_BTN[Math.max(0, Math.min(DeskEngine.SUB_BTN.length - 1, e.subBumpMode[s]))], DeskEngine.FT_NAMES[pb ? e.pbType(e.fpb[s]) : e.fType[s]] + (pb ? (e.tempText(s).isEmpty() ? " (L" + e.fpb[s].list + ")" : " (" + e.tempText(s) + ")") : ""),
                 DeskEngine.FB_NAMES[e.fBtnA[s]], DeskEngine.FB_NAMES[e.fBtnB[s]]});
         }
         return r;

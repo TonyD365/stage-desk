@@ -537,6 +537,17 @@ public class DeskBlock extends BaseEntityBlock {
             case "wheel" -> e.wheel((int) h.value());
             case "select" -> {
                 int sl = e.faderSlot(h.index());
+                if (sl >= 0 && e.tokens.equals(java.util.List.of("LOAD"))) {
+                    // T9: [Load] and an unmapped fader's button start a temporary list of presets and palettes
+                    e.tokens.clear();
+                    if (e.faderEmpty(sl)) {
+                        e.startTempLoad(sl);
+                    } else {
+                        e.message = "Fader " + (sl + 1) + " is not empty";
+                    }
+                    be.changed();
+                    return;
+                }
                 // S6 / T9: Sub n, or a palette, then the fader's Load: that content goes on the fader
                 if (sl >= 0 && e.tokens.size() == 2 && (e.tokens.get(0).equals("SUB") || DeskEngine.palKind(e.tokens.get(0)) >= 0)) {
                     try {

@@ -31,6 +31,7 @@ final class EngineTests5 {
         chanPaths();
         chunk1();
         fxAttrs();
+        tempFaderList();
     }
 
     private static void palettes() {
@@ -519,5 +520,52 @@ final class EngineTests5 {
         expect("F7 Build on a chart keeps step 1's channel on in step 2", stepOut(fx, 0, 30) == 100 && stepOut(fx, 1, 30) == 100);
         f.attrs = 0;
         expect("F7 without Build step 1's channel is off in step 2", stepOut(fx, 0, 30) == 0 && stepOut(fx, 1, 30) == 100);
+    }
+
+    /** T9: a temporary fader list from presets / palettes: [Load] on an empty fader, direct selects, Enter. */
+    private static void tempFaderList() {
+        DeskEngine e = new DeskEngine();
+        e.type[0] = 3;
+        e.selection = new int[] {0};
+        e.progP[0][DeskEngine.RED] = 70;
+        fk(e, "REC CP 1 ENTER");
+        e.progP[0][DeskEngine.RED] = 20;
+        fk(e, "REC CP 2 ENTER");
+        e.progP[0][DeskEngine.RED] = -1;
+        expect("T9 an unmapped fader is empty", e.faderEmpty(6));
+        e.startTempLoad(6);
+        e.directSelect(1, 1); // the Color Palettes bank: second button (CP 2)
+        e.directSelect(1, 0);
+        expect("T9 the buttons add to the list instead of recalling " + e.message, e.tempItems.size() == 2 && e.tempLoad == 6);
+        fk(e, "ENTER");
+        expect("T9 Enter makes the list " + e.message, e.tempLoad < 0 && e.fpb[6] != null && e.lists.get(DeskEngine.TEMP_LIST + 7).size() == 2
+                && e.tempText(6).equals("Color Palette 2, Color Palette 1") && !e.faderEmpty(6));
+        e.faderGo(6);
+        for (int i = 0; i < 120; i++) {
+            e.tick();
+        }
+        expect("T9 Go plays the first item (CP 2) " + e.paramOut(0, DeskEngine.RED), Math.round(e.paramOut(0, DeskEngine.RED)) == 20);
+        e.faderGo(6);
+        for (int i = 0; i < 120; i++) {
+            e.tick();
+        }
+        expect("T9 the next Go plays the second (CP 1) " + e.paramOut(0, DeskEngine.RED) + " " + e.message + " cur " + e.fpb[6].current, Math.round(e.paramOut(0, DeskEngine.RED)) == 70);
+        CompoundTag tag = new CompoundTag();
+        e.save(tag, true);
+        DeskEngine b = new DeskEngine();
+        b.load(tag);
+        expect("T9 saved with the show", b.fpb[6] != null && b.tempText(6).equals("Color Palette 2, Color Palette 1"));
+        e.unloadFader(6);
+        expect("T9 unloading the fader drops the list", !e.lists.containsKey(DeskEngine.TEMP_LIST + 7) && e.faderEmpty(6));
+
+        e = new DeskEngine();
+        e.type[0] = 3;
+        e.selection = new int[] {0};
+        e.progP[0][DeskEngine.RED] = 70;
+        fk(e, "REC CP 1 ENTER");
+        fk(e, "FADER 9 CP 1 CP 1 ENTER");
+        expect("T9 Fader 9 CP 1 CP 1 Enter " + e.message, e.fpb[8] != null && e.lists.get(DeskEngine.TEMP_LIST + 9).size() == 2);
+        fk(e, "FADER 9 CP 1 ENTER");
+        expect("T9 a loaded fader refuses another list", e.message.toLowerCase().contains("not empty"));
     }
 }

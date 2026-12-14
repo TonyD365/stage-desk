@@ -2247,6 +2247,8 @@ public final class DeskEngine {
         java.util.Map.entry("LDFLAGS", new String[] {"Patch attribute: switches the Live and Dark move flags of the channel (stored).", "Patch: 1 LD Flags Enter"}),
         java.util.Map.entry("UNPATCH", new String[] {"Patch: resets a channel's address, type and label, after a second Enter.", "Patch: 1 Unpatch Enter Enter"}),
         java.util.Map.entry("PATH", new String[] {"Sets the color path of a cue: how colors travel between the cue before and this one.", "Cue 5 Path 1 Enter"}),
+        java.util.Map.entry("LOAD", new String[] {"Load: then a fader's button on an empty fader starts a temporary list; tap Presets / Palettes (direct selects), then Enter. Play it with the fader's Go.", "Load (fader button) {CP 1} {CP 2} Enter"}),
+        java.util.Map.entry("FADER", new String[] {"Fader: Fader n then Presets / Palettes makes a temporary list on fader n (a cue for each).", "Fader 10 Preset 1 Preset 2 Preset 3 Enter"}),
         java.util.Map.entry("LEARN", new String[] {"Records the keys you press into a macro until Learn is pressed again.", "Learn 5 Enter ... Learn"}),
         java.util.Map.entry("HELP", new String[] {"Shows what a key does: press Help, then the key.", "Help Record"}),
         java.util.Map.entry(".", new String[] {"A decimal point in a number (cues, groups and palettes may have decimals).", "Cue 5 . 5 Enter"}),
@@ -3728,6 +3730,15 @@ public final class DeskEngine {
             directChannel(Integer.parseInt(k[1]) - 1);
             return;
         }
+        if (tempLoad >= 0 && palKind(k[0]) >= 0) {
+            // T9: [Load] {DS 1} {DS 2}: the buttons add to the temporary fader list instead of recalling
+            try {
+                tempAdd(palKind(k[0]), tkey(Double.parseDouble(k[1])));
+            } catch (IllegalArgumentException x) {
+                message = "Error: " + x.getMessage();
+            }
+            return;
+        }
         // T3: [Record] {palette direct select} records to that button
         boolean rec = tokens.size() == 1 && (tokens.get(0).equals("REC") || tokens.get(0).equals("RECONLY")) && (palKind(k[0]) >= 0 || k[0].equals("GROUP"));
         if (!rec) {
@@ -4157,6 +4168,10 @@ public final class DeskEngine {
     }
 
     public void unloadFader(int s) {
+        if (fpb[s] != null && fpb[s].list > TEMP_LIST) {
+            lists.remove(fpb[s].list); // a temporary list cannot be recalled once unloaded
+            tempRefs.remove(fpb[s].list);
+        }
         fpb[s] = null;
         refreshPbSlots();
         message = "Fader " + (s + 1) + " released";
@@ -6054,6 +6069,31 @@ public final class DeskEngine {
                 default -> k;
             };
         }
+        if (tempLoad >= 0) {
+            if (k.equals("ENTER")) {
+                // T9: palettes typed on the line count too: [Load] [Preset] 1 [Preset] 2 [Enter]
+                try {
+                    for (int i = 0; i + 1 < tokens.size(); i += 2) {
+                        if (palKind(tokens.get(i)) >= 0 && isNumber(tokens.get(i + 1))) {
+                            tempAdd(palKind(tokens.get(i)), tnum(tokens, i + 1));
+                        }
+                    }
+                    tokens.clear();
+                    finishTempLoad();
+                } catch (IllegalArgumentException x) {
+                    message = "Error: " + x.getMessage();
+                    tempLoad = -1;
+                    tempItems.clear();
+                }
+                return;
+            }
+            if (k.equals("ESC") || k.equals("CLR")) {
+                tempLoad = -1;
+                tempItems.clear();
+                message = "Load cancelled";
+                return;
+            }
+        }
         prevKey = lastKey;
         lastKey = k;
         if (remDim && remDimLive && !k.equals("NEXT") && !k.equals("LAST") && !k.equals("REMDIM") && !k.equals("SHIFT")) {
@@ -7059,6 +7099,132 @@ public final class DeskEngine {
         return faderMode >= 3 ? (faderMode - 3) * FADERS + i : -1;
     }
 
+    /** T9: cue lists above this number are temporary fader lists (list 9001 + the fader slot): a cue per preset or palette. */
+    public static final int TEMP_LIST = 9000;
+    /** The fader a [Load] is building a temporary list for (-1 none) and the presets / palettes chosen so far (refOf). */
+    public int tempLoad = -1;
+    public final List<Integer> tempItems = new ArrayList<>();
+    /** The presets and palettes of each temporary list (list number -> refs), for the Fader Configuration list. */
+    public final java.util.Map<Integer, List<Integer>> tempRefs = new java.util.TreeMap<>();
+
+    /** A fader nothing is loaded on: its own empty sub, no cue list, no palette. */
+    public boolean faderEmpty(int slot) {
+        return slot >= 0 && slot < FADER_SLOTS && slot < SUBS && fpb[slot] == null && faderMap[slot] == slot && !subUsed(slot) && !subPal.containsKey(slot);
+    }
+
+    /** T9: [Load] on an unmapped fader starts a temporary list: presets and palettes (direct selects, or typed) are added, Enter makes the list. */
+    public void startTempLoad(int slot) {
+        tempLoad = slot;
+        tempItems.clear();
+        message = "Load fader " + (slot + 1) + ": tap Presets / Palettes (direct selects), then Enter";
+    }
+
+    /** Adds preset / palette {@code kind n} to the temporary list being made. */
+    private void tempAdd(int pk, int n) {
+        if (palettes.get(PAL_KINDS[pk]).get(n) == null) {
+            throw new IllegalArgumentException("no " + PAL_NAMES[pk] + " " + tname(n));
+        }
+        tempItems.add(refOf(pk, n));
+        StringBuilder sb = new StringBuilder();
+        for (int r : tempItems) {
+            sb.append(sb.isEmpty() ? "" : ", ").append(PAL_NAMES[refKind(r)]).append(' ').append(tname(refNum(r)));
+        }
+        message = "Fader " + (tempLoad + 1) + ": " + sb + " (Enter to finish)";
+    }
+
+    /** Makes the temporary list: one cue per item, in the order chosen, played from the fader. */
+    private void finishTempLoad() {
+        int slot = tempLoad;
+        List<Integer> items = new ArrayList<>(tempItems);
+        tempLoad = -1;
+        tempItems.clear();
+        if (items.isEmpty()) {
+            message = "Load cancelled: nothing chosen";
+            return;
+        }
+        makeTempList(slot, items);
+    }
+
+    /** T9: a temporary fader list from presets / palettes (refOf values), loaded on the fader. */
+    public void makeTempList(int slot, List<Integer> items) {
+        if (!faderEmpty(slot)) {
+            throw new IllegalArgumentException("fader " + (slot + 1) + " is not empty");
+        }
+        int ln = TEMP_LIST + 1 + slot;
+        TreeMap<Integer, Cue> l = new TreeMap<>();
+        int n = 1;
+        for (int ref : items) {
+            int pk = refKind(ref), num = refNum(ref);
+            int[] v = palettes.get(PAL_KINDS[pk]).get(num);
+            Cue c = new Cue();
+            c.up = c.down = cueTime;
+            c.label = PAL_NAMES[pk] + " " + tname(num);
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                int iv = v[palSlot(ch, INT)];
+                if (iv >= 0 && PAL_PARAMS[pk] != null && Arrays.stream(PAL_PARAMS[pk]).anyMatch(q -> q == INT)) {
+                    c.levels[ch] = (byte) iv;
+                    c.expl[ch] = true;
+                    c.refs[palSlot(ch, INT)] = ref;
+                }
+                for (int q = 0; q < NP; q++) {
+                    int x = v[palSlot(ch, q)];
+                    if (x >= 0) {
+                        c.params[ch * NP + q] = (byte) x;
+                        c.explP[ch * NP + q] = true;
+                        c.refs[palSlot(ch, q)] = ref;
+                    }
+                }
+            }
+            l.put(n * 1000, c);
+            n++;
+        }
+        lists.put(ln, l);
+        tempRefs.put(ln, new ArrayList<>(items));
+        loadFader(slot, ln);
+        message = "Fader " + (slot + 1) + ": temporary list of " + items.size() + " (Go steps through it)";
+    }
+
+    /** The presets and palettes of the temporary list on a fader, as "CP 1, Preset 2", or "". */
+    public String tempText(int slot) {
+        Playback p = slot >= 0 && slot < fpb.length ? fpb[slot] : null;
+        List<Integer> refs = p == null ? null : tempRefs.get(p.list);
+        if (refs == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int r : refs) {
+            sb.append(sb.isEmpty() ? "" : ", ").append(PAL_NAMES[refKind(r)]).append(' ').append(tname(refNum(r)));
+        }
+        return sb.toString();
+    }
+
+    /** {@code Fader 10 Preset 1 Preset 2 CP 3 Enter}: a temporary list on fader 10. */
+    private boolean faderListCommand(List<String> t) {
+        if (t.size() < 4 || !t.get(0).equals("FADER") || !isNumber(t.get(1))) {
+            return false;
+        }
+        int slot = (int) number(t, 1) - 1;
+        if (slot < 0 || slot >= FADER_SLOTS) {
+            throw new IllegalArgumentException("fader 1-" + FADER_SLOTS);
+        }
+        List<Integer> items = new ArrayList<>();
+        int i = 2;
+        while (i < t.size()) {
+            int pk = palKind(t.get(i));
+            if (pk < 0 || i + 1 >= t.size() || !isNumber(t.get(i + 1))) {
+                throw new IllegalArgumentException("Fader n Preset n Preset n ...");
+            }
+            int n = tnum(t, i + 1);
+            if (palettes.get(PAL_KINDS[pk]).get(n) == null) {
+                throw new IllegalArgumentException("no " + PAL_NAMES[pk] + " " + tname(n));
+            }
+            items.add(refOf(pk, n));
+            i += 2;
+        }
+        makeTempList(slot, items);
+        return true;
+    }
+
     /** S6: the sub each fader slot runs (slot n runs sub n until another is loaded on it). */
     public final int[] faderMap = identity(FADER_SLOTS);
     public static final int FADER_SLOTS = 80;
@@ -7289,6 +7455,8 @@ public final class DeskEngine {
             int remdim = t.indexOf("REMDIM");
             if (t.contains("FOCUSPT") && focusPointCommand(t)) {
                 // a Focus Point command
+            } else if (faderListCommand(t)) {
+                // Fader n Preset a Preset b ...: a temporary list on a fader (T9)
             } else if (chanPathCommand(t)) {
                 // [chans] Cue n Path p: a color path for those channels in that cue
             } else if (manualPathCommand(t)) {
@@ -10942,6 +11110,9 @@ public final class DeskEngine {
             spa[spi++] = en.getValue();
         }
         tag.putIntArray("subPal", spa);
+        CompoundTag tr = new CompoundTag();
+        tempRefs.forEach((l, refs) -> tr.putIntArray(Integer.toString(l), refs.stream().mapToInt(Integer::intValue).toArray()));
+        tag.put("tempRefs", tr);
         tag.putIntArray("fBtnA", fBtnA);
         tag.putIntArray("fBtnB", fBtnB);
         tag.putLong("moveStamp", moveStamp);
@@ -11307,6 +11478,15 @@ public final class DeskEngine {
             faderMap[i] = i;
         }
         copy(tag.getIntArray("faderMap"), faderMap);
+        tempRefs.clear();
+        CompoundTag trl = tag.getCompound("tempRefs");
+        for (String k : trl.getAllKeys()) {
+            List<Integer> refs = new ArrayList<>();
+            for (int r : trl.getIntArray(k)) {
+                refs.add(r);
+            }
+            tempRefs.put(Integer.parseInt(k), refs);
+        }
         subPal.clear();
         int[] lpa = tag.getIntArray("subPal");
         for (int i = 0; i + 1 < lpa.length; i += 2) {

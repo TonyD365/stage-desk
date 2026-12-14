@@ -456,6 +456,8 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **放到推子上(T9):** 命令行上写 `CP 3`(或 `IP`、`FP`、`BP`、`Preset`),再按某个推子的 Load 键。Palette 就以一个独立 Sub 的形式放到该推子上(用最后一个空 Sub 号,标签 "CP 3"),并跟随 Palette:录制或 Update 该 Palette 时推子内容同步更新。Shift + Load 取下。
 
+**临时推子列表(T9)。** 先按 `Load`,再按一个*空*推子(没有加载内容、Sub 里没有数据)的按钮:命令行会提示下一步。在 Direct Selects 上点 Preset / Palette(只是添加,不会调用),或直接输入,再按 `Enter`:该推子得到一个 Cue 列表,每个条目一个 Cue,按选择顺序排列,像别的回放推子一样用 Go / Stop-Back 播放(时间:推子的 / 默认 Cue 时间)。`Escape` 取消。也可以用命令:`Fader 10 Preset 1 Preset 2 CP 3 Enter`。该列表随演出保存(Cue 列表号 9001 + 推子号,在 Cue List Index 里可见),在 Fader List / Fader Configuration 里显示为条目("Color Palette 2, Preset 1");卸下推子(Shift + Load)会删除它。
+
 ## Color Picker(Tab 27)
 
 ![Color Picker, tab 27](../images/wiki/doc-tab27.jpg)
