@@ -144,7 +144,7 @@ public final class WebMirror {
                 return t;
             }));
             server.start();
-            StageDesk.LOGGER.info("StageDesk web mirror on {}", url());
+            StageDesk.LOGGER.info("StageDesk web mirror on http://127.0.0.1:{}/ (the full link with its key is in chat)", port);
         } catch (Exception ex) {
             StageDesk.LOGGER.warn("StageDesk web mirror did not start", ex);
             server = null;
