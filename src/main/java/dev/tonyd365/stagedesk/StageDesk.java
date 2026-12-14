@@ -132,6 +132,9 @@ public final class StageDesk {
                     }
                     be.engine.syncMode();
                     be.changed();
+                    if (DeskBlock.webBound(player, pos)) {
+                        DeskBlock.pushNow(be, player); // the page types with the game paused
+                    }
                 }
             });
         });

@@ -267,6 +267,14 @@ public class DeskBlock extends BaseEntityBlock {
 
     /** Runs a hit as a click of {@code player} (on monitor {@code mon}, -1 for the deck): focus, context menu, press, sound. */
     public static void activate(DeskBlockEntity be, Player player, DeskLayout.Hit h, int mon, boolean right) {
+        activate(be, player, h, mon, right, true);
+    }
+
+    /**
+     * As above; {@code debounce} false for the web page, whose clicks are deliberate: the double-tap guard counts game time,
+     * which stands still while the game is paused (its window is in the background when the page is in use).
+     */
+    public static void activate(DeskBlockEntity be, Player player, DeskLayout.Hit h, int mon, boolean right, boolean debounce) {
         if (mon >= 0 && !be.engine.displays.tabs.get(mon).isEmpty()) {
             be.engine.displays.focus = mon; // a click on a monitor gives its front tab the focus
         }
@@ -274,7 +282,7 @@ public class DeskBlock extends BaseEntityBlock {
             be.changed();
             return;
         }
-        if (press(player, be.getLevel().getGameTime(), h)) {
+        if (!debounce || press(player, be.getLevel().getGameTime(), h)) {
             apply(be, h, player);
             be.getLevel().playSound(null, be.getBlockPos(), SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.25F, 1.8F);
         }
@@ -322,7 +330,18 @@ public class DeskBlock extends BaseEntityBlock {
         if (action >= 2) {
             scroll(be, h, action == 2 ? 1 : -1);
         } else {
-            activate(be, player, h, part < 2 ? part : -1, action == 1);
+            activate(be, player, h, part < 2 ? part : -1, action == 1, false);
+        }
+        pushNow(be, player);
+    }
+
+    /**
+     * Sends the desk's state to the player at once. Changes normally travel with the chunk's next broadcast, which a paused game
+     * never makes; the web page's clicks have to show even then.
+     */
+    public static void pushNow(DeskBlockEntity be, Player player) {
+        if (player instanceof ServerPlayer sp && be.getLevel() != null && !be.getLevel().isClientSide) {
+            sp.connection.send(be.getUpdatePacket());
         }
     }
 
@@ -452,7 +471,11 @@ public class DeskBlock extends BaseEntityBlock {
         if (h.kind().equals("fader") || h.kind().equals("fscroll") || h.kind().equals("master") || h.kind().equals("rate") || h.kind().equals("gm") || h.kind().equals("wheel") || h.kind().equals("enc")) {
             return true;
         }
-        String id = h.kind() + h.index() + h.key();
+        if ((h.flags() & dev.tonyd365.stagedesk.ui.Box.DRAG) != 0) {
+            return true; // pads, charts and sliders follow a held button: every sample counts
+        }
+        // the value is part of the id: Max then Min of one strip a moment apart are two presses, not a double tap
+        String id = h.kind() + h.index() + h.key() + h.value();
         Long t = LAST_T.get(p.getUUID());
         boolean again = id.equals(LAST.get(p.getUUID())) && t != null && time - t < 6;
         LAST.put(p.getUUID(), id);

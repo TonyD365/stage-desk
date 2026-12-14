@@ -165,10 +165,14 @@ function wire(p, c) {
   }, { passive: false });
 }
 
+// typed characters go one after the other (separate requests may overtake each other, and "chan" must not arrive as "cahn")
+let typed = Promise.resolve();
+function typeSend(o) { typed = typed.then(() => post('/type', o)); }
+
 addEventListener('keydown', ev => {
   if (!info.typing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-  if (ev.key.length === 1) post('/type', { c: ev.key });
-  else if (['Enter', 'Backspace', 'Escape'].includes(ev.key)) post('/type', { k: ev.key });
+  if (ev.key.length === 1) typeSend({ c: ev.key });
+  else if (['Enter', 'Backspace', 'Escape'].includes(ev.key)) typeSend({ k: ev.key });
   else return;
   ev.preventDefault();
 });

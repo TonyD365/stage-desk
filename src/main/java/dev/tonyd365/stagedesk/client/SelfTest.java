@@ -148,7 +148,23 @@ public final class SelfTest {
         } else if (stage == 2 && tick == 205) {
             // a normal in-game click binds the web page; done here as the server does it on a click
             server.execute(() -> DeskBlock.bindWeb(server.getPlayerList().getPlayers().get(0), desk(server.overworld())));
+        } else if (stage == 2 && tick == 206) {
+            // the web page is used with the game window in the background, where the game pauses: the test runs the same way
+            server.execute(() -> {
+                var sd = desk(server.overworld());
+                var se = sd.engine;
+                int spot = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList().indexOf("Spot 14ch");
+                webKeepType = se.type[99];
+                se.type[99] = spot;
+                se.selection = new int[] {99};
+                se.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.PAN, 50);
+                se.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.TILT, 50);
+                se.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
+                se.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
+                sd.changed();
+            });
         } else if (stage == 2 && tick == 208) {
+            mc.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
             webTest(server);
         } else if (stage == 2 && tick == 210 && !webDone) {
             tick--; // wait for the web page test (it runs on its own thread: its requests need this one)
@@ -175,6 +191,7 @@ public final class SelfTest {
     }
 
     private static volatile boolean webDone;
+    private static int webKeepType;
     private static int webWait;
 
     /**
@@ -244,6 +261,78 @@ public final class SelfTest {
                     Thread.sleep(100);
                 }
                 expect("Web mirror monitor frame follows the change live", got.containsKey("m0") && !got.get("m0").equals(m0Before));
+                // real clicks of the page on both monitors and the surface, with the game paused (its window is in the background)
+                var ce = be.engine;
+                int PAN = dev.tonyd365.stagedesk.desk.DeskEngine.PAN, TILT = dev.tonyd365.stagedesk.desk.DeskEngine.TILT;
+                expect("Web test: the game is paused while the page is used", Minecraft.getInstance().isPaused());
+                expect("Web test: ML Controls with the Spot selected reached the client copy", await(() -> ce.selection.length == 1
+                        && ce.displays.current(0) == dev.tonyd365.stagedesk.desk.Displays.MLCTRL && ce.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.MLCTRL));
+                java.util.function.BiFunction<Integer, double[], String> web = (part, xy) -> {
+                    try {
+                        return http.send(req.apply(root + "/hit" + tk).header("Content-Type", "application/x-www-form-urlencoded")
+                                .POST(java.net.http.HttpRequest.BodyPublishers.ofString("p=" + part + "&a=0&x=" + xy[0] + "&y=" + xy[1])).build(),
+                                java.net.http.HttpResponse.BodyHandlers.ofString()).body();
+                    } catch (Exception ex) {
+                        return "error " + ex;
+                    }
+                };
+                for (int mm = 0; mm < 2; mm++) {
+                    String mn = "monitor " + (mm + 1);
+                    var tool = DeskLayout.mlCells(ce, mm).stream().filter(c -> c.kind().equals("tool") && c.page() == 1).findFirst().orElseThrow();
+                    double tb0 = tool.s0() + 0.2 + DeskLayout.ML_BTN, tb1 = tool.s1() - DeskLayout.ML_TITLE, tw = tool.x1() - tool.x0() - 0.4;
+                    String ans = web.apply(mm, new double[] {tool.x0() + 0.2 + 0.1 * tw, tb0 + 0.9 * (tb1 - tb0)});
+                    log("web click {} Pan/Tilt pad: {}", mn, ans);
+                    expect("Web click on the Pan/Tilt pad of " + mn + " moves Pan and Tilt", await(() -> Math.abs(ce.paramOut(99, PAN) - 10) <= 3 && Math.abs(ce.paramOut(99, TILT) - 90) <= 3));
+                    web.apply(mm, new double[] {tool.x0() + 0.2 + 0.8 * tw, tb0 + 0.2 * (tb1 - tb0)});
+                    expect("A second web click on the same pad (game still paused) moves it again", await(() -> Math.abs(ce.paramOut(99, PAN) - 80) <= 3 && Math.abs(ce.paramOut(99, TILT) - 20) <= 3));
+                    for (int q : new int[] {PAN, TILT}) {
+                        String pn = dev.tonyd365.stagedesk.desk.DeskEngine.PARAMS[q];
+                        var strip = DeskLayout.mlCells(ce, mm).stream().filter(c -> c.kind().equals("strip") && c.page() == 1 && c.q() == q).findFirst().orElseThrow();
+                        double[] z = DeskLayout.stripZones(strip);
+                        double sx = (strip.x0() + strip.x1()) / 2;
+                        web.apply(mm, new double[] {sx, z[4] + 0.25 * (z[3] - z[4])});
+                        expect("Web click on the " + pn + " slider of " + mn, await(() -> Math.abs(ce.paramOut(99, q) - 25) <= 3));
+                        web.apply(mm, new double[] {sx, (z[1] + z[2]) / 2});
+                        expect("Web click on the " + pn + " Max button of " + mn, await(() -> Math.round(ce.paramOut(99, q)) == 100));
+                        web.apply(mm, new double[] {sx, strip.s0() + 0.45});
+                        expect("Web click on the " + pn + " Min button of " + mn, await(() -> Math.round(ce.paramOut(99, q)) == 0));
+                    }
+                }
+                {
+                    // monitor 2's encoders: the Focus page (a category key), then [+] of the first encoder
+                    var cats = dev.tonyd365.stagedesk.ui.Tabs.layoutChrome(dev.tonyd365.stagedesk.ui.Tabs.chrome(ce, 1));
+                    var cat = dev.tonyd365.stagedesk.ui.Tabs.find(cats, "ciaCat");
+                    web.apply(1, new double[] {(cat.x0 + cat.x1) / 2, (cat.s0 + cat.s1) / 2});
+                    expect("Web click on a category key of the encoder band", await(() -> ce.encPage == 0));
+                    var cat1 = cats.kids.stream().flatMap(c -> c.kids.stream()).flatMap(c -> c.kids.stream()).filter(c -> "ciaCat".equals(c.paint) && Integer.valueOf(1).equals(c.data)).findFirst().orElseThrow();
+                    web.apply(1, new double[] {(cat1.x0 + cat1.x1) / 2, (cat1.s0 + cat1.s1) / 2});
+                    expect("Web click on the Focus category key", await(() -> ce.encPage == 1));
+                    int enc0 = Math.round(ce.paramOut(99, ce.encParams()[0]));
+                    web.apply(1, new double[] {DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 0.5});
+                    expect("Web click on the + half of the first encoder", await(() -> Math.round(ce.paramOut(99, ce.encParams()[0])) == enc0 + 5));
+                    var sk = dev.tonyd365.stagedesk.ui.Tabs.find(cats, "softKey");
+                    String sa = web.apply(1, new double[] {(sk.x0 + sk.x1) / 2, (sk.s0 + sk.s1) / 2});
+                    expect("Web click on the first softkey of monitor 2 is a softkey", sa.contains("\"kind\":\"soft\""));
+                }
+                {
+                    // the surface: the same key twice in a row (the second must not be taken for a double tap) and another key
+                    var k1 = DeskLayout.KEYS.stream().filter(k -> k.key().equals("1")).findFirst().orElseThrow();
+                    var k2 = DeskLayout.KEYS.stream().filter(k -> k.key().equals("2")).findFirst().orElseThrow();
+                    String c0 = ce.commandLine();
+                    web.apply(2, new double[] {(k1.u0() + k1.u1()) / 2, (k1.d0() + k1.d1()) / 2});
+                    expect("Web click on a key of the surface (again)", await(() -> !ce.commandLine().equals(c0)));
+                    String c1 = ce.commandLine();
+                    web.apply(2, new double[] {(k2.u0() + k2.u1()) / 2, (k2.d0() + k2.d1()) / 2});
+                    expect("Web click on another key of the surface", await(() -> !ce.commandLine().equals(c1)));
+                }
+                {
+                    // a tab of monitor 1
+                    var bar = dev.tonyd365.stagedesk.ui.Tabs.layoutChrome(dev.tonyd365.stagedesk.ui.Tabs.chrome(ce, 0));
+                    var tab0 = bar.kids.get(0).kids.stream().filter(c -> "tab".equals(c.paint) && Integer.valueOf(0).equals(c.data)).findFirst().orElseThrow();
+                    web.apply(0, new double[] {tab0.x0 + 0.5, (tab0.s0 + tab0.s1) / 2});
+                    expect("Web click on a tab of monitor 1 brings it to the front", await(() -> ce.displays.current(0) != dev.tonyd365.stagedesk.desk.Displays.MLCTRL));
+                }
+                Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null));
                 events.body().close();
                 String shot = System.getenv("STAGEDESK_WEBSHOT");
                 if (shot != null && !shot.isEmpty()) {
@@ -261,6 +350,15 @@ public final class SelfTest {
                 StageDesk.LOGGER.warn("web test", ex);
                 expect("Web mirror test ran without error", false);
             } finally {
+                Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null));
+                server.execute(() -> {
+                    var sd = desk(server.overworld());
+                    sd.engine.type[99] = webKeepType;
+                    sd.engine.selection = new int[0];
+                    sd.engine.displays.close(0, sd.engine.displays.active[0]);
+                    sd.engine.displays.close(1, sd.engine.displays.active[1]);
+                    sd.changed();
+                });
                 webDone = true;
             }
         }, "selftest web");
@@ -719,6 +817,30 @@ public final class SelfTest {
         }
         d.changed();
         log("typed [{}] -> {}", seq, d.engine.message);
+    }
+
+    /** A real click of the first player (crosshair ray from in front of the desk) on point (x, s) of monitor {@code mm}. */
+    private static void mlClick(ServerLevel level, DeskBlockEntity d, ServerPlayer pl, int mm, double x, double sv) {
+        double u = DeskLayout.monitorU0(mm) + x;
+        double dd = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * sv, hh = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * sv;
+        var target = new net.minecraft.world.phys.Vec3(1 - u / 16, y + hh / 16, dd / 16);
+        pl.teleportTo(level, target.x, y, -1.5, 0F, 0F);
+        pl.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target);
+        var h = DeskBlock.hitFor(d, pl);
+        log("ML aim m{} ({}, {}): hit {} {} {}", mm, String.format("%.2f", x), String.format("%.2f", sv), h == null ? "null" : h.kind(), h == null ? 0 : h.index(), h == null ? "" : h.key());
+        DeskBlock.click(d, pl);
+    }
+
+    /** Waits (up to 6 s) for a condition on state that arrives from the server. */
+    private static boolean await(java.util.function.BooleanSupplier c) {
+        try {
+            for (int i = 0; i < 60 && !c.getAsBoolean(); i++) {
+                Thread.sleep(100);
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+        return c.getAsBoolean();
     }
 
     private static int dmx(DeskBlockEntity d) {
@@ -1393,6 +1515,51 @@ public final class SelfTest {
                 double[] z = DeskLayout.stripZones(c);
                 DeskLayout.Hit mx = DeskLayout.screen(DeskLayout.S2_U0 + (c.x0() + c.x1()) / 2, (z[1] + z[2]) / 2, e);
                 expect("Strip Max button", mx != null && mx.kind().equals("mlset") && mx.value() == 100);
+            }
+            // real clicks (the crosshair ray, as in game) on the ML Controls of both monitors: the Pan / Tilt tool, strips and header buttons
+            {
+                ServerPlayer pl = level.getServer().getPlayerList().getPlayers().get(0);
+                var DE = dev.tonyd365.stagedesk.desk.DeskEngine.class;
+                int PAN = dev.tonyd365.stagedesk.desk.DeskEngine.PAN, TILT = dev.tonyd365.stagedesk.desk.DeskEngine.TILT;
+                for (int mm = 0; mm < 2; mm++) {
+                    String mn = "ML Controls on monitor " + (mm + 1);
+                    e.displays.open(mm, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
+                    e.selection = new int[] {99};
+                    e.setParam(PAN, 50);
+                    e.setParam(TILT, 50);
+                    var tool = DeskLayout.mlCells(e, mm).stream().filter(c -> c.kind().equals("tool") && c.page() == 1).findFirst().orElseThrow();
+                    double b0 = tool.s0() + 0.2 + DeskLayout.ML_BTN, b1 = tool.s1() - DeskLayout.ML_TITLE;
+                    mlClick(level, d, pl, mm, tool.x0() + 0.2 + 0.1 * (tool.x1() - tool.x0() - 0.4), b0 + 0.9 * (b1 - b0));
+                    log("ML click m{} Pan/Tilt tool: Pan {} Tilt {}", mm, e.paramOut(99, PAN), e.paramOut(99, TILT));
+                    expect("Click on the Pan/Tilt tool of " + mn + " moves Pan and Tilt", Math.abs(e.paramOut(99, PAN) - 10) <= 3 && Math.abs(e.paramOut(99, TILT) - 90) <= 3);
+                    for (int q : new int[] {PAN, TILT}) {
+                        String pn = dev.tonyd365.stagedesk.desk.DeskEngine.PARAMS[q];
+                        var strip = DeskLayout.mlCells(e, mm).stream().filter(c -> c.kind().equals("strip") && c.page() == 1 && c.q() == q).findFirst().orElseThrow();
+                        double[] z = DeskLayout.stripZones(strip);
+                        double sx = (strip.x0() + strip.x1()) / 2;
+                        mlClick(level, d, pl, mm, sx, z[4] + 0.25 * (z[3] - z[4]));
+                        expect("Click on the " + pn + " slider of " + mn, Math.abs(e.paramOut(99, q) - 25) <= 3);
+                        mlClick(level, d, pl, mm, sx, (z[1] + z[2]) / 2);
+                        expect("Click on the " + pn + " Max button of " + mn, Math.round(e.paramOut(99, q)) == 100);
+                        mlClick(level, d, pl, mm, sx, strip.s0() + 0.45);
+                        expect("Click on the " + pn + " Min button of " + mn, Math.round(e.paramOut(99, q)) == 0);
+                        mlClick(level, d, pl, mm, sx, (z[0] + z[1]) / 2);
+                        expect("Click on the " + pn + " Home button of " + mn, Math.round(e.paramOut(99, q)) == dev.tonyd365.stagedesk.desk.DeskEngine.HOME[q]);
+                    }
+                    var head = DeskLayout.mlCells(e, mm).stream().filter(c -> c.kind().equals("head") && c.page() == 1).findFirst().orElseThrow();
+                    e.setParam(PAN, 30);
+                    mlClick(level, d, pl, mm, (head.x0() + head.x1()) / 2, head.s1() - DeskLayout.ML_TITLE - 1.5 * DeskLayout.ML_BTN);
+                    expect("Click on Invert Pan of " + mn, Math.round(e.paramOut(99, PAN)) == 70);
+                    // the encoders of the CIA band (monitor 2): the [+] half of the first one
+                    if (mm == 1) {
+                        e.encPage = 1;
+                        int[] eps = e.encParams();
+                        int before = Math.round(e.paramOut(99, eps[0]));
+                        mlClick(level, d, pl, mm, DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 0.5);
+                        expect("Click on the + half of the first encoder", Math.round(e.paramOut(99, eps[0])) == before + 5);
+                    }
+                }
+                e.displays.close(0, e.displays.active[0]);
             }
             e.type[99] = 0;
             expect("A dimmer has a virtual Strobe but no Iris", e.hasParam(99, dev.tonyd365.stagedesk.desk.DeskEngine.STROBE) && !e.hasParam(99, dev.tonyd365.stagedesk.desk.DeskEngine.IRIS));

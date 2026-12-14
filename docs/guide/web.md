@@ -37,3 +37,4 @@ The windows share one binding, and each follows the desk live. Use the same addr
 
 - The SD-X deck is mirrored; the fourth target column on its display panel is not.
 - If you play on a server, the page only works for the desk you bound with a click; the server checks that you bound it.
+- Clicks and typing in the page also work while the game is paused (single player pauses when its window loses focus, which it does the moment you use the browser): the desk answers at once, only the rest of the world stands still.
