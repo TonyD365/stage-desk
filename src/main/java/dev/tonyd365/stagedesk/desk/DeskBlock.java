@@ -1118,7 +1118,14 @@ public class DeskBlock extends BaseEntityBlock {
                     e.touchChannel(ch);
                 }
             }
-            case Displays.SHEETLIST -> e.displays.open(m, Displays.SHEET);
+            case Displays.SHEETLIST -> {
+                var nums = new java.util.ArrayList<>(e.msNumbers());
+                if (row >= 0 && row < nums.size()) {
+                    e.msSwitch(nums.get(row));
+                    e.message = "Magic Sheet " + nums.get(row);
+                }
+                e.displays.open(m, Displays.SHEET);
+            }
             case Displays.PIXMAPS -> e.displays.open(m, Displays.PIXPREVIEW);
             case Displays.LAMP, Displays.MLCTRL -> {
                 // fixture controls for the selection: Home, Center, Open White, Flip

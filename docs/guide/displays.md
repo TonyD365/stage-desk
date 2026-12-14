@@ -194,18 +194,19 @@ submasters of the page the fader selection wheel is on (page 1 unless it is on *
 
 **Related:** `Go`, `Stop/Back`, `Record Cue n`, `Cue n Time`, `Show Control` (Tab 11).
 
-## Layout Sheet (Tab 3)
+## Magic Sheets (Tab 3) and Magic Sheet List (Tab 14)
 
 ![Layout Sheet, tab 3](../images/wiki/doc-tab3.jpg)
 
-**Layout:** a `Stage` line at the top, then one cell per channel (512) as small lamp icons, 8 rows at a time; the mouse wheel scrolls and the title shows `Rows 1-8 of 35 (scroll)`, 15 across in
-rows that are staggered by half an icon. Each is numbered. The icon is filled with what the channel
-outputs: its live colour for RGB fixtures, warm white for others, scaled by the level; dark grey when
-the channel has no output. A **yellow outline** marks selected channels.
+**Sheets (K1).** The desk keeps up to 99 Magic Sheets. `Magic Sheet n Enter` opens sheet n on the focused monitor (a new sheet starts empty; sheet 1 holds every channel), `Magic Sheet n Label` + `Enter` names it (the title shows the name), `Delete Magic Sheet n Enter Enter` removes it (the last one is only emptied). The Magic Sheet List (tab 14) lists the sheets with their labels and the number of objects; tap a row to open that sheet. The stage plan is kept per sheet: channels, objects and their looks.
 
-**Tap:** an icon selects that channel (hold and move to select a range), as on the Live Table.
+**Layout:** a `Stage` line, then the cells (15 across, staggered by half a cell, 8 rows at a time, the wheel scrolls). A channel is a lamp coloured by its output; yellow outline when selected. Tap the title to switch edit mode (title in gold, dotted cell corners).
 
-**Open from:** the Layout Sheet List (tab 14) opens it; `Tab 3 Enter`.
+**Objects (K2).** In edit mode type the target on the command line and tap a cell: `Group 5`, `CP 3`, `IP`/`FP`/`BP n`, `Preset 2`, `Macro 1`, `Cue 4`, `Sub 2`, `Effect 1`, `Snapshot 2`, `Magic Sheet 3`, `Fader 4` (the bump button of that fader), `Pixel Map 1` (opens the Pixel Preview), `Button <key>` (any console key, for example `Button Home`), `Softkey 1`-`6` (the n-th softkey of the page in force) and `Command` (tap the cell, type the words of the keys on the keyboard and Enter; `@` is At). `Label` and a cell makes a text. A tap on an object in Live does what its key does (a group selects, a palette applies, a snapshot recalls, a Magic Sheet button opens that sheet, a command types its words). Tap an object in edit mode to pick it up, then an empty cell to move it; `Delete` and a cell removes it. A picked-up object takes `Obj Size w / h` (1 to 6 cells across and down; the cells it covers are all taps on it, and it refuses a size that does not fit), `Obj Shape` (0 rectangle, 1 tab, 2 inset), `Obj Font` (1 small, 2 normal, 3 large text) and `Obj Color` (0 the kind's own colour, 1-8 red, orange, yellow, green, cyan, blue, magenta, white).
+
+**Editor (K3).** `Quick Layout Enter` puts every group, palette, preset, macro, snapshot and sub that has content into the free cells, in order; `Quick Target Group 1 Thru 5` and a tap on a cell lays those targets out in a row from that cell. Objects always sit on the cell grid (snap is always on); the wheel pans the sheet. Not in this version: zoom.
+
+**Open from:** the Magic Sheet List (tab 14); `Tab 3 Enter`.
 
 ## Direct Selects (Tab 4)
 
@@ -219,8 +220,8 @@ slots are blank.
 
 | Where | Does |
 | --- | --- |
-| A bank's header | Cycles what the bank shows: Groups, Color Palettes, Presets, Intensity Palettes, Focus Palettes, Beam Palettes, Channels, Macros, Effects, Submasters. |
-| A button | Types and runs that item's command: `Group n Enter` selects the group, a palette is recalled with `CP n Enter`, `Chan n Enter`, `Macro n Enter` or `Effect n Enter`. A Submasters button selects the sub's channels (like a fader's Select). |
+| A bank's header | Cycles what the bank shows: Groups, Color Palettes, Presets, Intensity Palettes, Focus Palettes, Beam Palettes, Channels, Macros, Effects, Submasters, Snapshots, Magic Sheets, Custom. |
+| A button | Types and runs that item's command: `Group n Enter` selects the group, a palette is recalled with `CP n Enter`, `Chan n Enter`, `Macro n Enter` or `Effect n Enter`. A Submasters button selects the sub's channels (like a fader's Select). A Snapshots button recalls the snapshot, a Magic Sheets button opens the sheet. A **Custom** button runs the command put on it: put a target on the command line, press `Record` and tap the button (`Group 5 Record` + tap): groups, palettes, subs, macros, snapshots, magic sheets, cues and effects can be put there; an empty button follows the last one. `Record` and a palette, group or snapshot button records to it. A group button tapped while the line ends in `+`, `-`, `Thru` or `At` goes on the line without Enter, so the line can go on (`Group 1 + ` tap `Group 2`, `Enter`). |
 
 Buttons are listed in numeric order. The list scrolls with the mouse wheel (the Channels bank shows 130).
 
@@ -333,7 +334,7 @@ changes, with the hint `Patch: Chan n @ address Enter`. `Live` leaves patch mode
 
 **Layout:** `Patch`, with the columns `Chan`, `Address`, `Type (tap)` and `Footprint` (512 rows). Address reads
 `universe/start-end`, such as `1/101-104`, or `-` when not patched. Footprint is the number of DMX slots of the
-type, e.g. `4 ch`. A button **Auto Patch** sits at the top right.
+type, e.g. `4 ch`. A button **Auto Patch** sits at the top right. **Text 1-10 (P19):** every channel has ten free text fields (rack, circuit, owner ...): `Chan 5 Text 3 Enter` (softkey `Text`, page 3 in Patch) opens the keyboard for field 3, Enter keeps it, empty text clears it. The first filled field shows in a `Text` column of the Patch list (`3: Rack A +1` when others are filled too); the output of every address is the `Output` column of Patch by Address (`Format`). Interface columns are not in this version.
 
 **Commands:** `1 @ 101 Enter` sets channel 1's address (1-512); with a range, consecutive addresses are given
 (`1 Thru 4 @ 101 Enter` gives 101-104); `@ Out Enter` unpatches. `Univ-` and `Univ+` choose the universe.
@@ -396,12 +397,9 @@ The Pattern column only shows for *Relative* effects and reads `-` otherwise.
 
 **Effects in cues, subs and presets (F13).** What records an effect keeps its own *copy* of the effect's settings (type, pattern, size, cycle, chart, variables), so editing the effect in the effect list afterwards does not change a cue, sub or preset recorded earlier; a running effect started by one of them plays that copy (and is saved with it). `Copy To` / `Move To` of a sub or a preset carries its effects (each gets a list of its own); `Delete Preset` takes them out. **Delay and part:** `Effect 3 Delay 2 Enter` gives the running effect a delay by hand (no time removes it), recorded with the next Record; `Cue 5 Effect 3 Delay 1.5` and `Sub 2 Effect 3 Delay 1` change it in what is recorded (`Cue 2 / 5 Effect 3 Delay 1` for another list); `Cue 5 Effect 3 Part 2` puts the effect in a part of the cue (it must exist; `Part 0` takes it out), and an effect in a part also waits for that part's delay. Effect Status shows `delay n s` in the Running column until the delay is over.
 
-## Layout Sheet List (Tab 14)
+## Magic Sheet List (Tab 14)
 
-![Layout Sheet List, tab 14](../images/wiki/doc-tab14.jpg)
-
-A list with `#` and `Sheet` and one row, `1  Layout Sheet: all channels, stage plan`. Tap the row to open the Layout Sheet (tab 3)
-on the same monitor.
+See Magic Sheets (Tab 3): the list has `#`, `Label`, `Objects` and `Open`; tap a row to open that sheet.
 
 ## Submasters (Tab 15)
 

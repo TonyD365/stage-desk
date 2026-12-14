@@ -200,8 +200,8 @@ final class DisplayRenderer {
                     list(e, m, "Patch", new String[] {"Address", "Chan", "Type", "Label", "Output"},
                             new double[] {1, 4.4, TYPE_X0, TYPE_X1 + 0.5, 31}, patchAddrRows(e));
                 } else {
-                    list(e, m, "Patch", new String[] {"Chan", "Address", "Type", "Label", "Footprint", "Attributes"},
-                            new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 31, 38.5}, patchRows(e));
+                    list(e, m, "Patch", new String[] {"Chan", "Address", "Type", "Label", "Footprint", "Attributes", "Text"},
+                            new double[] {1, 6, TYPE_X0, TYPE_X1 + 0.5, 31, 38.5, 44.5}, patchRows(e));
                 }
             }
             case Displays.CUES -> list(e, m, "Cue List Index",
@@ -294,8 +294,8 @@ final class DisplayRenderer {
             case Displays.FADERCFG, Displays.FADERLIST -> list(e, m, tab == Displays.FADERCFG ? "Fader Configuration" : "Fader List",
                     new String[] {"Fader", "Level", "Mode", "Chans", "Bump", "Type", "Button A", "Button B"}, DeskLayout.FADER_COLS, faderRows(e));
             case Displays.PATHS -> pathsTab(e, m);
-            case Displays.SHEETLIST -> list(e, m, "Layout Sheet List", new String[] {"#", "Sheet"}, new double[] {1, 5},
-                    List.<String[]>of(new String[] {"1", "Layout Sheet: all channels, stage plan"}));
+            case Displays.SHEETLIST -> list(e, m, "Magic Sheet List (tap to open)", new String[] {"#", "Label", "Objects", "Open"}, new double[] {1, 5, 24, 32},
+                    magicSheetRows(e));
             case Displays.LAMP -> list(e, m, "Lamp Controls",
                     new String[] {"Action", "Does"}, new double[] {1, 12}, List.<String[]>of(new String[] {"Home", "every parameter to home"},
                             new String[] {"Center", "pan and tilt to 50"}, new String[] {"Open White", "full white, open gobo"},
@@ -1311,12 +1311,24 @@ final class DisplayRenderer {
                         case "EFFECT" -> 0x3A1010;
                         default -> 0x262626;
                     };
+                    int[] sty = e.msStyle.get(cell); // K2: size (cells), shape, font, colour
+                    int cw = sty == null ? 1 : sty[0], chh = sty == null ? 1 : sty[1], shape = sty == null ? 0 : sty[2], font = sty == null ? 2 : sty[3];
+                    if (sty != null && sty[4] > 0) {
+                        int cc = DeskEngine.MS_COLORS[sty[4]];
+                        fill = ((cc >> 16 & 0xFF) / 4) << 16 | ((cc >> 8 & 0xFF) / 4) << 8 | (cc & 0xFF) / 4;
+                    }
+                    double fs = font == 1 ? 0.28 : font == 3 ? 0.5 : 0.36, xr = x + cw * SHEET_W, yb = t - chh * SHEET_ROW;
                     int edge = st == 1 ? 0xF0B030 : e.msPick == cell ? 0x4AA8FF : 0x606060;
-                    frame(x + 0.15, x + SHEET_W - 0.15, t - SHEET_ROW + 0.35, t - 0.1, edge, st == -1 ? 0x141414 : fill);
+                    double ins = shape == 2 ? 0.35 : 0.15;
+                    frame(x + ins, xr - ins, yb + 0.35, t - 0.1 - (shape == 2 ? 0.2 : 0), edge, st == -1 ? 0x141414 : fill);
+                    if (shape == 1) {
+                        rect(x + ins, xr - ins, t - 0.35, t - 0.1, st == 1 ? 0xF0B030 : 0x606060); // tab: a strip across the top
+                    }
                     String[] w = name.split(" ", 3);
-                    textC(w[0] + " " + (w.length > 1 ? w[1] : ""), x, x + SHEET_W, t - 0.55, 0.36, st == 1 ? 0xFFF0B030 : st == -1 ? DIM : TXT);
+                    double mid = (t + yb) / 2;
+                    textC(fit(w[0] + " " + (w.length > 1 ? w[1] : ""), fs, cw * SHEET_W - 0.3), x, xr, mid + 0.2, fs, st == 1 ? 0xFFF0B030 : st == -1 ? DIM : TXT);
                     if (w.length > 2) {
-                        textC(fit(w[2], 0.36, SHEET_W - 0.4), x, x + SHEET_W, t - 1.25, 0.36, st == -1 ? DIM : GREY);
+                        textC(fit(w[2], fs, cw * SHEET_W - 0.4), x, xr, mid - 0.5, fs, st == -1 ? DIM : GREY);
                     }
                 }
             }
@@ -2047,6 +2059,15 @@ final class DisplayRenderer {
         drawTable(e, m, d);
     }
 
+    private static List<String[]> magicSheetRows(DeskEngine e) {
+        List<String[]> r = new ArrayList<>();
+        for (int n : e.msNumbers()) {
+            int objs = n == e.msCur ? e.msObj.size() : e.msSheets.get(n).obj.size();
+            r.add(new String[] {Integer.toString(n), e.labels.getOrDefault("MSHEET " + n, ""), Integer.toString(objs), n == e.msCur ? "open" : ""});
+        }
+        return r;
+    }
+
     private static List<String[]> patchRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
@@ -2062,9 +2083,27 @@ final class DisplayRenderer {
                 }
             }
             r.add(new String[] {Integer.toString(ch + 1), addr, e.fixture(ch).name(), e.chanLabel(ch), len + " ch" + (e.preheat[ch] > 0 ? "  Preheat " + e.preheat[ch] + "%" : "")
-                + (e.overlaps(ch) ? "  OVERLAP" : ""), e.attrTags(ch)});
+                + (e.overlaps(ch) ? "  OVERLAP" : ""), e.attrTags(ch), patchText(e, ch)});
         }
         return r;
+    }
+
+    /** P19: the first filled text field of a channel, "n: text" (+ the number of the others). */
+    private static String patchText(DeskEngine e, int ch) {
+        String first = "";
+        int more = 0;
+        for (int n = 1; n <= 10; n++) {
+            String x = e.chanText(ch, n);
+            if (x.isEmpty()) {
+                continue;
+            }
+            if (first.isEmpty()) {
+                first = n + ": " + x;
+            } else {
+                more++;
+            }
+        }
+        return first + (more > 0 ? " +" + more : "");
     }
 
     /** Patch by address: every DMX address, the channel (and its slot) patched there, and the output value. */

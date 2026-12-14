@@ -734,7 +734,8 @@ public final class Tabs {
         Box root = rootBox(new Hit("none", 0, null, 0));
         int top = DeskLayout.gridTop(e, m), vis = DeskLayout.layoutRows(Displays.SHEET, m);
         int rowsAll = (SHEET_CELLS + SHEET_COLS - 1) / SHEET_COLS;
-        Box head = layoutHead(e, m, Displays.SHEET, "Magic Sheet 1", top, vis, rowsAll);
+        Box head = layoutHead(e, m, Displays.SHEET, "Magic Sheet " + e.msCur + (e.labels.getOrDefault("MSHEET " + e.msCur, "").isEmpty() ? "" : ": " + e.labels.get("MSHEET " + e.msCur)),
+                top, vis, rowsAll);
         head.add(Box.at(1, 45, SHEET_TOP + 0.4, SHEET_TOP + 0.9).noClip().paint("sheetStage", null));
         root.add(head);
         Box grid = Box.at(0, 46, SHEET_TOP - vis * SHEET_ROW, SHEET_TOP).noClip().flags(Box.WHEEL);
@@ -747,7 +748,8 @@ public final class Tabs {
                 }
                 double x = 1 + col * SHEET_W + (abs % 2) * SHEET_W / 2, t = SHEET_TOP - vr * SHEET_ROW;
                 int ch = DeskEngine.inCell(e.sheetCell, cell);
-                Hit h = e.layoutEdit ? new Hit("msedit", cell, null, m) : e.msObj.containsKey(cell) ? new Hit("msobj", cell, null, m)
+                int cover = e.msAnchorOf(cell, -1); // K2: a big object covers several cells; a tap on any of them is a tap on it
+                Hit h = e.layoutEdit ? new Hit("msedit", cell, null, m) : cover >= 0 ? new Hit("msobj", cover, null, m)
                         : ch < 0 ? new Hit("dlist", m, null, 0) : new Hit("grid", ch, Integer.toString(m), 0);
                 grid.add(Box.at(x, x + SHEET_W, t - SHEET_ROW, t).noClip().paint("sheetCell", new int[] {cell, ch, col}).hit(h));
             }

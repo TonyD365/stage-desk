@@ -33,6 +33,8 @@ final class EngineTests5 {
         fxAttrs();
         tempFaderList();
         effectCopies();
+        patchText();
+        magicSheets();
     }
 
     private static void palettes() {
@@ -641,5 +643,165 @@ final class EngineTests5 {
         expect("F13 Move To moves them " + e.message, e.presetFx.containsKey(3) && !e.presetFx.containsKey(1));
         fk(e, "DEL PRESET 2 ENTER ENTER");
         expect("F13 Delete takes them out " + e.message, !e.presetFx.containsKey(2) && !e.presetFxh.containsKey(2));
+    }
+
+    /** P19: Text 1-10 fields of a channel in Patch. */
+    private static void patchText() {
+        DeskEngine e = new DeskEngine();
+        fk(e, "PATCH");
+        fk(e, "5 TEXTK 3 ENTER");
+        expect("P19 Text 3 opens the keyboard " + e.labelTarget, e.labelTarget.equals("CHTEXT 5 3"));
+        for (String k : new String[] {"R", "A", "C", "K"}) {
+            e.labelKey(k);
+        }
+        e.labelKey("ENTER");
+        expect("P19 Text 3 is kept", e.chanText(4, 3).length() == 4 && e.chanText(3, 3).isEmpty());
+        fk(e, "5 TEXTK 1 1 ENTER");
+        expect("P19 Text 1 - 10 only " + e.message, e.labelTarget.isEmpty() && e.message.contains("1 - 10"));
+        fk(e, "5 TEXTK 3 ENTER");
+        e.labelKey("BKSP");
+        e.labelKey("BKSP");
+        e.labelKey("BKSP");
+        e.labelKey("BKSP");
+        e.labelKey("ENTER");
+        expect("P19 emptying the text clears the field", e.chanText(4, 3).isEmpty());
+        e.labels.put("CHTEXT 2 1", "Dimmer 4");
+        CompoundTag tag = new CompoundTag();
+        e.save(tag, true);
+        DeskEngine b = new DeskEngine();
+        b.load(tag);
+        expect("P19 the text is saved", b.chanText(1, 1).equals("Dimmer 4"));
+    }
+
+    /** K1-K3 Magic Sheets and U3 direct select behaviours. */
+    private static void magicSheets() {
+        DeskEngine e = new DeskEngine();
+        expect("K1 starts with one sheet, all channels on it", e.msNumbers().size() == 1 && e.sheetCell[0] == 0);
+        fk(e, "MSHEET 2 ENTER");
+        expect("K1 Magic Sheet 2 makes a new empty sheet and opens it " + e.message, e.msCur == 2 && e.msNumbers().size() == 2 && e.sheetCell[0] == -1
+                && e.displays.showing(dev.tonyd365.stagedesk.desk.Displays.SHEET));
+        fk(e, "MSHEET 2 LABEL ENTER");
+        e.labelKey("S");
+        e.labelKey("T");
+        e.labelKey("ENTER");
+        expect("K1 a sheet can be labelled " + e.labels.get("MSHEET 2"), "ST".equals(e.labels.get("MSHEET 2")));
+        fk(e, "MSHEET 1 ENTER");
+        expect("K1 back on sheet 1 the channels are where they were", e.msCur == 1 && e.sheetCell[0] == 0 && e.sheetCell[7] == 7);
+        fk(e, "MSHEET 2 ENTER");
+
+        // K2 objects on sheet 2
+        e.layoutEdit = true;
+        e.snapshots.put(1, new CompoundTag());
+        e.groups.put(1, new int[] {0, 1});
+        e.groups.put(2, new int[] {2, 3});
+        e.groups.put(3, new int[] {4});
+        fk(e, "SNAPSHOT 1");
+        e.msEdit(20);
+        expect("K2 a snapshot goes on the sheet " + e.message, "SNAPSHOT 1".equals(e.msObj.get(20)));
+        fk(e, "MSHEET 1");
+        e.msEdit(40);
+        expect("K2 a Magic Sheet button goes on the sheet", "MSHEET 1".equals(e.msObj.get(40)));
+        fk(e, "MSBTN HOME");
+        e.msEdit(60);
+        expect("K2 a console button goes on the sheet " + e.message, "KEY HOME".equals(e.msObj.get(60)));
+        fk(e, "MSSOFT 3");
+        e.msEdit(61);
+        expect("K2 a softkey goes on the sheet", "SOFT 3".equals(e.msObj.get(61)));
+        fk(e, "MSFADER 4");
+        e.msEdit(62);
+        fk(e, "PIXMAPK 1");
+        e.msEdit(63);
+        expect("K2 a fader and a pixel map button go on the sheet", "FADER 4".equals(e.msObj.get(62)) && "PIXMAP 1".equals(e.msObj.get(63)));
+        fk(e, "MSCMD");
+        e.msEdit(64);
+        for (String k : new String[] {"G", "R", "O", "U", "P"}) {
+            e.labelKey(k);
+        }
+        e.labelKey("ENTER");
+        expect("K2 a command goes on the sheet " + e.labelTarget, "CMD GROUP".equals(e.msObj.get(64)));
+        e.msTap(64);
+        expect("K2 tapping the command types its words " + e.tokens, e.tokens.contains("GROUP"));
+        e.tokens.clear();
+
+        e.msEdit(20); // pick up the snapshot
+        fk(e, "MSSIZE 2 SLASH 2 ENTER");
+        int[] st = e.msStyle.get(20);
+        expect("K2 Obj Size 2 / 2 " + e.message, st != null && st[0] == 2 && st[1] == 2);
+        expect("K2 the object covers four cells", e.msAnchorOf(21, -1) == 20 && e.msAnchorOf(35, -1) == 20 && e.msAnchorOf(36, -1) == 20 && e.msAnchorOf(22, -1) < 0 && e.msAnchorOf(37, -1) < 0);
+        fk(e, "MSSHAPE 1 ENTER");
+        fk(e, "MSFONT 3 ENTER");
+        fk(e, "MSCOLOR 4 ENTER");
+        st = e.msStyle.get(20);
+        expect("K2 shape, font and colour", st[2] == 1 && st[3] == 3 && st[4] == 4);
+        fk(e, "MSSIZE 9 SLASH 1 ENTER");
+        expect("K2 a size that does not fit is refused " + e.message, e.msStyle.get(20)[0] == 2);
+        fk(e, "GROUP 1");
+        e.msEdit(22);
+        fk(e, "MSSIZE 3 SLASH 1 ENTER");
+        expect("K2 an object is not grown over another " + e.message, e.msStyle.get(20)[0] == 2 && "GROUP 1".equals(e.msObj.get(22)));
+        e.msEdit(20); // put it down
+        e.tokens.clear();
+        fk(e, "GROUP 2");
+        e.msEdit(36);
+        expect("K2 a target put on a cell a big object covers replaces that object " + e.msObj.get(20), "GROUP 2".equals(e.msObj.get(20)));
+        e.msObj.put(20, "SNAPSHOT 1");
+        e.tokens.clear();
+        e.layoutEdit = false;
+        e.msTap(20);
+        expect("K2 tapping a snapshot object brings the snapshot back " + e.message, e.message.startsWith("Snapshot 1"));
+        e.layoutEdit = true;
+
+        // K3 quick placing
+        fk(e, "QTARGET GROUP 1 THRU 3");
+        e.msEdit(100);
+        expect("K3 Quick Target puts a row of targets " + e.message, "GROUP 1".equals(e.msObj.get(100)) && "GROUP 3".equals(e.msObj.get(102)));
+        fk(e, "QLAYOUT ENTER");
+        expect("K3 Quick Layout fills the free cells " + e.message, e.message.startsWith("Quick Layout") && e.msObj.containsValue("GROUP 2"));
+
+        CompoundTag tag = new CompoundTag();
+        e.save(tag, true);
+        DeskEngine b = new DeskEngine();
+        b.load(tag);
+        expect("K1 sheets, objects and looks are saved", b.msCur == 2 && b.msNumbers().size() == 2 && "SNAPSHOT 1".equals(b.msObj.get(20)) && b.msStyle.get(20)[0] == 2
+                && b.sheetCell[0] == -1 && b.msSheets.get(1).cell[0] == 0);
+
+        fk(e, "DEL MSHEET 2 ENTER");
+        expect("K1 Delete Magic Sheet asks first " + e.message, e.msNumbers().size() == 2);
+        fk(e, "ENTER");
+        expect("K1 and then removes it, sheet 1 is current again " + e.message, e.msNumbers().size() == 1 && e.msCur == 1 && e.sheetCell[0] == 0);
+        e.layoutEdit = false;
+
+        // U3 direct selects
+        e.dsBanks[0] = 10;
+        expect("U3 a Snapshots bank", e.dsItems(0).size() == 1 && e.dsItems(0).get(0)[1].startsWith("SNAPSHOT 1"));
+        e.dsBanks[0] = 11;
+        expect("U3 a Magic Sheets bank", e.dsItems(0).size() == 1 && e.dsItems(0).get(0)[1].startsWith("MSHEET 1"));
+        e.dsBanks[0] = 12;
+        e.dsBanks[1] = 0;
+        fk(e, "GROUP 1 REC");
+        e.directSelect(0, 0);
+        expect("U3 [Record] and a Custom button puts the line on it " + e.message, "GROUP 1 ENTER".equals(e.customDs.get(1)));
+        expect("U3 a second, empty button follows", e.dsItems(0).size() == 2);
+        e.selection = new int[0];
+        e.directSelect(0, 0);
+        expect("U3 the Custom button runs it " + java.util.Arrays.toString(e.selection), e.selection.length == 2);
+        e.dsBanks[0] = 0;
+        e.tokens.clear();
+        e.selection = new int[0];
+        fk(e, "GROUP 1 PLUS");
+        e.directSelect(0, 1);
+        expect("U3 a group button on an open line goes on it unterminated " + e.tokens, e.tokens.size() == 5 && e.tokens.get(4).equals("2") && e.selection.length == 0);
+        fk(e, "ENTER");
+        expect("U3 and Enter selects both " + e.selection.length, e.selection.length == 4);
+        e.tokens.clear();
+        e.dsBanks[0] = 10;
+        fk(e, "REC");
+        e.directSelect(0, 0);
+        expect("U3 [Record] and a snapshot button records that snapshot " + e.message, e.message.contains("Snapshot 1"));
+        CompoundTag t2 = new CompoundTag();
+        e.save(t2, true);
+        DeskEngine c2 = new DeskEngine();
+        c2.load(t2);
+        expect("U3 Custom buttons are saved", "GROUP 1 ENTER".equals(c2.customDs.get(1)));
     }
 }

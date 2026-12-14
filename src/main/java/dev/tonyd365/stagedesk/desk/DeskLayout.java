@@ -518,7 +518,10 @@ public final class DeskLayout {
         {"ODD", "EVEN", "REVERSE", "OFFSET", "REMDIM", "TRACE"},
         {"MAKEMAN", "MAKEABS", "MAKENULL", "CHCHECK", "PARK", "FLASHSK"},
         {"CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "QONLY", "TRACE"},
-        {"FOCUSPT", "TRACKK", "HEIGHTK", "FIXEDK"}};
+        {"FOCUSPT", "TRACKK", "HEIGHTK", "FIXEDK", "MSHEET"}};
+    /** The Magic Sheet editor (edit mode): sheets, object looks and quick placing. */
+    public static final String[][] MS_PAGES = {{"MSHEET", "MSSIZE", "MSSHAPE", "MSFONT", "MSCOLOR", "QLAYOUT"},
+        {"QTARGET", "MSBTN", "MSSOFT", "MSCMD", "MSFADER", "PIXMAPK"}, {"LABEL", "SNAPSHOT", "GROUP", "MACRO", "CP", "PRESET"}};
     /** Blind softkey pages: {Release} takes the selected channels' data out of the Blind cue or target. */
     public static final String[][] BLIND_PAGES = {
         {"REL", "MAKENULL", "HILITE", "HOME", "PATCH", "SELMAN"},
@@ -527,7 +530,8 @@ public final class DeskLayout {
     public static final String[][] PATCH_PAGES = {
         {"PROPORTION", "CURVE", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT"},
         {"LDFLAGS", "UNPATCH", "PREHEAT", "PART", "LABEL", "OFFSET"},
-        {"TYPE", "PATH", "CHCHECK", "FLASHSK", "DATA", "FORMAT"}};
+        {"TYPE", "PATH", "CHCHECK", "FLASHSK", "DATA", "FORMAT"},
+        {"TEXTK"}};
 
     /** The softkey pages in force (More SK steps through them). */
     public static String[][] pages(DeskEngine e) {
@@ -543,6 +547,9 @@ public final class DeskLayout {
         }
         if (e.curveEdit >= 0) {
             return CURVE_PAGES;
+        }
+        if (e.layoutEdit && e.displays.showing(Displays.SHEET) && (tk.isEmpty() || tk.get(0).startsWith("MS") || tk.get(0).equals("QTARGET"))) {
+            return MS_PAGES;
         }
         if (tk.size() >= 2 && tk.contains("SNAPSHOT")) {
             return SNAP_PAGES;

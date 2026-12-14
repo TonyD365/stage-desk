@@ -3598,7 +3598,9 @@ public final class DeskEngine {
 
     /** Direct Selects: what each of the three banks shows (index in {@link #DS_TYPES}). */
     public static final String[] DS_TYPES = {"Groups", "Color Palettes", "Presets", "Intensity Palettes", "Focus Palettes", "Beam Palettes",
-        "Channels", "Macros", "Effects", "Submasters"};
+        "Channels", "Macros", "Effects", "Submasters", "Snapshots", "Magic Sheets", "Custom"};
+    /** U3: the buttons of a Custom bank: any object, put on by {@code <target> Record <button>} (a command word list: "Group 5", "Cue 3 ...").*/
+    public final TreeMap<Integer, String> customDs = new TreeMap<>();
     public final int[] dsBanks = {0, 1, 2};
 
     /** The buttons of a Direct Selects bank: label and the keys a tap sends. */
@@ -3617,6 +3619,16 @@ public final class DeskEngine {
             }
             case 7 -> macros.keySet().forEach(n -> l.add(new String[] {"Macro " + n + lbl("MACRO " + n), "MACRO " + n + " ENTER"}));
             case 8 -> fx.effects.forEach((n, f) -> { if (!Effects.isTrack(n)) { l.add(new String[] {"Effect " + n + (f.label.isEmpty() ? "" : " " + f.label), "EFFECT " + n + " ENTER"}); } });
+            case 10 -> snapshots.keySet().forEach(n -> l.add(new String[] {"Snapshot " + n + lbl("SNAPSHOT " + n), "SNAPSHOT " + n + " ENTER"}));
+            case 11 -> msNumbers().forEach(n -> l.add(new String[] {"Magic Sheet " + n + lbl("MSHEET " + n), "MSHEET " + n + " ENTER"}));
+            case 12 -> {
+                // U3 Custom: any command put on a button; one empty button ends the row
+                int last = customDs.isEmpty() ? 0 : customDs.lastKey();
+                for (int i = 1; i <= Math.min(60, last + 1); i++) {
+                    String c = customDs.get(i);
+                    l.add(new String[] {c == null ? "(empty)" : commandLineOf(List.of(c.replace(" ENTER", "").split(" "))), c == null ? "CUSTOMEMPTY " + i : "CUSTOM " + i});
+                }
+            }
             default -> {
                 for (int s = 0; s < SUBS; s++) {
                     l.add(new String[] {"Sub " + (s + 1) + lbl("SUB " + (s + 1)), "SUBSEL " + s});
@@ -3652,6 +3664,9 @@ public final class DeskEngine {
             }
             case "SUBSEL" -> {
                 return subEff(Integer.parseInt(k[1])) > 0 ? 1 : 0;
+            }
+            case "MSHEET" -> {
+                return Integer.parseInt(k[1]) == msCur ? 1 : 0;
             }
             case "IP", "FP", "CP", "BP", "PRESET" -> {
                 if (selection.length == 0) {
@@ -3725,18 +3740,282 @@ public final class DeskEngine {
      * "TEXT words"); channels sit on the sheet by {@link #sheetCell}. {@code msPick} is the object picked up in edit mode (-1 none). */
     public final TreeMap<Integer, String> msObj = new TreeMap<>();
     public int msPick = -1;
-    static final java.util.Set<String> MS_KINDS = java.util.Set.of("GROUP", "CP", "IP", "FP", "BP", "PRESET", "MACRO", "CUE", "SUB", "EFFECT");
+    static final java.util.Set<String> MS_KINDS = java.util.Set.of("GROUP", "CP", "IP", "FP", "BP", "PRESET", "MACRO", "CUE", "SUB", "EFFECT",
+            "SNAPSHOT", "MSHEET", "FADER");
+
+    /** K1: a Magic Sheet's own data (the current sheet lives in {@link #sheetCell}, {@link #msObj} and {@link #msStyle}). */
+    public static final class MSheet {
+        public final int[] cell = new int[CHANNELS];
+        public final TreeMap<Integer, String> obj = new TreeMap<>();
+        public final TreeMap<Integer, int[]> style = new TreeMap<>();
+
+        public MSheet() {
+            Arrays.fill(cell, -1);
+        }
+    }
+
+    /** The sheets other than the current one, by number. */
+    public final TreeMap<Integer, MSheet> msSheets = new TreeMap<>();
+    /** The number of the current sheet (Magic Sheet n). */
+    public int msCur = 1;
+    /** K2: an object's look by its cell: {width, height (cells), shape, font, colour}. */
+    public final TreeMap<Integer, int[]> msStyle = new TreeMap<>();
+    public static final String[] MS_SHAPES = {"Rectangle", "Tab", "Inset"};
+    public static final int[] MS_COLORS = {0, 0xFF5050, 0xFF9030, 0xE8D040, 0x40C060, 0x40C8D0, 0x4080FF, 0xD060D0, 0xE0E0E0};
+
+    private static CompoundTag styleTag(TreeMap<Integer, int[]> m) {
+        CompoundTag t = new CompoundTag();
+        m.forEach((k, v) -> t.putIntArray(Integer.toString(k), v));
+        return t;
+    }
+
+    private static void readStyle(CompoundTag t, TreeMap<Integer, int[]> m) {
+        for (String k : t.getAllKeys()) {
+            int[] v = t.getIntArray(k);
+            if (v.length == 5) {
+                m.put(Integer.parseInt(k), v);
+            }
+        }
+    }
+
+    /** The numbers of all sheets, the current one included. */
+    public java.util.Set<Integer> msNumbers() {
+        java.util.Set<Integer> s = new java.util.TreeSet<>(msSheets.keySet());
+        s.add(msCur);
+        return s;
+    }
+
+    /** Opens sheet n (it is made empty if it is new): the current sheet's data is put away, the other one's comes in. */
+    public void msSwitch(int n) {
+        if (n < 1 || n > 99) {
+            throw new IllegalArgumentException("Magic Sheet 1 - 99");
+        }
+        if (n == msCur) {
+            return;
+        }
+        MSheet old = new MSheet();
+        System.arraycopy(sheetCell, 0, old.cell, 0, CHANNELS);
+        old.obj.putAll(msObj);
+        msStyle.forEach((k, v) -> old.style.put(k, v.clone()));
+        msSheets.put(msCur, old);
+        MSheet next = msSheets.remove(n);
+        if (next == null) {
+            next = new MSheet();
+        }
+        System.arraycopy(next.cell, 0, sheetCell, 0, CHANNELS);
+        msObj.clear();
+        msObj.putAll(next.obj);
+        msStyle.clear();
+        msStyle.putAll(next.style);
+        msCur = n;
+        msPick = -1;
+        displays.scroll[displays.focus] = 0;
+    }
+
+    /** Removes sheet n (the last one is only emptied). */
+    private void msDelete(int n) {
+        if (!msNumbers().contains(n)) {
+            throw new IllegalArgumentException("no Magic Sheet " + n);
+        }
+        labels.remove("MSHEET " + n);
+        if (n == msCur) {
+            Integer other = msSheets.isEmpty() ? null : msSheets.firstKey();
+            if (other == null) {
+                Arrays.fill(sheetCell, -1);
+                msObj.clear();
+                msStyle.clear();
+                return;
+            }
+            msCur = -1;
+            MSheet next = msSheets.remove(other);
+            System.arraycopy(next.cell, 0, sheetCell, 0, CHANNELS);
+            msObj.clear();
+            msObj.putAll(next.obj);
+            msStyle.clear();
+            msStyle.putAll(next.style);
+            msCur = other;
+        } else {
+            msSheets.remove(n);
+        }
+    }
+
+    /** The cell an object covers: the cells its size takes in (anchor, width, height). */
+    private boolean msFree(int cell, int w, int h, int ignore) {
+        if (cell < 0 || cell % DeskLayout.SHEET_COLS + w > DeskLayout.SHEET_COLS || cell + (h - 1) * DeskLayout.SHEET_COLS >= DeskLayout.SHEET_CELLS) {
+            return false;
+        }
+        for (int dy = 0; dy < h; dy++) {
+            for (int dx = 0; dx < w; dx++) {
+                int c = cell + dx + dy * DeskLayout.SHEET_COLS;
+                if (inCell(sheetCell, c) >= 0 || msAnchorOf(c, ignore) >= 0) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** The anchor cell of the object that covers a cell (not {@code ignore}'s), -1 none. */
+    public int msAnchorOf(int cell, int ignore) {
+        for (var en : msObj.entrySet()) {
+            int a = en.getKey();
+            if (a == ignore) {
+                continue;
+            }
+            int[] st = msStyle.get(a);
+            int w = st == null ? 1 : st[0], h = st == null ? 1 : st[1];
+            int dx = cell % DeskLayout.SHEET_COLS - a % DeskLayout.SHEET_COLS, dy = cell / DeskLayout.SHEET_COLS - a / DeskLayout.SHEET_COLS;
+            if (dx >= 0 && dx < w && dy >= 0 && dy < h) {
+                return a;
+            }
+        }
+        return -1;
+    }
+
+    private int[] msStyleOf(int cell) {
+        return msStyle.computeIfAbsent(cell, c -> new int[] {1, 1, 0, 2, 0});
+    }
+
+    /** K1-K3 commands: {@code Magic Sheet n Enter}, {@code Delete Magic Sheet n}, the object looks (Obj Size w / h, Shape, Font, Color
+     * of the picked-up object), Quick Layout, Quick Target and the placing words (Button, Softkey, Command, Fader, Pixel Map). */
+    private boolean msCommand(List<String> t) {
+        if (t.isEmpty()) {
+            return false;
+        }
+        String w = t.get(0);
+        if (w.equals("MSHEET") && t.size() >= 2 && isNumber(t.get(1))) {
+            int n = (int) number(t, 1);
+            if (t.size() == 2) {
+                boolean fresh = !msNumbers().contains(n);
+                msSwitch(n);
+                int m = displays.focus;
+                if (!displays.showing(Displays.SHEET)) {
+                    displays.open(m, Displays.SHEET);
+                }
+                message = "Magic Sheet " + n + (fresh ? " (new)" : "") + lbl("MSHEET " + n);
+                return true;
+            }
+            return false;
+        }
+        if ((w.equals("DEL") || w.equals("DELETE")) && t.size() == 3 && t.get(1).equals("MSHEET") && isNumber(t.get(2))) {
+            int n = (int) number(t, 2);
+            if (!msNumbers().contains(n)) {
+                throw new IllegalArgumentException("no Magic Sheet " + n);
+            }
+            if (!confirmed && deleteConfirm) {
+                confirmLine = new ArrayList<>(lastLine);
+                message = "Delete Magic Sheet " + n + "? [Enter] to confirm";
+                return true;
+            }
+            msDelete(n);
+            message = "Deleted Magic Sheet " + n;
+            return true;
+        }
+        if (w.equals("MSSIZE") || w.equals("MSSHAPE") || w.equals("MSFONT") || w.equals("MSCOLOR")) {
+            if (!layoutEdit || !displays.showing(Displays.SHEET)) {
+                throw new IllegalArgumentException("object looks are set in the Magic Sheet editor (tap the title for edit mode)");
+            }
+            if (msPick < 0 || !msObj.containsKey(msPick)) {
+                throw new IllegalArgumentException("tap an object to pick it up first");
+            }
+            int[] st = msStyleOf(msPick);
+            List<String> v = t.subList(1, t.size());
+            if (w.equals("MSSIZE")) {
+                int sl = v.indexOf("SLASH");
+                if (sl <= 0 || sl + 1 >= v.size()) {
+                    throw new IllegalArgumentException("Obj Size w / h");
+                }
+                int ww = (int) number(v.subList(0, sl), 0), hh = (int) number(v.subList(sl + 1, v.size()), 0);
+                if (ww < 1 || ww > 6 || hh < 1 || hh > 6 || !msFree(msPick, ww, hh, msPick)) {
+                    throw new IllegalArgumentException("no room for " + ww + " / " + hh + " there");
+                }
+                st[0] = ww;
+                st[1] = hh;
+                message = msName(msObj.get(msPick)) + ": size " + ww + " x " + hh;
+            } else {
+                int x = (int) number(v, 0);
+                if (w.equals("MSSHAPE")) {
+                    if (x < 0 || x >= MS_SHAPES.length) {
+                        throw new IllegalArgumentException("shape 0 - " + (MS_SHAPES.length - 1));
+                    }
+                    st[2] = x;
+                    message = msName(msObj.get(msPick)) + ": " + MS_SHAPES[x];
+                } else if (w.equals("MSFONT")) {
+                    if (x < 1 || x > 3) {
+                        throw new IllegalArgumentException("font 1 - 3");
+                    }
+                    st[3] = x;
+                    message = msName(msObj.get(msPick)) + ": font " + x;
+                } else {
+                    if (x < 0 || x >= MS_COLORS.length) {
+                        throw new IllegalArgumentException("color 0 - " + (MS_COLORS.length - 1));
+                    }
+                    st[4] = x;
+                    message = msName(msObj.get(msPick)) + ": color " + x;
+                }
+            }
+            return true;
+        }
+        if (w.equals("QLAYOUT") && t.size() == 1) {
+            if (!layoutEdit || !displays.showing(Displays.SHEET)) {
+                throw new IllegalArgumentException("Quick Layout works in the Magic Sheet editor");
+            }
+            List<String> objs = new ArrayList<>();
+            groups.keySet().forEach(n -> objs.add("GROUP " + tname(n)));
+            for (String k : new String[] {"IP", "FP", "CP", "BP", "PRESET"}) {
+                palettes.get(k).keySet().forEach(n -> objs.add(k + " " + tname(n)));
+            }
+            macros.keySet().forEach(n -> objs.add("MACRO " + n));
+            snapshots.keySet().forEach(n -> objs.add("SNAPSHOT " + n));
+            for (int s = 0; s < SUBS; s++) {
+                if (hasSubContent(s)) {
+                    objs.add("SUB " + (s + 1));
+                }
+            }
+            int placed = 0, cell = 0;
+            for (String o : objs) {
+                if (msObj.containsValue(o)) {
+                    continue;
+                }
+                while (cell < DeskLayout.SHEET_CELLS && !msFree(cell, 1, 1, -1)) {
+                    cell++;
+                }
+                if (cell >= DeskLayout.SHEET_CELLS) {
+                    break;
+                }
+                msObj.put(cell++, o);
+                placed++;
+            }
+            message = "Quick Layout: " + placed + " objects placed";
+            return true;
+        }
+        return false;
+    }
+
+    private boolean hasSubContent(int s) {
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            if (subContent[s][ch] != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /** A Magic Sheet cell tapped in edit mode: the command line names an object to place (Group 5, CP 3, Macro 1, Cue 4 ...),
      * Label starts a text object, Delete removes the object there; else an object there is picked up, a picked one is put down,
      * and the selected channel moves there. */
     public void msEdit(int cell) {
+        int cover = msAnchorOf(cell, -1);
+        if (cover >= 0) {
+            cell = cover; // a tap anywhere on a big object is a tap on the object
+        }
         String obj = msObj.get(cell);
         List<String> t = new ArrayList<>(tokens);
         if (t.size() == 1 && (t.get(0).equals("DELETE") || t.get(0).equals("DEL"))) {
             tokens.clear();
             message = obj == null ? "Nothing to delete there" : "Deleted " + msName(obj);
             msObj.remove(cell);
+            msStyle.remove(cell);
             return;
         }
         if (t.size() == 1 && t.get(0).equals("LABEL")) {
@@ -3746,40 +4025,95 @@ public final class DeskEngine {
             message = "Type the text, Enter";
             return;
         }
-        if (t.size() >= 2 && MS_KINDS.contains(t.get(0))) {
-            if (inCell(sheetCell, cell) >= 0) {
-                message = "Error: a channel is in that cell";
-                return;
+        if (t.size() == 1 && t.get(0).equals("MSCMD")) {
+            tokens.clear();
+            labelTarget = "MSCMD " + cell;
+            labelBuf = obj != null && obj.startsWith("CMD ") ? obj.substring(4) : "";
+            message = "Type the command (words of the keys), Enter";
+            return;
+        }
+        if (t.size() >= 3 && t.get(0).equals("QTARGET") && MS_KINDS.contains(t.get(1))) {
+            // Quick Target Group 1 Thru 5, then a cell: the targets go in a row from there
+            int th = t.indexOf("THRU");
+            int a0 = (int) number(t, 2), a1 = th > 0 ? (int) number(t, th + 1) : a0;
+            if (th > 0 && th < 3 || a1 < a0 || a1 - a0 > 60) {
+                throw new IllegalArgumentException("Quick Target Group 1 Thru 5");
             }
+            tokens.clear();
+            int c = cell, n = 0;
+            for (int i = a0; i <= a1; i++) {
+                while (c < DeskLayout.SHEET_CELLS && !msFree(c, 1, 1, -1)) {
+                    c++;
+                }
+                if (c >= DeskLayout.SHEET_CELLS) {
+                    break;
+                }
+                msObj.put(c++, t.get(1) + " " + i);
+                n++;
+            }
+            message = "Quick Target: " + n + " objects placed";
+            return;
+        }
+        String placed = null;
+        if (t.size() == 2 && t.get(0).equals("MSBTN")) {
+            placed = "KEY " + t.get(1);
+        } else if (t.size() == 2 && t.get(0).equals("MSSOFT") && isNumber(t.get(1)) && number(t, 1) >= 1 && number(t, 1) <= 6) {
+            placed = "SOFT " + (int) number(t, 1);
+        } else if (t.size() == 2 && t.get(0).equals("PIXMAPK") && isNumber(t.get(1))) {
+            placed = "PIXMAP " + (int) number(t, 1);
+        } else if (t.size() >= 2 && MS_KINDS.contains(t.get(0))) {
             StringBuilder n = new StringBuilder();
             for (int i = 1; i < t.size(); i++) {
                 n.append(t.get(i));
             }
+            placed = t.get(0) + " " + n;
+        } else if (t.size() >= 2 && t.get(0).equals("MSFADER")) {
+            StringBuilder n = new StringBuilder();
+            for (int i = 1; i < t.size(); i++) {
+                n.append(t.get(i));
+            }
+            placed = "FADER " + n;
+        }
+        if (placed != null) {
+            int[] st = msStyle.get(cell);
+            if (inCell(sheetCell, cell) >= 0 || !msFree(cell, st == null ? 1 : st[0], st == null ? 1 : st[1], cell)) {
+                message = "Error: " + (inCell(sheetCell, cell) >= 0 ? "a channel is in that cell" : "no room there");
+                return;
+            }
             tokens.clear();
-            msObj.put(cell, t.get(0) + " " + n);
-            message = "Placed " + msName(msObj.get(cell));
+            msObj.put(cell, placed);
+            message = "Placed " + msName(placed);
             return;
         }
         if (msPick >= 0) {
-            if (obj != null || inCell(sheetCell, cell) >= 0) {
+            int[] st = msStyle.get(msPick);
+            if (msPick == cell) {
+                msPick = -1;
+                message = "Put down";
+                return;
+            }
+            if (obj != null || !msFree(cell, st == null ? 1 : st[0], st == null ? 1 : st[1], msPick)) {
                 message = "Error: that cell is taken";
                 return;
             }
             msObj.put(cell, msObj.remove(msPick));
+            if (st != null) {
+                msStyle.put(cell, msStyle.remove(msPick));
+            }
             message = "Moved " + msName(msObj.get(cell));
             msPick = -1;
             return;
         }
         if (obj != null) {
             msPick = cell;
-            message = "Picked up " + msName(obj) + ": tap an empty cell";
+            message = "Picked up " + msName(obj) + ": tap an empty cell, or set Obj Size / Shape / Font / Color";
             return;
         }
         if (selection.length > 0) {
             moveToCell(sheetCell, cell);
             return;
         }
-        message = "Type an object (Group 5, CP 3, Macro 1, Cue 4 ...) or Label, then tap a cell";
+        message = "Type an object (Group 5, CP 3, Macro 1, Cue 4, Snapshot 2, Magic Sheet 3 ...) or Label, then tap a cell";
     }
 
     /** A Magic Sheet object tapped in Live: it acts like its key (select the group, apply the palette, run the macro,
@@ -3789,13 +4123,66 @@ public final class DeskEngine {
         if (obj == null || obj.startsWith("TEXT ")) {
             return;
         }
-        String[] k = obj.split(" ");
+        String[] k = obj.split(" ", 2);
         switch (k[0]) {
             case "SUB" -> {
                 int s = Integer.parseInt(k[1]) - 1;
                 if (s >= 0 && s < SUBS) {
                     bump(s);
                     message = "Sub " + k[1] + (subBump[s] ? " bump on" : " bump off");
+                }
+                return;
+            }
+            case "MSHEET" -> {
+                msSwitch(Integer.parseInt(k[1]));
+                message = "Magic Sheet " + k[1] + lbl("MSHEET " + k[1]);
+                return;
+            }
+            case "PIXMAP" -> {
+                displays.open(displays.focus, Displays.PIXPREVIEW);
+                message = "Pixel Preview";
+                return;
+            }
+            case "FADER" -> {
+                int f = Integer.parseInt(k[1]) - 1;
+                if (f >= 0 && f < FADER_SLOTS && faderMap[f] >= 0 && faderMap[f] < SUBS) {
+                    bump(faderMap[f]);
+                    message = "Fader " + k[1] + " bump";
+                } else {
+                    message = "Fader " + k[1] + " has no sub on it";
+                }
+                return;
+            }
+            case "KEY" -> {
+                tokens.clear();
+                key(k[1]);
+                return;
+            }
+            case "SOFT" -> {
+                String[][] pg = DeskLayout.pages(this);
+                int i = Integer.parseInt(k[1]) - 1;
+                String[] page = pg[Math.min(softPage, pg.length - 1)];
+                if (i < page.length) {
+                    key(page[i]);
+                } else {
+                    message = "No softkey " + k[1];
+                }
+                return;
+            }
+            case "CMD" -> {
+                tokens.clear();
+                for (String wd : k[1].trim().split("\\s+")) {
+                    if (wd.isEmpty()) {
+                        continue;
+                    }
+                    String u = wd.equals("@") ? "AT" : wd.toUpperCase();
+                    if (isNumber(u)) {
+                        for (char c : u.toCharArray()) {
+                            key(String.valueOf(c));
+                        }
+                    } else {
+                        key(u);
+                    }
                 }
                 return;
             }
@@ -3819,11 +4206,21 @@ public final class DeskEngine {
         if (obj.startsWith("TEXT ")) {
             return obj.substring(5);
         }
+        if (obj.startsWith("CMD ")) {
+            return "Cmd " + obj.substring(4);
+        }
+        if (obj.startsWith("KEY ")) {
+            return "Key " + label(obj.substring(4));
+        }
+        if (obj.startsWith("SOFT ")) {
+            return "Softkey " + obj.substring(5);
+        }
         String[] k = obj.split(" ");
         String l = k[0].equals("EFFECT") && fx.effects.containsKey(parseIntOr(k[1])) ? fx.effects.get(parseIntOr(k[1])).label
-                : labels.getOrDefault(labelKeyOf(obj), "");
+                : k[0].equals("PIXMAP") || k[0].equals("FADER") ? "" : labels.getOrDefault(labelKeyOf(obj), "");
         String kind = switch (k[0]) {
             case "IP", "FP", "CP", "BP" -> k[0];
+            case "PIXMAP" -> "Pixel Map";
             default -> label(k[0]);
         };
         return kind + " " + k[1] + (l.isEmpty() ? "" : " " + l);
@@ -3860,6 +4257,17 @@ public final class DeskEngine {
                 }
                 case "MACRO" -> {
                     return macros.containsKey(Integer.parseInt(k[1])) ? 0 : -1;
+                }
+                case "SNAPSHOT" -> {
+                    return snapshots.containsKey(Integer.parseInt(k[1])) ? 0 : -1;
+                }
+                case "MSHEET" -> {
+                    int n = Integer.parseInt(k[1]);
+                    return n == msCur ? 1 : msNumbers().contains(n) ? 0 : -1;
+                }
+                case "FADER" -> {
+                    int f = Integer.parseInt(k[1]) - 1;
+                    return f < 0 || f >= FADER_SLOTS || faderMap[f] < 0 || faderMap[f] >= SUBS ? -1 : subBump[faderMap[f]] ? 1 : 0;
                 }
                 case "EFFECT" -> {
                     int n = Integer.parseInt(k[1]);
@@ -3921,11 +4329,48 @@ public final class DeskEngine {
             return;
         }
         // T3: [Record] {palette direct select} records to that button
-        boolean rec = tokens.size() == 1 && (tokens.get(0).equals("REC") || tokens.get(0).equals("RECONLY")) && (palKind(k[0]) >= 0 || k[0].equals("GROUP"));
-        if (!rec) {
+        if (k[0].startsWith("CUSTOM")) {
+            // U3: a Custom button runs its command; an empty one takes the command on the line ("Group 5 Record" and a tap)
+            int n = Integer.parseInt(k[1]);
+            if (tokens.size() >= 2 && (tokens.get(tokens.size() - 1).equals("REC") || tokens.get(tokens.size() - 1).equals("RECONLY"))) {
+                List<String> target = new ArrayList<>(tokens.subList(0, tokens.size() - 1));
+                if (target.isEmpty() || palKind(target.get(0)) < 0 && !java.util.Set.of("GROUP", "SUB", "MACRO", "SNAPSHOT", "MSHEET", "CUE", "EFFECT").contains(target.get(0))) {
+                    message = "Error: Custom buttons take a group, palette, sub, macro, snapshot, magic sheet, cue or effect";
+                    return;
+                }
+                target.add("ENTER");
+                customDs.put(n, String.join(" ", target));
+                tokens.clear();
+                message = "Custom button " + n + ": " + commandLineOf(target.subList(0, target.size() - 1));
+                return;
+            }
+            if (k[0].equals("CUSTOMEMPTY")) {
+                message = "Custom button " + n + " is empty: put a target on the line, [Record] and tap it";
+                return;
+            }
+            tokens.clear();
+            for (String w : customDs.get(n).split(" ")) {
+                if (isNumber(w)) {
+                    for (char c : w.toCharArray()) {
+                        key(String.valueOf(c));
+                    }
+                } else {
+                    key(w);
+                }
+            }
+            return;
+        }
+        boolean rec = tokens.size() == 1 && (tokens.get(0).equals("REC") || tokens.get(0).equals("RECONLY")) && (palKind(k[0]) >= 0 || k[0].equals("GROUP") || k[0].equals("SNAPSHOT"));
+        // U3: a group button added to an open line (Group 1 + ...) goes on the line without Enter, so the line can go on
+        boolean open = !rec && k[0].equals("GROUP") && !tokens.isEmpty()
+                && java.util.Set.of("PLUS", "MINUS", "THRU", "AT").contains(tokens.get(tokens.size() - 1));
+        if (!rec && !open) {
             tokens.clear();
         }
         for (String t : k) {
+            if (open && t.equals("ENTER")) {
+                break;
+            }
             if (isNumber(t)) {
                 for (char c : t.toCharArray()) {
                     key(String.valueOf(c));
@@ -7661,6 +8106,10 @@ public final class DeskEngine {
             int remdim = t.indexOf("REMDIM");
             if (t.contains("FOCUSPT") && focusPointCommand(t)) {
                 // a Focus Point command
+            } else if (msCommand(t)) {
+                // Magic Sheet n, object looks, Quick Layout (K1-K3)
+            } else if (textCommand(t)) {
+                // [Chan] Text n (P19)
             } else if (fxHoldCommand(t)) {
                 // Effect n Delay / Part (F13)
             } else if (faderListCommand(t)) {
@@ -11494,6 +11943,22 @@ public final class DeskEngine {
         CompoundTag ms = new CompoundTag();
         msObj.forEach((c, o) -> ms.putString(Integer.toString(c), o));
         tag.put("magicSheet", ms);
+        tag.putInt("msCur", msCur);
+        CompoundTag cds = new CompoundTag();
+        customDs.forEach((n, c) -> cds.putString(Integer.toString(n), c));
+        tag.put("customDs", cds);
+        tag.put("msStyle", styleTag(msStyle));
+        CompoundTag shs = new CompoundTag();
+        msSheets.forEach((n, sh) -> {
+            CompoundTag c = new CompoundTag();
+            c.putIntArray("cell", sh.cell);
+            CompoundTag o = new CompoundTag();
+            sh.obj.forEach((k, v) -> o.putString(Integer.toString(k), v));
+            c.put("obj", o);
+            c.put("style", styleTag(sh.style));
+            shs.put(Integer.toString(n), c);
+        });
+        tag.put("msSheets", shs);
         tag.putIntArray("pixCell", pixCell);
         tag.putIntArray("subBumpMode", subBumpMode);
         CompoundTag sp = new CompoundTag();
@@ -11951,6 +12416,27 @@ public final class DeskEngine {
         CompoundTag ms = tag.getCompound("magicSheet");
         for (String k : ms.getAllKeys()) {
             msObj.put(Integer.parseInt(k), ms.getString(k));
+        }
+        msCur = tag.contains("msCur") ? tag.getInt("msCur") : 1;
+        customDs.clear();
+        CompoundTag cdl = tag.getCompound("customDs");
+        for (String k : cdl.getAllKeys()) {
+            customDs.put(Integer.parseInt(k), cdl.getString(k));
+        }
+        msStyle.clear();
+        readStyle(tag.getCompound("msStyle"), msStyle);
+        msSheets.clear();
+        CompoundTag shl = tag.getCompound("msSheets");
+        for (String k : shl.getAllKeys()) {
+            CompoundTag c = shl.getCompound(k);
+            MSheet sh = new MSheet();
+            copy(c.getIntArray("cell"), sh.cell);
+            CompoundTag o = c.getCompound("obj");
+            for (String ok : o.getAllKeys()) {
+                sh.obj.put(Integer.parseInt(ok), o.getString(ok));
+            }
+            readStyle(c.getCompound("style"), sh.style);
+            msSheets.put(Integer.parseInt(k), sh);
         }
         copy(tag.getIntArray("pixCell"), pixCell);
         copy(tag.getIntArray("subBumpMode"), subBumpMode);
@@ -12505,6 +12991,34 @@ public final class DeskEngine {
         return labels.getOrDefault("CHAN " + (ch + 1), "");
     }
 
+    /** P19: a channel's text field 1-10 (Patch {Text n}), "" none. */
+    public String chanText(int ch, int n) {
+        return labels.getOrDefault("CHTEXT " + (ch + 1) + " " + n, "");
+    }
+
+    /** {@code [Chan] Text n Enter}: the label keyboard opens for the text field n (1-10) of one channel. */
+    private boolean textCommand(List<String> t) {
+        int ti = t.indexOf("TEXTK");
+        if (ti < 0) {
+            return false;
+        }
+        if (ti + 2 > t.size() || !t.subList(ti + 1, t.size()).stream().allMatch(DeskEngine::isNumber)) {
+            throw new IllegalArgumentException("[Chan] Text 1-10");
+        }
+        int n = (int) number(List.of(String.join("", t.subList(ti + 1, t.size()))), 0);
+        if (n < 1 || n > 10) {
+            throw new IllegalArgumentException("Text 1 - 10");
+        }
+        int[] ch = ti == 0 ? selection : parseSelection(new ArrayList<>(t.subList(0, ti)));
+        if (ch.length != 1) {
+            throw new IllegalArgumentException("text of one channel");
+        }
+        labelTarget = "CHTEXT " + (ch[0] + 1) + " " + n;
+        labelBuf = chanText(ch[0], n);
+        message = "Text " + n + " of channel " + (ch[0] + 1) + ": type on the keyboard display, Enter to keep";
+        return true;
+    }
+
     /** Starts label entry for a cue, group or palette (the Label key at the end of the command). */
     private void startLabel(List<String> t) {
         if (!t.isEmpty() && (t.get(0).equals("CHAN") || isNumber(t.get(0)))) {
@@ -12533,7 +13047,10 @@ public final class DeskEngine {
             }
             labelTarget = "EFFECT " + n;
             labelBuf = fx.effects.get(n).label;
-        } else if (t.size() == 2 && (t.get(0).equals("GROUP") || t.get(0).equals("SUB") || t.get(0).equals("MACRO") || t.get(0).equals("SNAPSHOT") || palKind(t.get(0)) >= 0)) {
+        } else if (t.size() == 2 && (t.get(0).equals("GROUP") || t.get(0).equals("SUB") || t.get(0).equals("MACRO") || t.get(0).equals("SNAPSHOT") || t.get(0).equals("MSHEET") || palKind(t.get(0)) >= 0)) {
+            if (t.get(0).equals("MSHEET") && !msNumbers().contains((int) number(t, 1))) {
+                throw new IllegalArgumentException("no Magic Sheet " + (int) number(t, 1));
+            }
             if (t.get(0).equals("SUB") && ((int) number(t, 1) < 1 || (int) number(t, 1) > SUBS)) {
                 throw new IllegalArgumentException("no sub " + (int) number(t, 1));
             }
@@ -12598,6 +13115,17 @@ public final class DeskEngine {
                     labelTarget = "";
                     return;
                 }
+                if (p[0].equals("MSCMD")) {
+                    int cell = Integer.parseInt(p[1]);
+                    if (labelBuf.isBlank()) {
+                        msObj.remove(cell);
+                    } else {
+                        msObj.put(cell, "CMD " + labelBuf.trim());
+                    }
+                    message = "Magic Sheet command: " + labelBuf;
+                    labelTarget = "";
+                    return;
+                }
                 if (p[0].equals("EFFECT") && fx.effects.containsKey(Integer.parseInt(p[1]))) {
                     fx.effects.get(Integer.parseInt(p[1])).label = labelBuf;
                     message = "Labelled Effect " + p[1] + ": " + labelBuf;
@@ -12619,7 +13147,11 @@ public final class DeskEngine {
                         c.label = labelBuf;
                     }
                 } else {
-                    labels.put(labelTarget, labelBuf);
+                    if (labelBuf.isEmpty()) {
+                        labels.remove(labelTarget);
+                    } else {
+                        labels.put(labelTarget, labelBuf);
+                    }
                 }
                 message = "Labelled " + labelTarget + ": " + labelBuf;
                 labelTarget = "";

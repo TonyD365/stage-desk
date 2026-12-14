@@ -162,15 +162,19 @@
 
 **相关:** `Go`、`Stop/Back`、`Record Cue n`、`Cue n Time`、Show Control(11 号标签)。
 
-## Layout Sheet(Tab 3)
+## Magic Sheet(Tab 3)与 Magic Sheet List(Tab 14)
 
 ![Layout Sheet, tab 3](../images/wiki/doc-tab3.jpg)
 
-**布局:** 顶部是一条 `Stage` 线,下面每个通道一个格子(共 512 个),画成小灯具图标,一屏 8 行;鼠标滚轮可以滚动,标题会显示 `Rows 1-8 of 35 (scroll)`,每行 15 个,相邻行错开半个图标。每个都带编号。图标的填充色就是该通道的输出:RGB 灯具用其实时颜色,其他灯具为暖白色,再乘以电平;通道没有输出时为深灰色。**黄色外框**标出被选中的通道。
+**多张 Sheet(K1)。** 控台最多保存 99 张 Magic Sheet。`Magic Sheet n Enter` 在当前显示器打开第 n 张(新的从空白开始,第 1 张放着全部通道);`Magic Sheet n Label` + `Enter` 给它命名(标题显示名字);`Delete Magic Sheet n Enter Enter` 删除(最后一张只清空)。Magic Sheet List(Tab 14)列出各张的标签和对象数,点一行即打开那张。舞台图按张保存:通道、对象及其外观。
 
-**点击:** 点击图标选中该通道(按住并移动可选中一个范围),与 Live Table 相同。
+**布局:** 顶部一行 `Stage`,下面是格子(每行 15 个,隔行错开半格,一次 8 行,滚轮滚动)。通道是按输出着色的灯;选中时黄色外框。点标题切换编辑模式(标题变金色,格子角有点)。
 
-**打开方式:** Layout Sheet List(14 号标签)可以打开它;`Tab 3 Enter`。
+**对象(K2)。** 编辑模式下在命令行输入目标再点格子:`Group 5`、`CP 3`、`IP`/`FP`/`BP n`、`Preset 2`、`Macro 1`、`Cue 4`、`Sub 2`、`Effect 1`、`Snapshot 2`、`Magic Sheet 3`、`Fader 4`(该推子的 Bump 按钮)、`Pixel Map 1`(打开 Pixel Preview)、`Button <键>`(任意控台按键,如 `Button Home`)、`Softkey 1`-`6`(当前页第 n 个软键)和 `Command`(点格子,用键盘输入按键的词,再 Enter;`@` 即 At)。`Label` 加格子是文字。在 Live 中点对象等于按它的键(Group 选中、Palette 应用、Snapshot 召回、Magic Sheet 按钮打开那张、Command 键入其词)。编辑模式点对象拿起,再点空格子移动;`Delete` 加格子删除。拿起的对象可用 `Obj Size w / h`(横竖 1 到 6 格;它盖住的每一格都算点它,放不下的尺寸会被拒绝)、`Obj Shape`(0 矩形、1 标签、2 内缩)、`Obj Font`(1 小、2 中、3 大)和 `Obj Color`(0 为该类对象本色,1-8 红、橙、黄、绿、青、蓝、洋红、白)。
+
+**编辑器(K3)。** `Quick Layout Enter` 把所有 Group、Palette、Preset、Macro、Snapshot 和有内容的 Sub 依序放进空格子;`Quick Target Group 1 Thru 5` 再点一格,会从该格起横排这些目标。对象始终落在格子网格上(吸附常开);滚轮平移。本版本没有缩放。
+
+**打开方式:** Magic Sheet List(Tab 14);`Tab 3 Enter`。
 
 ## Direct Selects(Tab 4)
 
@@ -182,8 +186,8 @@
 
 | 位置 | 作用 |
 | --- | --- |
-| bank 的标题 | 循环切换这个 bank 显示的内容:Groups、Color Palettes、Presets、Intensity Palettes、Focus Palettes、Beam Palettes、Channels、Macros、Effects、Submasters。 |
-| 按钮 | 输入并执行该项的命令:`Group n Enter` 选中编组,调色板用 `CP n Enter` 调用,另有 `Chan n Enter`、`Macro n Enter` 或 `Effect n Enter`。Submasters 按钮会选中该子推子的通道(与推子的 Select 相同)。 |
+| bank 的标题 | 循环切换这个 bank 显示的内容:Groups、Color Palettes、Presets、Intensity Palettes、Focus Palettes、Beam Palettes、Channels、Macros、Effects、Submasters、Snapshots、Magic Sheets、Custom。 |
+| 按钮 | 输入并执行该项的命令:`Group n Enter` 选中编组,调色板用 `CP n Enter` 调用,另有 `Chan n Enter`、`Macro n Enter` 或 `Effect n Enter`。Submasters 按钮会选中该子推子的通道(与推子的 Select 相同)。Snapshots 按钮召回该 Snapshot,Magic Sheets 按钮打开该 Sheet。**Custom** 按钮执行放在上面的命令:在命令行输入目标,按 `Record` 再点按钮(`Group 5 Record` 后点按钮),可放 Group、Palette、Sub、Macro、Snapshot、Magic Sheet、Cue、Effect;最后一个按钮后面总跟着一个空按钮。`Record` 加 Palette、Group 或 Snapshot 按钮即录制到它。命令行以 `+`、`-`、`Thru` 或 `At` 结尾时点 Group 按钮,会不带 Enter 加到行上,方便继续输入(`Group 1 +` 点 `Group 2`,再 `Enter`)。 |
 
 按钮按编号顺序排列。列表可用鼠标滚轮滚动(Channels bank 显示 130 个)。
 
@@ -275,7 +279,7 @@
 
 **打开方式:** `Address Patch` 键(切换)、softkey `Patch`、`Tab 12 Enter`,或浏览器。只要 Patch 显示页在任一块显示器上显示,控台就处于**补丁模式**:顶栏和命令行变为蓝色,命令行显示 `Patch Channel:`,输入命令即进行补丁。模式改变时命令行会被清空,并提示 `Patch: Chan n @ address Enter`。`Live` 会退出补丁模式并关闭该显示页。
 
-**布局:** `Patch`,列为 `Chan`、`Address`、`Type (tap)` 和 `Footprint`(512 行)。Address 的写法是 `universe/起始-结束`,如 `1/101-104`,未补丁时为 `-`。Footprint 是该类型占用的 DMX 通道数,如 `4 ch`。右上角有一个 **Auto Patch** 按钮。
+**布局:** `Patch`,列为 `Chan`、`Address`、`Type (tap)` 和 `Footprint`(512 行)。Address 的写法是 `universe/起始-结束`,如 `1/101-104`,未补丁时为 `-`。Footprint 是该类型占用的 DMX 通道数,如 `4 ch`。右上角有一个 **Auto Patch** 按钮。**Text 1-10(P19):** 每个通道有十个自由文本栏(机架、回路、归属等):`Chan 5 Text 3 Enter`(软键 `Text`,Patch 的第 3 页)打开键盘输入第 3 栏,Enter 保存,空文本即清除。第一个有内容的栏显示在 Patch 列表的 `Text` 列(其他栏也有内容时写作 `3: Rack A +1`);每个地址的输出值是按地址排列的 Patch(`Format`)里的 `Output` 列。本版本没有 Interface 列。
 
 **命令:** `1 @ 101 Enter` 设置通道 1 的地址(1-512);对一个范围,会依次给出连续地址(`1 Thru 4 @ 101 Enter` 得到 101-104);`@ Out Enter` 取消补丁。`Univ-` 和 `Univ+` 选择 universe。
 
@@ -336,11 +340,9 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **Cue、Sub、Preset 里的效果(F13)。** 录制效果的对象保存的是效果设置的*副本*(类型、波形、大小、周期、图表、变量),所以之后在效果列表里编辑该效果,不会改变以前录制的 Cue、Sub 或 Preset;由它们启动的效果运行的是这份副本(并随它一起保存)。Sub 或 Preset 的 `Copy To` / `Move To` 会带上它的效果(各自有独立的列表);`Delete Preset` 会清掉它们。**延迟与 Part:** `Effect 3 Delay 2 Enter` 手动给运行中的效果加延迟(不给时间则去掉),随下一次 Record 录入;`Cue 5 Effect 3 Delay 1.5` 与 `Sub 2 Effect 3 Delay 1` 修改已录制内容里的延迟(其他列表用 `Cue 2 / 5 Effect 3 Delay 1`);`Cue 5 Effect 3 Part 2` 把效果放进 Cue 的某个 Part(该 Part 必须存在;`Part 0` 取出),Part 里的效果还要等该 Part 的延迟。延迟结束前 Effect Status 的 Running 列显示 `delay n s`。
 
-## Layout Sheet List(Tab 14)
+## Magic Sheet List(Tab 14)
 
-![Layout Sheet List, tab 14](../images/wiki/doc-tab14.jpg)
-
-一个列表,列为 `#` 和 `Sheet`,只有一行:`1  Layout Sheet: all channels, stage plan`。点击这一行会在同一块显示器上打开 Layout Sheet(3 号标签)。
+见 Magic Sheet(Tab 3):列表有 `#`、`Label`、`Objects`、`Open` 四列,点一行即打开那张 Sheet。
 
 ## Submasters(Tab 15)
 
