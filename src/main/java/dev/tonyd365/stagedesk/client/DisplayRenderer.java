@@ -180,7 +180,7 @@ final class DisplayRenderer {
             }
         } else switch (tab) {
             case Displays.BROWSER, Displays.MLCTRL, Displays.COLOR, Displays.VKEY, Displays.PSD, Displays.FADERS, Displays.CUSTOMDS,
-                    Displays.OUTPUT, Displays.ABOUT, Displays.VIEW3D -> tree(e, m, tab);
+                    Displays.OUTPUT, Displays.ABOUT, Displays.VIEW3D, Displays.DIRECT -> tree(e, m, tab);
             case Displays.CHANNELS -> {
                 if (e.format && e.blind) {
                     blindSpreadsheet(e, m);
@@ -251,17 +251,6 @@ final class DisplayRenderer {
                     list(e, m, "Macro List", new String[] {"Macro", "Label", "Contents"},
                             new double[] {1, 6, 15}, macroRows(e));
                 }
-            }
-            case Displays.DIRECT -> {
-                // Eos direct selects: gold when active for the selection, grey when not applicable
-                cellColor = (row, col) -> row == 0 ? TXT : switch (e.dsState(col, row - 1)) {
-                    case 1 -> 0xFFF0B030;
-                    case -1 -> DIM;
-                    default -> TXT;
-                };
-                list(e, m, "Direct Selects", new String[] {"Bank 1", "Bank 2", "Bank 3"},
-                        new double[] {1, 16.3, 31.5}, directRows(e));
-                cellColor = null;
             }
             case Displays.FILE -> fileBrowser(be, m);
             case Displays.CURVES -> {
@@ -418,36 +407,48 @@ final class DisplayRenderer {
      * twenty. Each cell: channel or fader number, the label in fader mode, the level as a bar on the left and in percent (the
      * deck faders here always sit at their level, so the take-over arrow of a physical fader never shows). Channel faders orange, additive subs yellow,
      * inhibitive subs red. */
+    /** What fader i shows: number, label, level, edge colour (Eos: red inhibitive subs, yellow additive subs, green playbacks, orange
+     * presets and palettes and channel faders). */
+    private static Object[] faderInfo(DeskEngine e, int i) {
+        boolean chanMode = e.faderMode < 3;
+        int ch = e.faderChannel(i), sub = e.faderSub(i);
+        String head, label = "";
+        int lvl, edge;
+        if (chanMode) {
+            head = ch < 0 ? "" : "Ch " + (ch + 1);
+            lvl = ch < 0 ? 0 : e.chanFader[ch];
+            label = ch < 0 ? "" : Integer.toString(ch + 1);
+            edge = 0xE07820;
+        } else {
+            head = sub < 0 ? "" : Integer.toString(sub + 1);
+            lvl = sub < 0 ? 0 : e.subEff(sub);
+            label = sub < 0 ? "" : e.subLabel(sub);
+            boolean empty = sub < 0 || !e.subUsed(sub);
+            edge = empty ? 0x3A3B3E : e.subInhibit[sub] ? 0xC02020 : 0xC8B020;
+            if (empty) {
+                label = "";
+            }
+            if (sub >= 0 && e.subPal.containsKey(sub)) {
+                edge = 0xE07820;
+            }
+            if (sub >= 0 && e.faderSlot(i) >= 0 && e.fpb[e.faderSlot(i)] != null) {
+                // a cue list on the fader: green, the list and its current cue
+                var pb = e.fpb[e.faderSlot(i)];
+                edge = 0x30C048;
+                label = "L" + pb.list + (pb.current >= 0 ? " Q" + DeskEngine.cueName(pb.current) : "");
+            }
+        }
+        return new Object[] {head, label, lvl, edge};
+    }
+
     private static void faderStatusBar(DeskEngine e) {
         double w = 46.0 / 20, h = DeskLayout.FB_H / 2, s0 = SOFT_S0;
-        boolean chanMode = e.faderMode < 3;
         for (int i = 0; i < DeskEngine.FADERS; i++) {
             int row = i < 20 ? 0 : 1;
             double x0 = (i % 20) * w, top = s0 + DeskLayout.FB_H - row * h;
-            int ch = e.faderChannel(i), sub = e.faderSub(i);
-            String head, label = "";
-            int lvl, edge;
-            if (chanMode) {
-                head = ch < 0 ? "" : "Ch " + (ch + 1);
-                lvl = ch < 0 ? 0 : e.chanFader[ch];
-                label = ch < 0 ? "" : Integer.toString(ch + 1);
-                edge = 0xC8601E;
-            } else {
-                head = sub < 0 ? "" : Integer.toString(sub + 1);
-                lvl = sub < 0 ? 0 : e.subEff(sub);
-                label = sub < 0 ? "" : e.subLabel(sub);
-                boolean empty = sub < 0 || !e.subUsed(sub);
-                edge = empty ? 0x3A3B3E : e.subInhibit[sub] ? 0xC02020 : 0xC8B020;
-                if (empty) {
-                    label = "";
-                }
-                if (sub >= 0 && e.faderSlot(i) >= 0 && e.fpb[e.faderSlot(i)] != null) {
-                    // a cue list on the fader: green, the list and its current cue
-                    var pb = e.fpb[e.faderSlot(i)];
-                    edge = 0x30C048;
-                    label = "L" + pb.list + (pb.current >= 0 ? " Q" + DeskEngine.cueName(pb.current) : "");
-                }
-            }
+            Object[] fi = faderInfo(e, i);
+            String head = (String) fi[0], label = (String) fi[1];
+            int lvl = (Integer) fi[2], edge = (Integer) fi[3];
             fl(0, x0 + 0.06, x0 + w - 0.06, top - h + 0.06, top - 0.03, edge, 0x2A1408);
             // level bar on the left
             rl(1, x0 + 0.14, x0 + 0.3, top - h + 0.12, top - h + 0.12 + (h - 0.24) * lvl / 100.0, 0xF07830);
@@ -820,6 +821,101 @@ final class DisplayRenderer {
 
 
     static {
+        // Split PSD: the active cue (with its fade counting) and the pending cue
+        PAINTERS.put("psdStatus", (e, b) -> {
+            double w = (b.x1 - b.x0) / 2, h = b.s1 - b.s0;
+            var vc = e.viewCues();
+            int cur = e.viewCurrent();
+            Integer pend = e.viewList() == e.list ? e.pending() : null;
+            for (int side = 0; side < 2; side++) {
+                double x0 = b.x0 + side * w, x1 = x0 + w - 0.15;
+                Integer k = side == 0 ? (cur >= 0 ? cur : null) : pend;
+                DeskEngine.Cue c = k == null ? null : vc.get(k);
+                boolean running = side == 0 && e.fading() && !e.fades.paused;
+                frame(x0, x1, b.s0, b.s1, side == 0 ? (running ? 0xD03030 : 0xD8A020) : 0x6A6C72, 0x0C0C0E);
+                text(side == 0 ? "Active Cue" : "Pending Cue", x0 + 0.4, b.s1 - 0.15, 0.45, GREY);
+                if (c == null) {
+                    text("-", x0 + 0.4, b.s1 - 0.75, 0.9, DIM);
+                    continue;
+                }
+                text(fit(DeskEngine.cueName(k) + "  " + c.label, 0.9, w - 5), x0 + 0.4, b.s1 - 0.7, 0.9, running ? 0xFFFF5050 : side == 0 ? 0xFFF0B030 : TXT);
+                int dur = c.delay + Math.max(Math.max(c.up, c.down), Math.max(c.ftime, Math.max(c.ctime, c.btime)));
+                String t;
+                if (running) {
+                    float left = e.fades.remaining();
+                    float total = Math.max(0.1F, dur / 10F);
+                    t = e.psdCountdown ? "-" + String.format("%.1f", left) : String.format("%.1f", Math.max(0, total - left)) + " / " + time(dur);
+                    double frac = Math.max(0, Math.min(1, 1 - left / total));
+                    rect(x0 + 0.4, x1 - 0.4, b.s0 + 0.35, b.s0 + 0.55, 0x2A2B2E);
+                    rect(x0 + 0.4, x0 + 0.4 + (x1 - x0 - 0.8) * frac, b.s0 + 0.35, b.s0 + 0.55, 0xFFD04040);
+                } else {
+                    t = time(dur) + " s";
+                }
+                textR(t, x1 - 0.4, b.s1 - 0.7, 0.9, running ? 0xFFFF5050 : TXT);
+                String det = "Up " + time(c.up) + "  Down " + time(c.down) + (c.delay > 0 ? "  Delay " + time(c.delay) : "")
+                        + (c.follow >= 0 ? "  Follow " + time(c.follow) : c.hang != -1 ? "  Hang " + time(c.hang) : "");
+                text(fit(det, 0.5, w - 1), x0 + 0.4, b.s1 - 1.75, 0.5, GREY);
+            }
+        });
+        // Fader Display: ten faders of the page
+        PAINTERS.put("psdFaders", (e, b) -> {
+            double x0 = b.x0 + 3.0, cw = (b.x1 - b.x0 - 6.0) / 10, h = b.s1 - b.s0;
+            textC("<", b.x0, b.x0 + 3, (b.s0 + b.s1) / 2 + 0.5, 1.2, TXT);
+            textC(">", b.x1 - 3, b.x1, (b.s0 + b.s1) / 2 + 0.5, 1.2, TXT);
+            textC("Page " + (e.psdFaderPage + 1), x0, x0 + cw * 10, b.s1 - 0.05, 0.5, GREY);
+            for (int k = 0; k < 10; k++) {
+                int f = e.psdFaderPage * 10 + k;
+                Object[] fi = faderInfo(e, f);
+                int lvl = (Integer) fi[2], edge = (Integer) fi[3];
+                double x = x0 + k * cw, top = b.s1 - 0.9, bot = b.s0 + 0.2;
+                frame(x + 0.1, x + cw - 0.1, bot, top, edge, 0x0E0E10);
+                text(fit((String) fi[0], 0.6, cw - 0.5), x + 0.3, top - 0.1, 0.6, TXT);
+                text(fit((String) fi[1], 0.5, cw - 0.5), x + 0.3, top - 0.8, 0.5, GREY);
+                double t0 = bot + 1.1, t1 = top - 1.7;
+                if (t1 > t0 + 0.5) {
+                    rectOver(x + cw / 2 - 0.08, x + cw / 2 + 0.08, t0, t1, 0x4A4B50);
+                    double c = t0 + (t1 - t0) * lvl / 100.0;
+                    face(x + 0.3, x + cw - 0.3, c - 0.2, c + 0.2, Z - 0.018, 0xFF000000 | edge);
+                }
+                textC(lvl + "%", x, x + cw, bot + 0.9, 0.55, TXT);
+            }
+        });
+        // Direct Selects: gold outline = the target is on the command line, solid grey = it holds all the selected channels
+        PAINTERS.put("dsType", (e, b) -> {
+            int bank = (Integer) b.data;
+            frame(b.x0, b.x1, b.s0, b.s1, 0x8A8C92, 0x1E1F23);
+            textC(DeskEngine.DS_TYPES[e.dsBanks[bank]], b.x0, b.x1, b.s1 - 0.3, 0.6, ORANGE);
+        });
+        PAINTERS.put("dsPager", (e, b) -> {
+            String t = (String) b.data;
+            boolean arrow = t.length() == 1;
+            if (arrow) {
+                frame(b.x0 + 0.1, b.x1 - 0.1, b.s0, b.s1, 0x6A6C72, 0x1E1F23);
+            }
+            textC(t, b.x0, b.x1, b.s1 - 0.4, arrow ? 0.8 : 0.5, arrow ? TXT : GREY);
+        });
+        PAINTERS.put("dsCell", (e, b) -> {
+            String[] it = (String[]) ((Object[]) b.data)[0];
+            int st = e.dsStateKey(it[1]);
+            boolean line = e.dsOnLine(it[1]);
+            boolean empty = it[1].startsWith("CUSTOMEMPTY");
+            frame(b.x0 + 0.1, b.x1 - 0.1, b.s0 + 0.08, b.s1 - 0.08, line ? 0xF0A030 : empty ? 0x2A2B2E : 0x5A5C62, st == 1 ? 0x4A4C52 : empty ? 0x0C0C0E : 0x16171A);
+            // two lines: the target and its label (text keeps its size, what does not fit is cut)
+            String t = it[0];
+            double w = b.x1 - b.x0 - 0.5;
+            String a = fit(t, 0.42, w);
+            String rest = t.length() > a.length() ? t.substring(a.length()).stripLeading() : "";
+            int sp = a.lastIndexOf(' ');
+            if (!rest.isEmpty() && sp > 0) {
+                rest = a.substring(sp + 1) + (a.substring(sp + 1).isEmpty() ? "" : " ") + rest;
+                a = a.substring(0, sp);
+            }
+            int col = empty ? 0xFF6E737B : line ? 0xFFF0A030 : 0xFFD8DCE2;
+            text(a, b.x0 + 0.3, b.s1 - 0.25, 0.42, col);
+            if (!rest.isEmpty()) {
+                text(fit(rest, 0.42, w), b.x0 + 0.3, b.s1 - 0.8, 0.42, col);
+            }
+        });
         PAINTERS.put("cueHead", (e, b) -> {
             rect(b.x0, b.x1, b.s0, b.s1, 0x161618);
             double bottom = (Double) b.data, x = 0.4;
@@ -886,7 +982,7 @@ final class DisplayRenderer {
                 mt != null ? mt : time(c.ftime >= 0 ? c.ftime : c.up) + (disc[1] ? "+" : ""),
                 mt != null ? mt : time(c.ctime >= 0 ? c.ctime : c.up) + (disc[2] ? "+" : ""),
                 mt != null ? mt : time(c.btime >= 0 ? c.btime : c.up) + (disc[3] ? "+" : ""),
-                mt != null ? mt : time(dur), flags,
+                mt != null ? mt : running && e.psdCountdown ? "-" + String.format("%.1f", e.fades.remaining()) : time(dur), flags,
                 c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
                 c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve >= 1000 ? c.curve - 1000 : 901 + c.curve),
                 c.rate == 100 ? "" : c.rate + "%", c.label, c.fxText(), c.note,
@@ -940,7 +1036,9 @@ final class DisplayRenderer {
             double t0 = s0 + 1.2, t1 = s0 + fdh - 1.75;
             rectOver(x + w / 2 - 0.08, x + w / 2 + 0.08, t0, t1, 0x4A4B50);
             double c = t0 + (t1 - t0) * lvl / 100.0;
-            face(x + 0.45, x + w - 0.45, c - 0.25, c + 0.25, Z - 0.018, 0xF0A030);
+            // Eos fader colours: red inhibitive subs, yellow additive subs, green playbacks, orange presets and palettes
+            int knob = e.subPal.containsKey(i) ? 0xE07820 : i < e.fpb.length && e.fpb[i] != null ? 0x30C048 : e.subInhibit[i] ? 0xE03030 : 0xE8D030;
+            face(x + 0.45, x + w - 0.45, c - 0.25, c + 0.25, Z - 0.018, knob);
             textC("S" + (i + 1), x, x + w, s0 + fdh - 0.2, 0.5, GREY);
             String sl = e.subLabel(i);
             if (!sl.isEmpty()) {
@@ -2574,16 +2672,6 @@ final class DisplayRenderer {
             }
             r.add(new String[] {Integer.toString(n) + (e.learning == n ? " (learning)" : ""), e.labels.getOrDefault("MACRO " + n, ""), sb.toString()});
         });
-        return r;
-    }
-
-    private static List<String[]> directRows(DeskEngine e) {
-        List<String[]> r = new ArrayList<>();
-        r.add(new String[] {"[" + DeskEngine.DS_TYPES[e.dsBanks[0]] + "]", "[" + DeskEngine.DS_TYPES[e.dsBanks[1]] + "]", "[" + DeskEngine.DS_TYPES[e.dsBanks[2]] + "]"});
-        List<String[]> a = e.dsItems(0), b = e.dsItems(1), c = e.dsItems(2);
-        for (int i = 0; i < Math.max(a.size(), Math.max(b.size(), c.size())); i++) {
-            r.add(new String[] {i < a.size() ? a.get(i)[0] : "", i < b.size() ? b.get(i)[0] : "", i < c.size() ? c.get(i)[0] : ""});
-        }
         return r;
     }
 

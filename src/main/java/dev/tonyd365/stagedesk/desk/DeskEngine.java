@@ -1922,6 +1922,11 @@ public final class DeskEngine {
     public boolean autoMark;
     public int levelKey = LEVEL_KEY, plusPct = 10, minusPct = 10, remDimLevel = REMDIM_LEVEL, highlightLevel = 100, lowlightLevel = 15;
     public boolean recordConfirm = true, deleteConfirm = true;
+    /** PSD: 0 Expanded Cue List, 1 Split PSD, 2 Fader Display; the fader page (of ten) of the Fader Display; the time shown counting
+     * down (Setup > Displays > PSD Time Countdown). */
+    public int psdFormat, psdFaderPage;
+    public boolean psdCountdown;
+    public static final String[] PSD_FORMATS = {"Expanded Cue List", "Split PSD", "Fader Display"};
     /** Record Defaults > Update Mode: 0 Make Absolute, 1 Ref Only, 2 All, 3 Last Ref. */
     public int updateMode;
     public static final String[] UPDATE_MODES = {"Make Absolute", "Ref Only", "All", "Last Ref"};
@@ -1945,6 +1950,7 @@ public final class DeskEngine {
         recordConfirm = deleteConfirm = true;
         updateMode = 0;
         refLabels = groupBy5 = highContrast = true;
+        psdCountdown = false;
         tableView = false;
     }
     private static final int[] PCT_STEPS = {0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100};
@@ -1962,7 +1968,7 @@ public final class DeskEngine {
         {"lowlightLevel", "User", "Manual Control: Lowlight Preset"},
         {"recordConfirm", "User", "Record Defaults: Record Confirm"}, {"deleteConfirm", "User", "Record Defaults: Delete Confirm"},
         {"updateMode", "User", "Record Defaults: Update Mode"},
-        {"refLabels", "User", "Displays: Show Reference Labels"},
+        {"refLabels", "User", "Displays: Show Reference Labels"}, {"psdCountdown", "User", "Displays: PSD Time Countdown"},
         {"table", "Device", "Displays: Live opens in Table view"}, {"contrast", "Device", "Displays: High Contrast"},
         {"group5", "Device", "Displays: Group channels by 5"}};
     static final int[] TIME_STEPS = {0, 5, 10, 20, 30, 50, 80, 100, 150, 200};
@@ -1992,6 +1998,7 @@ public final class DeskEngine {
             case "updateMode" -> UPDATE_MODES[updateMode];
             case "track" -> trackMode ? "Yes" : "No";
             case "refLabels" -> refLabels ? "Yes" : "No";
+            case "psdCountdown" -> psdCountdown ? "Yes" : "No";
             case "table" -> tableView ? "Yes" : "No";
             case "contrast" -> highContrast ? "Yes" : "No";
             case "group5" -> groupBy5 ? "Yes" : "No";
@@ -2024,6 +2031,7 @@ public final class DeskEngine {
             case "updateMode" -> updateMode = (updateMode + 1) % UPDATE_MODES.length;
             case "track" -> trackMode = !trackMode;
             case "refLabels" -> refLabels = !refLabels;
+            case "psdCountdown" -> psdCountdown = !psdCountdown;
             case "table" -> tableView = !tableView;
             case "contrast" -> highContrast = !highContrast;
             case "group5" -> groupBy5 = !groupBy5;
@@ -3754,10 +3762,7 @@ public final class DeskEngine {
             case 12 -> {
                 // U3 Custom: any command put on a button; one empty button ends the row
                 int last = customDs.isEmpty() ? 0 : customDs.lastKey();
-                for (int i = 1; i <= Math.min(60, last + 1); i++) {
-                    String c = customDs.get(i);
-                    l.add(new String[] {c == null ? "(empty)" : commandLineOf(List.of(c.replace(" ENTER", "").split(" "))), c == null ? "CUSTOMEMPTY " + i : "CUSTOM " + i});
-                }
+                l.addAll(dsCustomItems(Math.min(60, last + 1)));
             }
             default -> {
                 for (int s = 0; s < SUBS; s++) {
@@ -3773,10 +3778,24 @@ public final class DeskEngine {
      * selected channels), 0 otherwise. */
     public int dsState(int bank, int i) {
         List<String[]> items = dsItems(bank);
-        if (i >= items.size()) {
-            return 0;
+        return i >= items.size() ? 0 : dsStateKey(items.get(i)[1]);
+    }
+
+    /** The page each bank is on (a page is as many buttons as the Direct Selects display has room for). */
+    public final int[] dsPage = new int[3];
+
+    /** Whether the target of a button (its keys) is on the command line, as Eos outlines it in gold. */
+    public boolean dsOnLine(String key) {
+        List<String> w = new ArrayList<>(List.of(key.split(" ")));
+        if (!w.isEmpty() && w.get(w.size() - 1).equals("ENTER")) {
+            w.remove(w.size() - 1);
         }
-        String[] k = items.get(i)[1].split(" ");
+        int n = w.size(), t = tokens.size();
+        return n > 0 && t >= n && tokens.subList(t - n, t).equals(w);
+    }
+
+    public int dsStateKey(String key) {
+        String[] k = key.split(" ");
         switch (k[0]) {
             case "GROUP" -> {
                 int[] g = groups.get(tkey(Double.parseDouble(k[1])));
@@ -4437,10 +4456,28 @@ public final class DeskEngine {
 
     public void directSelect(int bank, int i) {
         List<String[]> items = dsItems(bank);
-        if (i >= items.size()) {
-            return;
+        if (i < items.size()) {
+            directSelectKey(items.get(i)[1]);
         }
-        String[] k = items.get(i)[1].split(" ");
+    }
+
+    /** The Custom Direct Select tab (Tab 39): button n (1 up) of the shared grid. */
+    public void directCustom(int n) {
+        directSelectKey(customDs.containsKey(n) ? "CUSTOM " + n : "CUSTOMEMPTY " + n);
+    }
+
+    /** The buttons of the Custom bank / Tab 39: {@code count} of them, the empty ones too. */
+    public List<String[]> dsCustomItems(int count) {
+        List<String[]> l = new ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            String c = customDs.get(i);
+            l.add(new String[] {c == null ? "(empty)" : commandLineOf(List.of(c.replace(" ENTER", "").split(" "))), c == null ? "CUSTOMEMPTY " + i : "CUSTOM " + i});
+        }
+        return l;
+    }
+
+    private void directSelectKey(String key) {
+        String[] k = key.split(" ");
         if (k[0].equals("SUBSEL")) {
             selectSub(Integer.parseInt(k[1]));
             return;
@@ -7164,6 +7201,12 @@ public final class DeskEngine {
             }
             case "BLIND" -> enterBlind();
             case "FORMAT" -> {
+                if (!patchMode && !groupMode && displays.current(displays.focus) == Displays.PSD) {
+                    // [Format] acts on the focused display: the PSD steps Expanded Cue List, Split PSD and Fader Display
+                    psdFormat = (psdFormat + 1) % PSD_FORMATS.length;
+                    message = "Playback Status Display: " + PSD_FORMATS[psdFormat];
+                    return;
+                }
                 if (patchMode) {
                     // Patch: [Format] toggles by Channel / by Address
                     patchByAddress = !patchByAddress;
@@ -12086,6 +12129,9 @@ public final class DeskEngine {
             plusPct, minusPct, remDimLevel, highlightLevel, lowlightLevel, recordConfirm ? 1 : 0, deleteConfirm ? 1 : 0});
         tag.putIntArray("preheat", preheat);
         tag.putInt("updateMode", updateMode);
+        tag.putInt("psdFormat", psdFormat);
+        tag.putInt("psdFaderPage", psdFaderPage);
+        tag.putBoolean("psdCountdown", psdCountdown);
         CompoundTag cp = new CompoundTag();
         chParts.forEach((ch, ps) -> ps.forEach((pn, v) -> cp.putIntArray(ch + "." + pn, v)));
         tag.put("chParts", cp);
@@ -12200,6 +12246,7 @@ public final class DeskEngine {
         }
         tag.put("subParams", sp);
         tag.putIntArray("dsBanks", dsBanks);
+        tag.putIntArray("dsPage", dsPage);
         CompoundTag rt = new CompoundTag();
         rtc.forEach((k, v) -> rt.putInt(Integer.toString(k), v));
         tag.put("rtc", rt);
@@ -12564,6 +12611,9 @@ public final class DeskEngine {
         Arrays.fill(preheat, 0);
         copy(tag.getIntArray("preheat"), preheat);
         updateMode = Math.floorMod(tag.getInt("updateMode"), UPDATE_MODES.length);
+        psdFormat = Math.max(0, Math.min(PSD_FORMATS.length - 1, tag.getInt("psdFormat")));
+        psdFaderPage = Math.max(0, Math.min(3, tag.getInt("psdFaderPage")));
+        psdCountdown = tag.getBoolean("psdCountdown");
         int[] st = tag.getIntArray("setupTimes");
         if (st.length == 4) {
             cueTime = st[0];
@@ -12685,6 +12735,9 @@ public final class DeskEngine {
         }
         if (tag.contains("dsBanks")) {
             copy(tag.getIntArray("dsBanks"), dsBanks);
+        }
+        if (tag.contains("dsPage")) {
+            copy(tag.getIntArray("dsPage"), dsPage);
         }
         rtc.clear();
         CompoundTag rt = tag.getCompound("rtc");

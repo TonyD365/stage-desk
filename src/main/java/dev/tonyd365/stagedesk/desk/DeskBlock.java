@@ -655,6 +655,18 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "dplus" -> e.displays.open(h.index(), Displays.BROWSER);
+            case "dstype" -> e.dsBanks[h.index()] = (e.dsBanks[h.index()] + 1) % DeskEngine.DS_TYPES.length;
+            case "dspage" -> {
+                int b = h.index() / 2;
+                e.dsPage[b] = Math.max(0, e.dsPage[b] + (h.index() % 2 == 0 ? -1 : 1));
+            }
+            case "dsbtn" -> e.directSelect(h.index() / 1000, h.index() % 1000);
+            case "dscustom" -> e.directCustom(h.index());
+            case "psdtime" -> {
+                e.psdCountdown = !e.psdCountdown;
+                e.message = "PSD time: " + (e.psdCountdown ? "counting down" : "counting up");
+            }
+            case "psdpage" -> e.psdFaderPage = Math.floorMod(e.psdFaderPage + h.index(), 4);
             case "qa" -> {
                 e.displays.togglePop(h.index() / 10, h.index() % 10);
                 e.syncMode();
@@ -976,15 +988,6 @@ public class DeskBlock extends BaseEntityBlock {
                     e.tokens.add("MACRO");
                     e.tokens.add(Integer.toString(keys.get(row)));
                     e.key("ENTER");
-                }
-            }
-            case Displays.DIRECT -> {
-                // three banks side by side; the top row picks what a bank shows
-                int bank = col < 15.6 ? 0 : col < 30.8 ? 1 : 2;
-                if (row == 0) {
-                    e.dsBanks[bank] = (e.dsBanks[bank] + 1) % DeskEngine.DS_TYPES.length;
-                } else {
-                    e.directSelect(bank, row - 1);
                 }
             }
             case Displays.CURVES -> {

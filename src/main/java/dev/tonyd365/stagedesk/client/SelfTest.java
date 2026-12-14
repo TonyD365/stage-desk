@@ -1480,7 +1480,7 @@ public final class SelfTest {
         e.dsBanks[0] = 6;
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.DIRECT);
         e.selection = new int[0];
-        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + 3, null, 2));
+        DeskBlock.apply(d, new DeskLayout.Hit("dsbtn", 2, null, 0));
         expect("Direct Selects bank of channels: tap adds chan 3", e.selection.length == 1 && e.selection[0] == 2);
         e.displays.close(1, e.displays.active[1]);
         e.patch[89] = 90;

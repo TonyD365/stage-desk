@@ -33,6 +33,7 @@ public final class Tabs {
             case Displays.PSD -> psd(e, m);
             case Displays.FADERS -> faders(e, m);
             case Displays.CUSTOMDS -> customDirect(e, m);
+            case Displays.DIRECT -> directSelects(e, m);
             case Displays.OUTPUT -> output(e, m);
             case Displays.ABOUT -> about(e, m);
             case Displays.VIEW3D -> view3d(e, m);
@@ -320,7 +321,7 @@ public final class Tabs {
         return switch (tab) {
             case Displays.CHANNELS -> e.format;
             case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.CURVES, Displays.SUBS, Displays.HISTORY, Displays.EFFECTS,
-                    Displays.FXSTATUS, Displays.FXCHANS, Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS, Displays.DIRECT,
+                    Displays.FXSTATUS, Displays.FXCHANS, Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS,
                     Displays.INUSE, Displays.FILE, Displays.PIXMAPS, Displays.SHOWCTRL, Displays.DIAG, Displays.MANUAL,
                     Displays.ENCMAPS, Displays.FADERCFG, Displays.FADERLIST, Displays.PATHS, Displays.SHEETLIST, Displays.LAMP,
                     Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS, Displays.FOCUSPTS, Displays.TRACKABLES -> true;
@@ -559,23 +560,45 @@ public final class Tabs {
         return Math.max(0, Math.min(idx - 2, count - rows));
     }
 
+    /** Height the Split PSD status panel takes above the cue list. */
+    public static final double PSD_PANEL = 3.4;
+
+    /** The Cue List rows that fit in PSD format {@code fmt} on monitor m. */
+    public static int psdRows(int m, int fmt) {
+        double top = fmt == 1 ? CUE_TOP - PSD_PANEL : CUE_TOP;
+        return Math.max(1, Math.min(CUE_ROWS, (int) Math.floor((top - (TAB_S1 + off(m) + 0.15)) / CUE_ROW_H)));
+    }
+
     public static Box psd(DeskEngine e, int m) {
         Box root = rootBox(new Hit("none", 0, null, 0));
         double top = CONTENT_S1 - 0.05;
-        root.add(text(0.5, 20, top, 0.6, 0, TXT, "Cue List " + e.viewList()));
+        int fmt = e.psdFormat;
+        root.add(text(0.5, 20, top, 0.6, 0, TXT, fmt == 0 ? "Cue List " + e.viewList() : DeskEngine.PSD_FORMATS[fmt]));
         root.add(text(0, 46, top, 0.55, 1, GREY, e.trackMode ? "Tracking" : "Cue Only"));
         root.add(text(0, 45.5, top, 0.55, 2, GREY, DeskEngine.LC_MASTER_NAMES[e.masterType(e.viewList())]));
-        int rows = DeskLayout.cueRows(m);
+        if (fmt == 2) {
+            // Fader Display: ten faders of the page, with page arrows
+            double bot = area(m)[2] + 0.2;
+            root.add(Box.at(0.3, 45.7, bot, CONTENT_S1 - 0.9).noClip().paint("psdFaders", null));
+            root.add(Box.at(0.3, 3, bot, CONTENT_S1 - 0.9).noClip().hit(new Hit("psdpage", -1, null, 0)));
+            root.add(Box.at(43, 45.7, bot, CONTENT_S1 - 0.9).noClip().hit(new Hit("psdpage", 1, null, 0)));
+            return root;
+        }
+        double top0 = fmt == 1 ? CUE_TOP - PSD_PANEL : CUE_TOP;
+        if (fmt == 1) {
+            root.add(Box.at(0.3, 45.7, top0 + 1.3, CONTENT_S1 - 0.9).noClip().paint("psdStatus", null).hit(new Hit("psdtime", 0, null, 0)));
+        }
+        int rows = psdRows(m, fmt);
         java.util.List<Integer> all = new java.util.ArrayList<>(e.viewCues().keySet());
         int start = cueStart(e, all.size(), rows);
-        double bottom = CUE_TOP - rows * CUE_ROW_H;
+        double bottom = top0 - rows * CUE_ROW_H;
         boolean compact = rows < CUE_ROWS;
-        root.add(Box.at(0.3, 45.7, CUE_TOP + 0.05, CUE_TOP + 1.2).noClip().paint("cueHead", bottom));
+        root.add(Box.at(0.3, 45.7, top0 + 0.05, top0 + 1.2).noClip().paint("cueHead", bottom));
         // the list: rows that fit; the scroll bar shows on the shorter monitor
         Box list = Box.list(CUE_ROW_H, 0, all.size(), start);
         list.x0 = 0.3;
         list.x1 = compact ? 45.2 : 45.7;
-        list.s1 = CUE_TOP;
+        list.s1 = top0;
         list.s0 = bottom;
         list.clip = false;
         list.bar = compact;
@@ -585,7 +608,7 @@ public final class Tabs {
         }
         root.add(list);
         if (all.isEmpty()) {
-            root.add(text(1, 40, CUE_TOP - 0.3, 0.7, 0, DIM, "No cues. Record Cue 1 Enter"));
+            root.add(text(1, 40, top0 - 0.3, 0.7, 0, DIM, "No cues. Record Cue 1 Enter"));
         }
         return root;
     }
@@ -610,20 +633,51 @@ public final class Tabs {
 
     // ---- Custom Direct Select: ten channel buttons a row, the rows scroll ----
 
+    /** Direct Selects (Tab 4): three banks, each a grid of buttons under the bank's type button, with page arrows. */
+    public static Box directSelects(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("none", 0, null, 0));
+        root.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Direct Selects"));
+        double bottom = area(m)[2] + 0.1, cellH = 1.7, top = 22.6;
+        int rows = Math.max(1, (int) Math.floor((top - (bottom + 1.55)) / cellH));
+        for (int b = 0; b < 3; b++) {
+            double x0 = 0.4 + b * 15.3, x1 = x0 + 15.0;
+            root.add(Box.at(x0, x1, 22.85, 24.0).paint("dsType", b).hit(new Hit("dstype", b, null, 0)));
+            java.util.List<String[]> items = e.dsItems(b);
+            int per = 3 * rows, pages = Math.max(1, (items.size() + per - 1) / per), page = Math.max(0, Math.min(e.dsPage[b], pages - 1));
+            Box grid = Box.grid(3, rows);
+            grid.x0 = x0;
+            grid.x1 = x1;
+            grid.s1 = top;
+            grid.s0 = top - rows * cellH;
+            for (int k = 0; k < per && page * per + k < items.size(); k++) {
+                int idx = page * per + k;
+                grid.add(Box.at(0, 0, 0, 0).noClip().paint("dsCell", new Object[] {items.get(idx)}).hit(new Hit("dsbtn", b * 1000 + idx, null, 0)));
+            }
+            root.add(grid);
+            double p0 = bottom, p1 = bottom + 1.4;
+            root.add(Box.at(x0, x0 + 3, p0, p1).paint("dsPager", "<").hit(new Hit("dspage", b * 2, null, 0)));
+            root.add(Box.at(x0 + 3, x1 - 3, p0, p1).paint("dsPager", "Page " + (page + 1) + " of " + pages));
+            root.add(Box.at(x1 - 3, x1, p0, p1).paint("dsPager", ">").hit(new Hit("dspage", b * 2 + 1, null, 0)));
+        }
+        return root;
+    }
+
+    /** Custom Direct Select (Tab 39): one grid of buttons shared by the target types; an empty tile takes the target on the line. */
     public static Box customDirect(DeskEngine e, int m) {
         Box root = rootBox(new Hit("dlist", m, null, 0)).flags(Box.WHEEL);
         root.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Custom Direct Select"));
-        int total = (DeskEngine.CHANNELS + 9) / 10;
-        Box list = Box.list(LIST_ROW_H, 4.6, total, e.displays.scroll[m]);
-        list.x0 = 0;
-        list.x1 = 46;
-        list.s1 = LIST_TOP;
-        list.s0 = LIST_TOP - DeskLayout.listRows(m) * LIST_ROW_H;
-        list.barInside = true;
-        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            int r = ch / 10, c = ch % 10;
-            list.add(Box.at(0, 0, 0, 0).cell(r, c).noClip().paint("cdsCell", ch)
-                    .hit((x, s) -> new Hit("drow", m * 1000 + r, null, c * 4.6 + 2.3)));
+        int cols = 8, total = (100 + cols - 1) / cols;
+        double cw = 44.8 / cols;
+        Box list = Box.list(1.7, cw, total, e.displays.scroll[m]);
+        list.x0 = 0.4;
+        list.x1 = 0.4 + cols * cw;
+        list.s1 = 24.0;
+        list.s0 = area(m)[2] + 0.1;
+        list.bar();
+        java.util.List<String[]> items = e.dsCustomItems(100);
+        for (int n = 0; n < items.size(); n++) {
+            int idx = n + 1;
+            list.add(Box.at(0, 0, 0, 0).cell(n / cols, n % cols).noClip().paint("dsCell", new Object[] {items.get(n)}).hit(new Hit("dscustom", idx, null, 0)));
         }
         root.add(list);
         return root;
