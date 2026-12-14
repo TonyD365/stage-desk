@@ -618,6 +618,8 @@ tilt to 50), `Open White` (full white, open gobo), `Flip` (pan half a turn, tilt
 
 Row `2  User: via R G B` is an editable path: fades on it pass through the via colour halfway. Pick a colour on the Color Picker, then tap `[Set from picker]` (right of the row, x 30 and over) to store it (`Path 2 via 0 100 0`). Use it with `Cue n Path 2 Enter`. The via colour is saved with the desk.
 
+**Per channel in a cue (CP2).** `1 Thru 4 Cue 5 Path 2 Enter` gives channels 1 to 4 color path 2 in cue 5, over the cue's own `Cue 5 Path n`; `Path 0` takes it off again. Saved with the cue.
+
 ## Fader List Display (Tab 35) and Fader Config (Tab 36)
 
 ![Fader List Display, tab 35](../images/wiki/doc-tab35.jpg)

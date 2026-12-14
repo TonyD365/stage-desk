@@ -148,6 +148,8 @@ public final class DeskEngine {
         public int ftime = -1, ctime = -1, btime = -1;
         /** Colour path: 0 straight RGB, 1 around the hue circle. */
         public int path;
+        /** CP2: a color path for single channels (channel -> path), over the cue's own. */
+        public final java.util.Map<Integer, Integer> chPath = new java.util.TreeMap<>();
         /** Eos cue attributes: {Rate} 0-2000 % of every time, {Curve} on the intensity fade (-1 none), {AF/MF} AllFade,
          * {Link/Loop} the cue to load after this one (list, cue key; -1 none) and its loop count (-1 none, 0 forever),
          * the down delay ({Delay} / n, -1 = the delay). */
@@ -209,6 +211,8 @@ public final class DeskEngine {
             ctime = o.ctime;
             btime = o.btime;
             path = o.path;
+            chPath.clear();
+            chPath.putAll(o.chPath);
             label = o.label;
             rate = o.rate;
             curve = o.curve;
@@ -3053,6 +3057,32 @@ public final class DeskEngine {
     }
 
     private static final String[] CURVE_FORMS = {"linear", "square law", "inverse square", "S curve", "switch at 50%"};
+
+    /** CP2: {@code [chans] Cue n Path p Enter} sets the color path of those channels in cue n (Path 0 takes it off again); the cue's
+     * own path covers the others. */
+    private boolean chanPathCommand(List<String> t) {
+        int ci = t.indexOf("CUE"), pi = t.indexOf("PATH");
+        if (ci <= 0 || pi != ci + 2 || pi + 2 != t.size() || !isNumber(t.get(ci + 1)) || !isNumber(t.get(pi + 1)) || t.contains("REC") || t.contains("COPY")) {
+            return false;
+        }
+        int[] sel = parseSelection(new ArrayList<>(t.subList(0, ci)));
+        int key = cueKey(t, ci + 1);
+        Cue c = cues.get(key);
+        if (c == null) {
+            throw new IllegalArgumentException("no cue " + cueName(key));
+        }
+        int p = clampPath((int) number(t, pi + 1));
+        for (int ch : sel) {
+            if (p == 0) {
+                c.chPath.remove(ch);
+            } else {
+                c.chPath.put(ch, p);
+            }
+        }
+        selection = sel;
+        message = "Cue " + cueName(key) + ": " + channelRange(sel) + (p == 0 ? " follow the cue's color path" : " on " + pathName(p));
+        return true;
+    }
 
     /** A signed number at t[i]: an optional Minus, then the number; returns {value, next index}. */
     private static double[] signedAt(List<String> t, int i) {
@@ -7101,6 +7131,8 @@ public final class DeskEngine {
             int remdim = t.indexOf("REMDIM");
             if (t.contains("FOCUSPT") && focusPointCommand(t)) {
                 // a Focus Point command
+            } else if (chanPathCommand(t)) {
+                // [chans] Cue n Path p: a color path for those channels in that cue
             } else if (fxEdit >= 0 && fxEditCommand(t)) {
                 // an effect editor command
             } else if (curveEdit >= 0 && curveEditCommand(t)) {
@@ -10919,6 +10951,15 @@ public final class DeskEngine {
                 c.putByteArray("explP", bits(q.explP));
                 c.putByteArray("autoBlk", bits(q.autoBlk));
                 c.putIntArray("more", new int[] {q.asserted ? 1 : 0, q.ftime, q.ctime, q.btime, q.path});
+                if (!q.chPath.isEmpty()) {
+                    int[] cpa = new int[q.chPath.size() * 2];
+                    int ci2 = 0;
+                    for (var cpe : q.chPath.entrySet()) {
+                        cpa[ci2++] = cpe.getKey();
+                        cpa[ci2++] = cpe.getValue();
+                    }
+                    c.putIntArray("chPath", cpa);
+                }
                 c.putIntArray("eosAttr", new int[] {q.rate, q.curve, q.linkList, q.linkKey, q.loop, q.ddelay, q.allFade ? 1 : 0, q.blocked ? 1 : 0});
                 c.putByteArray("blockedCh", bits(q.blockedCh));
                 c.putBoolean("iblock", q.iblock);
@@ -11489,6 +11530,10 @@ public final class DeskEngine {
                         cue.ctime = more[2];
                         cue.btime = more[3];
                         cue.path = more[4];
+                        int[] cpl = c.getIntArray("chPath");
+                        for (int ci2 = 0; ci2 + 1 < cpl.length; ci2 += 2) {
+                            cue.chPath.put(cpl[ci2], cpl[ci2 + 1]);
+                        }
                     }
                     cue.label = c.getString("label");
                     byte[] pb = c.getByteArray("part");

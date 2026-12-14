@@ -28,6 +28,7 @@ final class EngineTests5 {
         curves();
         snapshots();
         tracking();
+        chanPaths();
     }
 
     private static void palettes() {
@@ -385,5 +386,22 @@ final class EngineTests5 {
         fk(e, "DEL FOCUSPT 3 ENTER");
         expect("Track: Delete Focus Point " + e.message, !e.tracking.points.containsKey(3));
         expect("Track: the followers are not in the effect list", dev.tonyd365.stagedesk.desk.Effects.isTrack(9001));
+    }
+
+    private static void chanPaths() {
+        DeskEngine e = new DeskEngine();
+        fk(e, "1 THRU 3 AT 5 0 ENTER REC CUE 1 ENTER CUE 1 PATH 1 ENTER");
+        fk(e, "2 CUE 1 PATH 3 ENTER");
+        var c = e.cues.get(1000);
+        expect("CP2 a channel's color path in a cue " + e.message, c.path == 1 && c.chPath.size() == 1 && c.chPath.get(1) == 3);
+        fk(e, "1 THRU 2 CUE 1 PATH 4 ENTER");
+        expect("CP2 several channels", c.chPath.size() == 2 && c.chPath.get(0) == 4 && c.chPath.get(1) == 4);
+        fk(e, "1 CUE 1 PATH 0 ENTER");
+        expect("CP2 Path 0 takes it off", c.chPath.size() == 1 && !c.chPath.containsKey(0));
+        CompoundTag tag = new CompoundTag();
+        e.save(tag, true);
+        DeskEngine b = new DeskEngine();
+        b.load(tag);
+        expect("CP2 saved", b.cues.get(1000).chPath.size() == 1 && b.cues.get(1000).chPath.get(1) == 4);
     }
 }

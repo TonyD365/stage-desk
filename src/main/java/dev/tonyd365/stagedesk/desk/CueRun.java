@@ -82,7 +82,7 @@ final class CueRun {
                 anyP |= mv;
                 rgb |= mv && q >= DeskEngine.RED && q <= DeskEngine.BLUE;
             }
-            int path = back ? 0 : c.path != 0 ? c.path : e.defPath[ch];
+            int path = back ? 0 : c.chPath.getOrDefault(ch, c.path != 0 ? c.path : e.defPath[ch]);
             if (rgb) {
                 if (path >= DeskEngine.PATHS.length) {
                     int[] uv = e.userPaths.get(path);

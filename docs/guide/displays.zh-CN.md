@@ -521,6 +521,8 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **标题:** `Color Paths (tap to use: Cue n Path p)`。两行:`0  Linear (straight through RGB)` 和 `1  Hue (around the colour circle)`。**点击:** 把 `Path 0`、`Path 1` 或 `Path 2` 加入命令行。第 `2` 行 `User: via R G B` 是可编辑的路径:渐变会在中途经过这个颜色。先在 Color Picker 上选好颜色,再点该行右侧的 `[Set from picker]`(x 30 以右)保存(`Path 2 via 0 100 0`)。用法:`Cue n Path 2 Enter`。该颜色随控台保存。
 
+**Cue 里按通道设置(CP2)。** `1 Thru 4 Cue 5 Path 2 Enter` 让通道 1 到 4 在 Cue 5 里用 2 号颜色路径,优先于 Cue 自己的 `Cue 5 Path n`;`Path 0` 取消。随 Cue 保存。
+
 ## Fader List Display(Tab 35)与 Fader Config(Tab 36)
 
 ![Fader List Display, tab 35](../images/wiki/doc-tab35.jpg)
