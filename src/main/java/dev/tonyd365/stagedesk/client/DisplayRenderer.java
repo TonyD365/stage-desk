@@ -2650,7 +2650,12 @@ final class DisplayRenderer {
     private static void cueListIndex(DeskEngine e, int m) {
         List<String[]> lists = cueListIndexRows(e);
         var keys = new ArrayList<>(e.cues.keySet());
-        double[] col = DeskLayout.CUES_COLS;
+        double[] col = DeskLayout.CUES_COLS.clone();
+        // list-half widths so "Do Nothing", "Disable" and "Partition" fit: Playback gives 0.5, Back 1st gives the rest
+        for (int i = 3; i <= 9; i++) {
+            col[i] -= 0.5;
+        }
+        col[10] = 28.0; col[11] = 32.8; col[12] = 36.3; col[13] = 39.3; col[14] = 41.4;
         Tabs.Table d = new Tabs.Table("Cue List Index", INDEX_HEAD, col, null);
         int nl = lists.size();
         d.total = nl + 2 + keys.size();
