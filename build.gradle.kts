@@ -15,8 +15,8 @@ version = "${prop("mod_version")}+mc$mc"
 group = prop("maven_group")
 
 base {
-    // theatrical-stagedesk-<version>+mc<minecraft>.jar on Fabric, theatrical-stagedesk-forge-... on Forge
-    archivesName = if (fabric) prop("archives_base_name") else "${prop("archives_base_name")}-$loader"
+    // theatrical-stagedesk-fabric-<version>+mc<minecraft>.jar, theatrical-stagedesk-forge-... on Forge
+    archivesName = "${prop("archives_base_name")}-$loader"
 }
 
 // The loader's own entry point and metadata (platform/<loader>), beside the shared src/main

@@ -87,7 +87,7 @@ StageDesk 支持 **Fabric** 和 **Forge**（Minecraft 1.20.1）。
 | [Theatrical](https://modrinth.com/mod/theatrical) | 1.20.1（Fabric）版 | 1.20.1（Forge）版 |
 | [Architectury API](https://modrinth.com/mod/architectury-api) | 1.20.1（Fabric）版 | 1.20.1（Forge）版 |
 
-从[最新发布](https://github.com/TonyD365/theatrical-stagedesk/releases/latest)下载对应加载器的 StageDesk jar（Fabric 用 `theatrical-stagedesk-<版本>+mc1.20.1.jar`，Forge 用 `theatrical-stagedesk-forge-<版本>+mc1.20.1.jar`），和上面这些模组一起放进 `mods` 文件夹。
+从[最新发布](https://github.com/TonyD365/theatrical-stagedesk/releases/latest)下载对应加载器的 StageDesk jar（Fabric 用 `theatrical-stagedesk-fabric-<版本>+mc1.20.1.jar`，Forge 用 `theatrical-stagedesk-forge-<版本>+mc1.20.1.jar`），和上面这些模组一起放进 `mods` 文件夹。
 
 ## 帮助与反馈
 

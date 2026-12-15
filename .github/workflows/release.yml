@@ -51,7 +51,7 @@ jobs:
           fi
           ./gradlew build --no-daemon
           mkdir -p dist
-          # one jar per Minecraft version and loader: theatrical-stagedesk-<version>+mc<minecraft>.jar (Fabric),
+          # one jar per Minecraft version and loader: theatrical-stagedesk-fabric-<version>+mc<minecraft>.jar (Fabric),
           # theatrical-stagedesk-forge-<version>+mc<minecraft>.jar (Forge)
           cp versions/*/build/libs/theatrical-stagedesk-*+mc*.jar dist/
           rm -f dist/*-sources.jar
@@ -82,7 +82,7 @@ jobs:
         include:
           - mc: "1.20.1"
             loader: fabric
-            jar: theatrical-stagedesk-[0-9]*+mc1.20.1.jar
+            jar: theatrical-stagedesk-fabric-*+mc1.20.1.jar
             games: |
               1.20
               1.20.1
