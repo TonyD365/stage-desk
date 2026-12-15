@@ -22,7 +22,7 @@
 Chan 5 Text 3 Enter    type text field 3</pre>
 <p><kbd>Univ+</kbd> and <kbd>Univ-</kbd> choose the universe. <kbd>Data</kbd> changes how addresses are written: as entered, as absolute output numbers, or as the offset within the universe.</p>
 <h3>Tapping</h3>
-<p>Tap a row's Type cell to step the channel to the next fixture type in the library; if the new type overlaps a neighbour, the desk unpatches the overlap and says so. Tap anywhere else on a patched row to select the channel and add it to the command line.</p>
+<p>Tap a row's Type cell to open the fixture type picker: a list of every fixture in the library with the current one highlighted, a scroll bar on the right when it is long, and Close (or a tap outside) to leave it unchanged. Tap an entry to set it; if the new type overlaps a neighbour, the desk unpatches the overlap and says so. Tap anywhere else on a patched row to select the channel and add it to the command line.</p>
 <h3>Patch by Address and softkeys</h3>
 <p><kbd>Format</kbd> switches to <em>Patch by Address</em>, which lists all 512 addresses of the universe with the channel patched there (and which parameter, for multi-address fixtures), type, label and output.</p>
 <figure><img src="../../images/wiki/doc-patch-addr.jpg" alt=""><figcaption>Patch by Address.</figcaption></figure>
@@ -229,7 +229,7 @@ Record Only Preset Next Enter</pre>
 <ol>
 <li>Press <kbd>Address Patch</kbd>. The line reads <code>Patch Channel:</code>.</li>
 <li>Type <code>1 Thru 4 @ 101 Enter</code> for four dimmers.</li>
-<li>For a fixture that is not a dimmer, tap its Type cell until the right name appears, then give it an address. Choose the type first: a type that needs more addresses can unpatch a neighbour.</li>
+<li>For a fixture that is not a dimmer, tap its Type cell and pick the right name from the list, then give it an address. Choose the type first: a type that needs more addresses can unpatch a neighbour.</li>
 <li>Press <kbd>Format</kbd> and check Patch by Address for gaps and overlaps. A <code>!</code> in the channel list marks an overlap.</li>
 <li>Press <kbd>Live</kbd>, bring a channel to full and confirm on the Output Viewer that its addresses carry values.</li>
 </ol>

@@ -1008,6 +1008,35 @@ public final class DeskLayout {
         return r;
     }
 
+    // ---- Patch fixture-type picker: a box over the content, a list with a scroll bar on the right, a Close button ----
+    public static final double PK_X0 = 9, PK_X1 = 37, PK_TOP = 24.4, PK_HEAD = 1.5, PK_ROW = 1.2, PK_FOOT = 1.5, PK_BAR_W = 0.9;
+
+    /** Bottom of the picker box. */
+    public static double pkBottom() {
+        return PK_TOP - PK_HEAD - DeskEngine.PICK_ROWS * PK_ROW - PK_FOOT;
+    }
+
+    /** What a tap at x, s lands on in the picker (always a hit: a tap outside closes it). */
+    public static Hit pickHit(DeskEngine e, int m, double x, double s) {
+        double rows0 = PK_TOP - PK_HEAD, rowsEnd = rows0 - DeskEngine.PICK_ROWS * PK_ROW;
+        int n = DeskEngine.LIBRARY.size();
+        if (x >= PK_X0 && x < PK_X1 && s <= PK_TOP && s >= pkBottom()) {
+            if (s < rowsEnd) {
+                return x >= PK_X0 + 8 && x < PK_X1 - 8 ? new Hit("tpclose", m, null, 0) : new Hit("none", 0, null, 0);
+            }
+            if (s <= rows0) {
+                if (x >= PK_X1 - PK_BAR_W - 0.2) {
+                    // the scroll bar: above the thumb pages up, below it pages down
+                    return n > DeskEngine.PICK_ROWS ? new Hit("tpscroll", m, null, s > (rows0 + rowsEnd) / 2 ? -1 : 1) : new Hit("none", 0, null, 0);
+                }
+                int i = e.pickFirst + (int) Math.floor((rows0 - s) / PK_ROW);
+                return i >= 0 && i < n ? new Hit("tpick", i, null, 0) : new Hit("none", 0, null, 0);
+            }
+            return new Hit("none", 0, null, 0);
+        }
+        return new Hit("tpclose", m, null, 0);
+    }
+
     /** The menu box above its tab: {x0, bottom, top}. */
     public static double[] menuBox(DeskEngine e) {
         int n = menuRows(e).size();
@@ -1170,6 +1199,9 @@ public final class DeskLayout {
         }
         double x = u - monitorU0(m);
         Displays ds = e.displays;
+        if (e.pickMon == m) {
+            return pickHit(e, m, x, s);
+        }
         if (e.menuMon >= 0) {
             if (e.menuMon == m) {
                 double[] b = menuBox(e);
