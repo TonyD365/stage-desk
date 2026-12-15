@@ -17,9 +17,9 @@ public final class Displays {
 
     public static final int CHANNELS = 1, PSD = 2, VKEY = 7, PATCH = 12, SUBS = 15, CUES = 16, GROUPS = 17,
             FADERS = 28, ABOUT = 29, HISTORY = 30, OUTPUT = 37, IP = 22, FP = 23, CP = 24, BP = 25, PRESETS = 26, EFFECTS = 13, FXSTATUS = 6, PARK = 20, SNAPSHOTS = 19,
-            MACROS = 18, DIRECT = 4, INUSE = 32, FILE = 42, COLOR = 27, CURVES = 21, SHEET = 3, VIEW3D = 38, PIXMAPS = 9, PIXPREVIEW = 10,
+            MACROS = 18, DIRECT = 4, INUSE = 32, FILE = -42, COLOR = 27, CURVES = 21, SHEET = 3, VIEW3D = 38, PIXMAPS = 9, PIXPREVIEW = 10,
             SHOWCTRL = 11, DIAG = 99, MANUAL = 100, ENCMAPS = 40, FADERCFG = 36, FADERLIST = 35, PATHS = 33, CUSTOMDS = 39, SHEETLIST = 14,
-            LAMP = 31, FXCHANS = 8, MLCTRL = 5, VIDEO = 41;
+            LAMP = 31, FXCHANS = 8, MLCTRL = 5, FOCUSPTS = 43, TRACKABLES = 44;
 
     /** The palette kind (index in DeskEngine.PAL_KINDS) a display lists, or -1. */
     public static int paletteKind(int tab) {
@@ -49,7 +49,8 @@ public final class Displays {
         new Def(ABOUT, "About", 2, true), new Def(COLOR, "Color Picker", 2, true), new Def(HISTORY, "Command History", 2, true),
         new Def(DIRECT, "Direct Selects", 2, true), new Def(FXSTATUS, "Effect Status", 2, true), new Def(36, "Fader Configuration", 2, true),
         new Def(FADERS, "Virtual Faders", 2, true), new Def(31, "Lamp Controls", 2, true), new Def(5, "ML Controls", 2, true),
-        new Def(10, "Pixel Preview", 2, true), new Def(VKEY, "Virtual Keyboard", 2, true), new Def(41, "Video Stream", 2, true), new Def(FILE, "File", 2, true));
+        new Def(10, "Pixel Preview", 2, true), new Def(VKEY, "Virtual Keyboard", 2, true),
+        new Def(FOCUSPTS, "Focus Points", 0, true), new Def(TRACKABLES, "Trackables", 2, true));
 
     /** A second (third ...) instance of a display is stored as tab + 1000 * (instance - 1): Tab 1.2 = 1001. */
     public static int base(int raw) {
@@ -72,12 +73,15 @@ public final class Displays {
 
     public static Def def(int tab) {
         tab = base(tab);
+        if (tab == FILE) {
+            return new Def(FILE, "Browser", 2, true);
+        }
         for (Def d : ALL) {
             if (d.tab() == tab) {
                 return d;
             }
         }
-        return new Def(tab, tab == BROWSER ? "Displays / Controls" : "Tab " + tab, 0, tab == BROWSER);
+        return new Def(tab, tab == BROWSER ? "Browser" : "Tab " + tab, 0, tab == BROWSER);
     }
 
     /** Short tab-bar name. */
@@ -114,8 +118,179 @@ public final class Displays {
         return base(rawCurrent(m));
     }
 
+    /** The Browser (Eos: a window in the CIA, opened with [Displays] {Browser}); it covers the front tab of monitor 2 while open. */
+    public boolean cia;
+    /** Quick Access pop-ups (Eos: the wand, the beams and the camera at the top of a monitor): a display shown over the front tab of
+     * that monitor until the icon is pressed again or a tab is picked (0 none). */
+    public final int[] pop = new int[MONITORS];
+    /** Home (Eos: the Workspace Layout Menu): the part shown (0 Displays and Controls, 1 Layout Options, 2 Single Monitor Snapshots,
+     * 3 Workspaces), the Single Monitor Snapshots, the workspace in use and what the other workspaces hold. */
+    public int home;
+    public static final String[] HOME_PARTS = {"Display and Control Icons", "Layout Options", "Single Monitor Snapshots", "Workspaces"};
+    public static final int WORKSPACES = 4;
+
+    /** A Single Monitor Snapshot: the tabs of one monitor. */
+    public record MonSnap(String name, int[] tabs, int active) {
+    }
+
+    public final List<MonSnap> monSnaps = new ArrayList<>();
+    public int workspace;
+    /** The tabs of the workspaces that are not in use: per workspace tabs of monitor 1, monitor 2 and the two active tabs (null: untouched). */
+    private final int[][][] wsSaved = new int[WORKSPACES][][];
+
+    private int[] ints(List<Integer> l) {
+        return l.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** Layout Options > Close All Tabs In This Workspace: only Tab 1 and 2 stay. */
+    public void closeAllTabs() {
+        for (int m = 0; m < MONITORS; m++) {
+            tabs.get(m).removeIf(Displays::closable);
+            active[m] = 0;
+            scroll[m] = 0;
+            pop[m] = 0;
+        }
+        cia = false;
+    }
+
+    /** Layout Options > Reset This Workspace: the start-up layout, Live Table on monitor 1 and the PSD on monitor 2. */
+    public void resetWorkspace() {
+        for (int m = 0; m < MONITORS; m++) {
+            tabs.get(m).clear();
+            tabs.get(m).add(m == 0 ? CHANNELS : PSD);
+            active[m] = 0;
+            scroll[m] = 0;
+            pop[m] = 0;
+            locked[m] = false;
+            zoom.clear();
+        }
+        newTabsMon = -1;
+        cia = false;
+        focus = 0;
+    }
+
+    /** Layout Options > Reset ALL Monitors & Workspaces. */
+    public void resetAll() {
+        resetWorkspace();
+        java.util.Arrays.fill(wsSaved, null);
+        workspace = 0;
+    }
+
+    /** Layout Options > Monitor Mapping: the two monitors swap their tabs. */
+    public void swapMonitors() {
+        List<Integer> a = new ArrayList<>(tabs.get(0));
+        tabs.get(0).clear();
+        tabs.get(0).addAll(tabs.get(1));
+        tabs.get(1).clear();
+        tabs.get(1).addAll(a);
+        int t = active[0];
+        active[0] = active[1];
+        active[1] = t;
+        cia = false;
+        pop[0] = pop[1] = 0;
+    }
+
+    /** Switches to workspace {@code i}: the tabs of this one are kept and the other's come back (a new one starts as the start-up layout). */
+    public void switchWorkspace(int i) {
+        if (i == workspace || i < 0 || i >= WORKSPACES) {
+            return;
+        }
+        wsSaved[workspace] = new int[][] {ints(tabs.get(0)), ints(tabs.get(1)), {active[0], active[1]}};
+        int[][] to = wsSaved[i];
+        workspace = i;
+        if (to == null) {
+            resetWorkspace();
+            return;
+        }
+        for (int m = 0; m < MONITORS; m++) {
+            tabs.get(m).clear();
+            for (int x : to[m]) {
+                tabs.get(m).add(x);
+            }
+            if (tabs.get(m).isEmpty()) {
+                tabs.get(m).add(m == 0 ? CHANNELS : PSD);
+            }
+            active[m] = Math.max(0, Math.min(to[2][m], tabs.get(m).size() - 1));
+            scroll[m] = 0;
+            pop[m] = 0;
+        }
+        cia = false;
+    }
+
+    public boolean workspaceUsed(int i) {
+        return i == workspace || wsSaved[i] != null;
+    }
+
+    /** Records the tabs of monitor m as a Single Monitor Snapshot. */
+    /** Loads the monitors of a snapshot: mask 1 monitor 1 only, 2 monitor 2 only, 3 both (the other monitor keeps its tabs). */
+    public void loadMonitors(net.minecraft.nbt.CompoundTag st, int mask) {
+        if (mask == 3) {
+            load(st.copy());
+            return;
+        }
+        int keep = mask == 1 ? 1 : 0;
+        List<Integer> kt = new ArrayList<>(tabs.get(keep));
+        int ka = active[keep];
+        load(st.copy());
+        tabs.get(keep).clear();
+        tabs.get(keep).addAll(kt);
+        active[keep] = Math.max(0, Math.min(ka, kt.size() - 1));
+    }
+
+    public void recordMonSnap(int m) {
+        monSnaps.add(new MonSnap("Snapshot " + (monSnaps.size() + 1), ints(tabs.get(m)), active[m]));
+    }
+
+    /** Puts a Single Monitor Snapshot on monitor m. */
+    public void applyMonSnap(int m, int i) {
+        if (i < 0 || i >= monSnaps.size()) {
+            return;
+        }
+        MonSnap s = monSnaps.get(i);
+        tabs.get(m).clear();
+        for (int x : s.tabs()) {
+            tabs.get(m).add(x);
+        }
+        if (tabs.get(m).isEmpty()) {
+            tabs.get(m).add(m == 0 ? CHANNELS : PSD);
+        }
+        active[m] = Math.max(0, Math.min(s.active(), tabs.get(m).size() - 1));
+        scroll[m] = 0;
+        pop[m] = 0;
+        if (m == 1) {
+            cia = false;
+        }
+        focus = m;
+    }
+
+    /** The first column the Magic Sheet shows on each monitor (zoomed in, it shows part of its width). */
+    public final int[] panX = new int[MONITORS];
+    public static final int[] QUICK = {SHEET, MLCTRL, SNAPSHOTS};
+
+    public void togglePop(int m, int i) {
+        int tab = QUICK[i];
+        pop[m] = pop[m] == tab ? 0 : tab;
+        if (pop[m] != 0) {
+            if (m == 1) {
+                cia = false;
+            }
+            focus = m;
+        }
+    }
+
+    public void openCia() {
+        cia = true;
+        focus = 1;
+    }
+
     /** The front tab of monitor m with its instance (Tab 1.2 = 1001). */
     public int rawCurrent(int m) {
+        if (cia && m == 1) {
+            return FILE;
+        }
+        if (pop[m] != 0) {
+            return pop[m];
+        }
         List<Integer> t = tabs.get(m);
         return t.isEmpty() ? BROWSER : t.get(Math.min(active[m], t.size() - 1));
     }
@@ -131,6 +306,10 @@ public final class Displays {
 
     /** Opens {@code tab} on monitor m (or brings it forward if it is already open there). */
     public void open(int m, int tab) {
+        pop[m] = 0;
+        if (m == 1) {
+            cia = false;
+        }
         List<Integer> t = tabs.get(m);
         t.remove(Integer.valueOf(BROWSER));
         int i = t.indexOf(tab);
@@ -147,6 +326,10 @@ public final class Displays {
     }
 
     public void select(int m, int i) {
+        pop[m] = 0;
+        if (m == 1) {
+            cia = false;
+        }
         if (i < tabs.get(m).size()) {
             active[m] = i;
             scroll[m] = 0;
@@ -211,7 +394,13 @@ public final class Displays {
     /** Tab tools Zoom: per monitor and tab (m * 1000 + tab), -2 (out) .. +2 (in). */
     public final java.util.Map<Integer, Integer> zoom = new java.util.HashMap<>();
 
+    /** Setup > Popup Nav Lock: a pop-up Magic Sheet keeps the normal zoom and scroll. */
+    public boolean navLock = true;
+
     public int zoomOf(int m) {
+        if (pop[m] == SHEET && navLock) {
+            return 0;
+        }
         return zoom.getOrDefault(m * 1000 + current(m), 0);
     }
 
@@ -243,6 +432,31 @@ public final class Displays {
         tag.putByteArray("tabLocked", new byte[] {(byte) (locked[0] ? 1 : 0), (byte) (locked[1] ? 1 : 0)});
         tag.putInt("newTabsMon", newTabsMon);
         tag.putInt("tabFocus", focus);
+        tag.putBoolean("tabCia", cia);
+        tag.putIntArray("tabPop", pop);
+        tag.putIntArray("tabPanX", panX);
+        tag.putInt("home", home);
+        tag.putInt("workspace", workspace);
+        CompoundTag ms = new CompoundTag();
+        for (int i = 0; i < monSnaps.size(); i++) {
+            CompoundTag c = new CompoundTag();
+            c.putString("name", monSnaps.get(i).name());
+            c.putIntArray("tabs", monSnaps.get(i).tabs());
+            c.putInt("active", monSnaps.get(i).active());
+            ms.put(Integer.toString(i), c);
+        }
+        tag.put("monSnaps", ms);
+        CompoundTag ws = new CompoundTag();
+        for (int i = 0; i < WORKSPACES; i++) {
+            if (wsSaved[i] != null) {
+                CompoundTag c = new CompoundTag();
+                c.putIntArray("t0", wsSaved[i][0]);
+                c.putIntArray("t1", wsSaved[i][1]);
+                c.putIntArray("a", wsSaved[i][2]);
+                ws.put(Integer.toString(i), c);
+            }
+        }
+        tag.put("workspaces", ws);
         int[] z = new int[zoom.size() * 2];
         int i = 0;
         for (var en : zoom.entrySet()) {
@@ -260,7 +474,12 @@ public final class Displays {
             List<Integer> t = tabs.get(m);
             t.clear();
             for (int x : tag.getIntArray("tabs" + m)) {
-                t.add(x);
+                if (x != 41 && x != 42) { // Video Stream and File went into the CIA browser
+                    t.add(x);
+                }
+            }
+            if (t.isEmpty()) {
+                t.add(m == 0 ? CHANNELS : PSD);
             }
         }
         System.arraycopy(tag.getIntArray("tabActive"), 0, active, 0, Math.min(MONITORS, tag.getIntArray("tabActive").length));
@@ -271,6 +490,29 @@ public final class Displays {
         }
         newTabsMon = tag.contains("newTabsMon") ? tag.getInt("newTabsMon") : -1;
         focus = Math.max(0, Math.min(MONITORS - 1, tag.getInt("tabFocus")));
+        cia = tag.getBoolean("tabCia");
+        java.util.Arrays.fill(pop, 0);
+        java.util.Arrays.fill(panX, 0);
+        home = Math.max(0, Math.min(HOME_PARTS.length - 1, tag.getInt("home")));
+        workspace = Math.max(0, Math.min(WORKSPACES - 1, tag.getInt("workspace")));
+        monSnaps.clear();
+        CompoundTag ms = tag.getCompound("monSnaps");
+        for (int i = 0; ms.contains(Integer.toString(i)); i++) {
+            CompoundTag c = ms.getCompound(Integer.toString(i));
+            monSnaps.add(new MonSnap(c.getString("name"), c.getIntArray("tabs"), c.getInt("active")));
+        }
+        java.util.Arrays.fill(wsSaved, null);
+        CompoundTag ws = tag.getCompound("workspaces");
+        for (int i = 0; i < WORKSPACES; i++) {
+            if (ws.contains(Integer.toString(i))) {
+                CompoundTag c = ws.getCompound(Integer.toString(i));
+                wsSaved[i] = new int[][] {c.getIntArray("t0"), c.getIntArray("t1"), c.getIntArray("a").length == 2 ? c.getIntArray("a") : new int[2]};
+            }
+        }
+        int[] px = tag.getIntArray("tabPanX");
+        System.arraycopy(px, 0, panX, 0, Math.min(MONITORS, px.length));
+        int[] pp = tag.getIntArray("tabPop");
+        System.arraycopy(pp, 0, pop, 0, Math.min(MONITORS, pp.length));
         zoom.clear();
         int[] z = tag.getIntArray("tabZoom");
         for (int i = 0; i + 1 < z.length; i += 2) {

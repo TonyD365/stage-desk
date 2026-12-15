@@ -30,10 +30,10 @@ public final class Tabs {
             case Displays.MLCTRL -> mlControls(e, m);
             case Displays.COLOR -> colorPicker(e, m);
             case Displays.VKEY -> vkeys(e, m);
-            case Displays.VIDEO -> video(e, m);
             case Displays.PSD -> psd(e, m);
             case Displays.FADERS -> faders(e, m);
             case Displays.CUSTOMDS -> customDirect(e, m);
+            case Displays.DIRECT -> directSelects(e, m);
             case Displays.OUTPUT -> output(e, m);
             case Displays.ABOUT -> about(e, m);
             case Displays.VIEW3D -> view3d(e, m);
@@ -70,8 +70,20 @@ public final class Tabs {
 
     public static Box browser(DeskEngine e, int m) {
         Box root = rootBox(new Hit("dlist", m, null, 0)).flags(Box.WHEEL);
-        root.add(text(1, 1 + 2 * BR_COL_W - 0.2, 24.6, 0.7, 0, GREY, "Displays"));
-        root.add(text(1 + 2 * BR_COL_W, 1 + 3 * BR_COL_W, 24.6, 0.7, 0, GREY, "Controls"));
+        // Home: the four parts of the Workspace Layout Menu along the top
+        // each button as wide as its heading at full size (text is never made smaller)
+        double hx = 1;
+        for (int i = 0; i < Displays.HOME_PARTS.length; i++) {
+            double bw = dev.tonyd365.stagedesk.client.PanelDraw.width(Displays.HOME_PARTS[i], 0.6) + 1.0;
+            double x0 = hx;
+            hx += bw + 0.3;
+            root.add(Box.at(x0, x0 + bw, BR_TOP + 0.75, BR_TOP + 1.65).noClip()
+                    .paint("homeBtn", new Object[] {Displays.HOME_PARTS[i], e.displays.home == i ? 1 : 0}).hit(new Hit("homepart", i, null, m)));
+        }
+        if (e.displays.home != 0) {
+            homeBody(e, m, root);
+            return root;
+        }
         int[] row = new int[3];
         int most = 0;
         // the list fills from the top of the lists down to the tab bar
@@ -89,6 +101,35 @@ public final class Tabs {
         root.data = list;
         root.add(list);
         return root;
+    }
+
+    private static void homeBody(DeskEngine e, int m, Box root) {
+        Displays d = e.displays;
+        double y = BR_TOP;
+        switch (d.home) {
+            case 1 -> {
+                String[] names = {"Close All Tabs In This Workspace", "Reset This Workspace", "Reset ALL Monitors & Workspaces", "Monitor Mapping: Swap Monitors"};
+                for (int i = 0; i < names.length; i++) {
+                    root.add(Box.at(1, 1 + 26, y - 1.2, y).noClip().paint("homeBtn", new Object[] {names[i], 0}).hit(new Hit("homeopt", i, null, m)));
+                    y -= 1.5;
+                }
+            }
+            case 2 -> {
+                root.add(Box.at(1, 27, y - 1.2, y).noClip().paint("homeBtn", new Object[] {"Record Snapshot Of Monitor " + (m + 1), 0}).hit(new Hit("homesnaprec", m, null, m)));
+                y -= 1.5;
+                for (int i = 0; i < d.monSnaps.size() && y > TAB_S1 + off(m) + 1.5; i++) {
+                    root.add(Box.at(1, 27, y - 1.2, y).noClip().paint("homeBtn", new Object[] {d.monSnaps.get(i).name(), 0}).hit(new Hit("homesnap", i, null, m)));
+                    y -= 1.5;
+                }
+            }
+            default -> {
+                for (int i = 0; i < Displays.WORKSPACES; i++) {
+                    root.add(Box.at(1, 1 + 26, y - 1.2, y).noClip()
+                            .paint("homeBtn", new Object[] {"Workspace " + (i + 1) + (d.workspaceUsed(i) ? "" : " (empty)"), d.workspace == i ? 1 : 0}).hit(new Hit("homews", i, null, m)));
+                    y -= 1.5;
+                }
+            }
+        }
     }
 
     /** The list of the tab on monitor {@code m} that the wheel scrolls (the one that draws a scroll bar), or null. */
@@ -114,7 +155,7 @@ public final class Tabs {
     // ---- ML Controls ----
 
     public static Box mlControls(DeskEngine e, int m) {
-        Box root = rootBox(new Hit("none", 0, null, 0));
+        Box root = rootBox(new Hit("mlwheel", m, null, 0)).flags(Box.WHEEL);
         Box sc = root;
         double bottom = TAB_S1 + off(m) + 0.2;
         int[] sel = e.selection;
@@ -139,12 +180,16 @@ public final class Tabs {
                         return new Hit("mlhome", c.page(), null, 0);
                     }
                     String[] bs = mlHeadButtons(c.page());
+                    if (k == DeskLayout.mlFoldSlot(c.page())) {
+                        return new Hit("mlfold", c.page(), null, 0);
+                    }
                     return k - 1 < bs.length ? new Hit("mlbtn", c.page(), bs[k - 1], 0) : null;
                 };
                 case "tool" -> (x, s) -> {
                     double b0 = c.s0() + 0.2 + (c.page() == 1 ? ML_BTN : 0), b1 = c.s1() - ML_TITLE;
                     if (c.page() == 1 && s < b0) {
-                        return new Hit("mlbtn", 1, x < (c.x0() + c.x1()) / 2 ? "Home Focus" : "Flip", 0);
+                        double third = (x - c.x0()) / (c.x1() - c.x0());
+                        return new Hit("mlbtn", 1, third < 1.0 / 3 ? "Home Focus" : third < 2.0 / 3 ? "Flip" : "VEnc", 0);
                     }
                     double u = Math.max(0, Math.min(1, (x - c.x0() - 0.2) / (c.x1() - c.x0() - 0.4)));
                     double v = Math.max(0, Math.min(1, (s - b0) / (b1 - b0)));
@@ -169,6 +214,15 @@ public final class Tabs {
                 };
             };
             sc.add(b);
+        }
+        // a scroll bar when not every category fits: the wheel (or the rail) moves the first block
+        int heads = 0;
+        for (MlCell c : mlCells(e, m)) {
+            heads += c.kind().equals("head") ? 1 : 0;
+        }
+        int start = Math.max(0, shown.indexOf(e.mlStart));
+        if (start > 0 || start + heads < shown.size()) {
+            sc.add(Box.at(45.78, 45.98, bottom, 23.9).noClip().paint("mlBar", new int[] {start, heads, shown.size()}));
         }
         if (shown.isEmpty()) {
             sc.add(text(ML_X0, ML_X1, (ML_ROW1_S1 + bottom) / 2, 0.55, 1, 0x6E737B,
@@ -205,18 +259,59 @@ public final class Tabs {
      * and the swatch grid follow to the right, the swatches using all the width that remains. Text keeps its size.
      */
     public static Box colorPicker(DeskEngine e, int m) {
+        if (e.gelWin) {
+            return gelPicker(e, m);
+        }
         Box root = rootBox(new Hit("none", 0, null, 0));
         double top = ColorPicker.CH_S1, bottom = area(m)[2] + 0.1, fieldsH = 3 * ColorPicker.FIELD_ROW;
-        double chH = top - bottom - fieldsH - 0.14;
+        double spaceH = 1.0, chH = top - bottom - fieldsH - 0.14 - spaceH - 0.1;
         double chW = Math.min(ColorPicker.CH_X1 - ColorPicker.CH_X0, chH * (ColorPicker.CH_X1 - ColorPicker.CH_X0) / (ColorPicker.CH_S1 - ColorPicker.CH_S0));
         double cx0 = ColorPicker.CH_X0, cx1 = cx0 + chW, bx0 = cx1 + 0.2, bx1 = bx0 + 1.0, tx0 = bx1 + 0.2, tx1 = tx0 + 2.2, sx0 = tx1 + 0.6, sx1 = 45.6;
         double chS0 = top - chH;
         // the chart
-        root.add(Box.at(cx0, cx1, chS0, top).paint("cpChart", null).noClip().hit((x, s) -> {
-            double px = (x - cx0) / (cx1 - cx0) * ColorPicker.XMAX;
-            double py = (s - chS0) / (top - chS0) * ColorPicker.YMAX;
-            return new Hit("cpick", (int) Math.round(px * 10000) * 10000 + (int) Math.round(py * 10000), null, 0, Box.DRAG);
-        }));
+        int space = e.cpSpace;
+        Box.Hitter chartHit = (x, s) -> {
+            double fx = Math.max(0, Math.min(1, (x - cx0) / (cx1 - cx0))), fy = Math.max(0, Math.min(1, (s - chS0) / (top - chS0)));
+            switch (space) {
+                case 1 -> {
+                    double[] xy = ColorPicker.xyOfUv(fx * ColorPicker.UV_MAX, fy * ColorPicker.UV_MAX);
+                    return new Hit("cpick", (int) Math.round(xy[0] * 10000) * 10000 + (int) Math.round(xy[1] * 10000), null, 0, Box.DRAG);
+                }
+                case 2 -> {
+                    // the wheel fills the shorter side of the box
+                    double dx = fx - 0.5, dy = fy - 0.5, r = Math.sqrt(dx * dx + dy * dy) * 2, hue = (Math.toDegrees(Math.atan2(dy, dx)) + 360) % 360;
+                    return new Hit("cwheel", (int) Math.round(hue * 10), null, Math.min(1, r), Box.DRAG);
+                }
+                case 3, 4, 5 -> {
+                    int bar = Math.min(2, (int) (fx * 3));
+                    return new Hit("ccomp", space * 10 + bar, null, fy, Box.DRAG);
+                }
+                case 6 -> {
+                    // Tint: four rows of a minus and a plus button
+                    int row = Math.min(3, (int) ((1 - fy) * 4));
+                    return new Hit("ctint", row * 2 + (fx < 0.5 ? 0 : 1), null, 0);
+                }
+                case 7 -> {
+                    if (fy < 0.12) {
+                        return new Hit("chold", 0, null, 0);
+                    }
+                    return new Hit("cspec", Math.min(2, (int) (fx * 3)), null, Math.max(0, Math.min(100, (fy - 0.12) / 0.88 * 100)), Box.DRAG);
+                }
+                default -> {
+                    double px = fx * ColorPicker.XMAX, py = fy * ColorPicker.YMAX;
+                    return new Hit("cpick", (int) Math.round(px * 10000) * 10000 + (int) Math.round(py * 10000), null, 0, Box.DRAG);
+                }
+            }
+        };
+        // a margin round the chart: a press just outside it (the corners of a wide gamut) clamps to the edge instead of doing nothing
+        root.add(Box.at(cx0 - 0.25, cx1 + 0.25, chS0 - 0.04, top + 0.25).hit(chartHit));
+        root.add(Box.at(cx0, cx1, chS0, top).paint("cpChart", null).noClip().hit(chartHit));
+        // the colour spaces (Eos Color Tools): one button each under the chart
+        double sw = (cx1 - cx0) / ColorPicker.SPACES.length;
+        for (int k = 0; k < ColorPicker.SPACES.length; k++) {
+            root.add(Box.at(cx0 + k * sw, cx0 + (k + 1) * sw, chS0 - spaceH - 0.05, chS0 - 0.05).noClip()
+                    .paint("cpSpace", new Object[] {ColorPicker.SPACES[k], e.cpSpace == k}).hit(new Hit("cspace", k, null, 0)));
+        }
         // brightness column: its white swatch, the bar, the gamut buttons under it
         int ng = ColorPicker.GAMUTS.length;
         Box br = Box.col().gap(0.1);
@@ -280,6 +375,49 @@ public final class Tabs {
         return root;
     }
 
+    /** Gel Picker window geometry: six gels across, each a swatch with its number and name. */
+    public static final int GEL_COLS = 6;
+    public static final double GEL_X0 = 0.3, GEL_X1 = 45.5, GEL_ROW_H = 2.0;
+
+    /** The Gel Picker window (Eos: opened from ML Controls' Gel button): a library button for every catalogue, Find, Match and Close,
+     * and the library's gels in a scrolling grid; a tap on a gel applies it to the selected channels. */
+    public static Box gelPicker(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("none", 0, null, 0)).flags(Box.WHEEL);
+        double top = CONTENT_S1 - 0.05, bottom = area(m)[2] + 0.1;
+        root.add(text(0.5, 20, top, 0.7, 0, ORANGE, "Gel Picker"));
+        root.add(text(20, 45.5, top, 0.6, 2, GREY, e.gelWindowList().size() + " gels" + (e.gelFind.isEmpty() ? "" : "  Find \"" + e.gelFind + "\"")));
+        int nl = ColorPicker.LIB_NAMES.length;
+        double bw = (GEL_X1 - GEL_X0 - (nl - 1) * 0.2) / nl, y1 = top - 1.0, y0 = y1 - 1.1;
+        for (int i = 0; i < nl; i++) {
+            root.add(Box.at(GEL_X0 + i * (bw + 0.2), GEL_X0 + i * (bw + 0.2) + bw, y0, y1).noClip()
+                    .paint("aboutBtn", new Object[] {ColorPicker.LIB_NAMES[i], e.gelLib == i}).hit(new Hit("gellib", i, null, 0)));
+        }
+        double b1 = y0 - 0.2, b0 = b1 - 1.0, x = GEL_X0;
+        root.add(Box.at(x, x + 7, b0, b1).noClip().paint("outBtn", "Find" + (e.gelFind.isEmpty() ? "" : " " + e.gelFind)).hit(new Hit("gelfind", 0, null, 0)));
+        x += 7.2;
+        root.add(Box.at(x, x + 9.5, b0, b1).noClip().paint("outBtn", "Match " + ColorPicker.MATCH[e.cpMatch]).hit(new Hit("gelmatch", 0, null, 0)));
+        root.add(Box.at(GEL_X1 - 7, GEL_X1, b0, b1).noClip().paint("outBtn", "Close").hit(new Hit("gelclose", 0, null, 0)));
+        double g1 = b0 - 0.3;
+        int rows = (int) Math.floor((g1 - bottom) / GEL_ROW_H), total = (e.gelWindowList().size() + GEL_COLS - 1) / GEL_COLS;
+        Box list = Box.list(GEL_ROW_H, 0, total, e.displays.scroll[m]).bar().flags(Box.WHEEL).paint("cpLibList", null);
+        list.x0 = GEL_X0;
+        list.x1 = GEL_X1;
+        list.s1 = g1;
+        list.s0 = g1 - Math.max(1, rows) * GEL_ROW_H;
+        list.barInside = true;
+        list.clip = false;
+        double cw = (GEL_X1 - GEL_X0) / GEL_COLS;
+        for (int r = 0; r < total; r++) {
+            int row = r;
+            list.add(Box.at(0, 0, 0, 0).cell(r, 0).noClip().paint("gelRow", r).hit((px, s) -> {
+                int c = Math.max(0, Math.min(GEL_COLS - 1, (int) ((px - GEL_X0) / cw)));
+                return new Hit("cgelw", row * GEL_COLS + c, Integer.toString(m), 0);
+            }));
+        }
+        root.add(list);
+        return root;
+    }
+
     // ---- list tabs: title, column heads, rows that scroll (Patch, Cue List, Groups, palettes, subs, effects, macros ...) ----
 
     /** What a list tab shows (client side only: the server hit-tests the same tree without it). */
@@ -307,15 +445,24 @@ public final class Tabs {
         }
     }
 
+    /** The record target lists (Eos shows them with the blue Blind header). */
+    public static boolean blueList(int tab) {
+        return switch (tab) {
+            case Displays.CUES, Displays.SUBS, Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS, Displays.EFFECTS,
+                    Displays.MACROS, Displays.SNAPSHOTS, Displays.CURVES, Displays.SHEETLIST, Displays.PIXMAPS, Displays.PATHS -> true;
+            default -> false;
+        };
+    }
+
     /** Tabs whose rows are a list the user taps (a row gives {@code drow}). */
     public static boolean isTable(DeskEngine e, int tab) {
         return switch (tab) {
             case Displays.CHANNELS -> e.format;
             case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.CURVES, Displays.SUBS, Displays.HISTORY, Displays.EFFECTS,
-                    Displays.FXSTATUS, Displays.FXCHANS, Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS, Displays.DIRECT,
+                    Displays.FXSTATUS, Displays.FXCHANS, Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS,
                     Displays.INUSE, Displays.FILE, Displays.PIXMAPS, Displays.SHOWCTRL, Displays.DIAG, Displays.MANUAL,
                     Displays.ENCMAPS, Displays.FADERCFG, Displays.FADERLIST, Displays.PATHS, Displays.SHEETLIST, Displays.LAMP,
-                    Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS -> true;
+                    Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS, Displays.FOCUSPTS, Displays.TRACKABLES -> true;
             default -> false;
         };
     }
@@ -334,7 +481,11 @@ public final class Tabs {
         root.data = d;
         if (d != null) {
             d.extra.forEach(root::add);
-            root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, d.title));
+            if (blueList(tab)) {
+                // Eos: the record target lists are Blind-type displays, with the blue header
+                root.add(Box.at(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05).style(0x10283C, -1));
+            }
+            root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.7, 0, blueList(tab) ? 0x4AA8FF : ORANGE, d.title));
             for (int i = 0; i < d.head.length; i++) {
                 root.add(text(d.col[i], 45.7, LIST_HEAD, 0.6, 0, GREY, d.head[i]));
             }
@@ -358,9 +509,6 @@ public final class Tabs {
         if (d != null) {
             root.add(Box.at(0, 46, 0, 0).paint("tblCount", null));
         }
-        if (tab == Displays.PATCH) {
-            root.add(Box.at(AP_X0, AP_X1, AP_S0, AP_S1).paint("autopatch", null).noClip().hit(new Hit("autopatch", m, null, 0)));
-        }
         return root;
     }
 
@@ -375,6 +523,15 @@ public final class Tabs {
     public static Box chrome(DeskEngine e, int m) {
         double o = off(m);
         Box root = Box.at(0, 46, GLASS_S0, GLASS_S1).noClip();
+        // top bar: the Blind label goes back to Live; the three Quick Access icons (wand, beams, camera) open pop-ups
+        boolean blue = e.blind || e.patchMode;
+        double ix = blue ? 3.0 : 0.4;
+        if (blue) {
+            root.add(Box.at(0.2, 2.8, TOP_S0, GLASS_S1).noClip().hit(new Hit("key", 0, "LIVE", 0)));
+        }
+        for (int i = 0; i < 3; i++) {
+            root.add(Box.at(ix + 1.8 + i * 1.6, ix + 3.0 + i * 1.6, TOP_S0 + 0.3, GLASS_S1 - 0.3).noClip().paint("qaIcon", i).hit(new Hit("qa", m * 10 + i, null, 0)));
+        }
         // tab bar: the tab tools gear, the tabs, the plus
         Box bar = Box.at(0, 46, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabBar", null).hit(new Hit("none", 0, null, 0));
         bar.add(Box.at(0, TAB_X0, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabGear", null).hit(new Hit("dgear", m, null, 0)));
@@ -428,10 +585,15 @@ public final class Tabs {
         cia.add(tiles);
         double ew = (46 - CIA_ENC_X0) / 4;
         for (int i = 0; i < 4; i++) {
-            double x = CIA_ENC_X0 + i * ew, mid = CIA_S0 + CIA_H / 2;
+            double x = CIA_ENC_X0 + i * ew, up0 = CIA_S0 + 0.9, up1 = CIA_S0 + 1.65, bw = ew / 4;
             Box enc = Box.at(x, x + ew, CIA_S0, CIA_S1).noClip().paint("ciaEnc", i).hit(new Hit("enc", i, null, 0));
-            enc.add(Box.at(x, x + ew / 2, CIA_S0, mid).noClip().hit(new Hit("enc", i, null, -5)));
-            enc.add(Box.at(x + ew / 2, x + ew, CIA_S0, mid).noClip().hit(new Hit("enc", i, null, 5)));
+            enc.add(Box.at(x, x + ew / 2, up0, up1).noClip().hit(new Hit("enc", i, null, -5)));
+            enc.add(Box.at(x + ew / 2, x + ew, up0, up1).noClip().hit(new Hit("enc", i, null, 5)));
+            // Encoder Controls: Home, Min, Max, Mode under each encoder, Next, Last, Expand and XYZ Format above them
+            for (int k = 0; k < 8; k++) {
+                double r0 = k < 4 ? CIA_S0 + 0.05 : CIA_S0 + 1.7;
+                enc.add(Box.at(x + (k % 4) * bw, x + (k % 4 + 1) * bw, r0, r0 + 0.8).noClip().hit(new Hit("encbtn", i * 8 + k, null, 0)));
+            }
             cia.add(enc);
         }
         root.add(cia);
@@ -529,15 +691,6 @@ public final class Tabs {
         return root;
     }
 
-    /** Video: the picture area takes the height under the title (list rows under it keep tapping as on every list). */
-    public static Box video(DeskEngine e, int m) {
-        Box root = table(e, m, Displays.VIDEO, null);
-        root.add(text(0.5, 45, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Video Stream"));
-        double bottom = area(m)[2] + 0.2;
-        root.add(Box.at(3, 43, Math.min(6, bottom), 22).paint("videoFrame", null).noClip());
-        return root;
-    }
-
     // ---- Cue List (PSD): the cue list as a table; the rows that fit follow the current cue ----
 
     public static final String[] CUE_HEAD = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "Flags", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Notes", "Ext Links"};
@@ -550,23 +703,45 @@ public final class Tabs {
         return Math.max(0, Math.min(idx - 2, count - rows));
     }
 
+    /** Height the Split PSD status panel takes above the cue list. */
+    public static final double PSD_PANEL = 3.4;
+
+    /** The Cue List rows that fit in PSD format {@code fmt} on monitor m. */
+    public static int psdRows(int m, int fmt) {
+        double top = fmt == 1 ? CUE_TOP - PSD_PANEL : CUE_TOP;
+        return Math.max(1, Math.min(CUE_ROWS, (int) Math.floor((top - (TAB_S1 + off(m) + 0.15)) / CUE_ROW_H)));
+    }
+
     public static Box psd(DeskEngine e, int m) {
         Box root = rootBox(new Hit("none", 0, null, 0));
         double top = CONTENT_S1 - 0.05;
-        root.add(text(0.5, 20, top, 0.6, 0, TXT, "Cue List " + e.viewList()));
+        int fmt = e.psdFormat;
+        root.add(text(0.5, 20, top, 0.6, 0, TXT, fmt == 0 ? "Cue List " + e.viewList() : DeskEngine.PSD_FORMATS[fmt]));
         root.add(text(0, 46, top, 0.55, 1, GREY, e.trackMode ? "Tracking" : "Cue Only"));
         root.add(text(0, 45.5, top, 0.55, 2, GREY, DeskEngine.LC_MASTER_NAMES[e.masterType(e.viewList())]));
-        int rows = DeskLayout.cueRows(m);
+        if (fmt == 2) {
+            // Fader Display: ten faders of the page, with page arrows
+            double bot = area(m)[2] + 0.2;
+            root.add(Box.at(0.3, 45.7, bot, CONTENT_S1 - 0.9).noClip().paint("psdFaders", null));
+            root.add(Box.at(0.3, 3, bot, CONTENT_S1 - 0.9).noClip().hit(new Hit("psdpage", -1, null, 0)));
+            root.add(Box.at(43, 45.7, bot, CONTENT_S1 - 0.9).noClip().hit(new Hit("psdpage", 1, null, 0)));
+            return root;
+        }
+        double top0 = fmt == 1 ? CUE_TOP - PSD_PANEL : CUE_TOP;
+        if (fmt == 1) {
+            root.add(Box.at(0.3, 45.7, top0 + 1.3, CONTENT_S1 - 0.9).noClip().paint("psdStatus", null).hit(new Hit("psdtime", 0, null, 0)));
+        }
+        int rows = psdRows(m, fmt);
         java.util.List<Integer> all = new java.util.ArrayList<>(e.viewCues().keySet());
         int start = cueStart(e, all.size(), rows);
-        double bottom = CUE_TOP - rows * CUE_ROW_H;
+        double bottom = top0 - rows * CUE_ROW_H;
         boolean compact = rows < CUE_ROWS;
-        root.add(Box.at(0.3, 45.7, CUE_TOP + 0.05, CUE_TOP + 1.2).noClip().paint("cueHead", bottom));
+        root.add(Box.at(0.3, 45.7, top0 + 0.05, top0 + 1.2).noClip().paint("cueHead", bottom));
         // the list: rows that fit; the scroll bar shows on the shorter monitor
         Box list = Box.list(CUE_ROW_H, 0, all.size(), start);
         list.x0 = 0.3;
         list.x1 = compact ? 45.2 : 45.7;
-        list.s1 = CUE_TOP;
+        list.s1 = top0;
         list.s0 = bottom;
         list.clip = false;
         list.bar = compact;
@@ -576,7 +751,7 @@ public final class Tabs {
         }
         root.add(list);
         if (all.isEmpty()) {
-            root.add(text(1, 40, CUE_TOP - 0.3, 0.7, 0, DIM, "No cues. Record Cue 1 Enter"));
+            root.add(text(1, 40, top0 - 0.3, 0.7, 0, DIM, "No cues. Record Cue 1 Enter"));
         }
         return root;
     }
@@ -601,20 +776,51 @@ public final class Tabs {
 
     // ---- Custom Direct Select: ten channel buttons a row, the rows scroll ----
 
+    /** Direct Selects (Tab 4): three banks, each a grid of buttons under the bank's type button, with page arrows. */
+    public static Box directSelects(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("none", 0, null, 0));
+        root.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Direct Selects"));
+        double bottom = area(m)[2] + 0.1, cellH = 1.7, top = 22.6;
+        int rows = Math.max(1, (int) Math.floor((top - (bottom + 1.55)) / cellH));
+        for (int b = 0; b < 3; b++) {
+            double x0 = 0.4 + b * 15.3, x1 = x0 + 15.0;
+            root.add(Box.at(x0, x1, 22.85, 24.0).paint("dsType", b).hit(new Hit("dstype", b, null, 0)));
+            java.util.List<String[]> items = e.dsItems(b);
+            int per = 3 * rows, pages = Math.max(1, (items.size() + per - 1) / per), page = Math.max(0, Math.min(e.dsPage[b], pages - 1));
+            Box grid = Box.grid(3, rows);
+            grid.x0 = x0;
+            grid.x1 = x1;
+            grid.s1 = top;
+            grid.s0 = top - rows * cellH;
+            for (int k = 0; k < per && page * per + k < items.size(); k++) {
+                int idx = page * per + k;
+                grid.add(Box.at(0, 0, 0, 0).noClip().paint("dsCell", new Object[] {items.get(idx)}).hit(new Hit("dsbtn", b * 1000 + idx, null, 0)));
+            }
+            root.add(grid);
+            double p0 = bottom, p1 = bottom + 1.4;
+            root.add(Box.at(x0, x0 + 3, p0, p1).paint("dsPager", "<").hit(new Hit("dspage", b * 2, null, 0)));
+            root.add(Box.at(x0 + 3, x1 - 3, p0, p1).paint("dsPager", "Page " + (page + 1) + " of " + pages));
+            root.add(Box.at(x1 - 3, x1, p0, p1).paint("dsPager", ">").hit(new Hit("dspage", b * 2 + 1, null, 0)));
+        }
+        return root;
+    }
+
+    /** Custom Direct Select (Tab 39): one grid of buttons shared by the target types; an empty tile takes the target on the line. */
     public static Box customDirect(DeskEngine e, int m) {
         Box root = rootBox(new Hit("dlist", m, null, 0)).flags(Box.WHEEL);
         root.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Custom Direct Select"));
-        int total = (DeskEngine.CHANNELS + 9) / 10;
-        Box list = Box.list(LIST_ROW_H, 4.6, total, e.displays.scroll[m]);
-        list.x0 = 0;
-        list.x1 = 46;
-        list.s1 = LIST_TOP;
-        list.s0 = LIST_TOP - DeskLayout.listRows(m) * LIST_ROW_H;
-        list.barInside = true;
-        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            int r = ch / 10, c = ch % 10;
-            list.add(Box.at(0, 0, 0, 0).cell(r, c).noClip().paint("cdsCell", ch)
-                    .hit((x, s) -> new Hit("drow", m * 1000 + r, null, c * 4.6 + 2.3)));
+        int cols = 8, total = (100 + cols - 1) / cols;
+        double cw = 44.8 / cols;
+        Box list = Box.list(1.7, cw, total, e.displays.scroll[m]);
+        list.x0 = 0.4;
+        list.x1 = 0.4 + cols * cw;
+        list.s1 = 24.0;
+        list.s0 = area(m)[2] + 0.1;
+        list.bar();
+        java.util.List<String[]> items = e.dsCustomItems(100);
+        for (int n = 0; n < items.size(); n++) {
+            int idx = n + 1;
+            list.add(Box.at(0, 0, 0, 0).cell(n / cols, n % cols).noClip().paint("dsCell", new Object[] {items.get(n)}).hit(new Hit("dscustom", idx, null, 0)));
         }
         root.add(list);
         return root;
@@ -622,20 +828,39 @@ public final class Tabs {
 
     // ---- sACN Output Viewer: 512 cells in rows of 32, the rows that fit scroll ----
 
+    /** Output Viewer cells: 32 across, 16 rows, in the left part of the display; the right part holds the navigation, the details of
+     * the picked address and the sACN sources. */
+    public static final double OUT_X0 = 0.2, OUT_W = 1.04, OUT_PX = 33.9;
+
     public static Box output(DeskEngine e, int m) {
         Box root = rootBox(new Hit("dlist", m, null, 0)).flags(Box.WHEEL);
-        root.add(text(0.5, 40, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "sACN Output Viewer: Universe " + (e.universe + 1)));
+        root.add(text(0.5, 40, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "sACN Output Viewer"));
         Box list = Box.list(1.25, 0, 16, e.displays.scroll[m]);
-        list.x0 = 0.2;
-        list.x1 = 45.8;
+        list.x0 = OUT_X0;
+        list.x1 = OUT_X0 + 32 * OUT_W + 0.1;
         list.s1 = 23.6;
         list.s0 = area(m)[2] - 0.15;
         list.barInside = true;
         list.clip = false;
         for (int r = 0; r < 16; r++) {
-            list.add(Box.at(0, 0, 0, 0).cell(r, 0).noClip().paint("outRow", r));
+            int row = r;
+            list.add(Box.at(0, 0, 0, 0).cell(r, 0).noClip().paint("outRow", r).hit((x, s) -> {
+                int c = (int) Math.floor((x - OUT_X0) / OUT_W);
+                return c < 0 || c > 31 ? new Hit("none", 0, null, 0) : new Hit("outcell", row * 32 + c + 1, null, m);
+            }));
         }
         root.add(list);
+        // right part: universe arrows and box, Follow Command Line, About, details, sources
+        double x0 = OUT_PX, x1 = 45.8, y = 23.6;
+        root.add(Box.at(x0, x0 + 1.6, y - 1.2, y).noClip().paint("outBtn", "<").hit(new Hit("outuni", -1, null, m)));
+        root.add(Box.at(x0 + 1.75, x1 - 1.75, y - 1.2, y).noClip().paint("outBtn", "Universe " + (e.universe + 1)).hit(new Hit("outuni", 0, null, m)));
+        root.add(Box.at(x1 - 1.6, x1, y - 1.2, y).noClip().paint("outBtn", ">").hit(new Hit("outuni", 1, null, m)));
+        y -= 1.5;
+        root.add(Box.at(x0, x1, y - 1.1, y).noClip().paint("outCheck", e.outFollow).hit(new Hit("outfollow", 0, null, m)));
+        y -= 1.4;
+        root.add(Box.at(x0, x0 + 5, y - 1.1, y).noClip().paint("outBtn", "About").hit(new Hit("outabout", 0, null, m)));
+        y -= 1.5;
+        root.add(Box.at(x0, x1, area(m)[2] - 0.15, y).paint("outInfo", null));
         return root;
     }
 
@@ -646,14 +871,29 @@ public final class Tabs {
         double top = CONTENT_S1 - 0.05, bottom = area(m)[2] - 0.1;
         if (e.aboutCh >= 0) {
             int ch = e.aboutCh;
-            root.add(text(0.5, 40, top, 0.7, 0, ORANGE, "About Channel " + (ch + 1)));
-            for (int i = 0; i < 3; i++) {
-                root.add(Box.at(1, 45, 22.6 - i * 1.3 - 0.65, 22.6 - i * 1.3).noClip().paint("aboutChLine", i));
-            }
+            root.add(text(0.5, 20, top, 0.7, 0, ORANGE, "About Channel " + (ch + 1)));
             if (!e.aboutMode.isEmpty()) {
-                root.add(text(1, 40, 19.6, 0.6, 0, ORANGE, "About " + DeskEngine.label(e.aboutMode)));
-                java.util.List<String> ml = e.aboutModeLines(ch);
-                root.add(lines(e, m, ml, 1.0, 0.55, 18.4, bottom, false));
+                root.add(text(22, 45, top, 0.6, 0, ORANGE, "About " + DeskEngine.label(e.aboutMode)));
+            }
+            for (int i = 0; i < 3; i++) {
+                root.add(Box.at(1, 45, 22.6 - i * 1.0 - 0.65, 22.6 - i * 1.0).noClip().paint("aboutChLine", i));
+            }
+            // Eos: seven section buttons, the Link icon and the size key {A}
+            double bx = 0.4;
+            for (int i = 0; i < DeskEngine.ABOUT_SECTIONS.length; i++) {
+                root.add(Box.at(bx, bx + 5.5, 18.7, 19.9).noClip().paint("aboutBtn", new Object[] {DeskEngine.ABOUT_SECTIONS[i], e.aboutSection == i && e.aboutMode.isEmpty()})
+                        .hit(new Hit("aboutsec", i, null, m)));
+                bx += 5.65;
+            }
+            root.add(Box.at(40.0, 42.8, 18.7, 19.9).noClip().paint("aboutBtn", new Object[] {"Link", e.aboutLink}).hit(new Hit("aboutlink", 0, null, m)));
+            root.add(Box.at(43.0, 45.8, 18.7, 19.9).noClip().paint("aboutBtn", new Object[] {"A" + (e.aboutSize + 1), false}).hit(new Hit("aboutsize", 0, null, m)));
+            double size = new double[] {0.5, 0.6, 0.75}[e.aboutSize], rowH = new double[] {0.95, 1.05, 1.1}[e.aboutSize];
+            if (!e.aboutMode.isEmpty()) {
+                root.add(lines(e, m, e.aboutModeLines(ch), rowH, size, 18.3, bottom, false));
+                return root;
+            }
+            if (e.aboutSection != 0) {
+                root.add(lines(e, m, e.aboutSectionLines(ch), rowH, size, 18.3, bottom, e.aboutSection == 6));
                 return root;
             }
             root.add(text(1, 11, 18.4, 0.55, 0, GREY, "Parameter"));
@@ -670,7 +910,9 @@ public final class Tabs {
             int r = 0;
             for (int q = 0; q < DeskEngine.NP; q++) {
                 if (e.fixture(ch).has(q)) {
-                    list.add(Box.at(0, 0, 0, 0).cell(r++, 0).noClip().paint("aboutParam", q));
+                    int row = r;
+                    // Eos: a cell of the display goes on the command line when it is clicked
+                    list.add(Box.at(0, 0, 0, 0).cell(r++, 0).noClip().paint("aboutParam", q).hit((x, s) -> new Hit("drow", m * 1000 + row, null, x)));
                 }
             }
             list.total = r;
@@ -732,24 +974,33 @@ public final class Tabs {
 
     public static Box sheet(DeskEngine e, int m) {
         Box root = rootBox(new Hit("none", 0, null, 0));
-        int top = DeskLayout.gridTop(e, m), vis = DeskLayout.layoutRows(Displays.SHEET, m);
+        int top = DeskLayout.gridTop(e, m), vis = DeskLayout.sheetRows(e, m);
+        double sc = DeskLayout.sheetScale(e, m), cw = SHEET_W * sc, rh = SHEET_ROW * sc;
+        int vcols = DeskLayout.sheetCols(e, m), pan = Math.max(0, Math.min(e.displays.panX[m], SHEET_COLS - vcols));
         int rowsAll = (SHEET_CELLS + SHEET_COLS - 1) / SHEET_COLS;
-        Box head = layoutHead(e, m, Displays.SHEET, "Magic Sheet 1", top, vis, rowsAll);
+        Box head = layoutHead(e, m, Displays.SHEET, "Magic Sheet " + e.msCur + (e.labels.getOrDefault("MSHEET " + e.msCur, "").isEmpty() ? "" : ": " + e.labels.get("MSHEET " + e.msCur)),
+                top, vis, rowsAll);
         head.add(Box.at(1, 45, SHEET_TOP + 0.4, SHEET_TOP + 0.9).noClip().paint("sheetStage", null));
+        if (vcols < SHEET_COLS) {
+            // zoomed in: arrows pan the sheet sideways
+            head.add(Box.at(36, 38.5, CONTENT_S1 - 0.8, CONTENT_S1 + 0.05).noClip().paint("sheetPan", "<").hit(new Hit("mspan", -1, null, m)));
+            head.add(Box.at(39, 41.5, CONTENT_S1 - 0.8, CONTENT_S1 + 0.05).noClip().paint("sheetPan", ">").hit(new Hit("mspan", 1, null, m)));
+        }
         root.add(head);
-        Box grid = Box.at(0, 46, SHEET_TOP - vis * SHEET_ROW, SHEET_TOP).noClip().flags(Box.WHEEL);
+        Box grid = Box.at(0, 46, SHEET_TOP - vis * rh, SHEET_TOP).noClip().flags(Box.WHEEL);
         for (int vr = 0; vr < vis; vr++) {
             int abs = top + vr;
-            for (int col = 0; col < SHEET_COLS; col++) {
+            for (int col = pan; col < pan + vcols; col++) {
                 int cell = abs * SHEET_COLS + col;
                 if (cell >= SHEET_CELLS) {
                     break;
                 }
-                double x = 1 + col * SHEET_W + (abs % 2) * SHEET_W / 2, t = SHEET_TOP - vr * SHEET_ROW;
+                double x = 1 + (col - pan) * cw + (abs % 2) * cw / 2 * (vcols == SHEET_COLS ? 1 : 0), t = SHEET_TOP - vr * rh;
                 int ch = DeskEngine.inCell(e.sheetCell, cell);
-                Hit h = e.layoutEdit ? new Hit("msedit", cell, null, m) : e.msObj.containsKey(cell) ? new Hit("msobj", cell, null, m)
+                int cover = e.msAnchorOf(cell, -1); // K2: a big object covers several cells; a tap on any of them is a tap on it
+                Hit h = e.layoutEdit ? new Hit("msedit", cell, null, m) : cover >= 0 ? new Hit("msobj", cover, null, m)
                         : ch < 0 ? new Hit("dlist", m, null, 0) : new Hit("grid", ch, Integer.toString(m), 0);
-                grid.add(Box.at(x, x + SHEET_W, t - SHEET_ROW, t).noClip().paint("sheetCell", new int[] {cell, ch, col}).hit(h));
+                grid.add(Box.at(x, x + cw, t - rh, t).noClip().paint("sheetCell", new int[] {cell, ch, col}).hit(h));
             }
         }
         root.add(grid);

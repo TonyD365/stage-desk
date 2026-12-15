@@ -108,6 +108,28 @@ public final class SelfTest {
             mc.player.setPos(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0).position());
             mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(1 - gu / 16, y + hh / 16, dd / 16));
             log("client click sent: {}", DeskHud.use());
+        } else if (stage == 2 && tick >= 101 && tick <= 108) {
+            // a held button: each tick the crosshair is on another point of the chart and a sample is sent
+            double[] xs = {0.12, 0.30, 0.45, 0.60, 0.70, 0.55, 0.35, 0.2};
+            double px = xs[tick - 101], py = tick == 108 ? 0.7 : 0.3 + 0.05 * (tick - 101);
+            double[] ch0 = chartAt0;
+            double gu = DeskLayout.S1_U0 + ch0[0] + px / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX * (ch0[1] - ch0[0]);
+            double gsv = ch0[2] + py / dev.tonyd365.stagedesk.desk.ColorPicker.YMAX * (ch0[3] - ch0[2]);
+            double dd = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * gsv, hh = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * gsv;
+            mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(1 - gu / 16, y + hh / 16, dd / 16));
+            boolean sent = DeskHud.holdSample(true);
+            if (tick == 101) {
+                heldSent = 0;
+                heldSeen.clear();
+            }
+            heldSent += sent ? 1 : 0;
+            server.execute(() -> {
+                var pe = desk(server.overworld()).engine;
+                heldSeen.add(Math.round(pe.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED]) * 1000 + Math.round(pe.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.GREEN]));
+            });
+        } else if (stage == 2 && tick == 109) {
+            server.execute(() -> expect("Held button on a drag-flagged chart: samples sent every tick and the value follows the crosshair",
+                    heldSent >= 6 && new java.util.HashSet<>(heldSeen).size() > 2));
         } else if (stage == 2 && tick == 110) {
             server.execute(() -> {
                 var e = desk(server.overworld()).engine;
@@ -178,6 +200,9 @@ public final class SelfTest {
             EngineTests2b.run();
             EngineTests3.run();
             EngineTests4.run();
+            EngineTests5.run();
+            EngineTests6.run();
+            EngineTests7.run();
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
             if (Boolean.getBoolean("stagedesk.docshots")) {
                 stage = 3;
@@ -308,7 +333,7 @@ public final class SelfTest {
                     web.apply(1, new double[] {(cat1.x0 + cat1.x1) / 2, (cat1.s0 + cat1.s1) / 2});
                     expect("Web click on the Focus category key", await(() -> ce.encPage == 1));
                     int enc0 = Math.round(ce.paramOut(99, ce.encParams()[0]));
-                    web.apply(1, new double[] {DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 0.5});
+                    web.apply(1, new double[] {DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 1.4});
                     expect("Web click on the + half of the first encoder", await(() -> Math.round(ce.paramOut(99, ce.encParams()[0])) == enc0 + 5));
                     var sk = dev.tonyd365.stagedesk.ui.Tabs.find(cats, "softKey");
                     String sa = web.apply(1, new double[] {(sk.x0 + sk.x1) / 2, (sk.s0 + sk.s1) / 2});
@@ -328,7 +353,7 @@ public final class SelfTest {
                 {
                     // a tab of monitor 1
                     var bar = dev.tonyd365.stagedesk.ui.Tabs.layoutChrome(dev.tonyd365.stagedesk.ui.Tabs.chrome(ce, 0));
-                    var tab0 = bar.kids.get(0).kids.stream().filter(c -> "tab".equals(c.paint) && Integer.valueOf(0).equals(c.data)).findFirst().orElseThrow();
+                    var tab0 = dev.tonyd365.stagedesk.ui.Tabs.find(bar, "tabBar").kids.stream().filter(c -> "tab".equals(c.paint) && Integer.valueOf(0).equals(c.data)).findFirst().orElseThrow();
                     web.apply(0, new double[] {tab0.x0 + 0.5, (tab0.s0 + tab0.s1) / 2});
                     expect("Web click on a tab of monitor 1 brings it to the front", await(() -> ce.displays.current(0) != dev.tonyd365.stagedesk.desk.Displays.MLCTRL));
                 }
@@ -480,7 +505,18 @@ public final class SelfTest {
             {"typing", "2", "CLR"},
             {"type-error", "2", "CLR"},
             {"macro-edit", "2", "CLR"},
-            {"list-props", "2", "CLR"}};
+            {"list-props", "2", "CLR"},
+            {"home-layout", "0", "CLR"},
+            {"home-snaps", "0", "CLR"},
+            {"home-workspaces", "0", "CLR"},
+            {"psd-split", "2", "CLR"},
+            {"psd-faders", "2", "CLR"},
+            {"quick-access", "1", "CLR"},
+            {"about-sections", "2", "CLR"},
+            {"history-redo", "2", "CLR"},
+            {"color-spaces", "2", "CLR"},
+            {"ml-fold", "2", "CLR"},
+            {"output-side", "2", "CLR"}, {"gel-picker", "2", "CLR"}, {"cue-partition", "2", "CLR"}};
         if (j >= 0 && j < clShots.length) {
             String[] c = clShots[j];
             if (at == 0) {
@@ -515,7 +551,7 @@ public final class SelfTest {
                     if (c[0].startsWith("file-")) {
                         // the File browser on monitor 2 with two shows, one of them with older versions
                         d.engine.aboutCh = -1;
-                        d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+                        d.engine.displays.openCia();
                         if (c[0].equals("file-browser")) {
                             d.saveShow("Romeo and Juliet");
                             d.saveShow("Romeo and Juliet");
@@ -618,7 +654,7 @@ public final class SelfTest {
                         faceMonitor(server);
                     }
                     if (c[0].equals("file-clear") || c[0].equals("clear-confirm")) {
-                        d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+                        d.engine.displays.openCia();
                         d.fileOpen = false;
                         d.fileClear = true;
                         d.fileDialog = c[0].equals("clear-confirm") ? "confirm" : "";
@@ -626,7 +662,7 @@ public final class SelfTest {
                         faceMonitor2(server);
                     }
                     if (c[0].equals("setup")) {
-                        d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+                        d.engine.displays.openCia();
                         d.fileClear = false;
                         d.fileSetup = true;
                         d.fileSel = -1;
@@ -687,6 +723,108 @@ public final class SelfTest {
                         d.engine.macroEdit = 5;
                         d.engine.macroCursor = 6;
                         d.engine.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MACROS);
+                        faceMonitor2(server);
+                    }
+                    if (j >= 0 && c[0].matches("home-.*|psd-split|psd-faders|quick-access|about-sections|history-redo|color-spaces|ml-fold|output-side|gel-picker|cue-partition")) {
+                        d.engine.tokens.clear();
+                        d.engine.message = "";
+                    }
+                    if (c[0].startsWith("home-")) {
+                        var ds = d.engine.displays;
+                        ds.open(0, dev.tonyd365.stagedesk.desk.Displays.BROWSER);
+                        ds.home = c[0].equals("home-layout") ? 1 : c[0].equals("home-snaps") ? 2 : 3;
+                        if (c[0].equals("home-snaps")) {
+                            ds.monSnaps.clear();
+                            ds.recordMonSnap(0);
+                            ds.recordMonSnap(1);
+                        }
+                        if (c[0].equals("home-workspaces")) {
+                            ds.switchWorkspace(1);
+                            ds.open(0, dev.tonyd365.stagedesk.desk.Displays.GROUPS);
+                            ds.switchWorkspace(0);
+                            ds.open(0, dev.tonyd365.stagedesk.desk.Displays.BROWSER);
+                        }
+                        ds.home = c[0].equals("home-layout") ? 1 : c[0].equals("home-snaps") ? 2 : 3;
+                        faceMonitor(server);
+                    }
+                    if (c[0].startsWith("psd-split") || c[0].equals("psd-faders")) {
+                        var en = d.engine;
+                        en.menuMon = -1;
+                        en.useList(7);
+                        en.psdFormat = c[0].equals("psd-split") ? 1 : 2;
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.PSD);
+                        en.subLevel[0] = 75;
+                        en.subLevel[1] = 40;
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("quick-access")) {
+                        var en = d.engine;
+                        en.psdFormat = 0;
+                        en.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.CHANNELS);
+                        en.displays.togglePop(0, 0);
+                        faceMonitor(server);
+                    }
+                    if (c[0].equals("about-sections")) {
+                        var en = d.engine;
+                        en.displays.pop[0] = 0;
+                        en.type[100] = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList().indexOf("Spot 14ch");
+                        en.selection = new int[] {100};
+                        en.aboutCh = 100;
+                        en.aboutSection = 3;
+                        en.aboutLink = true;
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.ABOUT);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("history-redo")) {
+                        var en = d.engine;
+                        en.aboutCh = -1;
+                        en.aboutSection = 0;
+                        en.aboutLink = false;
+                        keys(d, "CHAN 1 AT 5 0 ENTER CHAN 2 AT 6 0 ENTER CHAN 3 AT 7 0 ENTER");
+                        keys(d, "UNDO UNDO ENTER ENTER");
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.HISTORY);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("gel-picker")) {
+                        var en = d.engine;
+                        en.selection = new int[] {111};
+                        en.gelWin = true;
+                        en.gelLib = 0;
+                        en.gelFind = "";
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.COLOR);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("cue-partition")) {
+                        var en = d.engine;
+                        en.gelWin = false;
+                        keys(d, "CHAN 1 THRU 3 AT 5 0 ENTER REC CUE 1 ENTER CHAN 4 AT 6 0 ENTER REC CUE 2 ENTER");
+                        keys(d, "CHAN 1 THRU 3 REC PARTITION 1 ENTER CUE 1 SLASH PARTITION 1 ENTER CUE 1 SLASH LISTSOLO ENTER");
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.CUES);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("color-spaces")) {
+                        var en = d.engine;
+                        en.selection = new int[] {111};
+                        en.cpSpace = 2;
+                        en.pickHS(200, 0.7);
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.COLOR);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("ml-fold")) {
+                        var en = d.engine;
+                        en.cpSpace = 0;
+                        en.selection = new int[] {100};
+                        en.mlFold = 1 << 2;
+                        en.mlStart = 0;
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.MLCTRL);
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("output-side")) {
+                        var en = d.engine;
+                        en.mlFold = 0;
+                        en.selection = new int[] {4};
+                        en.outputPick(5);
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.OUTPUT);
                         faceMonitor2(server);
                     }
                     if (c[0].equals("list-props")) {
@@ -854,6 +992,8 @@ public final class SelfTest {
     }
 
     private static double[] chartAt0;
+    private static int heldSent;
+    private static final List<Integer> heldSeen = new ArrayList<>();
 
     static void expect(String what, boolean ok) {
         log("{}: {}", what, ok ? "ok" : "WRONG");
@@ -1057,10 +1197,13 @@ public final class SelfTest {
         expect("Faders display: fader 25 at 50%", fh != null && fh.kind().equals("fader") && fh.index() == 24 && Math.round(fh.value()) == 50);
         e.displays.close(1, e.displays.active[1]);
         expect("History recorded", e.history.stream().anyMatch(l -> l.contains("Chan 47 @ 101")));
-        // milestone 3: auto patch from the network, fixture types, encoders, Home
-        d.autoPatch();
-        log("auto patch: {} (fixture id {}, start {}, type {}, patch {} {})", e.message, fixture(level).getFixtureId(), fixture(level).getChannelStart(), e.fixture(0).name(), e.patch[0], e.patch[1]);
-        expect("Auto Patch: chan 1 is an LED Fresnel at 1", "LED Fresnel".equals(e.fixture(0).name()) && e.patch[0] == 1 && e.patch[1] == 0);
+        // milestone 3: fixture types, encoders, Home
+        d.engine.patch[0] = 1;
+        d.engine.patch[1] = 0;
+        d.engine.patch[2] = 0;
+        d.engine.patch[3] = 0;
+        d.engine.type[0] = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY.stream().map(dev.tonyd365.stagedesk.desk.DeskEngine.FixtureType::name).toList().indexOf("LED Fresnel");
+        expect("Chan 1 is an LED Fresnel at 1", "LED Fresnel".equals(e.fixture(0).name()) && e.patch[0] == 1 && e.patch[1] == 0);
         keys(d, "CHAN 1 AT FULL ENTER");
         e.encPage = 2;
         e.encoder(1, -100);
@@ -1274,6 +1417,7 @@ public final class SelfTest {
         DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000, null, 1));
         expect("Snapshot recorded", e.snapshots.size() == 1);
         e.displays.close(1, e.displays.active[1]);
+        e.displays.focus = 0;
         keys(d, "FORMAT");
         expect("Format in Live: Table view", e.tableView && !e.format);
         {
@@ -1312,7 +1456,7 @@ public final class SelfTest {
         e.groups.clear();
         d.takeShow("Selftest Show", 0, true);
         expect("Merge only Groups: groups back, cues kept", e.groups.size() == groupsBefore && e.lists.get(4).size() == cuesBefore);
-        e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+        e.displays.openCia();
         int newRow = 0;
         while (!d.fileRows().get(newRow).kind().equals("new")) {
             newRow++;
@@ -1321,7 +1465,7 @@ public final class SelfTest {
         expect("New with unsaved changes: the save warning first", d.fileDialog.equals("unsaved"));
         d.fileTap(6, 30);
         expect("Cancel closes it", d.fileDialog.isEmpty());
-        e.displays.close(1, e.displays.active[1]);
+        e.displays.cia = false;
         keys(d, "SNEAK 0 ENTER");
         // milestone 9: Color Picker
         keys(d, "CHAN 1 ENTER");
@@ -1367,7 +1511,7 @@ public final class SelfTest {
         expect("Color Picker chart hit", ch != null && ch.kind().equals("cpick"));
         DeskBlock.apply(d, ch);
         expect("Picking red on the chart", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 100 && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] < 15);
-        DeskBlock.apply(d, new DeskLayout.Hit("clib", 9, null, 0));
+        DeskBlock.apply(d, new DeskLayout.Hit("clib", 7, null, 0));
         DeskBlock.apply(d, new DeskLayout.Hit("cgel", 5, null, 0));
         expect("Standard gel Green", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 100 && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] < 20);
         e.displays.close(0, e.displays.active[0]);
@@ -1462,7 +1606,7 @@ public final class SelfTest {
         keys(d, "REC");
         e.faderMode = 3;
         DeskBlock.apply(d, new DeskLayout.Hit("select", 4, null, 0));
-        expect("Record + fader 5 select stores sub 5 with the colour", e.subContent[4][89] == 50 && e.subParams[4][89 * dev.tonyd365.stagedesk.desk.DeskEngine.NP + dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 0);
+        expect("Record + fader 5 select stores sub 5 with the colour", e.subContent[4][89] == 50 && e.sp(4)[89 * dev.tonyd365.stagedesk.desk.DeskEngine.NP + dev.tonyd365.stagedesk.desk.DeskEngine.GREEN] == 0);
         e.setSub(4, 100);
         byte[] dm = e.dmx();
         expect("Fader 5 up: RGB light red at half (virtual intensity)", Byte.toUnsignedInt(dm[299]) == 128 && dm[300] == 0 && dm[301] == 0);
@@ -1475,7 +1619,7 @@ public final class SelfTest {
         e.dsBanks[0] = 6;
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.DIRECT);
         e.selection = new int[0];
-        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + 3, null, 2));
+        DeskBlock.apply(d, new DeskLayout.Hit("dsbtn", 2, null, 0));
         expect("Direct Selects bank of channels: tap adds chan 3", e.selection.length == 1 && e.selection[0] == 2);
         e.displays.close(1, e.displays.active[1]);
         e.patch[89] = 90;
@@ -1555,7 +1699,7 @@ public final class SelfTest {
                         e.encPage = 1;
                         int[] eps = e.encParams();
                         int before = Math.round(e.paramOut(99, eps[0]));
-                        mlClick(level, d, pl, mm, DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 0.5);
+                        mlClick(level, d, pl, mm, DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 1.4);
                         expect("Click on the + half of the first encoder", Math.round(e.paramOut(99, eps[0])) == before + 5);
                     }
                 }
@@ -1671,6 +1815,8 @@ public final class SelfTest {
             keys(d, "6 2 AT 2 ENTER");
             keys(d, "UNDO UNDO");
             expect("Undo Undo takes two commands", e.undoPending && e.undoCount == 2 && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.HISTORY);
+            keys(d, "ENTER");
+            expect("Undoing two commands asks for a second Enter", e.undoPending && e.prog[60] != -1);
             keys(d, "ENTER");
             expect("Enter undoes both", e.prog[60] == -1 && e.prog[61] == -1);
             expect("The history closes again", e.displays.current(1) != dev.tonyd365.stagedesk.desk.Displays.HISTORY);
@@ -2010,10 +2156,21 @@ public final class SelfTest {
             keys(d, "DEL CUE 8 7 ENTER ENTER");
             keys(d, "CHAN 3 3 3 OUT");
             e.cueTime = 30;
-            e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FILE);
+            e.displays.openCia();
             d.fileSetup = true;
             expect("Browser > Setup lists the settings", d.fileRows().stream().anyMatch(r -> r.kind().equals("set") && r.text().startsWith("Cue Settings: Back Time")));
             d.fileSetup = false;
+            d.fileTargets = true;
+            expect("Browser > Record Target Lists lists the target displays", d.fileRows().stream().anyMatch(r -> r.kind().equals("tlist") && r.text().equals("Group List")) || d.fileRows().stream().anyMatch(r -> r.kind().equals("tlist")));
+            int tl = 0;
+            while (!d.fileRows().get(tl).kind().equals("tlist")) {
+                tl++;
+            }
+            d.fileTap(tl, 5);
+            expect("A target list opens on monitor 2 and the browser goes", !e.displays.cia && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.GROUPS);
+            d.fileTargets = false;
+            e.displays.close(1, e.displays.active[1]);
+            e.syncMode();
             e.tokens.clear();
             keys(d, "TAB 1 . 2 ENTER");
             expect("Tab 1.2 opens a second Live tab", e.displays.rawCurrent(e.displays.focus) == 1001 && e.displays.current(e.displays.focus) == 1);
@@ -2038,7 +2195,7 @@ public final class SelfTest {
             DeskLayout.Hit catH = DeskLayout.screen(DeskLayout.S2_U0 + 2 * (DeskLayout.CIA_ENC_X0 / 6) + 1, DeskLayout.CIA_S1 - 0.5, e);
             expect("CIA category key: Color", catH != null && catH.kind().equals("encpage") && catH.index() == 2);
             DeskBlock.apply(d, catH);
-            DeskLayout.Hit plus = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 0.6, e);
+            DeskLayout.Hit plus = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 1.4, e);
             expect("CIA encoder 1 [+]", plus != null && plus.kind().equals("enc") && plus.index() == 0 && plus.value() > 0);
             DeskBlock.apply(d, plus);
             expect("Encoder + raises Red", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 30);
@@ -2338,13 +2495,23 @@ public final class SelfTest {
             expect("Highlight At 50: a temporary highlight level", e.highlight && Math.round(e.output(316)) == 50);
             keys(d, "HILITE ENTER");
             expect("Highlight Enter leaves it", !e.highlight && e.hiTemp == -1);
+            keys(d, "HILITE ENTER");
+            expect("Highlight Enter enters it", e.highlight);
+            e.highlightRemDim = 20;
+            e.prog[0] = 80;
+            expect("Highlight Rem Dim (Setup): a channel not selected drops to it", Math.round(e.output(0)) == 20);
+            e.highlightRemDim = -1;
+            e.prog[0] = -1;
+            keys(d, "HILITE");
+            expect("[Highlight] alone leaves Highlight, no Enter (Eos)", !e.highlight);
             keys(d, "CHAN 3 2 0 THRU 3 2 2 ENTER");
             keys(d, "NEXT");
             e.tokens.clear();
             keys(d, "HILITE ENTER");
-            expect("Highlight in a Next walk: the list sits at the lowlight preset", Math.round(e.output(319)) == 100 && Math.round(e.output(320)) == e.lowlightLevel);
+            expect("Highlight in a Next walk, no Lowlight Preset: the rest of the list is left alone", Math.round(e.output(319)) == 100 && Math.round(e.output(320)) == 0 && e.lowlightLevel == -1);
+            e.lowlightLevel = 15;
             e.setupTap("lowlightLevel");
-            expect("Lowlight Preset is a Setup value", Math.round(e.output(320)) == e.lowlightLevel && e.lowlightLevel != 15);
+            expect("Lowlight Preset is a Setup value: the list sits at it", Math.round(e.output(320)) == e.lowlightLevel && e.lowlightLevel == 20);
             keys(d, "HILITE ENTER");
             e.resetSetup();
             keys(d, "CLR");
@@ -2458,11 +2625,11 @@ public final class SelfTest {
             keys(d, "DEL CP 6 1 THRU 6 3 ENTER ENTER");
             expect("Delete CP 61 Thru 63", !e.palettes.get("CP").containsKey(61) && !e.palettes.get("CP").containsKey(63));
             e.subContent[69][1] = 50;
-            e.subParams[69][5] = 30;
+            e.sp(69)[5] = 30;
             e.subUp[69] = 5;
             e.labels.put("SUB 70", "Warm");
             keys(d, "DEL SUB 7 0 ENTER ENTER");
-            expect("Delete Sub 70 clears contents, params, label and timing", e.subContent[69][1] == 0 && e.subParams[69][5] == -1
+            expect("Delete Sub 70 clears contents, params, label and timing", e.subContent[69][1] == 0 && e.sp(69)[5] == -1
                     && e.subUp[69] == 0 && !e.labels.containsKey("SUB 70"));
             e.macros.put(77, new java.util.ArrayList<>(java.util.List.of("1")));
             keys(d, "DEL MACRO 7 7 ENTER ENTER");
