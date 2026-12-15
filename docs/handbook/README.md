@@ -9,7 +9,8 @@ The source of *Theatrical: StageDesk Handbook*. The website publishes the PDF as
 | --- | --- |
 | `chapters/NN-name.html` | One HTML fragment per chapter, assembled in file name order |
 | `handbook.css` | Page size, fonts and styles |
-| `build.py` | Cover, table of contents, chapter numbers and the PDF print |
+| `cover.html`, `cover.css`, `images/` | The cover page |
+| `build.py` | Puts together the cover, table of contents, chapter numbers and the PDF print |
 
 Images are shared with the wiki: use `../../images/wiki/...` or `../../images/...` from a chapter.
 

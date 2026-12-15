@@ -8,7 +8,7 @@ import pymupdf
 T = os.path.dirname(os.path.abspath(__file__))
 C = os.path.join(T, "chapters")
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(T, "build", "Theatrical-StageDesk-Handbook.pdf"))
-CSS = open(os.path.join(T, "handbook.css"), encoding="utf-8").read()
+CSS = "".join(open(os.path.join(T, n), encoding="utf-8").read() for n in ("handbook.css", "cover.css"))
 MISSING = []
 def find_chrome():
     names = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]
@@ -30,14 +30,14 @@ for f in sorted(glob.glob(os.path.join(C, "*.html"))):
     num = os.path.basename(f)[:2]
     body = open(f, encoding="utf-8").read()
     body = re.sub(r'src="([^"]+)"', lambda m: 'src="%s"' % image(m.group(1)), body)
-    if num in PARTS:
+    if num in PARTS and not f.endswith("00-start.html"):
         toc.append(("p", PARTS[num], None))
     def head(m):
         global n, sec
         level, inner = m.group(1), m.group(2)
-        i = "h%d" % len(heads)
+        i = "h-start" if level == "1" and f.endswith("00-start.html") else "h%d" % len(heads)
         title = plain(inner)
-        if level == "1" and num not in ("00", "15"):
+        if level == "1" and not f.endswith("00-preface.html") and num != "15":
             n += 1; title = "%d. %s" % (n, title); inner = "%d. %s" % (n, inner)
         heads.append((i, title))
         toc.append(("c" if level == "1" else "s", title, i))
@@ -52,7 +52,8 @@ def render(pages):
         if kind == "p": t.append('<div class="p">%s</div>' % title)
         else: t.append('<div class="%s"><a href="#%s">%s<span class="d"></span><span>%s</span></a></div>' % (kind, i, html.escape(title), pages.get(i, "000")))
     t.append("</div>")
-    cover = '<div class="cover"><div class="t"><div class="big">Theatrical: StageDesk<br>Handbook</div><div class="sub">The SD-1 and SD-X lighting desks, from first key to finished show</div></div><img src="%s"></div>' % image("../../images/sd1.png")
+    cover = open(os.path.join(T, "cover.html"), encoding="utf-8").read()
+    cover = re.sub(r'src="([^"]+)"', lambda m: 'src="%s"' % image(os.path.join("..", m.group(1))), cover)
     doc = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Theatrical: StageDesk Handbook</title><style>%s</style></head><body>%s%s%s</body></html>' % (CSS, cover, "".join(t), "".join(chapters))
     with tempfile.TemporaryDirectory() as tmp:
         p = pathlib.Path(tmp, "handbook.html")
@@ -66,6 +67,7 @@ def find_pages():
 if MISSING: sys.exit("Missing images: " + ", ".join(MISSING))
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 render({})
+if MISSING: sys.exit("Missing images: " + ", ".join(MISSING))
 pages, _ = find_pages()
 render(pages)
 pages2, count = find_pages()

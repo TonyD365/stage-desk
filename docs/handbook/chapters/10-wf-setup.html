@@ -4,42 +4,7 @@
 <pre class="cmd">Chan 1 Thru 10 @ Full</pre>
 <p>The desk shows <code>@</code> where you press <kbd>At</kbd>.</p>
 
-<h2>Install the mods</h2>
-<p>StageDesk is a mod for Minecraft 1.20.1. It drives lights through the Theatrical mod, so you need both, plus the libraries they rely on.</p>
-<table>
-<tr><th>You need</th><th>Version</th></tr>
-<tr><td>Minecraft</td><td>1.20.1</td></tr>
-<tr><td>Fabric Loader</td><td>0.15 or newer</td></tr>
-<tr><td>Fabric API</td><td>for 1.20.1</td></tr>
-<tr><td>Theatrical</td><td>for 1.20.1 (Fabric)</td></tr>
-<tr><td>Architectury API</td><td>required by Theatrical</td></tr>
-<tr><td>StageDesk</td><td>latest release jar</td></tr>
-</table>
-<ol>
-<li>Install Fabric Loader for 1.20.1.</li>
-<li>Copy Fabric API, Architectury API, Theatrical and the StageDesk jar into your <code>mods</code> folder.</li>
-<li>Start the game. The creative inventory now has a tab called <em>Theatrical: StageDesk</em>.</li>
-</ol>
-<div class="note">On a server, the server and every player need the same mods. The desk itself runs on the server, so a show keeps playing when nobody is standing at it.</div>
-
-<h2>Choose and place a desk</h2>
-<p>There are two desks and they run the same software. Pick by the space you have and by how you like to work.</p>
-<table>
-<tr><th></th><th>SD-1</th><th>SD-X</th></tr>
-<tr><td>Command</td><td><code>/give @s stagedesk:sd1</code></td><td><code>/give @s stagedesk:sdx</code></td></tr>
-<tr><td>Width</td><td>6 blocks</td><td>8 blocks</td></tr>
-<tr><td>Depth</td><td>2, plus a row for the monitors</td><td>2, plus a row for the display panel</td></tr>
-<tr><td>Headroom</td><td>2 blocks</td><td>3 blocks</td></tr>
-<tr><td>Faders</td><td>40 on two rows</td><td>10 motorised, paged</td></tr>
-</table>
-<p>Neither desk has a crafting recipe. Take one from the creative tab or use the command above.</p>
-<ol>
-<li>Clear a flat area with the full footprint and the headroom free.</li>
-<li>Stand where the front-left corner of the desk should be, facing the direction you want to face while operating.</li>
-<li>Place the block. The desk grows to the right and back from that block.</li>
-</ol>
-<figure><img src="../../images/wiki/doc-deck-whole.jpg" alt=""><figcaption>The SD-1 deck from above.</figcaption></figure>
-<div class="warn">Breaking any part removes the whole desk and the show stored in it. Save to a show file before you move a desk. A first left click on the deck only warns you; a second one within a second breaks it.</div>
+<div class="note">Before you start, install the mods, place a desk and choose its DMX network as described in the <a href="#h-start">Getting started</a> chapter at the front of this book.</div>
 
 <h2>Learn to touch the desk</h2>
 <p>Spend two minutes on the controls before you patch anything.</p>
@@ -66,15 +31,6 @@
 <li>In each fixture's Theatrical settings, set the DMX network and the start address from your plan <span class="unv">(unverified)</span>.</li>
 <li>Note the direction the body of each moving light faces. Focus Points use it later.</li>
 </ol>
-
-<h2>Connect the desk to a DMX network</h2>
-<p>The desk sends on one Theatrical DMX network. You pick it on the dropdown at the bottom right of the palm rest.</p>
-<ol>
-<li>Right-click the dark bar that reads <code>DMX: none</code>. The list opens upward and the message says <code>Pick a DMX network</code>.</li>
-<li>Right-click the network your fixtures use. The message reads <code>Output network: name</code> and the bar shows it in orange.</li>
-</ol>
-<p>Only networks you may send on are listed: public networks and those on which you hold the send role. If you see <code>No DMX network you can send on</code>, create a public network in Theatrical or ask its owner for the role.</p>
-<p>A show can use universes 1 to 64, and the desk sends each universe it has channels patched in. Write an address as <code>universe/address</code>, for example <code>2/1</code>. A plain number above 512 is read as absolute, so 513 means 2/1. This book stays in universe 1.</p>
 
 <h2>Patch the fixtures</h2>
 <p>Patching tells the desk which channel controls which address and what kind of fixture sits there. Set the type first, then the address, so the desk can space the fixtures by their real footprint.</p>
