@@ -1,7 +1,7 @@
 # Theatrical: StageDesk wiki
 
-Theatrical: StageDesk, an add-on for Theatrical, adds a full-size touch DMX lighting console to Minecraft 1.20.1
-(Fabric): the compact **SD-1** and the larger **SD-X**. It replicates **ETC Eos**: the command line, keys, softkeys and
+Theatrical: StageDesk, an add-on for Theatrical, adds a full-size touch DMX lighting console to Minecraft 1.19.2 and 1.20.1
+(Fabric and Forge): the compact **SD-1** and the larger **SD-X**. It replicates **ETC Eos**: the command line, keys, softkeys and
 displays work the same way, so if you already program an Eos console you can use the desk straight away. (Fan-made,
 not affiliated with ETC.) It drives [Theatrical](https://modrinth.com/mod/theatrical) fixtures over DMX.
 

@@ -54,21 +54,34 @@ public final class StageDesk {
         var blocks = DeferredRegister.create(MOD_ID, Registries.BLOCK);
         var items = DeferredRegister.create(MOD_ID, Registries.ITEM);
         var types = DeferredRegister.create(MOD_ID, Registries.BLOCK_ENTITY_TYPE);
+        //? if >=1.20 {
         var tabs = DeferredRegister.create(MOD_ID, Registries.CREATIVE_MODE_TAB);
+        //?} else {
+        /*// 1.19.2 has no tab registry: the tab is made at once and the items name it
+        var tab = CreativeTabRegistry.create(id("main"), () -> new ItemStack(DESK_ITEM));
+        *///?}
         blocks.register(id("sd1"), () -> DESK = new DeskBlock(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion()));
         blocks.register(id("sdx"), () -> SDX = new dev.tonyd365.stagedesk.desk.SdxBlock(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion()));
+        //? if >=1.20 {
         items.register(id("sd1"), () -> DESK_ITEM = new BlockItem(DESK, new Item.Properties().stacksTo(1)));
         items.register(id("sdx"), () -> SDX_ITEM = new BlockItem(SDX, new Item.Properties().stacksTo(1)));
+        //?} else {
+        /*items.register(id("sd1"), () -> DESK_ITEM = new BlockItem(DESK, new Item.Properties().stacksTo(1).tab(tab)));
+        items.register(id("sdx"), () -> SDX_ITEM = new BlockItem(SDX, new Item.Properties().stacksTo(1).tab(tab)));
+        *///?}
         types.register(id("sd1"), () -> DESK_BE = BlockEntityType.Builder.of(DeskBlockEntity::new, DESK, SDX).build(null));
+        //? if >=1.20 {
         tabs.register(id("main"), () -> CreativeTabRegistry.create(b -> b
                 .icon(() -> new ItemStack(DESK_ITEM)).title(Component.translatable("itemGroup.stagedesk"))
                 .displayItems((p, out) -> {
                     out.accept(DESK_ITEM);
                     out.accept(SDX_ITEM);
                 })));
+        //?}
         blocks.register();
         items.register();
         types.register();
+        //? if >=1.20
         tabs.register();
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, SCROLL, (buf, ctx) -> {
             var pos = buf.readBlockPos();

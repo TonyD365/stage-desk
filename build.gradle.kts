@@ -25,6 +25,48 @@ sourceSets.main {
     resources.srcDir(rootProject.file("platform/$loader/resources"))
 }
 
+// 1.19.2 names a few classes differently; src/ uses the 1.20.1 names, and stand-ins in compat/ for 1.19.2
+stonecutter {
+    replacements {
+        string(mc == "1.19.2") {
+            replace("org.joml.Matrix4f", "com.mojang.math.Matrix4f")
+        }
+        string(mc == "1.19.2") {
+            replace("org.joml.Matrix3f", "com.mojang.math.Matrix3f")
+        }
+        string(mc == "1.19.2") {
+            replace("org.joml.Vector3f", "com.mojang.math.Vector3f")
+        }
+        string(mc == "1.19.2") {
+            replace("com.mojang.math.Axis", "dev.tonyd365.stagedesk.compat.Axis")
+        }
+        string(mc == "1.19.2") {
+            replace("net.minecraft.client.gui.GuiGraphics", "dev.tonyd365.stagedesk.compat.GuiGraphics")
+        }
+        string(mc == "1.19.2") {
+            replace("net.minecraft.core.registries.Registries", "dev.tonyd365.stagedesk.compat.Registries")
+        }
+        string(mc == "1.19.2") {
+            replace("net.minecraft.core.registries.BuiltInRegistries", "dev.tonyd365.stagedesk.compat.BuiltInRegistries")
+        }
+        string(mc == "1.19.2") {
+            replace("player.level()", "player.level")
+        }
+        string(mc == "1.19.2") {
+            replace("be.getBlockPos().getCenter()", "net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos())")
+        }
+        string(mc == "1.19.2") {
+            replace("pos.getCenter()", "net.minecraft.world.phys.Vec3.atCenterOf(pos)")
+        }
+        string(mc == "1.19.2") {
+            replace("net.minecraft.core.BlockPos.containing(", "new net.minecraft.core.BlockPos(")
+        }
+        string(mc == "1.19.2") {
+            replace("BlockBehaviour.Properties.of()", "BlockBehaviour.Properties.of(net.minecraft.world.level.material.Material.METAL)")
+        }
+    }
+}
+
 repositories {
     mavenCentral()
     maven("https://api.modrinth.com/maven") {
@@ -52,8 +94,10 @@ dependencies {
     // Theatrical (DMX, fixtures) and Architectury, which it is built on; both present at runtime
     modImplementation("maven.modrinth:theatrical:${prop("theatrical_version")}")
     modImplementation("maven.modrinth:architectury-api:${prop("architectury_version")}")
-    // Theatrical's own libraries (nested in its jar, which the dev run does not unpack)
-    if (fabric) {
+    // Theatrical's own libraries (nested in its jar, which the dev run does not unpack; Theatrical for
+    // 1.19.2 has them unpacked in its jar already)
+    if (mc == "1.19.2") {
+    } else if (fabric) {
         "localRuntime"("org.yaml:snakeyaml:2.7")
         "localRuntime"("ch.bildspur:artnet4j:0.6.3")
     } else {
@@ -64,7 +108,9 @@ dependencies {
     }
     // Sodium's vertex API (Embeddium on Forge carries the same), for the desk's cached drawing to accept
     // Sodium's fast text path (optional at runtime)
-    if (!fabric || findProperty("sodium") != "true") {
+    if (mc == "1.19.2") {
+        // Sodium 0.4 (1.19.2) has no vertex API: the desk draws with the game's own buffers there
+    } else if (!fabric || findProperty("sodium") != "true") {
         modCompileOnly("maven.modrinth:sodium:mc1.20.1-0.5.13-fabric")
     } else {
         modImplementation("maven.modrinth:sodium:mc1.20.1-0.5.13-fabric")
@@ -82,9 +128,16 @@ tasks.processResources {
         "fabricloader" to prop("dep_fabricloader"),
         "theatrical" to prop("dep_theatrical"),
         "java" to ">=$javaVersion",
-    ) else mapOf("version" to project.version.toString())
+        "architectury" to prop("dep_architectury"),
+    ) else mapOf(
+        "version" to project.version.toString(),
+        "forge" to prop("dep_forge"),
+        "minecraft" to prop("dep_minecraft_forge"),
+        "architectury" to prop("dep_architectury_forge"),
+        "pack_format" to prop("pack_format"),
+    )
     inputs.properties(props)
-    filesMatching(listOf("fabric.mod.json", "META-INF/mods.toml")) {
+    filesMatching(listOf("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta")) {
         expand(props)
     }
 }
@@ -101,6 +154,7 @@ java {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
+    options.compilerArgs.addAll(listOf("-Xmaxerrs", "2000"))
     options.release = javaVersion
 }
 

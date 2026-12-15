@@ -90,7 +90,10 @@ public final class Baked implements MultiBufferSource {
             *///?} else
             var data = b.endOrDiscardIfEmpty();
             if (data != null) {
+                //? if >=1.20 {
                 VertexBuffer vb = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+                //?} else
+                /*VertexBuffer vb = new VertexBuffer();*/
                 vb.bind();
                 vb.upload(data);
                 buffers.put(type, vb);
@@ -109,10 +112,24 @@ public final class Baked implements MultiBufferSource {
         Vector3f[] lights = ShaderLightsAccessor.stagedesk$lights();
         Vector3f l0 = lights[0], l1 = lights[1];
         if (l0 != null && l1 != null) {
+            //? if >=1.20 {
             Matrix3f back = new Matrix3f(pose.last().normal()).transpose();
             RenderSystem.setShaderLights(back.transform(new Vector3f(l0)), back.transform(new Vector3f(l1)));
+            //?} else {
+            /*Matrix3f back = pose.last().normal().copy();
+            back.transpose();
+            Vector3f a = l0.copy(), b = l1.copy();
+            a.transform(back);
+            b.transform(back);
+            RenderSystem.setShaderLights(a, b);
+            *///?}
         }
+        //? if >=1.20 {
         Matrix4f m = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose.last().pose());
+        //?} else {
+        /*Matrix4f m = RenderSystem.getModelViewMatrix().copy();
+        m.multiply(pose.last().pose());
+        *///?}
         buffers.forEach((type, vb) -> {
             type.setupRenderState();
             vb.bind();

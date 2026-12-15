@@ -16,7 +16,10 @@ public final class StageDeskClient {
     }
 
     public static void init() {
+        //? if >=1.20 {
         ClientGuiEvent.RENDER_HUD.register(DeskHud::render);
+        //?} else
+        /*ClientGuiEvent.RENDER_HUD.register((pose, partial) -> DeskHud.render(new dev.tonyd365.stagedesk.compat.GuiGraphics(pose), partial));*/
         ClientTickEvent.CLIENT_POST.register(DeskHud::tick);
         // Culling.frame and Baked.frame run from LevelRendererMixin, after the frame's view is set up
         ReloadListenerRegistry.register(PackType.CLIENT_RESOURCES, (ResourceManagerReloadListener) (ResourceManager m) -> Baked.reload(),

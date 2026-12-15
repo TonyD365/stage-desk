@@ -103,7 +103,10 @@ final class MeshCache implements MultiBufferSource {
 
     @Override
     public VertexConsumer getBuffer(RenderType type) {
+        //? if >=1.20 {
         return meshes.computeIfAbsent(type, t -> SODIUM ? SodiumMesh.create() : new Mesh());
+        //?} else
+        /*return meshes.computeIfAbsent(type, t -> new Mesh());*/
     }
 
     void clear() {

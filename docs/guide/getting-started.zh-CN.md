@@ -6,14 +6,19 @@
 
 | 需要 | 版本 |
 | --- | --- |
-| Minecraft | 1.20.1 |
-| [Fabric Loader](https://fabricmc.net/use/) | 0.15 或更新 |
-| [Fabric API](https://modrinth.com/mod/fabric-api) | 1.20.1 版 |
-| [Theatrical](https://modrinth.com/mod/theatrical) | 1.20.1(Fabric)版 |
+| Minecraft | 1.19.2 或 1.20.1 |
+| [Fabric Loader](https://fabricmc.net/use/) 0.15 或更新,或 [Forge](https://files.minecraftforge.net/) | Forge 43+(1.19.2)、47+(1.20.1) |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | 仅 Fabric,对应你的 Minecraft 版本 |
+| [Theatrical](https://modrinth.com/mod/theatrical) | 对应你的 Minecraft 版本和加载器 |
 | [Architectury API](https://modrinth.com/mod/architectury-api) | Theatrical 的前置 |
 
 把以上所有模组和 StageDesk 的 jar(来自
 [最新发布版](https://github.com/TonyD365/theatrical-stagedesk/releases/latest))一起放进 `mods` 文件夹,然后启动游戏。
+按加载器和 Minecraft 版本选 jar:`theatrical-stagedesk-<fabric|forge>-<版本>+mc<1.19.2|1.20.1>.jar`。
+
+**Minecraft 1.19.2：** 1.19.2 版的 Theatrical（1.0.0-alpha.3）是早期版本，没有 DMX 网络，只有一个 Universe，
+所以控台只显示一个名为 **Theatrical** 的网络，只有 Universe 1 能控制灯具；它唯一的 DMX 灯具是摇头灯（moving light）。
+控台的其他功能与 1.20.1 完全相同。
 
 ## 2. 获取并放置控台
 

@@ -27,7 +27,7 @@
     "minecraft": "${minecraft}",
     "java": "${java}",
     "fabric-api": "*",
-    "architectury": ">=9.2",
+    "architectury": "${architectury}",
     "theatrical": "${theatrical}"
   },
   "mixins": [

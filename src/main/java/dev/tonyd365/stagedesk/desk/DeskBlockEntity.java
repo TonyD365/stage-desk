@@ -1,7 +1,5 @@
 package dev.tonyd365.stagedesk.desk;
 
-import dev.imabad.theatrical.dmx.DMXNetwork;
-import dev.imabad.theatrical.dmx.DMXNetworkData;
 import dev.tonyd365.stagedesk.StageDesk;
 import java.util.Arrays;
 import java.util.UUID;
@@ -49,7 +47,7 @@ public class DeskBlockEntity extends BlockEntity {
     public void setNetworkId(UUID id) {
         networkId = id;
         if (level instanceof ServerLevel sl) {
-            DMXNetwork n = DMXNetworkData.getInstance(sl.getServer().overworld()).getNetwork(id);
+            var n = dev.tonyd365.stagedesk.compat.Dmx.get(sl, id);
             netName = n == null ? "" : n.name();
         }
         changed();
@@ -482,8 +480,8 @@ public class DeskBlockEntity extends BlockEntity {
     }
 
     /** Networks a player may send DMX on: public ones and those where they have the send role. */
-    public static boolean maySend(DMXNetwork n, net.minecraft.world.entity.player.Player p) {
-        return n.mode() == dev.imabad.theatrical.dmx.DMXNetworkMode.PUBLIC || p != null && n.canSendDMX(p.getUUID());
+    public static boolean maySend(ServerLevel sl, UUID id, net.minecraft.world.entity.player.Player p) {
+        return dev.tonyd365.stagedesk.compat.Dmx.maySend(sl, id, p);
     }
 
     /** Opens (listing the player's networks) or closes the network dropdown. */
@@ -492,8 +490,8 @@ public class DeskBlockEntity extends BlockEntity {
         netIds.clear();
         netNames.clear();
         if (netOpen && level instanceof ServerLevel sl) {
-            for (DMXNetwork n : DMXNetworkData.getInstance(sl.getServer().overworld()).getAllNetworks()) {
-                if (maySend(n, p) && netIds.size() < 8) {
+            for (var n : dev.tonyd365.stagedesk.compat.Dmx.sendable(sl, p)) {
+                if (netIds.size() < 8) {
                     netIds.add(n.id());
                     netNames.add(n.name());
                 }
@@ -508,9 +506,9 @@ public class DeskBlockEntity extends BlockEntity {
         if (!netOpen || i >= netIds.size() || !(level instanceof ServerLevel sl)) {
             return;
         }
-        DMXNetwork n = DMXNetworkData.getInstance(sl.getServer().overworld()).getNetwork(netIds.get(i));
+        var n = dev.tonyd365.stagedesk.compat.Dmx.get(sl, netIds.get(i));
         netOpen = false;
-        if (n != null && maySend(n, p)) {
+        if (n != null && maySend(sl, n.id(), p)) {
             setNetworkId(n.id());
             engine.message = "Output network: " + n.name();
         } else {
@@ -584,8 +582,7 @@ public class DeskBlockEntity extends BlockEntity {
         if (networkId == null || !(level instanceof ServerLevel sl)) {
             return;
         }
-        DMXNetwork net = DMXNetworkData.getInstance(sl.getServer().overworld()).getNetwork(networkId);
-        var cs = net == null ? null : net.getConsumers(engine.universe);
+        var cs = dev.tonyd365.stagedesk.compat.Dmx.consumers(sl, networkId, engine.universe);
         java.util.List<Integer> r = new java.util.ArrayList<>();
         consumers = cs == null ? 0 : cs.size();
         if (cs != null) {
@@ -593,7 +590,7 @@ public class DeskBlockEntity extends BlockEntity {
                 if (c instanceof BlockEntity b) {
                     int ch = -1;
                     for (int i = 0; i < DeskEngine.CHANNELS; i++) {
-                        if (engine.patch[i] == DeskEngine.absAddr(engine.universe + 1, Math.max(1, c.getChannelStart()))) {
+                        if (engine.patch[i] == DeskEngine.absAddr(engine.universe + 1, dev.tonyd365.stagedesk.compat.Dmx.address(c))) {
                             ch = i;
                         }
                     }
@@ -625,9 +622,7 @@ public class DeskBlockEntity extends BlockEntity {
         if (networkId == null || !(level instanceof ServerLevel sl)) {
             return;
         }
-        DMXNetworkData data = DMXNetworkData.getInstance(sl.getServer().overworld());
-        DMXNetwork net = data == null ? null : data.getNetwork(networkId);
-        if (net == null) {
+        if (dev.tonyd365.stagedesk.compat.Dmx.get(sl, networkId) == null) {
             return;
         }
         // one frame per universe; Theatrical returns null for a universe nothing is patched on
@@ -639,7 +634,7 @@ public class DeskBlockEntity extends BlockEntity {
             if (!active[u] && !was) {
                 continue;
             }
-            java.util.Collection<dev.imabad.theatrical.api.dmx.DMXConsumer> consumers = net.getConsumers(u);
+            java.util.Collection<dev.imabad.theatrical.api.dmx.DMXConsumer> consumers = dev.tonyd365.stagedesk.compat.Dmx.consumers(sl, networkId, u);
             if (consumers != null) {
                 byte[] frame = java.util.Arrays.copyOfRange(dmx, u * 512, u * 512 + 512);
                 for (var c : java.util.List.copyOf(consumers)) {

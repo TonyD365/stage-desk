@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### New
+- **Minecraft 1.19.2:** StageDesk now runs on Minecraft 1.19.2 as well, on Fabric and on Forge (jars `+mc1.19.2`). Theatrical for 1.19.2 is an early Theatrical (1.0.0-alpha.3) without DMX networks: the desk shows one network, **Theatrical**, and only universe 1 reaches the fixtures (its moving light). On 1.19.2 the desk draws without Sodium's fast vertex path (Sodium 0.4 has none). 1.20.1 is unchanged.
+
 ## 2.0.2 (2026-12-15)
 
 ### Fixes

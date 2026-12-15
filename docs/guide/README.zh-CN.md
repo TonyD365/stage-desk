@@ -1,6 +1,6 @@
 # Theatrical: StageDesk 百科
 
-Theatrical: StageDesk(Theatrical 的附属模组)为 Minecraft 1.20.1(Fabric)添加了全尺寸触控 DMX 灯光控台:小巧的 **SD-1** 和更大的 **SD-X**。
+Theatrical: StageDesk(Theatrical 的附属模组)为 Minecraft 1.19.2 和 1.20.1(Fabric 与 Forge)添加了全尺寸触控 DMX 灯光控台:小巧的 **SD-1** 和更大的 **SD-X**。
 它复刻了 **ETC Eos**:命令行、按键、软键和显示页面的工作方式都与 Eos 相同,所以只要你会给 Eos 控台编程,就能直接上手(爱好者制作,与 ETC 无关联)。
 它通过 DMX 驱动 [Theatrical](https://modrinth.com/mod/theatrical) 灯具。
 
