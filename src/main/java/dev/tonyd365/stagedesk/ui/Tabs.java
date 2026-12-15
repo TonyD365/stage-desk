@@ -71,9 +71,13 @@ public final class Tabs {
     public static Box browser(DeskEngine e, int m) {
         Box root = rootBox(new Hit("dlist", m, null, 0)).flags(Box.WHEEL);
         // Home: the four parts of the Workspace Layout Menu along the top
-        double bw = 10.4;
+        // each button as wide as its heading at full size (text is never made smaller)
+        double hx = 1;
         for (int i = 0; i < Displays.HOME_PARTS.length; i++) {
-            root.add(Box.at(1 + i * (bw + 0.3), 1 + i * (bw + 0.3) + bw, BR_TOP + 0.75, BR_TOP + 1.65).noClip()
+            double bw = dev.tonyd365.stagedesk.client.PanelDraw.width(Displays.HOME_PARTS[i], 0.6) + 1.0;
+            double x0 = hx;
+            hx += bw + 0.3;
+            root.add(Box.at(x0, x0 + bw, BR_TOP + 0.75, BR_TOP + 1.65).noClip()
                     .paint("homeBtn", new Object[] {Displays.HOME_PARTS[i], e.displays.home == i ? 1 : 0}).hit(new Hit("homepart", i, null, m)));
         }
         if (e.displays.home != 0) {
