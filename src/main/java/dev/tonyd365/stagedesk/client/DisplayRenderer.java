@@ -127,6 +127,10 @@ final class DisplayRenderer {
                 clip2 = new double[] {sb[0] - 0.1, sb[0] + DeskLayout.SUB_W + 0.1, sb[1] - 0.1, sb[2] + 0.1};
             }
         }
+        if (e.pickMon == m) {
+            // the Patch type picker covers the list: what lies under it is not drawn (the page and the screen draw text above shapes)
+            clip = new double[] {DeskLayout.PK_X0 - 0.1, DeskLayout.PK_X1 + 0.1, DeskLayout.pkBottom() - 0.1, DeskLayout.PK_TOP + 0.1};
+        }
         Displays ds = e.displays;
         int tab = ds.current(m);
         curBe = be;
