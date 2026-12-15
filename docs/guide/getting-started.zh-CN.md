@@ -11,11 +11,11 @@
 | [Architectury API](https://modrinth.com/mod/architectury-api) | Theatrical 的前置 |
 
 把以上所有模组和 StageDesk 的 jar(来自
-[最新发布版](https://github.com/TonyD365/stage-desk/releases/latest))一起放进 `mods` 文件夹。
+[最新发布版](https://github.com/TonyD365/theatrical-stagedesk/releases/latest))一起放进 `mods` 文件夹。
 
 ## 获取并放置控台
 
-共有两台控台,都在创造模式的 **StageDesk** 物品栏页:**StageDesk SD-1 灯光控台**
+共有两台控台,都在创造模式的 **Theatrical: StageDesk** 物品栏页:**StageDesk SD-1 灯光控台**
 (`/give @s stagedesk:sd1`)和更大的 **StageDesk SD-X 大型灯光控台**(`/give @s stagedesk:sdx`)。
 它们没有合成配方。两台运行同一套软件,SD-X 的面板见 [SD-X](sdx.zh-CN.md)。
 

@@ -18,7 +18,7 @@ body:
     id: version
     attributes:
       label: StageDesk version
-      description: "The jar name in your mods folder, e.g. `stagedesk-0.2.0+mc1.20.1.jar`"
+      description: "The jar name in your mods folder, e.g. `theatrical-stagedesk-0.2.0+mc1.20.1.jar`"
     validations:
       required: true
   - type: input

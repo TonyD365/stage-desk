@@ -1,6 +1,6 @@
 name: Website
 
-# Publishes site/ to GitHub Pages (https://tonyd365.github.io/stage-desk/), with the
+# Publishes site/ to GitHub Pages (https://tonyd365.github.io/theatrical-stagedesk/), with the
 # screenshots and banner from docs/images. Pages must be set to deploy from GitHub Actions
 # in the repository settings.
 

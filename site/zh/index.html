@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StageDesk — Minecraft 触屏 DMX 灯光控台</title><meta name="description" content="Minecraft 1.20.1（Fabric）里的全尺寸剧场灯光控台，通过 DMX 驱动 Theatrical 灯具。">
-<meta property="og:title" content="StageDesk"><meta property="og:image" content="https://tonyd365.github.io/stage-desk/images/sd1.png">
+<title>Theatrical: StageDesk — Theatrical 的灯光控台附属模组，完全复刻 ETC Eos</title><meta name="description" content="Minecraft 1.20.1（Fabric 和 Forge）里的灯光控台，完全复刻 ETC Eos，通过 DMX 驱动 Theatrical 灯具。">
+<meta property="og:title" content="Theatrical: StageDesk"><meta property="og:image" content="https://tonyd365.github.io/theatrical-stagedesk/images/sd1.png">
 <style>
 :root{--bg:#0f1113;--panel:#1b1e22;--acc:#e8892b;--text:#e9e9ea;--dim:#9aa0a6;--line:#2b2e33}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 -apple-system,"Segoe UI","PingFang SC",sans-serif}
@@ -19,27 +19,31 @@ figcaption{padding:10px 14px;color:var(--dim);font-size:15px}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left}code{color:#ffd8a8}
 footer{text-align:center;color:var(--dim);padding:30px;border-top:1px solid var(--line)}
 </style></head><body>
-<header><img src="../images/banner.svg" alt="StageDesk">
-<nav><a href="https://github.com/TonyD365/stage-desk/releases/latest">下载</a><a href="#features">功能</a><a href="#install">安装</a><a href="#guide">使用指南</a><a href="../wiki/index.zh-CN.html">维基</a><a href="#screens">截图</a><a href="https://github.com/TonyD365/stage-desk">GitHub</a><a href="../">English</a></nav></header>
-<main><p class="lead"><b>把一台全尺寸剧场灯光控台搬进 Minecraft。</b>输入 <code>Chan 1 Thru 10 @ Full Enter</code>、推推子、录 Cue，再按 <b>GO</b>。StageDesk 通过 DMX 驱动 <a href='https://modrinth.com/mod/theatrical'>Theatrical</a> 的灯具。Minecraft 1.20.1 · Fabric。</p>
-<p style="text-align:center"><a class="cta" href="https://github.com/TonyD365/stage-desk/releases/latest">⬇ 下载 StageDesk</a><a class="cta alt" href="../wiki/index.zh-CN.html">维基</a></p>
+<header><img src="../images/banner.svg" alt="Theatrical: StageDesk">
+<nav><a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest">下载</a><a href="#features">功能</a><a href="#install">安装</a><a href="#guide">使用指南</a><a href="../wiki/index.zh-CN.html">维基</a><a href="#screens">截图</a><a href="https://github.com/TonyD365/theatrical-stagedesk">GitHub</a><a href="../">English</a></nav></header>
+<main><p class="lead"><b>Minecraft 里的灯光控台，用起来和 ETC Eos 完全一样。</b>同样的写法、显示画面、按键和行为，专业的 Eos 灯光师不用培训就能上手。它是 <a href='https://modrinth.com/mod/theatrical'>Theatrical</a> 的附属模组，通过 DMX 控制其灯具。Minecraft 1.20.1 · Fabric 和 Forge。</p>
+<p style="text-align:center"><a class="cta" href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest">⬇ 下载 Theatrical: StageDesk</a><a class="cta alt" href="../wiki/index.zh-CN.html">维基</a></p>
 <h2 id="features">功能</h2>
 <figure><img src="../images/sd1.png" alt="SD-1"></figure>
-<h3>两台控台</h3><p>1.0.0 版有两台控台,运行同一套软件。<b>SD-1</b>(6 格宽):两排共 40 个推子,两块立式显示器。<b>SD-X</b>(8 格宽)是旗舰控台:一块宽显示面板、40 个 target 键、十个带发光滚轮的电动推子、带六个编码器的编码器屏。在一台上保存的演出可以在另一台上读取。</p>
+<h3>两台控台</h3><p><b>SD-1</b>（6 格宽）有两排共 40 个推子和两块立式显示器。<b>SD-X</b>（8 格宽）是旗舰：一块宽显示面板、40 个 target 键、十个带发光滚轮的电动推子，以及带六个编码器的编码器屏。两台运行同一套软件，在一台上保存的演出可以在另一台上读取。</p>
 <figure><img src="../images/sdx.png" alt="SD-X"></figure>
-<div class="cards" style="margin-top:18px"><div class="card"><b>控台</b><br>6×2 方块的控台，带两台显示器。直接在世界里点击按键、推子和屏幕；鼠标滚轮可推动推子和亮度轮。</div><div class="card"><b>40 个推子</b><br>两排推子，各带选择键和闪按键；选择轮可在通道 1-120 与推子页之间切换。</div><div class="card"><b>回放</b><br>分体主交叉推子、Go 与 Stop/Back，可手动渐变或按 Cue 时间渐变。</div><div class="card"><b>DMX 输出</b><br>在一个 Theatrical 宇宙上输出 120 个通道，由服务器运行，没人在线也照常工作，支持自动配接。</div><div class="card"><b>灯具</b><br>Theatrical 的 LED 菲涅尔、LED 面板、摇头灯、摇头染色灯，以及通用 RGB 与摇头类型。</div><div class="card"><b>显示页</b><br>Live、PSD、配接、Cue、编组、调色板、效果、取色器、3D 视图、像素映射、宏、演出控制等。</div></div>
-<h3>命令行</h3><table><tr><td><code>1 Thru 10 @ Full Enter</code>, <code>@ 0 Thru 100</code></td><td>设置亮度；在选区上渐变</td></tr><tr><td><code>Group 1 @ 70</code>, <code>Chan 1 Record Group 1</code></td><td>编组</td></tr><tr><td><code>Record Cue 5 Time 3 / 5</code>, <code>Update [Trace] [Q Only]</code></td><td>录制（跟踪或仅本 Cue）</td></tr><tr><td><code>Cue 5 Delay 2</code>, <code>Follow 4</code>, <code>Hang 4</code>, <code>Part 1 Time 8</code></td><td>Cue 时间</td></tr><tr><td><code>Cue 5 Mark</code>, <code>Block</code>, <code>Assert</code>, <code>Path 1</code>, <code>Label</code></td><td>Cue 选项</td></tr><tr><td><code>Record CP 1</code>, <code>@ CP 1</code>, <code>Record Preset 2</code></td><td>调色板与预设</td></tr><tr><td><code>Record Sub 3</code></td><td>把当前舞台存到推子上</td></tr><tr><td><code>Effect 3</code>, <code>Effect 3 Out</code></td><td>步进、绝对与相对效果</td></tr><tr><td><code>Query Full</code>, <code>Copy To</code>, <code>Move To</code>, <code>Delete</code></td><td>编辑</td></tr><tr><td>Sneak, Park, Capture, Highlight, Undo</td><td>手动控制</td></tr><tr><td><code>Learn Macro 5</code>, <code>Macro 5</code></td><td>宏</td></tr><tr><td>Blind, Live, <code>Tab 27</code></td><td>显示</td></tr></table>
-<h2 id="install">安装</h2><table><tr><th>需要</th><th>版本</th></tr><tr><td>Minecraft</td><td>1.20.1</td></tr><tr><td><a href="https://fabricmc.net/use/">Fabric Loader</a></td><td>0.15 或更新</td></tr><tr><td><a href="https://modrinth.com/mod/fabric-api">Fabric API</a></td><td>1.20.1 版</td></tr><tr><td><a href="https://modrinth.com/mod/theatrical">Theatrical</a></td><td>1.20.1（Fabric）版</td></tr><tr><td><a href="https://modrinth.com/mod/architectury-api">Architectury API</a></td><td>Theatrical 的前置</td></tr></table>
-<ol><li>为 Minecraft 1.20.1 安装 Fabric Loader。</li><li>把 Fabric API、Architectury API 和 Theatrical 放进 <code>mods</code> 文件夹。</li><li>从<a href="https://github.com/TonyD365/stage-desk/releases/latest">最新版本</a>下载 StageDesk 的 jar，放进 <code>mods</code>。</li><li>启动游戏，在创造模式物品栏里找到 StageDesk 控台。</li></ol>
-<h2 id="guide">使用指南</h2><ol><li><b>选择网络。</b>用掌托上的 DMX 网络下拉框选择控台发送的 Theatrical 网络（只列出你有权发送的网络）。</li>
+<div class="cards" style="margin-top:18px"><div class="card"><b>Cue 与回放</b><br>每通道独立渐变的 Cue 列表，Assert、Mark，链接与循环，后台回放，推子回放。</div><div class="card"><b>调色板、预设、组</b><br>亮度、Focus、颜色、Beam 调色板；可嵌套调色板的预设；带 Offset 的组。</div><div class="card"><b>效果、Sub、宏</b><br>步进、绝对、相对效果，带优先级和 HTP/LTP 的 Sub，带 Loop 和 Wait 的宏，快照。</div><div class="card"><b>多 Universe DMX</b><br>最多 64 个 Universe，绝对地址，由服务器端输出到 Theatrical DMX 网络，没人在线也照常工作。</div><div class="card"><b>灯具库与 Patch</b><br>真实灯具及其模式、Pan/Tilt/Zoom 范围，加上 Theatrical 自带的灯。Patch 支持 Part 和属性。</div><div class="card"><b>显示页</b><br>Live、PSD、Patch、Cues、调色板、Effects、Color Picker、ML Controls、Augment3d 等，按 Eos 标签号排列，分布在两块显示器上。</div></div>
+<h2 id="eos">用法和 Eos 一样</h2>
+<p>命令参考就是 Eos 官方<a href="https://www.etcconnect.com/WebDocs/Controls/EosFamilyOnlineHelp/en/Default.htm">手册</a>；手册里关于写法、显示画面和按键的内容，在这里都适用。仅有这几处不同：</p>
+<ul><li>可以直接用键盘在命令行里打字，不确定时会问“Do you mean ...?”。</li><li>At 键显示为 <code>@</code>。</li><li>Shift + 右键进入屏幕视图，带一个自由指针（可拖动、可滚轮）。</li></ul>
+<p>例如：<code>Chan 1 Thru 10 @ Full Enter</code>、<code>Record Cue 5 Time 3 Enter</code>，然后按 <b>GO</b>。</p>
+<h2 id="next">同样已经做好</h2>
+<ul><li><b>网页镜像：</b>在本机浏览器里显示并操作两块显示器和按键面，可以弹出独立窗口；在游戏里点一下控台即可绑定。</li><li><b>跟随玩家的摇头灯</b>，带 Focus Points 和 Trackables。</li><li><b>和 Eos 一样的显示布局：</b>CIA 浏览器、Home、Quick Access、可滚动的列表。</li></ul>
+<h2 id="install">安装</h2><table><tr><th>需要</th><th>版本</th></tr><tr><td>Minecraft</td><td>1.20.1</td></tr><tr><td><a href="https://fabricmc.net/use/">Fabric Loader</a> 0.15 以上，或 <a href="https://files.minecraftforge.net/">Forge</a> 47 以上</td><td>二选一</td></tr><tr><td><a href="https://modrinth.com/mod/fabric-api">Fabric API</a></td><td>1.20.1 版（仅 Fabric）</td></tr><tr><td><a href="https://modrinth.com/mod/theatrical">Theatrical</a></td><td>1.20.1 版（对应你的加载器）</td></tr><tr><td><a href="https://modrinth.com/mod/architectury-api">Architectury API</a></td><td>Theatrical 的前置</td></tr></table>
+<ol><li>为 Minecraft 1.20.1 安装 Fabric Loader 或 Forge。</li><li>把 Fabric API（仅 Fabric）、Architectury API 和 Theatrical 放进 <code>mods</code> 文件夹。</li><li>从<a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest">最新版本</a>下载对应加载器的 StageDesk jar，放进 <code>mods</code>。</li><li>启动游戏，在创造模式物品栏里找到 StageDesk 控台。</li></ol>
+<h2 id="guide">使用指南</h2><ol><li><b>选择网络。</b>用掌托上的 DMX 网络下拉框，选择控台发送到的 Theatrical 网络。</li>
 <li><b>配接。</b>打开 Patch 显示页，手动配接灯具。</li>
-<li><b>用命令行设置亮度。</b>右键点击键盘（或使用显示器上的虚拟键盘）：<code>Chan 1 Thru 10 @ Full Enter</code>。命令行显示在 Live 表上方。</li>
-<li><b>使用推子。</b>滚动或拖动推子；选择轮在通道页与推子页之间切换。<code>Record Sub 3</code> 把当前舞台存到推子上。</li>
-<li><b>录制 Cue 并运行演出。</b><code>Record Cue 1 Time 3 Enter</code>，改变灯光后 <code>Record Cue 2</code>，再按 <b>GO</b>；Stop/Back 返回上一步。</li></ol>
-<p>提示：准星下方会显示控件名称和数值；按住鼠标中键可放大控台；最远 8 格内都能点击，但不能隔墙操作。</p>
+<li><b>在命令行设置亮度。</b>右键点键盘，或直接打字：<code>Chan 1 Thru 10 @ Full Enter</code>。</li>
+<li><b>录 Cue、跑戏。</b><code>Record Cue 1 Time 3 Enter</code>，改变灯光，<code>Record Cue 2</code>，再按 <b>GO</b>。</li></ol>
+<p>提示：准星下方的读数会显示控件名称；按住鼠标中键可放大控台；8 格内都能点到，但不能隔墙。</p>
 <h2 id="screens">截图</h2><div class="grid">
 <figure><img src="../images/sd1.png" alt=""><figcaption>SD-1 控台</figcaption></figure>
 <figure><img src="../images/sdx.png" alt=""><figcaption>SD-X 控台</figcaption></figure>
 <figure><img src="../images/sd1-monitor.png" alt=""><figcaption>显示器上的 Live 表</figcaption></figure>
 <figure><img src="../images/sd1-before.png" alt=""><figcaption>演出之前</figcaption></figure></div>
-</main><footer>StageDesk · MIT 许可 · 与任何控台厂商无关 · <a href="https://github.com/TonyD365/stage-desk/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/TonyD365/stage-desk/issues/new/choose">反馈问题</a></footer></body></html>
+</main><footer>Theatrical: StageDesk · MIT 许可 · 爱好者制作，与 ETC 无关，也未获其认可 · <a href="https://github.com/TonyD365/theatrical-stagedesk/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/TonyD365/theatrical-stagedesk/issues/new/choose">反馈问题</a></footer></body></html>

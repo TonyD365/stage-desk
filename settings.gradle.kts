@@ -30,4 +30,4 @@ stonecutter {
     }
 }
 
-rootProject.name = "stage-desk"
+rootProject.name = "theatrical-stagedesk"

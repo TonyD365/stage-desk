@@ -51,9 +51,9 @@ jobs:
           fi
           ./gradlew build --no-daemon
           mkdir -p dist
-          # one jar per Minecraft version and loader: stagedesk-<version>+mc<minecraft>.jar (Fabric),
-          # stagedesk-forge-<version>+mc<minecraft>.jar (Forge)
-          cp versions/*/build/libs/stagedesk-*+mc*.jar dist/
+          # one jar per Minecraft version and loader: theatrical-stagedesk-<version>+mc<minecraft>.jar (Fabric),
+          # theatrical-stagedesk-forge-<version>+mc<minecraft>.jar (Forge)
+          cp versions/*/build/libs/theatrical-stagedesk-*+mc*.jar dist/
           rm -f dist/*-sources.jar
           (cd dist && sha256sum * > SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -82,7 +82,7 @@ jobs:
         include:
           - mc: "1.20.1"
             loader: fabric
-            jar: stagedesk-[0-9]*+mc1.20.1.jar
+            jar: theatrical-stagedesk-[0-9]*+mc1.20.1.jar
             games: |
               1.20
               1.20.1
@@ -97,7 +97,7 @@ jobs:
               theatrical(required){curseforge:theatrical}
           - mc: "1.20.1"
             loader: forge
-            jar: stagedesk-forge-*+mc1.20.1.jar
+            jar: theatrical-stagedesk-forge-*+mc1.20.1.jar
             games: |
               1.20
               1.20.1
