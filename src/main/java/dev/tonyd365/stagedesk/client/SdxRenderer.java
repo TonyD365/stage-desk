@@ -73,7 +73,7 @@ final class SdxRenderer {
                 int i = m * 5 + j;
                 double c = faderU(i);
                 int f = engineFader(be.xPage, i), fch = e.faderChannel(f), sub = e.faderSub(f);
-                int lvl = fch >= 0 ? (e.chanFlash[fch] ? 100 : e.chanFader[fch]) : sub >= 0 ? (e.subBump[sub] ? 100 : e.subLevel[sub]) : 0;
+                int lvl = fch >= 0 ? (e.chanFlash[fch] ? 100 : e.chanFader[fch]) : sub >= 0 ? (e.subEff(sub)) : 0;
                 // lit scroll wheel
                 p.box(c - BTN_W, c + BTN_W, WHEEL_D0, WHEEL_D1, dk, dk + 0.8, 0x101010, light);
                 p.box(c - BTN_W + 0.2, c + BTN_W - 0.2, WHEEL_D0 + 0.3, WHEEL_D1 - 0.3, dk + 0.8, dk + 0.85, WHEEL_GLOW[m], FB);
