@@ -53,6 +53,7 @@ turns faders, encoders and the level wheel; a readout under the crosshair names 
 value; hold the middle mouse button to zoom in on the desk. Clicks work up to 8 blocks away in any
 game mode, but never through walls.
 
+- **Web mirror:** both monitors and the keys live in a browser on your computer, each in its own window if you like; click a desk in game to bind it. See the [Web mirror guide](docs/guide/web.md).
 - **Faders:** 40 faders in two rows, each with a select and a bump button. The five-position fader
   selection wheel switches them between channels 1-40, 41-80, 81-120 and fader pages 1-40, 41-80.
 - **Playback:** the master fader pair (a split crossfader: take a handle down and back up to fade by
@@ -62,7 +63,7 @@ game mode, but never through walls.
 
 **Output.** The desk drives 512 channels on one universe of a Theatrical DMX network (only networks
 you may send on are offered), from the server, even with nobody online. Patch Theatrical fixtures by
-hand or with **Auto Patch**. Several DMX channels can be one light:
+hand. Several DMX channels can be one light:
 - Theatrical's own lights: LED Fresnel, LED Panel, Moving Light, Moving Wash.
 - Generic types: RGB 3ch, Dimmer + RGB, Moving Head and others.
 
@@ -83,7 +84,7 @@ Lights without a dimmer channel get virtual intensity.
 | `Record Sub 3`, or Record then a fader's select button | store the stage on a fader |
 | `Effect 3`, `Effect 3 Out` | step, absolute and relative effects |
 | `Query Full`, `Recall From Cue 5`, `Copy To`, `Move To`, `Delete` | editing |
-| Sneak, Park, Capture, Rem Dim, Highlight, Lowlight, Undo, Shift | manual control |
+| Sneak, Park, Capture, Rem Dim, Highlight, Undo, Shift | manual control |
 | `Learn Macro 5` ... Learn, `Macro 5` | macros |
 | Blind, Format, Live, `Tab 27` | displays |
 

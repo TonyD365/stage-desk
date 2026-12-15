@@ -65,7 +65,16 @@ public final class MonitorView {
         pitch = (float) Math.toDegrees(-Math.asin(look.y));
         desk = be;
         active = true;
-        mc.setScreen(new MonitorScreen());
+        if (!(mc.screen instanceof MonitorScreen)) {
+            mc.setScreen(new MonitorScreen());
+        }
+    }
+
+    /** Frames both monitors again, after the window changed size. */
+    public static void refit() {
+        if (active && desk != null) {
+            enter(desk);
+        }
     }
 
     public static void exit() {
@@ -131,6 +140,24 @@ public final class MonitorView {
     }
 
     /** What the pointer is over (for the readout at the bottom). */
+    /** The kind of control at window point (nx, ny), "" for none. */
+    public static String kind(double nx, double ny) {
+        if (!active()) {
+            return "";
+        }
+        DeskLayout.Hit h = DeskBlock.hitFor(desk, eye, ray(nx, ny));
+        return h == null ? "" : h.kind();
+    }
+
+    /** Whether the control at the point is marked DRAG in its box tree (a held button keeps sending it). */
+    public static boolean drags(double nx, double ny) {
+        if (!active()) {
+            return false;
+        }
+        DeskLayout.Hit h = DeskBlock.hitFor(desk, eye, ray(nx, ny));
+        return h != null && (h.flags() & dev.tonyd365.stagedesk.ui.Box.DRAG) != 0;
+    }
+
     public static String hover(double nx, double ny) {
         if (!active()) {
             return "";
