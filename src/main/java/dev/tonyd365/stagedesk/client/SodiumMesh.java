@@ -1,5 +1,8 @@
 package dev.tonyd365.stagedesk.client;
 
+// Sodium 0.4 (1.19.2) has no vertex API: this class exists from 1.20 on
+//? if >=1.20 {
+
 import net.caffeinemc.mods.sodium.api.vertex.attributes.CommonVertexAttribute;
 import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
 import net.caffeinemc.mods.sodium.api.vertex.format.VertexFormatDescription;
@@ -45,3 +48,4 @@ final class SodiumMesh extends MeshCache.Mesh implements VertexBufferWriter {
         }
     }
 }
+//?}

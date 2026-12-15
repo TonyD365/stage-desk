@@ -33,6 +33,13 @@ public class TypeScreen extends Screen {
         return true;
     }
 
+    //? if <1.20 {
+    /*@Override
+    public void render(com.mojang.blaze3d.vertex.PoseStack pose, int mx, int my, float partial) {
+        render(new GuiGraphics(pose), mx, my, partial);
+    }
+
+    *///?} else
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
         String hint = "Typing on the command line: words + Space, Enter ends, Esc stops";

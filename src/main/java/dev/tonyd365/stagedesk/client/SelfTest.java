@@ -1,8 +1,6 @@
 package dev.tonyd365.stagedesk.client;
 
 import dev.imabad.theatrical.blockentities.light.BaseDMXConsumerLightBlockEntity;
-import dev.imabad.theatrical.dmx.DMXNetwork;
-import dev.imabad.theatrical.dmx.DMXNetworkData;
 import dev.tonyd365.stagedesk.StageDesk;
 import dev.tonyd365.stagedesk.desk.DeskBlock;
 import dev.tonyd365.stagedesk.desk.DeskBlockEntity;
@@ -24,9 +22,11 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
+//? if >=1.20
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.Heightmap;
+//? if >=1.20
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
@@ -61,11 +61,19 @@ public final class SelfTest {
         mc.options.pauseOnLostFocus = false;
         if (stage == 0 && mc.screen instanceof TitleScreen && tick > 40) {
             stage = 1;
+            //? if >=1.20 {
             LevelSettings settings = new LevelSettings("stagedesk-selftest", GameType.CREATIVE, false, Difficulty.PEACEFUL,
                     true, new GameRules(), WorldDataConfiguration.DEFAULT);
             mc.createWorldOpenFlows().createFreshLevel("stagedesk-selftest-" + System.currentTimeMillis(), settings,
                     new WorldOptions(1L, false, false),
                     reg -> reg.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+            //?} else {
+            /*LevelSettings settings = new LevelSettings("stagedesk-selftest", GameType.CREATIVE, false, Difficulty.PEACEFUL,
+                    true, new GameRules(), net.minecraft.world.level.DataPackConfig.DEFAULT);
+            var reg = net.minecraft.core.RegistryAccess.builtinCopy().freeze();
+            mc.createWorldOpenFlows().createFreshLevel("stagedesk-selftest-" + System.currentTimeMillis(), settings, reg,
+                    reg.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldGenSettings(1L, false, false));
+            *///?}
             return;
         }
         if (stage == 0 || mc.getSingleplayerServer() == null || mc.player == null) {
@@ -138,7 +146,11 @@ public final class SelfTest {
                         && e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] < 60);
             });
         } else if (stage == 2 && tick == 140) {
-            log("desk render: {} ms per frame over {} frames (fps {})", String.format("%.2f", DeskRenderer.RENDER_NS / 1e6 / Math.max(1, DeskRenderer.RENDERS)), DeskRenderer.RENDERS, mc.getFps());
+            log("desk render: {} ms per frame over {} frames (fps {})", String.format("%.2f", DeskRenderer.RENDER_NS / 1e6 / Math.max(1, DeskRenderer.RENDERS)), DeskRenderer.RENDERS,
+                    //? if >=1.20 {
+                    mc.getFps());
+                    //?} else
+                    /*mc.fpsString);*/
             Screenshot.grab(mc.gameDirectory, "stagedesk-sd1.png", mc.getMainRenderTarget(), m -> log("{}", m.getString()));
         } else if (stage == 2 && tick == 145) {
             server.execute(() -> server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), -0.45, y + 1.3, -0.2, 0F, 12F));
@@ -1078,18 +1090,24 @@ public final class SelfTest {
         var state = StageDesk.DESK.defaultBlockState().setValue(DeskBlock.FACING, Direction.NORTH);
         level.setBlock(DESK.atY(y), state, 3);
         DeskBlock.place(level, DESK.atY(y), state);
+        // Theatrical for 1.19.2 has the moving light only (dimmer on its first channel, like the fresnel)
+        //? if >=1.20 {
         Block fresnel = BuiltInRegistries.BLOCK.get(new ResourceLocation("theatrical", "led_fresnel"));
+        //?} else
+        /*Block fresnel = BuiltInRegistries.BLOCK.get(new ResourceLocation("theatrical", "moving_light"));*/
         BlockPos fx = new BlockPos(-1, y + 4, 6);
         level.setBlock(fx.above(), BuiltInRegistries.BLOCK.get(new ResourceLocation("theatrical", "pipe")).defaultBlockState(), 3);
         level.setBlock(fx, fresnel.defaultBlockState(), 3);
         ServerPlayer sp = level.getServer().getPlayerList().getPlayers().get(0);
-        DMXNetwork net = DMXNetworkData.getInstance(level.getServer().overworld()).getDefaultNetworkForPlayer(sp);
+        java.util.UUID net = dev.tonyd365.stagedesk.compat.Dmx.defaultFor(level, sp);
         DeskBlockEntity d = desk(level);
-        d.setNetworkId(net.id());
+        d.setNetworkId(net);
         BaseDMXConsumerLightBlockEntity f = fixture(level);
-        f.setNetworkId(net.id());
+        //? if >=1.20 {
+        f.setNetworkId(net);
         f.setUniverse(0);
-        f.setChannelStartPoint(1);
+        //?}
+        f.setChannelStartPoint(dev.tonyd365.stagedesk.compat.Dmx.startFor(1));
         log("placed SD-1 at {} and {} at {} on one DMX network", DESK.atY(y), BuiltInRegistries.BLOCK.getKey(fresnel), fx);
         check("before", level, 0, 0);
         // a second desk on a universe with no fixtures must tick without trouble
@@ -1097,7 +1115,7 @@ public final class SelfTest {
         level.setBlock(lone, state, 3);
         DeskBlock.place(level, lone, state);
         DeskBlockEntity empty = (DeskBlockEntity) level.getBlockEntity(lone);
-        empty.setNetworkId(net.id());
+        empty.setNetworkId(net);
         empty.engine.universe = 7;
         for (int i = 0; i < dev.tonyd365.stagedesk.desk.DeskEngine.CHANNELS; i++) {
             empty.engine.patch[i] += 7 * 512; // what an older show on universe 8 becomes when it loads
@@ -2853,6 +2871,8 @@ public final class SelfTest {
         expect("Network dropdown lists the player's network", d.netOpen && d.netIds.contains(d.networkId()));
         d.pickNetwork(d.netIds.indexOf(d.networkId()), op);
         expect("Network picked", !d.netOpen && !d.netName.isEmpty());
+        // (Theatrical for 1.19.2 has no networks, so no private ones)
+        //? if >=1.20 {
         var data = dev.imabad.theatrical.dmx.DMXNetworkData.getInstance(level.getServer().overworld());
         var priv = data.createNetwork("Offline rig", dev.imabad.theatrical.dmx.DMXNetworkMode.PRIVATE);
         priv.addMember(java.util.UUID.randomUUID(), dev.imabad.theatrical.dmx.DMXNetworkMemberRole.ADMIN);
@@ -2864,6 +2884,7 @@ public final class SelfTest {
         expect("Private network, member offline: fixture at 30%", Math.round(fixture(level).getIntensity()) == Math.round(30 * 255 / 100F));
         d.setNetworkId(oldNet);
         fixture(level).setNetworkId(oldNet);
+        //?}
         keys(d, "SNEAK 0 ENTER");
         // a look for the screenshot
         d.engine.setSub(0, 70);

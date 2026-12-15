@@ -1,6 +1,5 @@
 package dev.tonyd365.stagedesk.desk;
 
-import dev.imabad.theatrical.dmx.DMXNetworkData;
 import dev.tonyd365.stagedesk.StageDesk;
 import java.util.HashMap;
 import java.util.Map;
@@ -127,7 +126,7 @@ public class DeskBlock extends BaseEntityBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         place(level, pos, state);
         if (placer instanceof Player p && level instanceof ServerLevel sl && level.getBlockEntity(pos) instanceof DeskBlockEntity be) {
-            be.setNetworkId(DMXNetworkData.getInstance(sl.getServer().overworld()).getDefaultNetworkForPlayer(p).id());
+            be.setNetworkId(dev.tonyd365.stagedesk.compat.Dmx.defaultFor(sl, p));
         }
     }
 

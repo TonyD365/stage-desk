@@ -271,8 +271,11 @@ public final class PanelDraw {
     private void draw(String text, double size, int argb) {
         float k = (float) (size / 8.0 / 16.0);
         pose.scale(k, -k, k);
+        //? if >=1.20 {
         Minecraft.getInstance().font.drawInBatch(text, 0, 0, argb, false, pose.last().pose(), buffers,
                 Font.DisplayMode.POLYGON_OFFSET, 0, FULL_BRIGHT);
+        //?} else
+        /*Minecraft.getInstance().font.drawInBatch(text, 0, 0, argb, false, pose.last().pose(), buffers, false, 0, FULL_BRIGHT);*/
         pose.popPose();
     }
 }

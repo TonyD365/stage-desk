@@ -81,6 +81,32 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - mc: "1.19.2"
+            loader: fabric
+            jar: theatrical-stagedesk-fabric-*+mc1.19.2.jar
+            games: |
+              1.19.2
+            java: "17"
+            modrinth-deps: |
+              fabric-api(required){modrinth:P7dR8mSH}
+              architectury-api(required){modrinth:lhGA9TYQ}
+              theatrical(required){modrinth:theatrical}
+            curseforge-deps: |
+              fabric-api(required){curseforge:306612}
+              architectury-api(required){curseforge:419699}
+              theatrical(required){curseforge:theatrical}
+          - mc: "1.19.2"
+            loader: forge
+            jar: theatrical-stagedesk-forge-*+mc1.19.2.jar
+            games: |
+              1.19.2
+            java: "17"
+            modrinth-deps: |
+              architectury-api(required){modrinth:lhGA9TYQ}
+              theatrical(required){modrinth:theatrical}
+            curseforge-deps: |
+              architectury-api(required){curseforge:419699}
+              theatrical(required){curseforge:theatrical}
           - mc: "1.20.1"
             loader: fabric
             jar: theatrical-stagedesk-fabric-*+mc1.20.1.jar

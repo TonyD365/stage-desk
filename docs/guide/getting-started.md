@@ -7,14 +7,19 @@ a DMX network and patch a fixture. It takes about ten minutes.
 
 | You need | Version |
 | --- | --- |
-| Minecraft | 1.20.1 |
-| [Fabric Loader](https://fabricmc.net/use/) | 0.15 or newer |
-| [Fabric API](https://modrinth.com/mod/fabric-api) | for 1.20.1 |
-| [Theatrical](https://modrinth.com/mod/theatrical) | for 1.20.1 (Fabric) |
+| Minecraft | 1.19.2 or 1.20.1 |
+| [Fabric Loader](https://fabricmc.net/use/) 0.15 or newer, or [Forge](https://files.minecraftforge.net/) | Forge 43+ (1.19.2), 47+ (1.20.1) |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | Fabric only, for your Minecraft version |
+| [Theatrical](https://modrinth.com/mod/theatrical) | for your Minecraft version and loader |
 | [Architectury API](https://modrinth.com/mod/architectury-api) | needed by Theatrical |
 
 Put all of them and the StageDesk jar from the
 [latest release](https://github.com/TonyD365/theatrical-stagedesk/releases/latest) in your `mods` folder, then start the game.
+Pick the jar for your loader and Minecraft version: `theatrical-stagedesk-<fabric|forge>-<version>+mc<1.19.2|1.20.1>.jar`.
+
+**Minecraft 1.19.2:** Theatrical for 1.19.2 (1.0.0-alpha.3) is an early Theatrical. It has no DMX networks and only
+one universe, so the desk shows a single network called **Theatrical** and only universe 1 reaches the fixtures. Its
+only DMX fixture is the moving light. Everything else on the desk works as on 1.20.1.
 
 ## 2. Get and place the desk
 

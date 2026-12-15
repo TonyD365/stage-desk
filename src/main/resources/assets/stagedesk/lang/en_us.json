@@ -1,5 +1,6 @@
 {
   "itemGroup.stagedesk": "Theatrical: StageDesk",
+  "itemGroup.stagedesk.main": "Theatrical: StageDesk",
   "block.stagedesk.sd1": "StageDesk SD-1 Lighting Console",
   "block.stagedesk.sdx": "StageDesk SD-X Lighting Console",
   "stagedesk.break_confirm": "Left-click again within 1 second to break the console"

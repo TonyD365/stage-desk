@@ -23,6 +23,8 @@ stonecutter {
     create(rootProject) {
         // One project per Minecraft version and loader, each with its own settings in
         // versions/<minecraft>-<loader>/gradle.properties.
+        version("1.19.2-fabric", "1.19.2")
+        version("1.19.2-forge", "1.19.2")
         version("1.20.1-fabric", "1.20.1")
         version("1.20.1-forge", "1.20.1")
         // src/ is committed in this version's form; the others are generated from it at build time.

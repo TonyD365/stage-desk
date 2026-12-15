@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TonyD365/theatrical-stagedesk?color=e8892b&include_prereleases"></a>
   <a href="https://github.com/TonyD365/theatrical-stagedesk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/TonyD365/theatrical-stagedesk/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Minecraft 1.20.1" src="https://img.shields.io/badge/Minecraft-1.20.1-62B47A">
+  <img alt="Minecraft 1.19.2 | 1.20.1" src="https://img.shields.io/badge/Minecraft-1.19.2%20%7C%201.20.1-62B47A">
   <img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric%20%7C%20Forge-DBD0B4">
   <img alt="Needs Theatrical" src="https://img.shields.io/badge/needs-Theatrical-e8892b">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/TonyD365/theatrical-stagedesk?color=22d3ee"></a>
@@ -61,7 +61,7 @@ Both run the same software, and a show saved on one loads on the other.
 - **Fixture library:** real fixtures with modes and Pan/Tilt/Zoom ranges, and Theatrical's own lights. More lights load from JSON files and resource packs; ready packs, such as the Extra Lights gobo heads with their gobo pictures, are in [`fixture-packs/`](fixture-packs) as downloadable zips (also on the website). Patch has parts, attributes, Unpatch and Swap.
 - **Displays:** Live, PSD, Patch, Cues, Groups, Palettes, Effects, Color Picker, ML Controls, Augment3d, Show Control and more, on **two monitors**, by Eos tab number.
 - **Shows:** saved in the world; Setup, Record/Delete Confirm and the other system settings as in Eos.
-- **Loaders:** Fabric and Forge, Minecraft 1.20.1.
+- **Loaders:** Fabric and Forge, Minecraft 1.19.2 and 1.20.1.
 
 Right-click any key, fader or screen; the mouse wheel turns faders, encoders and the level wheel; hold the middle mouse button to zoom in. Clicks work up to 8 blocks away in any game mode, but never through walls.
 
@@ -77,19 +77,23 @@ See the [changelog](CHANGELOG.md) for the full list.
 
 ## Install
 
-StageDesk runs on **Fabric** and on **Forge** (Minecraft 1.20.1).
+StageDesk runs on **Fabric** and on **Forge**, for Minecraft **1.19.2** and **1.20.1**.
 
 | You need | Fabric | Forge |
 |---|---|---|
-| Minecraft | 1.20.1 | 1.20.1 |
-| Loader | [Fabric Loader](https://fabricmc.net/use/) 0.15 or newer | [Forge](https://files.minecraftforge.net/) 47 or newer |
-| [Fabric API](https://modrinth.com/mod/fabric-api) | for 1.20.1 | not needed |
-| [Theatrical](https://modrinth.com/mod/theatrical) | for 1.20.1 (Fabric) | for 1.20.1 (Forge) |
-| [Architectury API](https://modrinth.com/mod/architectury-api) | for 1.20.1 (Fabric) | for 1.20.1 (Forge) |
+| Minecraft | 1.19.2 or 1.20.1 | 1.19.2 or 1.20.1 |
+| Loader | [Fabric Loader](https://fabricmc.net/use/) 0.15 or newer | [Forge](https://files.minecraftforge.net/) 43 or newer (1.19.2), 47 or newer (1.20.1) |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | for your Minecraft version | not needed |
+| [Theatrical](https://modrinth.com/mod/theatrical) | for your Minecraft version (Fabric) | for your Minecraft version (Forge) |
+| [Architectury API](https://modrinth.com/mod/architectury-api) | for your Minecraft version (Fabric) | for your Minecraft version (Forge) |
 
 Download the StageDesk jar for your loader from the [latest release](https://github.com/TonyD365/theatrical-stagedesk/releases/latest)
-(`theatrical-stagedesk-fabric-<version>+mc1.20.1.jar` for Fabric, `theatrical-stagedesk-forge-<version>+mc1.20.1.jar` for Forge)
-and put it in your `mods` folder with the mods above.
+(`theatrical-stagedesk-fabric-<version>+mc<minecraft>.jar` for Fabric, `theatrical-stagedesk-forge-<version>+mc<minecraft>.jar` for Forge,
+where `<minecraft>` is `1.19.2` or `1.20.1`) and put it in your `mods` folder with the mods above.
+
+**Minecraft 1.19.2:** Theatrical for 1.19.2 (1.0.0-alpha.3) is an early Theatrical. It has no DMX networks and only
+one universe, so the desk shows a single network called **Theatrical** and only universe 1 reaches the fixtures. Its
+only DMX fixture is the moving light. Everything else on the desk works as on 1.20.1.
 
 ## Help and feedback
 

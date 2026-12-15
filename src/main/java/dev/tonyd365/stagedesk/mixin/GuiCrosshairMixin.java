@@ -13,7 +13,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Gui.class)
 public class GuiCrosshairMixin {
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
+    //? if >=1.20 {
     private void stagedesk$noCrosshair(GuiGraphics g, CallbackInfo ci) {
+    //?} else
+    /*private void stagedesk$noCrosshair(com.mojang.blaze3d.vertex.PoseStack g, CallbackInfo ci) {*/
         if (Minecraft.getInstance().screen instanceof MonitorScreen) {
             ci.cancel();
         }

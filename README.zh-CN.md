@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/TonyD365/theatrical-stagedesk?color=e8892b&include_prereleases"></a>
   <a href="https://github.com/TonyD365/theatrical-stagedesk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/TonyD365/theatrical-stagedesk/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Minecraft 1.20.1" src="https://img.shields.io/badge/Minecraft-1.20.1-62B47A">
+  <img alt="Minecraft 1.19.2 | 1.20.1" src="https://img.shields.io/badge/Minecraft-1.19.2%20%7C%201.20.1-62B47A">
   <img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric%20%7C%20Forge-DBD0B4">
   <img alt="Needs Theatrical" src="https://img.shields.io/badge/needs-Theatrical-e8892b">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/TonyD365/theatrical-stagedesk?color=22d3ee"></a>
@@ -61,7 +61,7 @@
 - **灯具库：** 真实灯具及其模式、Pan/Tilt/Zoom 范围，以及 Theatrical 自带的灯。Patch 支持 Part、属性、Unpatch 和 Swap。
 - **显示页：** Live、PSD、Patch、Cues、Groups、调色板、Effects、Color Picker、ML Controls、Augment3d、Show Control 等，按 Eos 标签号排列，分布在**两块显示器**上。
 - **演出文件：** 保存在世界里；Setup、Record/Delete Confirm 等系统设置与 Eos 一致。
-- **加载器：** Fabric 和 Forge，Minecraft 1.20.1。
+- **加载器：** Fabric 和 Forge，Minecraft 1.19.2 和 1.20.1。
 
 右键点按键、推子或屏幕；滚轮可转动推子、编码器和亮度轮；按住鼠标中键放大。任何游戏模式下 8 格内都能点到，但不能隔墙点击。
 
@@ -77,17 +77,21 @@
 
 ## 安装
 
-StageDesk 支持 **Fabric** 和 **Forge**（Minecraft 1.20.1）。
+StageDesk 支持 **Fabric** 和 **Forge**，适用于 Minecraft **1.19.2** 和 **1.20.1**。
 
 | 需要 | Fabric | Forge |
 |---|---|---|
-| Minecraft | 1.20.1 | 1.20.1 |
-| 加载器 | [Fabric Loader](https://fabricmc.net/use/) 0.15 或更新 | [Forge](https://files.minecraftforge.net/) 47 或更新 |
-| [Fabric API](https://modrinth.com/mod/fabric-api) | 1.20.1 版 | 不需要 |
-| [Theatrical](https://modrinth.com/mod/theatrical) | 1.20.1（Fabric）版 | 1.20.1（Forge）版 |
-| [Architectury API](https://modrinth.com/mod/architectury-api) | 1.20.1（Fabric）版 | 1.20.1（Forge）版 |
+| Minecraft | 1.19.2 或 1.20.1 | 1.19.2 或 1.20.1 |
+| 加载器 | [Fabric Loader](https://fabricmc.net/use/) 0.15 或更新 | [Forge](https://files.minecraftforge.net/) 43 或更新（1.19.2）、47 或更新（1.20.1） |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | 对应你的 Minecraft 版本 | 不需要 |
+| [Theatrical](https://modrinth.com/mod/theatrical) | 对应版本（Fabric）| 对应版本（Forge）|
+| [Architectury API](https://modrinth.com/mod/architectury-api) | 对应版本（Fabric）| 对应版本（Forge）|
 
-从[最新发布](https://github.com/TonyD365/theatrical-stagedesk/releases/latest)下载对应加载器的 StageDesk jar（Fabric 用 `theatrical-stagedesk-fabric-<版本>+mc1.20.1.jar`，Forge 用 `theatrical-stagedesk-forge-<版本>+mc1.20.1.jar`），和上面这些模组一起放进 `mods` 文件夹。
+从[最新发布](https://github.com/TonyD365/theatrical-stagedesk/releases/latest)下载对应加载器的 StageDesk jar（Fabric 用 `theatrical-stagedesk-fabric-<版本>+mc<MC版本>.jar`，Forge 用 `theatrical-stagedesk-forge-<版本>+mc<MC版本>.jar`，`<MC版本>` 为 `1.19.2` 或 `1.20.1`），和上面这些模组一起放进 `mods` 文件夹。
+
+**Minecraft 1.19.2：** 1.19.2 版的 Theatrical（1.0.0-alpha.3）是早期版本，没有 DMX 网络，只有一个 Universe，
+所以控台只显示一个名为 **Theatrical** 的网络，只有 Universe 1 能控制灯具；它唯一的 DMX 灯具是摇头灯（moving light）。
+控台的其他功能与 1.20.1 完全相同。
 
 ## 帮助与反馈
 
