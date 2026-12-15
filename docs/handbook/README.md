@@ -1,7 +1,7 @@
 # StageDesk Handbook source
 
 The source of *Theatrical: StageDesk Handbook*. The website publishes the PDF as
-`StageDesk-Handbook.pdf`; it is built on every deploy and never committed.
+`Theatrical-StageDesk-Handbook.pdf`; it is built on every deploy and never committed.
 
 ## Layout
 
@@ -26,8 +26,8 @@ You need Python 3 and Google Chrome or Chromium.
 
 ```sh
 pip install --require-hashes -r docs/handbook/requirements.txt
-python3 docs/handbook/build.py                  # docs/handbook/build/StageDesk-Handbook.pdf
-python3 docs/handbook/build.py ~/Handbook.pdf   # or any other output path
+python3 docs/handbook/build.py                  # docs/handbook/build/Theatrical-StageDesk-Handbook.pdf
+python3 docs/handbook/build.py ~/Theatrical-StageDesk-Handbook.pdf   # or any other output path
 ```
 
 If the browser is not found, set `CHROME` to its path.

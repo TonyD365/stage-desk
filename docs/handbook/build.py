@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Build the handbook PDF from chapters/*.html and handbook.css.
 
-Usage: python3 build.py [OUTPUT.pdf]   (default: build/StageDesk-Handbook.pdf next to this script)
+Usage: python3 build.py [OUTPUT.pdf]   (default: build/Theatrical-StageDesk-Handbook.pdf next to this script)
 Set CHROME to the browser binary if it is not found."""
 import glob, html, os, pathlib, re, shutil, subprocess, sys, tempfile
 import pymupdf
 T = os.path.dirname(os.path.abspath(__file__))
 C = os.path.join(T, "chapters")
-OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(T, "build", "StageDesk-Handbook.pdf"))
+OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(T, "build", "Theatrical-StageDesk-Handbook.pdf"))
 CSS = open(os.path.join(T, "handbook.css"), encoding="utf-8").read()
 MISSING = []
 def find_chrome():

@@ -43,7 +43,7 @@ jobs:
       - name: Build the handbook PDF
         run: |
           pip install --require-hashes -r docs/handbook/requirements.txt
-          python docs/handbook/build.py "$RUNNER_TEMP/StageDesk-Handbook.pdf"
+          python docs/handbook/build.py "$RUNNER_TEMP/Theatrical-StageDesk-Handbook.pdf"
 
   deploy:
     name: Publish the website
@@ -75,7 +75,7 @@ jobs:
       - name: Build the handbook PDF
         run: |
           pip install --require-hashes -r docs/handbook/requirements.txt
-          python docs/handbook/build.py _site/StageDesk-Handbook.pdf
+          python docs/handbook/build.py _site/Theatrical-StageDesk-Handbook.pdf
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
