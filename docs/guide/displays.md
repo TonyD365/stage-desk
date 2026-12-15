@@ -196,6 +196,8 @@ submasters of the page the fader selection wheel is on (page 1 unless it is on *
 
 **Eos audit 2 additions (batch 5).** Command History lists only commands that changed something; `Undo` greys them and a `{Redo}` row brings them back. Tapping the Intensity header of the Live Summary collapses it to intensity only. The sACN Output Viewer has a side panel (universe arrows and box, Follow Command Line, About, address, source) and the Patch Output cell shows every address value. About Channel has sections (Current Value, Background, Moves, Usage, Patch, Fixture Notes, Lamp Controls), Link and size buttons; the encoders have Home / Min / Max / Mode buttons. ML Controls blocks fold and the wheel scrolls categories. The Color Picker has xy, u'v', HS, HSB, RGB and CMY views, gel match modes (Brightest, Spectral, Hybrid) and Sort No. Snapshots can record one monitor or both. Display Setup adds Preserve Blind, Blind Next/Last target, Pop-up Nav Lock and Pop-up Magic Sheet; Cue List Index adds Partition, List Solo, List Properties and List Edit.
 
+**Eos checks (batch 6).** In the Color Picker a press just outside the chart clamps to its edge, and with a gamut triangle chosen a press outside it lands on the nearest edge point. `Effect n BPM x` works on step-based and absolute effects only; editing the cycle time removes the BPM. Holding the use or attack button on a pad, slider, encoder or fader on the monitors keeps sending, so the value follows the crosshair.
+
 **Tap:** a cue row puts `Cue n` on the command line (it adds `Cue` first unless it is already last).
 
 **Related:** `Go`, `Stop/Back`, `Record Cue n`, `Cue n Time`, `Show Control` (Tab 11).

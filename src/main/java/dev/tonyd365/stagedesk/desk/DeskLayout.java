@@ -633,7 +633,7 @@ public final class DeskLayout {
         {"CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "MIRRORIN", "MIRROROUT"}};
     /** While Query / Recall From / Address is on the line: the conditions, the sources, the check modes. */
     public static final String[][] QUERY_PAGES = {{"FULL", "OUT", "CUE", "GROUP", "SUB", "PARK"}, {"CAPTURE", "MARK", "EFFECT", "ASSERT", "BLOCK", "PART"},
-        {"ISIN", "ISNTIN", "CANBE", "OR", "LESS", "GREATER"}};
+        {"ISIN", "ISNTIN", "CANBE", "OR", "LESS", "GREATER"}, {"UNPATCH"}};
     public static final String[][] RECALL_PAGES = {{"CUE", "SUB", "PARK", "GROUP", "IP", "FP"}, {"CP", "BP", "PRESET", "ONLYLEV", "ONLYACT", "HTP"},
         {"SNEAK", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "MAKEABS"}};
     /** Blind and Highlight softkeys. */

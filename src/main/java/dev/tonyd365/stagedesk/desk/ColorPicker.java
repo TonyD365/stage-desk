@@ -38,6 +38,33 @@ public final class ColorPicker {
         return in;
     }
 
+    /** The point of triangle {@code g} nearest to (x, y): the point itself when it is inside, else the closest point of an edge. */
+    public static double[] clampToGamut(double[][] g, double x, double y) {
+        boolean neg = false, pos = false;
+        for (int k = 0; k < 3; k++) {
+            double[] a = g[k], b = g[(k + 1) % 3];
+            double cr = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+            neg |= cr < 0;
+            pos |= cr > 0;
+        }
+        if (!(neg && pos)) {
+            return new double[] {x, y};
+        }
+        double[] best = {x, y};
+        double bd = Double.MAX_VALUE;
+        for (int k = 0; k < 3; k++) {
+            double[] a = g[k], b = g[(k + 1) % 3];
+            double dx = b[0] - a[0], dy = b[1] - a[1];
+            double t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
+            double px = a[0] + t * dx, py = a[1] + t * dy, d = (px - x) * (px - x) + (py - y) * (py - y);
+            if (d < bd) {
+                bd = d;
+                best = new double[] {px, py};
+            }
+        }
+        return best;
+    }
+
     /** Linear-light RGB (0-1, brightest component 1) for a chromaticity; negatives clipped. */
     public static double[] rgb(double x, double y) {
         if (y <= 1e-4) {

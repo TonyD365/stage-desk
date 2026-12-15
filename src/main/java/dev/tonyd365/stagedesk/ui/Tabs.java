@@ -266,7 +266,7 @@ public final class Tabs {
         double chS0 = top - chH;
         // the chart
         int space = e.cpSpace;
-        root.add(Box.at(cx0, cx1, chS0, top).paint("cpChart", null).noClip().hit((x, s) -> {
+        Box.Hitter chartHit = (x, s) -> {
             double fx = Math.max(0, Math.min(1, (x - cx0) / (cx1 - cx0))), fy = Math.max(0, Math.min(1, (s - chS0) / (top - chS0)));
             switch (space) {
                 case 1 -> {
@@ -298,7 +298,10 @@ public final class Tabs {
                     return new Hit("cpick", (int) Math.round(px * 10000) * 10000 + (int) Math.round(py * 10000), null, 0, Box.DRAG);
                 }
             }
-        }));
+        };
+        // a margin round the chart: a press just outside it (the corners of a wide gamut) clamps to the edge instead of doing nothing
+        root.add(Box.at(cx0 - 0.25, cx1 + 0.25, chS0 - 0.04, top + 0.25).hit(chartHit));
+        root.add(Box.at(cx0, cx1, chS0, top).paint("cpChart", null).noClip().hit(chartHit));
         // the colour spaces (Eos Color Tools): one button each under the chart
         double sw = (cx1 - cx0) / ColorPicker.SPACES.length;
         for (int k = 0; k < ColorPicker.SPACES.length; k++) {

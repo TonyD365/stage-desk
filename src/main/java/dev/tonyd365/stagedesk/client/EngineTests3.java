@@ -169,7 +169,9 @@ final class EngineTests3 {
         // Query conditions
         e = new DeskEngine();
         fk(e, "1 AT 8 0 ENTER 2 AT 3 0 ENTER 3 AT 5 0 ENTER CLR CLR 1 THRU 3 QUERY LESS 5 0 ENTER");
-        expect("Query Less Than 50", Arrays.equals(e.selection, new int[] {1}));
+        expect("Query Less Than 50 includes equal to (Eos)", Arrays.equals(e.selection, new int[] {1, 2}));
+        fk(e, "CLR CLR 1 THRU 3 QUERY GREATER 5 0 ENTER");
+        expect("Query Greater Than 50 includes equal to (Eos)", Arrays.equals(e.selection, new int[] {0, 2}));
         fk(e, "CLR CLR 1 THRU 3 QUERY GREATER 4 0 ENTER");
         expect("Query Greater Than 40", Arrays.equals(e.selection, new int[] {0, 2}));
         fk(e, "CLR CLR 1 THRU 3 QUERY LESS 4 0 OR GREATER 7 0 ENTER");

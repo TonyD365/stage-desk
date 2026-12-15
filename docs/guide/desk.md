@@ -232,7 +232,7 @@ Five groups, each with two rows (top row first):
 | `Delete` | Deletes a cue, group, sub or palette (type what, then `Enter`). |
 | `Path` | `Cue n Path 0` (straight through RGB) or `Path 1` (around the hue circle). |
 | `Effect` | `Effect n Enter` runs effect `n` on the selection; `Effect n Out Enter` stops it. |
-| `Query` | `Query ... Enter` selects channels by what they hold (for example `Query Full`). |
+| `Query` | `Query ... Enter` selects channels by what they hold (for example `Query Full`). `Less Than` / `Greater Than` include equal to. In Patch, `Query Unpatched` selects channels without an address (`Query Unpatched Delete Enter Enter` deletes them). |
 | `Copy To` | Copies channels, cues, groups or palettes. |
 | `Recall From` | `Recall From Cue 5 Enter` loads a cue's levels into the programmer for the selection. |
 | `Go To Cue` | Starts `Cue` on the command line (the same as `Cue`). |
@@ -284,7 +284,7 @@ same as the deck key.
 | Softkey | Does |
 | --- | --- |
 | Patch | Same as the `Address Patch` key. |
-| High | Toggles Highlight (selection at the Highlight level, Setup 100 %; the rest of a Next / Last list at the Lowlight preset, Setup 15 %). |
+| High | Toggles Highlight (selection at the Highlight level, Setup 100 %; the rest of a Next / Last list at the Lowlight preset, Setup, none by default; Setup also has Highlight Rem Dim for the channels not selected). Pressing it again leaves Highlight with no Enter. |
 | Release | Blind only: takes the selected channels' data out of the Blind cue or target (in Live: `Error: Release is a Blind function`). |
 | Home | `1 Home Enter` takes parameters to home (never the intensity). |
 | Univ-, Univ+ | Choose the DMX universe (1-64). The Patch and Output Viewer displays follow it. |

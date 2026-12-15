@@ -79,6 +79,8 @@ public final class Effects {
 
     public static final class Effect {
         public int type = RELATIVE, pattern = SINE, param, size = 50, cycle = 20, steps = 4;
+        /** Beats per minute set with {BPM} (0 none); editing the cycle time removes it (Eos). */
+        public int bpm;
         /** Eos editor properties: label; entry / exit mode and time (tenths); grouping (0 = spread, else channels per group);
          * trail (-1 even, else 0-200 % of the cycle between groups); attribute flags; duration in cycles (0 infinite). */
         public String label = "";
@@ -246,6 +248,7 @@ public final class Effects {
         e.param = o.param;
         e.size = o.size;
         e.cycle = o.cycle;
+        e.bpm = o.bpm;
         e.steps = o.steps;
         e.label = o.label;
         e.entry = o.entry;
@@ -798,6 +801,9 @@ public final class Effects {
         CompoundTag c = new CompoundTag();
         c.putIntArray("a", new int[] {e.type, e.pattern, e.param, e.size, e.cycle, e.steps, e.entry, e.exit, e.entryTime, e.exitTime, e.grouping,
             e.trail, e.attrs, e.cycles});
+        if (e.bpm > 0) {
+            c.putInt("bpm", e.bpm);
+        }
         c.putString("label", e.label);
         ListTag rows = new ListTag();
         for (Step st : e.chart) {
@@ -836,6 +842,7 @@ public final class Effects {
             e.cycles = a[13];
         }
         e.label = c.getString("label");
+        e.bpm = c.getInt("bpm");
         for (Tag t : c.getList("chart", Tag.TAG_COMPOUND)) {
             CompoundTag r = (CompoundTag) t;
             Step st = new Step();
@@ -863,6 +870,13 @@ public final class Effects {
         effects.forEach((n, e) -> ef.putIntArray(Integer.toString(n), new int[] {e.type, e.pattern, e.param, e.size, e.cycle, e.steps,
             e.entry, e.exit, e.entryTime, e.exitTime, e.grouping, e.trail, e.attrs, e.cycles}));
         tag.put("effects", ef);
+        CompoundTag bp = new CompoundTag();
+        effects.forEach((n, e) -> {
+            if (e.bpm > 0) {
+                bp.putInt(Integer.toString(n), e.bpm);
+            }
+        });
+        tag.put("fxBpm", bp);
         CompoundTag ex = new CompoundTag();
         effects.forEach((n, e) -> {
             if (e.chart.isEmpty() && e.graph == null && java.util.Arrays.stream(e.vars).allMatch(x -> x == 0)) {
@@ -931,6 +945,13 @@ public final class Effects {
                     fe.cycles = a[13];
                 }
                 fe.label = tag.getCompound("fxLabels").getString(k);
+            }
+        }
+        CompoundTag fb = tag.getCompound("fxBpm");
+        for (String k : fb.getAllKeys()) {
+            Effect fe = effects.get(Integer.parseInt(k));
+            if (fe != null) {
+                fe.bpm = fb.getInt(k);
             }
         }
         CompoundTag ex = tag.getCompound("fxCharts");

@@ -2310,6 +2310,12 @@ public final class DeskEngine {
 
     /** Picks a chromaticity on the chart. */
     public void pickXY(double x, double y) {
+        if (cpGamut >= 0) {
+            // a press outside the chosen gamut triangle lands on its nearest edge point
+            double[] c = ColorPicker.clampToGamut(ColorPicker.GAMUT_XY[cpGamut], x, y);
+            x = c[0];
+            y = c[1];
+        }
         double[] c = ColorPicker.rgb(x, y);
         setColor(c[0] * 100, c[1] * 100, c[2] * 100);
     }
@@ -2344,7 +2350,7 @@ public final class DeskEngine {
      * preset) and Record Defaults (Record Confirm, Delete Confirm). */
     public int downTime = 30, focusTime = -1, colorTime = -1, beamTime = -1, markTime, preheatTime = 10;
     public boolean autoMark;
-    public int levelKey = LEVEL_KEY, plusPct = 10, minusPct = 10, remDimLevel = REMDIM_LEVEL, highlightLevel = 100, lowlightLevel = 15;
+    public int levelKey = LEVEL_KEY, plusPct = 10, minusPct = 10, remDimLevel = REMDIM_LEVEL, highlightLevel = 100, lowlightLevel = -1, highlightRemDim = -1; // Eos: with no Lowlight Preset the other channels are left alone (-1)
     public boolean recordConfirm = true, deleteConfirm = true;
     /** PSD: 0 Expanded Cue List, 1 Split PSD, 2 Fader Display; the fader page (of ten) of the Fader Display; the time shown counting
      * down (Setup > Displays > PSD Time Countdown). */
@@ -2374,7 +2380,8 @@ public final class DeskEngine {
         plusPct = minusPct = 10;
         remDimLevel = REMDIM_LEVEL;
         highlightLevel = 100;
-        lowlightLevel = 15;
+        lowlightLevel = -1;
+        highlightRemDim = -1;
         recordConfirm = deleteConfirm = true;
         updateMode = 0;
         refLabels = groupBy5 = highContrast = true;
@@ -2397,7 +2404,7 @@ public final class DeskEngine {
         {"sneakTime", "User", "Manual Control: Sneak Time"}, {"levelKey", "User", "Manual Control: Level"},
         {"plusPct", "User", "Manual Control: Plus %"}, {"minusPct", "User", "Manual Control: Minus %"},
         {"remDimLevel", "User", "Manual Control: Rem Dim Level"}, {"highlightLevel", "User", "Manual Control: Highlight Level"},
-        {"lowlightLevel", "User", "Manual Control: Lowlight Preset"},
+        {"lowlightLevel", "User", "Manual Control: Lowlight Preset"}, {"highlightRemDim", "User", "Manual Control: Highlight Rem Dim"},
         {"recordConfirm", "User", "Record Defaults: Record Confirm"}, {"deleteConfirm", "User", "Record Defaults: Delete Confirm"},
         {"updateMode", "User", "Record Defaults: Update Mode"},
         {"refLabels", "User", "Displays: Show Reference Labels"}, {"psdCountdown", "User", "Displays: PSD Time Countdown"},
@@ -2426,7 +2433,8 @@ public final class DeskEngine {
             case "minusPct" -> minusPct + "%";
             case "remDimLevel" -> remDimLevel + "%";
             case "highlightLevel" -> highlightLevel + "%";
-            case "lowlightLevel" -> lowlightLevel + "%";
+            case "lowlightLevel" -> lowlightLevel < 0 ? "None" : lowlightLevel + "%";
+            case "highlightRemDim" -> highlightRemDim < 0 ? "Off" : highlightRemDim + "%";
             case "recordConfirm" -> recordConfirm ? "Yes" : "No";
             case "deleteConfirm" -> deleteConfirm ? "Yes" : "No";
             case "updateMode" -> UPDATE_MODES[updateMode];
@@ -2463,7 +2471,8 @@ public final class DeskEngine {
             case "minusPct" -> minusPct = nextPct(minusPct);
             case "remDimLevel" -> remDimLevel = nextPct(remDimLevel);
             case "highlightLevel" -> highlightLevel = nextPct(highlightLevel);
-            case "lowlightLevel" -> lowlightLevel = nextPct(lowlightLevel);
+            case "lowlightLevel" -> lowlightLevel = lowlightLevel >= 100 ? -1 : nextPct(lowlightLevel);
+            case "highlightRemDim" -> highlightRemDim = highlightRemDim >= 100 ? -1 : nextPct(highlightRemDim);
             case "recordConfirm" -> recordConfirm = !recordConfirm;
             case "deleteConfirm" -> deleteConfirm = !deleteConfirm;
             case "updateMode" -> updateMode = (updateMode + 1) % UPDATE_MODES.length;
@@ -5780,8 +5789,11 @@ public final class DeskEngine {
                     return hiTemp >= 0 ? hiTemp : highlightLevel;
                 }
             }
-            if (walkList.length > 1 && contains(walkList, ch)) {
+            if (lowlightLevel >= 0 && walkList.length > 1 && contains(walkList, ch)) {
                 return lowlightLevel; // Eos: the rest of the list at the lowlight preset while Next/Last step through it
+            }
+            if (highlightRemDim >= 0) {
+                return Math.min(v, highlightRemDim); // Eos Setup {Highlight Rem Dim}: the channels not selected drop to it
             }
         }
         return v;
@@ -8447,7 +8459,13 @@ public final class DeskEngine {
             case "UNIV+" -> universe = Math.min(63, universe + 1);
             case "HILITE" -> {
                 // {Highlight} [Enter] enters (and leaves) Highlight mode; with a selection already typed it ends itself
-                if (!tokens.isEmpty() && tokens.get(tokens.size() - 1).equals("HILITE")) {
+                if (highlight && tokens.isEmpty()) {
+                    // Eos: [High] while in Highlight leaves it, no [Enter] needed
+                    highlight = false;
+                    hiTemp = -1;
+                    walkList = new int[0];
+                    message = "Highlight off";
+                } else if (!tokens.isEmpty() && tokens.get(tokens.size() - 1).equals("HILITE")) {
                     tokens.remove(tokens.size() - 1);
                 } else {
                     tokens.add("HILITE");
@@ -9357,7 +9375,7 @@ public final class DeskEngine {
                 }
             } else if (remdim >= 0) {
                 remDimCommand(t, remdim);
-            } else if (patchMode && !t.contains("PART") && t.stream().anyMatch(PATCH_ATTRS::contains)) {
+            } else if (patchMode && !t.contains("PART") && !t.contains("QUERY") && t.stream().anyMatch(PATCH_ATTRS::contains)) {
                 patchAttr(t);
             } else if (!t.isEmpty() && t.get(t.size() - 1).equals("CAPTURE") && t.size() > 1) {
                 // {chans} {Focus} [Capture] [Enter]: captures those parameters only
@@ -9501,8 +9519,20 @@ public final class DeskEngine {
                 int qi = t.indexOf("QUERY");
                 int[] within = qi > 0 ? parseSelection(new ArrayList<>(t.subList(0, qi))) : null;
                 queryWithin = within;
-                query(t.subList(qi + 1, t.size()));
-                queryWithin = null;
+                boolean qdel = patchMode && t.get(t.size() - 1).equals("DEL");
+                try {
+                    query(t.subList(qi + 1, qdel ? t.size() - 1 : t.size()));
+                } finally {
+                    queryWithin = null;
+                }
+                if (qdel) { // Eos: [Query] {Unpatched} [Delete] [Enter] [Enter]
+                    if (!confirmed && deleteConfirm) {
+                        confirmLine = new ArrayList<>(lastLine);
+                        message = "Delete " + selection.length + " queried channels? [Enter] to confirm";
+                        return;
+                    }
+                    deleteChannels(selection);
+                }
             } else if (recall >= 0) {
                 // {chans} {Focus} [Recall From] source {Color}: only those parameters; no channels: the source's channels
                 List<String> rhead = new ArrayList<>(t.subList(0, recall));
@@ -9726,7 +9756,13 @@ public final class DeskEngine {
                     if (bpm < 1 || bpm > 1000) {
                         throw new IllegalArgumentException("BPM 1-1000");
                     }
-                    fx.effects.get(n).cycle = (int) Math.max(1, Math.round(600 / bpm));
+                    Effects.Effect be = fx.effects.get(n);
+                    if (be.type != Effects.STEP && be.type != Effects.ABSOLUTE) {
+                        // Eos: BPM can be set for step-based and absolute effects only
+                        throw new IllegalArgumentException("BPM: step-based and absolute effects only");
+                    }
+                    be.cycle = (int) Math.max(1, Math.round(600 / bpm) * (be.type == Effects.STEP ? Math.max(1, be.steps) : 1));
+                    be.bpm = (int) Math.round(bpm);
                     message = "Effect " + n + " at " + (int) bpm + " BPM";
                     return;
                 }
@@ -13083,6 +13119,7 @@ public final class DeskEngine {
         tag.putString("blindKind", blindKind);
         tag.putInt("aboutCh", aboutCh);
         tag.putString("aboutTarget", aboutTarget);
+        tag.putInt("hiRemDim", highlightRemDim);
         tag.putIntArray("setupTimes", new int[] {cueTime, backTime, goToTime, sneakTime});
         tag.putIntArray("setup2", new int[] {downTime, focusTime, colorTime, beamTime, markTime, preheatTime, autoMark ? 1 : 0, levelKey,
             plusPct, minusPct, remDimLevel, highlightLevel, lowlightLevel, recordConfirm ? 1 : 0, deleteConfirm ? 1 : 0});
@@ -13651,6 +13688,7 @@ public final class DeskEngine {
             recordConfirm = s2[13] != 0;
             deleteConfirm = s2[14] != 0;
         }
+        highlightRemDim = tag.contains("hiRemDim") ? tag.getInt("hiRemDim") : -1;
         patchByAddress = tag.getBoolean("patchByAddr");
         msPick = tag.contains("msPick") ? tag.getInt("msPick") : -1;
         for (String[] k : new String[][] {{"subUp"}, {"subDwell"}, {"subDown"}}) {
@@ -14159,7 +14197,7 @@ public final class DeskEngine {
                 if (c.get(0).equals("LESS") || c.get(0).equals("GREATER")) {
                     int lv = level(c.subList(1, c.size()));
                     for (int ch = 0; ch < CHANNELS; ch++) {
-                        set[ch] = c.get(0).equals("LESS") ? Math.round(output(ch)) < lv : Math.round(output(ch)) > lv;
+                        set[ch] = c.get(0).equals("LESS") ? Math.round(output(ch)) <= lv : Math.round(output(ch)) >= lv; // Eos: both include "equal to"
                     }
                 } else if (c.get(0).equals("CANBE")) {
                     List<String> pc = new ArrayList<>(c.subList(1, c.size()));
@@ -14201,7 +14239,7 @@ public final class DeskEngine {
     }
 
     private static boolean isCondition(String x) {
-        return java.util.Set.of("FULL", "OUT", "CUE", "GROUP", "SUB", "PARK", "CAPTURE", "MARK", "ASSERT", "EFFECT", "BLOCK", "PART", "AT").contains(x) || palKind(x) >= 0;
+        return java.util.Set.of("FULL", "OUT", "CUE", "GROUP", "SUB", "PARK", "CAPTURE", "MARK", "ASSERT", "EFFECT", "BLOCK", "PART", "AT", "UNPATCH").contains(x) || palKind(x) >= 0;
     }
 
     /** The channels one simple condition selects (not narrowed by the line's own channel list when {@code raw}). */
@@ -14228,6 +14266,8 @@ public final class DeskEngine {
                 case "ATLEVEL" -> Math.round(output(ch)) == n;
                 case "FULL" -> Math.round(output(ch)) >= 100;
                 case "OUT" -> patch[ch] > 0 && Math.round(output(ch)) == 0;
+                // Eos: {Unpatched} works only in Patch; channels that exist (have a type or data) but have no address
+                case "UNPATCH" -> patchMode && patch[ch] == 0 && (type[ch] != 0 || prog[ch] >= 0 || chParts.containsKey(c));
                 case "CUE" -> qc != null && qc.expl[ch];
                 case "GROUP" -> g != null && contains(g, ch);
                 case "SUB" -> subContent[qsub][ch] != 0 || java.util.stream.IntStream.range(0, NP).anyMatch(q -> sp(qsub)[c * NP + q] >= 0);

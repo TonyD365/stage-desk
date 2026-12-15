@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Eos checks (batch 6)
+- Query: `Less Than` and `Greater Than` include equal to (Eos). In Patch, `Query {Unpatched}` selects the channels that exist but have no address, and `Query Unpatched Delete Enter Enter` deletes them.
+- Highlight: pressing `Highlight` while in Highlight leaves it with no `Enter`. Setup > User > Manual Control has **Highlight Rem Dim** (channels not selected drop to it while in Highlight; Off by default). With no Lowlight Preset the rest of a Next / Last list is left alone (the default used to be 15 %); Lowlight Preset cycles through None and 0-100 %.
+- Effect BPM: `Effect n BPM x` works on step-based and absolute effects only (Eos); a step effect runs one step per beat. Editing the cycle time removes the BPM. The effect list and editor show the BPM.
+- Color Picker: a press just outside the chart now clamps to the edge instead of doing nothing (the corners of the wide gamuts), and with a gamut triangle chosen a press outside it lands on the nearest edge point.
+- Holding the use or attack button on a pad, slider, encoder or fader (anything that follows a drag) on the monitors in the world now sends a sample every tick, so the value follows the crosshair.
+
 ### Eos audit 2, batch 5 (displays)
 - Browser: the Browser is the Central Information Area on monitor 2, not Tab 42 (`Displays` > `Browser`, or the `Displays` key; `Displays` again closes it). It holds File, Setup, Clear and **Record Target Lists** (Groups, Palettes, Presets, Subs, Macros, Snapshots, Effects, Curves, Magic Sheets, blue header). Tab 41 (Video Stream) and Tab 42 are gone.
 - Home (C5): the Displays list has four parts, Displays / Controls, Layout Options (close all tabs, reset this workspace, reset all, swap monitors), Monitor Snapshots and four Workspaces.

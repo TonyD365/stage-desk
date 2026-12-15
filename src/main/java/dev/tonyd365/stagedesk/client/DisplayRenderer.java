@@ -3217,7 +3217,7 @@ final class DisplayRenderer {
             rows.add(new String[] {"Pattern", dev.tonyd365.stagedesk.desk.Effects.PATTERNS[ef.pattern]});
             rows.add(new String[] {"Param", dev.tonyd365.stagedesk.desk.Effects.PARAMS[ef.param]});
             rows.add(new String[] {"Size", ef.size + "%"});
-            rows.add(new String[] {"Cycle", time(ef.cycle)});
+            rows.add(new String[] {"Cycle", time(ef.cycle) + (ef.bpm > 0 ? "  " + ef.bpm + " BPM" : "")});
         } else {
             for (int i = 0; i < ef.chart.size(); i++) {
                 var st = ef.chart.get(i);
@@ -3284,7 +3284,7 @@ final class DisplayRenderer {
             // F10: source (Man / cue list / sub), rate as the cycle time and BPM, size, shape
             String src = run.src() == 0 ? "Man" : run.src() > 0 ? "Cue " + run.src() : "Sub " + (-run.src());
             r.add(new String[] {Integer.toString(run.effect()), f == null ? "?" : dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type], src,
-                Integer.toString(run.chans().length), f == null ? "" : time(f.cycle) + "s " + Math.round(600F / Math.max(1, f.cycle)) + "bpm",
+                Integer.toString(run.chans().length), f == null ? "" : time(f.cycle) + "s " + (f.bpm > 0 ? f.bpm : Math.round(600F / Math.max(1, f.cycle))) + "bpm",
                 f == null ? "" : f.size + "%", f == null || !dev.tonyd365.stagedesk.desk.Effects.relative(f.type) ? ""
                 : dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern], (e.fx.ticks < run.start() ? "delay " + (run.start() - e.fx.ticks + 19) / 20 + "s" : (e.fx.ticks - run.start()) / 20 + "s")});
         }

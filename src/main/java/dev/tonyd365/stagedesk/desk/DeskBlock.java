@@ -980,7 +980,10 @@ public class DeskBlock extends BaseEntityBlock {
                         }
                         case 4 -> fx.param = (fx.param + 1) % Effects.PARAMS.length;
                         case 5 -> fx.size = fx.size >= 200 ? 25 : fx.size + 25;
-                        case 6 -> fx.cycle = fx.cycle >= 600 ? 5 : fx.cycle * 2;
+                        case 6 -> {
+                            fx.cycle = fx.cycle >= 600 ? 5 : fx.cycle * 2;
+                            fx.bpm = 0; // Eos: editing the cycle time removes the BPM
+                        }
                         case 7 -> fx.entry = (fx.entry + 1) % Effects.ENTRY.length;
                         case 8 -> fx.exit = (fx.exit + 1) % Effects.EXIT.length;
                         case 9 -> fx.grouping = (fx.grouping + 1) % 5;
@@ -1341,7 +1344,10 @@ public class DeskBlock extends BaseEntityBlock {
                 case 1 -> ef.pattern = (ef.pattern + 1) % Effects.PATTERNS.length;
                 case 2 -> ef.param = (ef.param + 1) % Effects.PARAMS.length;
                 case 3 -> ef.size = ef.size >= 200 ? 25 : ef.size + 25;
-                case 4 -> ef.cycle = ef.cycle >= 600 ? 5 : ef.cycle * 2;
+                case 4 -> {
+                    ef.cycle = ef.cycle >= 600 ? 5 : ef.cycle * 2;
+                    ef.bpm = 0; // Eos: editing the cycle time removes the BPM
+                }
                 default -> {
                     int v = row - 6;
                     if (v >= 0 && v < Effects.VARS) {

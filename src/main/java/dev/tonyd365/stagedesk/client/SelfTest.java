@@ -108,6 +108,28 @@ public final class SelfTest {
             mc.player.setPos(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0).position());
             mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(1 - gu / 16, y + hh / 16, dd / 16));
             log("client click sent: {}", DeskHud.use());
+        } else if (stage == 2 && tick >= 101 && tick <= 108) {
+            // a held button: each tick the crosshair is on another point of the chart and a sample is sent
+            double[] xs = {0.12, 0.30, 0.45, 0.60, 0.70, 0.55, 0.35, 0.2};
+            double px = xs[tick - 101], py = tick == 108 ? 0.7 : 0.3 + 0.05 * (tick - 101);
+            double[] ch0 = chartAt0;
+            double gu = DeskLayout.S1_U0 + ch0[0] + px / dev.tonyd365.stagedesk.desk.ColorPicker.XMAX * (ch0[1] - ch0[0]);
+            double gsv = ch0[2] + py / dev.tonyd365.stagedesk.desk.ColorPicker.YMAX * (ch0[3] - ch0[2]);
+            double dd = DeskLayout.SCR_D0 + DeskLayout.SCR_DD * gsv, hh = DeskLayout.SCR_H0 + DeskLayout.SCR_DH * gsv;
+            mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(1 - gu / 16, y + hh / 16, dd / 16));
+            boolean sent = DeskHud.holdSample(true);
+            if (tick == 101) {
+                heldSent = 0;
+                heldSeen.clear();
+            }
+            heldSent += sent ? 1 : 0;
+            server.execute(() -> {
+                var pe = desk(server.overworld()).engine;
+                heldSeen.add(Math.round(pe.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED]) * 1000 + Math.round(pe.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.GREEN]));
+            });
+        } else if (stage == 2 && tick == 109) {
+            server.execute(() -> expect("Held button on a drag-flagged chart: samples sent every tick and the value follows the crosshair",
+                    heldSent >= 6 && new java.util.HashSet<>(heldSeen).size() > 2));
         } else if (stage == 2 && tick == 110) {
             server.execute(() -> {
                 var e = desk(server.overworld()).engine;
@@ -970,6 +992,8 @@ public final class SelfTest {
     }
 
     private static double[] chartAt0;
+    private static int heldSent;
+    private static final List<Integer> heldSeen = new ArrayList<>();
 
     static void expect(String what, boolean ok) {
         log("{}: {}", what, ok ? "ok" : "WRONG");
@@ -2471,13 +2495,23 @@ public final class SelfTest {
             expect("Highlight At 50: a temporary highlight level", e.highlight && Math.round(e.output(316)) == 50);
             keys(d, "HILITE ENTER");
             expect("Highlight Enter leaves it", !e.highlight && e.hiTemp == -1);
+            keys(d, "HILITE ENTER");
+            expect("Highlight Enter enters it", e.highlight);
+            e.highlightRemDim = 20;
+            e.prog[0] = 80;
+            expect("Highlight Rem Dim (Setup): a channel not selected drops to it", Math.round(e.output(0)) == 20);
+            e.highlightRemDim = -1;
+            e.prog[0] = -1;
+            keys(d, "HILITE");
+            expect("[Highlight] alone leaves Highlight, no Enter (Eos)", !e.highlight);
             keys(d, "CHAN 3 2 0 THRU 3 2 2 ENTER");
             keys(d, "NEXT");
             e.tokens.clear();
             keys(d, "HILITE ENTER");
-            expect("Highlight in a Next walk: the list sits at the lowlight preset", Math.round(e.output(319)) == 100 && Math.round(e.output(320)) == e.lowlightLevel);
+            expect("Highlight in a Next walk, no Lowlight Preset: the rest of the list is left alone", Math.round(e.output(319)) == 100 && Math.round(e.output(320)) == 0 && e.lowlightLevel == -1);
+            e.lowlightLevel = 15;
             e.setupTap("lowlightLevel");
-            expect("Lowlight Preset is a Setup value", Math.round(e.output(320)) == e.lowlightLevel && e.lowlightLevel != 15);
+            expect("Lowlight Preset is a Setup value: the list sits at it", Math.round(e.output(320)) == e.lowlightLevel && e.lowlightLevel == 20);
             keys(d, "HILITE ENTER");
             e.resetSetup();
             keys(d, "CLR");
