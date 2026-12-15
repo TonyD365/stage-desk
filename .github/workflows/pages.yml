@@ -11,12 +11,14 @@ on:
       - "site/**"
       - "docs/**"
       - "scripts/build_wiki_site.py"
+      - "fixture-packs/**"
       - ".github/workflows/pages.yml"
   pull_request:
     branches: [main]
     paths:
       - "docs/handbook/**"
       - "docs/images/**"
+      - "fixture-packs/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -44,6 +46,8 @@ jobs:
         run: |
           pip install --require-hashes -r docs/handbook/requirements.txt
           python docs/handbook/build.py "$RUNNER_TEMP/Theatrical-StageDesk-Handbook.pdf"
+      - name: Check the committed fixture pack zips are up to date
+        run: python fixture-packs/build.py --check
 
   deploy:
     name: Publish the website
@@ -76,6 +80,8 @@ jobs:
         run: |
           pip install --require-hashes -r docs/handbook/requirements.txt
           python docs/handbook/build.py _site/Theatrical-StageDesk-Handbook.pdf
+      - name: Build the fixture pack zips
+        run: python fixture-packs/build.py _site/fixture-packs
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:

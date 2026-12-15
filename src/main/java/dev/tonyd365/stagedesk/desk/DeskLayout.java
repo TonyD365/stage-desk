@@ -363,6 +363,9 @@ public final class DeskLayout {
     public static final String[] ML_RAIL_NAMES = {"Intens", "Focus", "Color", "Form", "Image", "Shutter"};
     /** The Image block's gobo select: slots across the Gobo range (slot 0 = open). */
     public static final int GOBO_SLOTS = 8;
+    /** A fixture with named gobo entries: pictures in this many columns and rows, the scroll bar from this share of the width. */
+    public static final int GOBO_COLS = 4, GOBO_ROWS = 2;
+    public static final double GOBO_BAR = 0.92;
 
     /** One thing on ML Controls: what it is, which category page or parameter, where. */
     public record MlCell(String kind, int page, int q, double x0, double x1, double s0, double s1) {

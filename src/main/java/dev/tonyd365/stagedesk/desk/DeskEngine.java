@@ -49,9 +49,63 @@ public final class DeskEngine {
     public static final int[] HOME = {50, 50, 100, 100, 100, 50, 0, 100, 50, 0, 0, 50, 0};
     /** A DMX slot that carries intensity rather than a parameter. */
     public static final int INT = -1;
+    /** A DMX slot the fixture has but the desk does not drive (always 0). */
+    public static final int SPARE = -2;
+    /** The slot code of the fine (low) byte of a 16-bit parameter; {@code INT} gives -99. */
+    public static int fineOf(int param) {
+        return -100 - param;
+    }
+    public static boolean isFine(int slot) {
+        return slot <= -99;
+    }
+    /** The parameter a slot carries (INT, 0..NP-1) or SPARE: the fine byte of a parameter belongs to that parameter. */
+    public static int paramOf(int slot) {
+        return isFine(slot) ? -100 - slot : slot;
+    }
+    /** Display name of a slot: "Intensity", "Spare", a parameter, or "Pan Fine". */
+    public static String slotName(int slot) {
+        if (slot == SPARE) {
+            return "Spare";
+        }
+        int q = paramOf(slot);
+        return (q == INT ? "Intensity" : q == FOCUS ? "Zoom" : PARAMS[q]) + (isFine(slot) ? " Fine" : "");
+    }
 
     /** A fixture type: its name, the Theatrical block it matches (or null), and what each DMX slot carries. */
-    public record FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges) {
+    /** One position of a gobo wheel: its name, the DMX values (low to high) that select it, and a picture id ("namespace:name", or empty). */
+    public record GoboEntry(String name, int lo, int hi, String image) {
+    }
+
+    public record FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges, List<GoboEntry> gobos) {
+        public FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges) {
+            this(name, fixtureId, slots, maker, model, mode, ranges, List.of());
+        }
+
+        /** The index of the gobo entry a DMX value (0-255) selects, or -1. */
+        public int goboAt(int dmx) {
+            for (int i = 0; i < gobos.size(); i++) {
+                if (dmx >= gobos.get(i).lo() && dmx <= gobos.get(i).hi()) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /** The Gobo position (0-100 %) that sends a DMX value inside entry i, as near its middle as whole percents allow. */
+        public int goboPercent(int i) {
+            GoboEntry g = gobos.get(i);
+            int mid = (g.lo() + g.hi()) / 2, best = Math.round(mid * 100F / 255), bestD = Integer.MAX_VALUE;
+            for (int pct = 0; pct <= 100; pct++) {
+                int dmx = Math.round(pct * 255 / 100F);
+                int d = Math.abs(dmx - mid);
+                if (dmx >= g.lo() && dmx <= g.hi() && d < bestD) {
+                    best = pct;
+                    bestD = d;
+                }
+            }
+            return best;
+        }
+
         public FixtureType(String name, String fixtureId, int[] slots) {
             this(name, fixtureId, slots, "Generic", name, "", null);
         }
@@ -65,6 +119,21 @@ public final class DeskEngine {
         public String full() {
             return maker.equals("Generic") ? name : maker + " " + model + (mode.isEmpty() ? "" : " (" + mode + ")");
         }
+        /** The stable id saved shows use: maker|model|mode. */
+        public String id() {
+            return maker + "|" + model + "|" + mode;
+        }
+
+        /** True when the fixture sends the fine byte of a parameter (16-bit). */
+        public boolean hasFine(int param) {
+            for (int x : slots) {
+                if (x == fineOf(param)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public boolean has(int param) {
             for (int x : slots) {
                 if (x == param) {
@@ -75,7 +144,7 @@ public final class DeskEngine {
         }
     }
 
-    public static final List<FixtureType> LIBRARY = List.of(
+    public static final List<FixtureType> BUILTIN = List.of(
         new FixtureType("Dimmer", null, new int[] {INT}),
         new FixtureType("LED Fresnel", "theatrical:fresnel", new int[] {INT, RED, GREEN, BLUE}),
         new FixtureType("LED Panel", "theatrical:led_panel", new int[] {INT, RED, GREEN, BLUE}),
@@ -110,6 +179,81 @@ public final class DeskEngine {
         fx("Vari-Lite", "VL3500 Spot", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}, rg(FOCUS, 14, 42)),
         // Theatrical: Extra Lights, Mac VIP 10ch - Extended: the mod's own slot order (the last three are spare focus slots)
         fx("Theatrical Extra Lights", "Mac VIP", "10ch Extended", new int[] {INT, RED, GREEN, BLUE, FOCUS, PAN, TILT, FOCUS, FOCUS, FOCUS}, null));
+
+    /**
+     * The fixture library: the built-in entries (fixed order, shows from before profiles store their index) followed
+     * by the profiles loaded from data files, see {@link FixtureProfiles}. Replaced once, at startup.
+     */
+    public static volatile List<FixtureType> LIBRARY = BUILTIN;
+
+    /** Every desk engine alive, so a new library can renumber their types (by id) without losing any. */
+    private static final java.util.Set<DeskEngine> ENGINES = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
+
+    /** Types a channel has in its show that the library lacks for now (channel to id): kept so they come back with the library. */
+    private final TreeMap<Integer, String> lostType = new TreeMap<>();
+
+    /**
+     * Replaces the library (startup, or the client's resource reload). Every engine's channel and part types move to
+     * the same fixtures by id; a type that is gone becomes a Dimmer but its id is remembered and saved, and it comes
+     * back when a later library has it again.
+     */
+    public static void setLibrary(List<FixtureType> lib) {
+        List<FixtureType> old = LIBRARY;
+        LIBRARY = lib;
+        synchronized (ENGINES) {
+            for (DeskEngine e : ENGINES) {
+                e.remapTypes(old, lib);
+            }
+        }
+    }
+
+    private void remapTypes(List<FixtureType> old, List<FixtureType> lib) {
+        for (int c = 0; c < CHANNELS; c++) {
+            String id = lostType.containsKey(c) && type[c] == 0 ? lostType.get(c) : type[c] > 0 && type[c] < old.size() ? old.get(type[c]).id() : null;
+            if (id != null) {
+                int i = indexOfId(id);
+                type[c] = Math.max(0, i);
+                if (i < 0) {
+                    lostType.put(c, id);
+                } else {
+                    lostType.remove(c);
+                }
+            }
+        }
+        chParts.forEach((ch, ps) -> ps.forEach((pn, v) -> {
+            if (v[0] > 0 && v[0] < old.size()) {
+                v[0] = Math.max(0, indexOfId(old.get(v[0]).id()));
+            }
+        }));
+    }
+
+    /** Gobo page of the Image tool: the first visible row of entries. */
+    public int goboRow;
+
+    /** The library index of a stable id (maker|model|mode), or -1. */
+    public static int indexOfId(String id) {
+        List<FixtureType> lib = LIBRARY;
+        for (int i = 0; i < lib.size(); i++) {
+            if (lib.get(i).id().equals(id)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Fixture types a loaded show names that the library does not have (shown in the message line). */
+    private final java.util.TreeSet<String> missingTypes = new java.util.TreeSet<>();
+
+    private int resolveType(String id, int idx) {
+        if (id == null || id.isEmpty()) {
+            return idx;
+        }
+        int i = indexOfId(id);
+        if (i < 0) {
+            missingTypes.add(id.replace('|', ' ').trim());
+        }
+        return Math.max(0, i);
+    }
 
     private static double[][] rg(int q, double min, double max) {
         double[][] r = new double[NP][];
@@ -1620,6 +1764,12 @@ public final class DeskEngine {
 
     /** A unit value for display: one decimal when the range is small (Zoom of a Sharpy), else whole. */
     public String unitText(int ch, int q, float pct) {
+        if (q == GOBO && ch >= 0 && ch < CHANNELS && !fixture(ch).gobos().isEmpty()) {
+            int gi = fixture(ch).goboAt(Math.round(pct * 255 / 100F));
+            if (gi >= 0) {
+                return fixture(ch).gobos().get(gi).name();
+            }
+        }
         double[] r = unitRange(ch, q);
         double v = pctToUnit(ch, q, pct);
         return r[1] - r[0] < 10 ? String.format("%.1f", v) : Long.toString(Math.round(v));
@@ -3667,6 +3817,7 @@ public final class DeskEngine {
             }
         } else {
             type[pickCh] = idx;
+            lostType.remove(pickCh);
             int over = overlapping(pickCh).length;
             message = "Chan " + (pickCh + 1) + ": " + fixture(pickCh).name()
                 + (over > 0 ? " (overlaps " + over + " channel" + (over == 1 ? "" : "s") + ")" : "");
@@ -3971,6 +4122,7 @@ public final class DeskEngine {
                 }
                 for (int ch : chans) {
                     type[ch] = hasNum ? n - 1 : (type[ch] + 1) % LIBRARY.size();
+                    lostType.remove(ch);
                 }
                 message = "Type " + (type[chans[0]] + 1) + ": " + fixture(chans[0]).full() + " (" + channelRange(chans) + ")";
             }
@@ -5537,6 +5689,7 @@ public final class DeskEngine {
     public int fadeTicks;
 
     public DeskEngine() {
+        ENGINES.add(this);
         releaseLevels();
         for (int i = 0; i < CHANNELS; i++) {
             patch[i] = i + 1;
@@ -6204,25 +6357,38 @@ public final class DeskEngine {
             if (!ft.has(STROBE) && !strobeOpen(ch)) {
                 lvl = 0; // no shutter channel on the fixture: the strobe chops its intensity
             }
-            int v;
-            if (slots[k] == INT) {
-                v = Math.round(lvl * 255 / 100F);
-            } else if (!ft.has(INT) && category(slots[k]) == 1) {
+            int sk = slots[k];
+            if (sk == SPARE) {
+                continue;
+            }
+            int q0 = paramOf(sk);
+            float pct;
+            if (q0 == INT) {
+                pct = lvl;
+            } else if (!ft.has(INT) && category(q0) == 1) {
                 // no dimmer channel: the colour is scaled by the channel's intensity (virtual intensity)
-                v = Math.round(paramLive(ch, slots[k]) * lvl / 100F * 255 / 100F);
-            } else if (slots[k] == FOCUS && !ft.has(IRIS)) {
+                pct = paramLive(ch, q0) * lvl / 100F;
+            } else if (q0 == FOCUS && !ft.has(IRIS)) {
                 // no iris channel: closing the iris narrows the beam
-                v = Math.round(paramLive(ch, FOCUS) * (0.15F + 0.85F * paramLive(ch, IRIS) / 100F) * 255 / 100F);
+                pct = paramLive(ch, FOCUS) * (0.15F + 0.85F * paramLive(ch, IRIS) / 100F);
             } else {
-                int src = slots[k];
+                int src = q0;
                 if (swapPT[ch] && (src == PAN || src == TILT)) {
                     src = src == PAN ? TILT : PAN; // Swap P/T: the pan slot carries tilt and the other way round
                 }
                 float pv = paramLive(ch, src);
-                if (slots[k] == PAN && invertPan[ch] || slots[k] == TILT && invertTilt[ch]) {
+                if (q0 == PAN && invertPan[ch] || q0 == TILT && invertTilt[ch]) {
                     pv = 100 - pv;
                 }
-                v = Math.round(pv * 255 / 100F);
+                pct = pv;
+            }
+            int v;
+            if (isFine(sk)) {
+                v = Math.round(Math.max(0F, Math.min(100F, pct)) * 65535 / 100F) & 0xFF;
+            } else if (ft.hasFine(q0)) {
+                v = Math.round(Math.max(0F, Math.min(100F, pct)) * 65535 / 100F) >> 8;
+            } else {
+                v = Math.round(pct * 255 / 100F);
             }
             out[a - 1] = (byte) Math.max(v, Byte.toUnsignedInt(out[a - 1]));
         }
@@ -6472,6 +6638,22 @@ public final class DeskEngine {
             }
             case 3 -> setParam(STROBE, u < 0.08 ? 0 : pu);
             case 4 -> {
+                FixtureType gft = selection.length > 0 ? fixture(selection[0]) : null;
+                if (gft != null && !gft.gobos().isEmpty()) {
+                    int rowsAll = (gft.gobos().size() + DeskLayout.GOBO_COLS - 1) / DeskLayout.GOBO_COLS, maxRow = Math.max(0, rowsAll - DeskLayout.GOBO_ROWS);
+                    goboRow = Math.max(0, Math.min(maxRow, goboRow));
+                    if (u >= DeskLayout.GOBO_BAR) {
+                        goboRow = Math.max(0, Math.min(maxRow, goboRow + (v >= 0.5 ? -1 : 1)));
+                        return;
+                    }
+                    int col = Math.min(DeskLayout.GOBO_COLS - 1, (int) (u / DeskLayout.GOBO_BAR * DeskLayout.GOBO_COLS));
+                    int gi = (goboRow + (v >= 0.5 ? 0 : 1)) * DeskLayout.GOBO_COLS + col;
+                    if (gi < gft.gobos().size()) {
+                        setParam(GOBO, gft.goboPercent(gi));
+                        message = "Gobo: " + gft.gobos().get(gi).name();
+                    }
+                    return;
+                }
                 int cols = DeskLayout.GOBO_SLOTS / 2;
                 int slot = Math.min(cols - 1, (int) (u * cols)) + (v >= 0.5 ? 0 : cols);
                 setParam(GOBO, Math.round(slot * 100F / (DeskLayout.GOBO_SLOTS - 1)));
@@ -13391,6 +13573,15 @@ public final class DeskEngine {
         tag.putIntArray("patch", patch);
         tag.putBoolean("patchAbs", true);
         tag.putIntArray("type", type);
+        CompoundTag tid = new CompoundTag();
+        for (int c = 0; c < CHANNELS; c++) {
+            if (type[c] != 0) {
+                tid.putString(Integer.toString(c), fixture(c).id());
+            } else if (lostType.containsKey(c)) {
+                tid.putString(Integer.toString(c), lostType.get(c)); // a type the library lacks right now stays in the show
+            }
+        }
+        tag.put("typeId", tid); // shows name the fixture type, the index above is only read when there is no id
         tag.putInt("encPage", encPage);
         tag.putInt("mlStart", mlStart);
         tag.putInt("mlFold", mlFold);
@@ -13518,6 +13709,9 @@ public final class DeskEngine {
         CompoundTag cp = new CompoundTag();
         chParts.forEach((ch, ps) -> ps.forEach((pn, v) -> cp.putIntArray(ch + "." + pn, v)));
         tag.put("chParts", cp);
+        CompoundTag cpi = new CompoundTag();
+        chParts.forEach((ch, ps) -> ps.forEach((pn, v) -> cpi.putString(ch + "." + pn, LIBRARY.get(Math.max(0, Math.min(LIBRARY.size() - 1, v[0]))).id())));
+        tag.put("chPartIds", cpi);
         tag.putInt("collapsedCats", collapsedCats);
         tag.putBoolean("sumIntensity", sumIntensity);
         tag.putIntArray("macroEdit", new int[] {macroEdit, macroCursor});
@@ -13830,6 +14024,18 @@ public final class DeskEngine {
         }
         copy(tag.getIntArray("patch"), patch);
         copy(tag.getIntArray("type"), type);
+        missingTypes.clear();
+        lostType.clear();
+        CompoundTag tid = tag.getCompound("typeId");
+        for (String k : tid.getAllKeys()) {
+            int c = Integer.parseInt(k);
+            if (c >= 0 && c < CHANNELS) {
+                type[c] = resolveType(tid.getString(k), type[c]);
+                if (type[c] == 0 && !tid.getString(k).isEmpty() && indexOfId(tid.getString(k)) < 0) {
+                    lostType.put(c, tid.getString(k));
+                }
+            }
+        }
         encPage = tag.getInt("encPage");
         mlStart = tag.getInt("mlStart");
         mlFold = tag.getInt("mlFold");
@@ -14025,6 +14231,19 @@ public final class DeskEngine {
         for (String k : cp.getAllKeys()) {
             String[] kp = k.split("\\.");
             chParts.computeIfAbsent(Integer.parseInt(kp[0]), x -> new TreeMap<>()).put(Integer.parseInt(kp[1]), cp.getIntArray(k));
+        }
+        CompoundTag cpi = tag.getCompound("chPartIds");
+        for (String k : cpi.getAllKeys()) {
+            String[] kp = k.split("\\.");
+            var pm = chParts.get(Integer.parseInt(kp[0]));
+            int[] v = pm == null ? null : pm.get(Integer.parseInt(kp[1]));
+            if (v != null && v.length > 0) {
+                v[0] = resolveType(cpi.getString(k), v[0]);
+            }
+        }
+        if (!missingTypes.isEmpty()) {
+            message = "Fixture type not in the library, patched as Dimmer: " + String.join(", ", missingTypes);
+            org.slf4j.LoggerFactory.getLogger("StageDesk").warn("Show uses fixture types that are not loaded: {}", missingTypes);
         }
         Arrays.fill(preheat, 0);
         copy(tag.getIntArray("preheat"), preheat);

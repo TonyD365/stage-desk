@@ -58,7 +58,7 @@ Both run the same software, and a show saved on one loads on the other.
 - **Effects, subs, macros, snapshots:** step, absolute and relative effects with built-ins, subs with priority and HTP/LTP, macros with Loop and Wait, snapshots.
 - **Manual control:** Sneak, Park, Capture, Null and Make Manual per parameter, Query, Recall From, Rem Dim, Highlight, Offset.
 - **Multi-universe patch:** up to 64 universes, absolute addresses (`u/address`), output to the matching Theatrical DMX networks from the server, even with nobody online.
-- **Fixture library:** real fixtures with modes and Pan/Tilt/Zoom ranges, and Theatrical's own lights. Patch has parts, attributes, Unpatch and Swap.
+- **Fixture library:** real fixtures with modes and Pan/Tilt/Zoom ranges, and Theatrical's own lights. More lights load from JSON files and resource packs; ready packs, such as the Extra Lights gobo heads with their gobo pictures, are in [`fixture-packs/`](fixture-packs) as downloadable zips (also on the website). Patch has parts, attributes, Unpatch and Swap.
 - **Displays:** Live, PSD, Patch, Cues, Groups, Palettes, Effects, Color Picker, ML Controls, Augment3d, Show Control and more, on **two monitors**, by Eos tab number.
 - **Shows:** saved in the world; Setup, Record/Delete Confirm and the other system settings as in Eos.
 - **Loaders:** Fabric and Forge, Minecraft 1.20.1.

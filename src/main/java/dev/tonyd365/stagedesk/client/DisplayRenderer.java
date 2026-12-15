@@ -1153,7 +1153,7 @@ final class DisplayRenderer {
                     var ft = e.fixture(ch);
                     int[] sl = ft.slots();
                     int q = sl[Math.max(0, Math.min(sl.length - 1, abs - e.patch[ch]))];
-                    text("Chan " + (ch + 1) + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]) : ""), x, s, 0.55, TXT);
+                    text("Chan " + (ch + 1) + (sl.length > 1 ? " " + DeskEngine.slotName(q) : ""), x, s, 0.55, TXT);
                     s -= 0.8;
                     text(fit(ft.name(), 0.55, b.x1 - x - 0.2), x, s, 0.55, GREY);
                     s -= 0.8;
@@ -2333,6 +2333,11 @@ final class DisplayRenderer {
                 }
             }
             default -> {
+                var gft = ch0 < 0 ? null : e.fixture(ch0);
+                if (gft != null && !gft.gobos().isEmpty()) {
+                    goboEntries(e, gft, ch0, ix0, ix1, b0, b1);
+                    return;
+                }
                 int cols = GOBO_SLOTS / 2;
                 int cur = ch0 < 0 ? -1 : Math.round(e.paramOut(ch0, DeskEngine.GOBO) / 100F * (GOBO_SLOTS - 1));
                 double cw = (ix1 - ix0) / cols, rh = (b1 - b0) / 2;
@@ -2343,6 +2348,53 @@ final class DisplayRenderer {
                     textC(i == 0 ? "open" : "gobo " + i, gx, gx + cw, gy + 0.62, 0.4, i == cur ? ORANGE : TXT);
                 }
             }
+        }
+    }
+
+    /**
+     * The Image tool of a fixture whose profile names its gobos: each entry as its picture (a 16 x 16 bitmap drawn
+     * as lit cells, so the web mirror gets the same faces) and its name, four across and two rows high, with a
+     * scroll bar on the right when there are more.
+     */
+    private static void goboEntries(DeskEngine e, DeskEngine.FixtureType ft, int ch0, double ix0, double ix1, double b0, double b1) {
+        int n = ft.gobos().size(), cols = DeskLayout.GOBO_COLS, rows = DeskLayout.GOBO_ROWS;
+        int allRows = (n + cols - 1) / cols, maxRow = Math.max(0, allRows - rows), first = Math.max(0, Math.min(maxRow, e.goboRow));
+        double gw = (ix1 - ix0) * DeskLayout.GOBO_BAR, cw = gw / cols, rh = (b1 - b0) / rows;
+        int cur = ft.goboAt(Math.round(e.paramOut(ch0, DeskEngine.GOBO) * 255 / 100F));
+        for (int k = 0; k < cols * rows; k++) {
+            int i = (first + k / cols) * cols + k % cols;
+            if (i >= n) {
+                break;
+            }
+            var g = ft.gobos().get(i);
+            double gx = ix0 + (k % cols) * cw, gy = b1 - (k / cols + 1) * rh;
+            fl(1, gx + 0.1, gx + cw - 0.1, gy + 0.1, gy + rh - 0.1, i == cur ? 0xF0A030 : 0x55575C, 0x08080A);
+            int[] bm = dev.tonyd365.stagedesk.desk.FixtureProfiles.bitmap(g.image());
+            if (bm != null) {
+                double side = Math.min(cw - 0.5, rh - 0.9), px = side / 16, ox = gx + (cw - side) / 2, oy = gy + rh - 0.3 - side;
+                for (int y = 0; y < 16; y++) {
+                    int x = 0;
+                    while (x < 16) {
+                        if ((bm[y] & (1 << (15 - x))) == 0) {
+                            x++;
+                            continue;
+                        }
+                        int x1 = x;
+                        while (x1 < 16 && (bm[y] & (1 << (15 - x1))) != 0) {
+                            x1++;
+                        }
+                        rl(2, ox + x * px, ox + x1 * px, oy + (15 - y) * px, oy + (16 - y) * px, 0xE8E8E0);
+                        x = x1;
+                    }
+                }
+            }
+            textC(fit(g.name(), 0.4, cw - 0.3), gx, gx + cw, gy + 0.2, 0.4, i == cur ? ORANGE : TXT);
+        }
+        if (allRows > rows) {
+            double bx0 = ix0 + gw + 0.15, bx1 = ix1;
+            fl(1, bx0, bx1, b0, b1, 0x3A3B40, 0x101114);
+            double t0 = b1 - (b1 - b0) * first / allRows, t1 = b1 - (b1 - b0) * Math.min(allRows, first + rows) / allRows;
+            rl(2, bx0 + 0.1, bx1 - 0.1, t1, t0, 0x9A9CA3);
         }
     }
 
@@ -2543,7 +2595,7 @@ final class DisplayRenderer {
                 int start = pa != null ? e.chParts.get(pa[0]).get(pa[1])[1] : e.patch[ch];
                 int q = sl[abs - start];
                 chs = (ch + 1) + (pa != null ? " P" + pa[1] : "")
-                        + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : q == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[q]) : "");
+                        + (sl.length > 1 ? " " + DeskEngine.slotName(q) : "");
             }
             r.add(new String[] {(e.universe + 1) + "/" + a, chs, ch < 0 ? "" : ft.name(), ch < 0 ? "" : e.chanLabel(ch),
                 Integer.toString(dmx[a - 1] & 0xFF)});
@@ -3010,7 +3062,7 @@ final class DisplayRenderer {
                 if (ch >= 0) {
                     int[] sl = e.fixture(ch).slots();
                     int q = sl[Math.max(0, Math.min(sl.length - 1, a - e.patch[ch]))];
-                    aff = "Chan " + (ch + 1) + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]) : "");
+                    aff = "Chan " + (ch + 1) + (sl.length > 1 ? " " + DeskEngine.slotName(q) : "");
                 }
                 r.add(new String[] {"Addr " + DeskEngine.addrStr(a), v + "%", aff, "", "a"});
             });

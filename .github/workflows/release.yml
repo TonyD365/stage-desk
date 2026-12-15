@@ -55,6 +55,7 @@ jobs:
           # theatrical-stagedesk-forge-<version>+mc<minecraft>.jar (Forge)
           cp versions/*/build/libs/theatrical-stagedesk-*+mc*.jar dist/
           rm -f dist/*-sources.jar
+          python3 fixture-packs/build.py dist
           (cd dist && sha256sum * > SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

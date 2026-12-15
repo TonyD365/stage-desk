@@ -1,0 +1,948 @@
+{
+  "profiles": [
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Profile 3",
+      "mode": "29ch Profile 16bit",
+      "fixtureId": "theatricalextralights:profile3_gobo",
+      "comment": "29 slots as in the Profile (Gobo heads) profile (slot notes there). The wheel has 15 positions: the mod sends position round(DMX / 255 * 14), so each entry owns the DMX range shown. The pictures are the mod's own gobo textures (MIT, see NOTICE).",
+      "slots": [
+        "strobe",
+        "intensity",
+        "intensity fine",
+        "red",
+        "green",
+        "blue",
+        "gobo",
+        "gobo rotation",
+        "prism",
+        "spare",
+        "spare",
+        "spare",
+        "frost",
+        "zoom",
+        "edge",
+        "pan",
+        "pan fine",
+        "tilt",
+        "tilt fine",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare"
+      ],
+      "gobos": [
+        {
+          "name": "Open",
+          "range": [
+            0,
+            9
+          ],
+          "image": "extralights:generic_3_open"
+        },
+        {
+          "name": "Gobo 15",
+          "range": [
+            10,
+            27
+          ],
+          "image": "extralights:generic_1_gobo15"
+        },
+        {
+          "name": "Gobo 13",
+          "range": [
+            28,
+            45
+          ],
+          "image": "extralights:generic_1_gobo13"
+        },
+        {
+          "name": "Gobo 21",
+          "range": [
+            46,
+            63
+          ],
+          "image": "extralights:generic_1_gobo21"
+        },
+        {
+          "name": "Gobo 29",
+          "range": [
+            64,
+            81
+          ],
+          "image": "extralights:generic_1_gobo29"
+        },
+        {
+          "name": "Gobo 37",
+          "range": [
+            82,
+            100
+          ],
+          "image": "extralights:generic_1_gobo37"
+        },
+        {
+          "name": "Gobo 18",
+          "range": [
+            101,
+            118
+          ],
+          "image": "extralights:generic_1_gobo18"
+        },
+        {
+          "name": "Gobo 14",
+          "range": [
+            119,
+            136
+          ],
+          "image": "extralights:generic_1_gobo14"
+        },
+        {
+          "name": "Gobo 10",
+          "range": [
+            137,
+            154
+          ],
+          "image": "extralights:generic_1_gobo10"
+        },
+        {
+          "name": "Gobo 22",
+          "range": [
+            155,
+            173
+          ],
+          "image": "extralights:generic_1_gobo22"
+        },
+        {
+          "name": "Gobo 6",
+          "range": [
+            174,
+            191
+          ],
+          "image": "extralights:generic_1_gobo6"
+        },
+        {
+          "name": "Gobo 31",
+          "range": [
+            192,
+            209
+          ],
+          "image": "extralights:generic_1_gobo31"
+        },
+        {
+          "name": "Gobo 7",
+          "range": [
+            210,
+            227
+          ],
+          "image": "extralights:generic_1_gobo7"
+        },
+        {
+          "name": "Gobo 27",
+          "range": [
+            228,
+            245
+          ],
+          "image": "extralights:generic_1_gobo27"
+        },
+        {
+          "name": "Gobo 19",
+          "range": [
+            246,
+            255
+          ],
+          "image": "extralights:generic_1_gobo19"
+        }
+      ]
+    },
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Pro Spot",
+      "mode": "29ch Profile 16bit",
+      "fixtureId": "theatricalextralights:pro_spot_gobo",
+      "comment": "29 slots as in the Profile (Gobo heads) profile (slot notes there). The wheel has 15 positions: the mod sends position round(DMX / 255 * 14), so each entry owns the DMX range shown. The pictures are the mod's own gobo textures (MIT, see NOTICE).",
+      "slots": [
+        "strobe",
+        "intensity",
+        "intensity fine",
+        "red",
+        "green",
+        "blue",
+        "gobo",
+        "gobo rotation",
+        "prism",
+        "spare",
+        "spare",
+        "spare",
+        "frost",
+        "zoom",
+        "edge",
+        "pan",
+        "pan fine",
+        "tilt",
+        "tilt fine",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare"
+      ],
+      "gobos": [
+        {
+          "name": "Open",
+          "range": [
+            0,
+            9
+          ],
+          "image": "extralights:generic_3_open"
+        },
+        {
+          "name": "Gobo 3",
+          "range": [
+            10,
+            27
+          ],
+          "image": "extralights:generic_3_gobo3"
+        },
+        {
+          "name": "Gobo 12",
+          "range": [
+            28,
+            45
+          ],
+          "image": "extralights:generic_3_gobo12"
+        },
+        {
+          "name": "Gobo 20",
+          "range": [
+            46,
+            63
+          ],
+          "image": "extralights:generic_3_gobo20"
+        },
+        {
+          "name": "Gobo 21",
+          "range": [
+            64,
+            81
+          ],
+          "image": "extralights:generic_3_gobo21"
+        },
+        {
+          "name": "Gobo 15",
+          "range": [
+            82,
+            100
+          ],
+          "image": "extralights:generic_3_gobo15"
+        },
+        {
+          "name": "Gobo 23",
+          "range": [
+            101,
+            118
+          ],
+          "image": "extralights:generic_3_gobo23"
+        },
+        {
+          "name": "Gobo 39",
+          "range": [
+            119,
+            136
+          ],
+          "image": "extralights:generic_3_gobo39"
+        },
+        {
+          "name": "Gobo 33",
+          "range": [
+            137,
+            154
+          ],
+          "image": "extralights:generic_3_gobo33"
+        },
+        {
+          "name": "Gobo 38",
+          "range": [
+            155,
+            173
+          ],
+          "image": "extralights:generic_3_gobo38"
+        },
+        {
+          "name": "Gobo 45",
+          "range": [
+            174,
+            191
+          ],
+          "image": "extralights:generic_3_gobo45"
+        },
+        {
+          "name": "Gobo 42",
+          "range": [
+            192,
+            209
+          ],
+          "image": "extralights:generic_3_gobo42"
+        },
+        {
+          "name": "Gobo 10",
+          "range": [
+            210,
+            227
+          ],
+          "image": "extralights:generic_3_gobo10"
+        },
+        {
+          "name": "Gobo 32",
+          "range": [
+            228,
+            245
+          ],
+          "image": "extralights:generic_3_gobo32"
+        },
+        {
+          "name": "Gobo 57",
+          "range": [
+            246,
+            255
+          ],
+          "image": "extralights:generic_3_gobo57"
+        }
+      ]
+    },
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Spot Xtreme",
+      "mode": "29ch Profile 16bit",
+      "fixtureId": "theatricalextralights:spot_xtreme_gobo",
+      "comment": "29 slots as in the Profile (Gobo heads) profile (slot notes there). The wheel has 10 positions: the mod sends position round(DMX / 255 * 9), so each entry owns the DMX range shown. The pictures are the mod's own gobo textures (MIT, see NOTICE).",
+      "slots": [
+        "strobe",
+        "intensity",
+        "intensity fine",
+        "red",
+        "green",
+        "blue",
+        "gobo",
+        "gobo rotation",
+        "prism",
+        "spare",
+        "spare",
+        "spare",
+        "frost",
+        "zoom",
+        "edge",
+        "pan",
+        "pan fine",
+        "tilt",
+        "tilt fine",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare"
+      ],
+      "gobos": [
+        {
+          "name": "Open",
+          "range": [
+            0,
+            14
+          ],
+          "image": "extralights:generic_1_open"
+        },
+        {
+          "name": "Gobo 35",
+          "range": [
+            15,
+            42
+          ],
+          "image": "extralights:generic_1_gobo35"
+        },
+        {
+          "name": "Gobo 39",
+          "range": [
+            43,
+            70
+          ],
+          "image": "extralights:generic_1_gobo39"
+        },
+        {
+          "name": "Gobo 3",
+          "range": [
+            71,
+            99
+          ],
+          "image": "extralights:generic_1_gobo3"
+        },
+        {
+          "name": "Gobo 2",
+          "range": [
+            100,
+            127
+          ],
+          "image": "extralights:generic_1_gobo2"
+        },
+        {
+          "name": "Gobo 28",
+          "range": [
+            128,
+            155
+          ],
+          "image": "extralights:generic_1_gobo28"
+        },
+        {
+          "name": "Gobo 32",
+          "range": [
+            156,
+            184
+          ],
+          "image": "extralights:generic_1_gobo32"
+        },
+        {
+          "name": "Gobo 23",
+          "range": [
+            185,
+            212
+          ],
+          "image": "extralights:generic_1_gobo23"
+        },
+        {
+          "name": "Gobo 24",
+          "range": [
+            213,
+            240
+          ],
+          "image": "extralights:generic_1_gobo24"
+        },
+        {
+          "name": "Gobo 18",
+          "range": [
+            241,
+            255
+          ],
+          "image": "extralights:generic_1_gobo18"
+        }
+      ]
+    },
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "VL6C",
+      "mode": "29ch Profile 16bit",
+      "fixtureId": "theatricalextralights:vl6c_gobo",
+      "comment": "29 slots as in the Profile (Gobo heads) profile (slot notes there). The wheel has 10 positions: the mod sends position round(DMX / 255 * 9), so each entry owns the DMX range shown. The pictures are the mod's own gobo textures (MIT, see NOTICE).",
+      "slots": [
+        "strobe",
+        "intensity",
+        "intensity fine",
+        "red",
+        "green",
+        "blue",
+        "gobo",
+        "gobo rotation",
+        "prism",
+        "spare",
+        "spare",
+        "spare",
+        "frost",
+        "zoom",
+        "edge",
+        "pan",
+        "pan fine",
+        "tilt",
+        "tilt fine",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare"
+      ],
+      "gobos": [
+        {
+          "name": "Open",
+          "range": [
+            0,
+            14
+          ],
+          "image": "extralights:generic_3_open"
+        },
+        {
+          "name": "Gobo 9",
+          "range": [
+            15,
+            42
+          ],
+          "image": "extralights:generic_3_gobo9"
+        },
+        {
+          "name": "Gobo 19",
+          "range": [
+            43,
+            70
+          ],
+          "image": "extralights:generic_3_gobo19"
+        },
+        {
+          "name": "Gobo 14",
+          "range": [
+            71,
+            99
+          ],
+          "image": "extralights:generic_3_gobo14"
+        },
+        {
+          "name": "Gobo 46",
+          "range": [
+            100,
+            127
+          ],
+          "image": "extralights:generic_3_gobo46"
+        },
+        {
+          "name": "Gobo 56",
+          "range": [
+            128,
+            155
+          ],
+          "image": "extralights:generic_3_gobo56"
+        },
+        {
+          "name": "Gobo 11",
+          "range": [
+            156,
+            184
+          ],
+          "image": "extralights:generic_3_gobo11"
+        },
+        {
+          "name": "Gobo 1",
+          "range": [
+            185,
+            212
+          ],
+          "image": "extralights:generic_3_gobo1"
+        },
+        {
+          "name": "Gobo 26",
+          "range": [
+            213,
+            240
+          ],
+          "image": "extralights:generic_3_gobo26"
+        },
+        {
+          "name": "Gobo 38",
+          "range": [
+            241,
+            255
+          ],
+          "image": "extralights:generic_3_gobo38"
+        }
+      ]
+    },
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Iris 700",
+      "mode": "29ch Profile 16bit",
+      "fixtureId": "theatricalextralights:iris_700_gobo",
+      "comment": "29 slots as in the Profile (Gobo heads) profile (slot notes there). The wheel has 15 positions: the mod sends position round(DMX / 255 * 14), so each entry owns the DMX range shown. The pictures are the mod's own gobo textures (MIT, see NOTICE).",
+      "slots": [
+        "strobe",
+        "intensity",
+        "intensity fine",
+        "red",
+        "green",
+        "blue",
+        "gobo",
+        "gobo rotation",
+        "prism",
+        "spare",
+        "spare",
+        "spare",
+        "frost",
+        "zoom",
+        "edge",
+        "pan",
+        "pan fine",
+        "tilt",
+        "tilt fine",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare"
+      ],
+      "gobos": [
+        {
+          "name": "Open",
+          "range": [
+            0,
+            9
+          ],
+          "image": "extralights:generic_3_open"
+        },
+        {
+          "name": "Gobo 9",
+          "range": [
+            10,
+            27
+          ],
+          "image": "extralights:generic_3_gobo9"
+        },
+        {
+          "name": "Gobo 21",
+          "range": [
+            28,
+            45
+          ],
+          "image": "extralights:generic_3_gobo21"
+        },
+        {
+          "name": "Gobo 32",
+          "range": [
+            46,
+            63
+          ],
+          "image": "extralights:generic_3_gobo32"
+        },
+        {
+          "name": "Gobo 27",
+          "range": [
+            64,
+            81
+          ],
+          "image": "extralights:generic_3_gobo27"
+        },
+        {
+          "name": "Gobo 36",
+          "range": [
+            82,
+            100
+          ],
+          "image": "extralights:generic_3_gobo36"
+        },
+        {
+          "name": "Gobo 18",
+          "range": [
+            101,
+            118
+          ],
+          "image": "extralights:generic_3_gobo18"
+        },
+        {
+          "name": "Gobo 3",
+          "range": [
+            119,
+            136
+          ],
+          "image": "extralights:generic_3_gobo3"
+        },
+        {
+          "name": "Gobo 51",
+          "range": [
+            137,
+            154
+          ],
+          "image": "extralights:generic_3_gobo51"
+        },
+        {
+          "name": "Gobo 50",
+          "range": [
+            155,
+            173
+          ],
+          "image": "extralights:generic_3_gobo50"
+        },
+        {
+          "name": "Gobo 36",
+          "range": [
+            174,
+            191
+          ],
+          "image": "extralights:generic_3_gobo36"
+        },
+        {
+          "name": "Gobo 34",
+          "range": [
+            192,
+            209
+          ],
+          "image": "extralights:generic_3_gobo34"
+        },
+        {
+          "name": "Gobo 43",
+          "range": [
+            210,
+            227
+          ],
+          "image": "extralights:generic_3_gobo43"
+        },
+        {
+          "name": "Gobo 31",
+          "range": [
+            228,
+            245
+          ],
+          "image": "extralights:generic_3_gobo31"
+        },
+        {
+          "name": "Gobo 7",
+          "range": [
+            246,
+            255
+          ],
+          "image": "extralights:generic_3_gobo7"
+        }
+      ]
+    },
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Mini Spot Gobos",
+      "mode": "29ch Profile 16bit",
+      "fixtureId": "theatricalextralights:mini_spot_gobos",
+      "comment": "29 slots as in the Profile (Gobo heads) profile (slot notes there). The wheel has 8 positions: the mod sends position round(DMX / 255 * 7), so each entry owns the DMX range shown. The pictures are the mod's own gobo textures (MIT, see NOTICE).",
+      "slots": [
+        "strobe",
+        "intensity",
+        "intensity fine",
+        "red",
+        "green",
+        "blue",
+        "gobo",
+        "gobo rotation",
+        "prism",
+        "spare",
+        "spare",
+        "spare",
+        "frost",
+        "zoom",
+        "edge",
+        "pan",
+        "pan fine",
+        "tilt",
+        "tilt fine",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare"
+      ],
+      "gobos": [
+        {
+          "name": "Open",
+          "range": [
+            0,
+            18
+          ],
+          "image": "extralights:generic_2_open"
+        },
+        {
+          "name": "Ring",
+          "range": [
+            19,
+            54
+          ],
+          "image": "extralights:generic_2_ring"
+        },
+        {
+          "name": "Breakups",
+          "range": [
+            55,
+            91
+          ],
+          "image": "extralights:generic_2_breakups"
+        },
+        {
+          "name": "Dots radial",
+          "range": [
+            92,
+            127
+          ],
+          "image": "extralights:generic_2_dots_radial"
+        },
+        {
+          "name": "Flowers",
+          "range": [
+            128,
+            163
+          ],
+          "image": "extralights:generic_2_flowers"
+        },
+        {
+          "name": "Stains",
+          "range": [
+            164,
+            200
+          ],
+          "image": "extralights:generic_2_stains"
+        },
+        {
+          "name": "Bubbles",
+          "range": [
+            201,
+            236
+          ],
+          "image": "extralights:generic_2_bubbles"
+        },
+        {
+          "name": "Spiral",
+          "range": [
+            237,
+            255
+          ],
+          "image": "extralights:generic_2_spiral"
+        }
+      ]
+    },
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Mini Scan Gobos",
+      "mode": "29ch Profile 16bit",
+      "fixtureId": "theatricalextralights:mini_scan_gobos",
+      "comment": "29 slots as in the Profile (Gobo heads) profile (slot notes there). The wheel has 10 positions: the mod sends position round(DMX / 255 * 9), so each entry owns the DMX range shown. The pictures are the mod's own gobo textures (MIT, see NOTICE).",
+      "slots": [
+        "strobe",
+        "intensity",
+        "intensity fine",
+        "red",
+        "green",
+        "blue",
+        "gobo",
+        "gobo rotation",
+        "prism",
+        "spare",
+        "spare",
+        "spare",
+        "frost",
+        "zoom",
+        "edge",
+        "pan",
+        "pan fine",
+        "tilt",
+        "tilt fine",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare"
+      ],
+      "gobos": [
+        {
+          "name": "Open",
+          "range": [
+            0,
+            14
+          ],
+          "image": "extralights:generic_1_open"
+        },
+        {
+          "name": "Gobo 9",
+          "range": [
+            15,
+            42
+          ],
+          "image": "extralights:generic_1_gobo9"
+        },
+        {
+          "name": "Gobo 16",
+          "range": [
+            43,
+            70
+          ],
+          "image": "extralights:generic_1_gobo16"
+        },
+        {
+          "name": "Gobo 17",
+          "range": [
+            71,
+            99
+          ],
+          "image": "extralights:generic_1_gobo17"
+        },
+        {
+          "name": "Gobo 21",
+          "range": [
+            100,
+            127
+          ],
+          "image": "extralights:generic_1_gobo21"
+        },
+        {
+          "name": "Gobo 12",
+          "range": [
+            128,
+            155
+          ],
+          "image": "extralights:generic_1_gobo12"
+        },
+        {
+          "name": "Gobo 26",
+          "range": [
+            156,
+            184
+          ],
+          "image": "extralights:generic_1_gobo26"
+        },
+        {
+          "name": "Gobo 40",
+          "range": [
+            185,
+            212
+          ],
+          "image": "extralights:generic_1_gobo40"
+        },
+        {
+          "name": "Gobo 39",
+          "range": [
+            213,
+            240
+          ],
+          "image": "extralights:generic_1_gobo39"
+        },
+        {
+          "name": "Gobo 30",
+          "range": [
+            241,
+            255
+          ],
+          "image": "extralights:generic_1_gobo30"
+        }
+      ]
+    }
+  ]
+}

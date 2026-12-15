@@ -1,0 +1,1 @@
+stagedesk/fixtures/theatrical_extra_lights.json
