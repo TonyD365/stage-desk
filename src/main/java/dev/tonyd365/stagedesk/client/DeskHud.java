@@ -167,7 +167,34 @@ public final class DeskHud {
     private static boolean zoomHeld;
     private static float zoom = 1F, prevZoom = 1F;
 
+    private static int heldTicks;
+
+    /** A held use / attack button on a control flagged DRAG (pads, sliders, encoders, faders): each tick a sample goes to the
+     * server at the point now under the crosshair, so the value follows the crosshair instead of waiting for the next click. */
+    public static boolean holdSample(boolean use) {
+        Target t = target();
+        if (t == null || (t.hit().flags() & dev.tonyd365.stagedesk.ui.Box.DRAG) == 0) {
+            return false;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        buf.writeBlockPos(t.be().getBlockPos());
+        buf.writeFloat(mc.player.getYRot());
+        buf.writeFloat(mc.player.getXRot());
+        buf.writeByte(use ? 1 : 0);
+        NetworkManager.sendToServer(StageDesk.CLICK, buf);
+        return true;
+    }
+
     public static void tick(Minecraft mc) {
+        boolean useHeld = mc.options.keyUse.isDown(), atkHeld = mc.options.keyAttack.isDown();
+        if ((useHeld || atkHeld) && mc.screen == null) {
+            if (++heldTicks >= 2) { // the first tick is the click itself
+                holdSample(useHeld);
+            }
+        } else {
+            heldTicks = 0;
+        }
         if (!mc.options.keyPickItem.isDown()) {
             zoomHeld = false;
         } else if (!zoomHeld && lookingAtMonitor(mc)) {
@@ -274,8 +301,12 @@ public final class DeskHud {
                         : q == DeskEngine.INT ? Math.round(e.base(e.selection[0])) + "%" : Math.round(e.paramOut(e.selection[0], q)) + "%";
                 yield (q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]) + ": " + v;
             }
-            case "autopatch" -> "Auto Patch from the DMX network";
-            case "dplus" -> "Displays / Controls";
+            case "dplus" -> "Home: Workspace Layout Menu";
+            case "qa" -> switch (h.index() % 10) {
+                case 0 -> "Quick Access: pop-up Magic Sheet";
+                case 1 -> "Quick Access: pop-up ML Controls";
+                default -> "Quick Access: pop-up Snapshots";
+            };
             case "dopen" -> dev.tonyd365.stagedesk.desk.Displays.def(h.index() % 1000).name() + " [Tab " + h.index() % 1000 + "]";
             case "dlist", "drow" -> "List (scroll to move)";
             case "netpick" -> h.index() < be.netNames.size() ? "Use network: " + be.netNames.get(h.index()) : null;

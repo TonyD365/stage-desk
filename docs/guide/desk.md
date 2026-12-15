@@ -64,7 +64,7 @@ and above it **Select**. What a fader controls is chosen by the
 | Right-click | Sets the level to the point of the track you aim at (clamped to 0-100, with a little room beyond both ends). Hold and sweep to drag. |
 | Scroll | 5 % per notch. |
 | Channel positions | The fader is a direct manual level for one channel (see the table below). It is combined with the channel's other levels by taking the highest. |
-| Faders positions | The fader is submaster `n`. Submasters are additive by default; Fader Config can make one inhibitive, which limits its channels to the fader level. |
+| Faders positions | The fader is submaster `n`. Submasters are additive by default; Fader Config can make one inhibitive, which limits its channels to the fader level. In the Sub List a sub can also be given a fader type: Effect Rate, Effect Size, Rate Master (50 % = the cues' own times, 100 % twice as fast, 0 % stopped; for every cue list) or Effect Master (rate and size together). A sub whose level was set by a command, a macro or a Sneak (not by hand) blinks its bump LED until its fader is moved (S9). |
 | Readout | Channel positions: `Fader 3 (Chan 43): 75%`. Faders positions: `Fader 3: 75%` (the number is the submaster number). |
 | Visual | The cap's position is the level. While the fader's bump is on, the cap sits at 100. |
 
@@ -232,7 +232,7 @@ Five groups, each with two rows (top row first):
 | `Delete` | Deletes a cue, group, sub or palette (type what, then `Enter`). |
 | `Path` | `Cue n Path 0` (straight through RGB) or `Path 1` (around the hue circle). |
 | `Effect` | `Effect n Enter` runs effect `n` on the selection; `Effect n Out Enter` stops it. |
-| `Query` | `Query ... Enter` selects channels by what they hold (for example `Query Full`). |
+| `Query` | `Query ... Enter` selects channels by what they hold (for example `Query Full`). `Less Than` / `Greater Than` include equal to. In Patch, `Query Unpatched` selects channels without an address (`Query Unpatched Delete Enter Enter` deletes them). |
 | `Copy To` | Copies channels, cues, groups or palettes. |
 | `Recall From` | `Recall From Cue 5 Enter` loads a cue's levels into the programmer for the selection. |
 | `Go To Cue` | Starts `Cue` on the command line (the same as `Cue`). |
@@ -284,7 +284,7 @@ same as the deck key.
 | Softkey | Does |
 | --- | --- |
 | Patch | Same as the `Address Patch` key. |
-| High | Toggles Highlight (selection at the Highlight level, Setup 100 %; the rest of a Next / Last list at the Lowlight preset, Setup 15 %). |
+| High | Toggles Highlight (selection at the Highlight level, Setup 100 %; the rest of a Next / Last list at the Lowlight preset, Setup, none by default; Setup also has Highlight Rem Dim for the channels not selected). Pressing it again leaves Highlight with no Enter. |
 | Release | Blind only: takes the selected channels' data out of the Blind cue or target (in Live: `Error: Release is a Blind function`). |
 | Home | `1 Home Enter` takes parameters to home (never the intensity). |
 | Univ-, Univ+ | Choose the DMX universe (1-64). The Patch and Output Viewer displays follow it. |
@@ -411,11 +411,10 @@ See [Getting started](getting-started.md#pick-a-network).
 | Network bar, a network row | `DMX network: <name>`, `Use network: <name>` |
 | A Channels tile | `Chan 3: 75` (output level) |
 | A PSD cue row | `Cue 2` (its number) |
-| Tab, its close mark, the `+` | `Tab: <name>`, `Close tab`, `Displays / Controls` |
+| Tab, its close mark, the `+` | `Tab: <name>`, `Close tab`, `Home: Workspace Layout Menu` |
 | A softkey | `Softkey: <name>` |
 | A Displays browser entry | `Patch [Tab 12]` and so on |
 | ML Controls page button, encoder | `Encoder page: Color`, `Red: 100%` |
-| Auto Patch button | `Auto Patch from the DMX network` |
 | A list row or empty list | `List (scroll to move)` |
 
 The readout is hidden when the HUD is hidden (F1).
