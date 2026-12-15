@@ -1,6 +1,8 @@
 # 快速上手
 
-## 安装
+本页带你从空空的 mods 文件夹走到一盏会响应控台的灯:安装、获取并放置控台、选择 DMX 网络、给灯具做 Patch。大约需要十分钟。
+
+## 1. 安装
 
 | 需要 | 版本 |
 | --- | --- |
@@ -11,40 +13,50 @@
 | [Architectury API](https://modrinth.com/mod/architectury-api) | Theatrical 的前置 |
 
 把以上所有模组和 StageDesk 的 jar(来自
-[最新发布版](https://github.com/TonyD365/theatrical-stagedesk/releases/latest))一起放进 `mods` 文件夹。
+[最新发布版](https://github.com/TonyD365/theatrical-stagedesk/releases/latest))一起放进 `mods` 文件夹,然后启动游戏。
 
-## 获取并放置控台
+## 2. 获取并放置控台
 
-共有两台控台,都在创造模式的 **Theatrical: StageDesk** 物品栏页:**StageDesk SD-1 灯光控台**
+共有两台控台,都在 **Theatrical: StageDesk** 创造模式物品栏页:**StageDesk SD-1 灯光控台**
 (`/give @s stagedesk:sd1`)和更大的 **StageDesk SD-X 大型灯光控台**(`/give @s stagedesk:sdx`)。
 它们没有合成配方。两台运行同一套软件,SD-X 的面板见 [SD-X](sdx.zh-CN.md)。
 
-把它放在地面上。你放下的方块是控台的左前角。控台向右延伸 6 格、向后 2 格深,两块显示器立在后方第三排,
-所以请留出 6×3 的空地,并保证上方有两格净空。SD-X 向右延伸 8 格,需要 8×3 的空地和三格净空。破坏任意一部分都会拆除整台控台。
+| | SD-1 | SD-X |
+| --- | --- | --- |
+| 宽度 | 从放置的方块起向右 6 格 | 8 格 |
+| 深度 | 2 格,后方再加一排放显示器 | 2 格,后方再加一排放显示面板 |
+| 净空 | 2 格 | 3 格 |
 
-## 操作控台
+把它放在地面上。你放下的方块是控台的左前角。请保持这块占地空出来:破坏任意一部分都会拆除整台控台(连同其中的演出,所以请先保存到文件)。
 
-- **右键点击**任意按键、推子、按钮或屏幕。按住右键会连续触发,适合 `+%`/`-%` 键。
+![放置好的 SD-1](../images/wiki/doc-deck-whole.jpg)
+
+## 3. 操作控台
+
+- **右键点击**任意按键、推子、按钮或屏幕。按住右键会连续触发,适合 `+%` / `-%`。
 - 在推子、编码器或电平轮上**滚动鼠标滚轮**即可转动它。
 - 准星下方的**读数**会显示控件名称及其数值,例如 `Fader 3: 75%`。
 - 在控台或显示器上**按住鼠标中键**可放大视角,松开后恢复。
 - 在任何游戏模式下,最远 8 格内都能点击,但不能隔墙操作。
 
-## 选择网络
+所有控件都列在[控台面板](desk.zh-CN.md)里。
 
-点击掌托右下角的 **DMX network dropdown**(DMX 网络下拉菜单)。它会列出你有权发送的 Theatrical
-网络(公开网络,以及你拥有发送角色的网络)。选一个即可。之后控台会从服务器把它的 Universe 输出到该网络,
-即使没有玩家在线也一样。
+## 4. 选择网络
 
-**Univ+** 和 **Univ−**(softkey,第 1 页)用来选择控台驱动该网络的哪个 Universe。
+1. 右键点击掌托右下角的 **DMX network dropdown**(DMX 网络下拉菜单)。
+2. 它会列出你有权发送的 Theatrical 网络(公开网络,以及你拥有发送角色的网络)。选一个即可。
 
-## 补丁(Patch)
+之后控台会从服务器把它的 Universe 输出到该网络,即使没有玩家在线也一样。软键 **Univ-** 和
+**Univ+**(第 1 页)用来选择控台驱动该网络的哪个 Universe。如果列表是空的,请看[常见问题](faq.zh-CN.md)。
 
-打开 **Patch** 显示页(按 `Patch` 键或输入 `Tab 12`)。然后用以下任一方式补丁:
+## 5. Patch
 
-- **手动:** 在 Patch 显示页打开时,命令行处于补丁模式。输入
-  `1 @ 101 Enter` 把通道 1 放到 DMX 地址 101,输入 `1 @ Out Enter` 取消补丁。点击
-  **Type** 列可更改通道的灯具类型。
+1. 按 `Address Patch`(或打开 `Tab 12`)。Patch 显示页打开时,命令行处于 Patch 模式,显示 `Patch Channel:`。
+2. 输入 `1` `@` `1` `0` `1` `Enter`,把通道 1 放到 DMX 地址 101。输入 `1` `@` `Enter` 取消它的 Patch(需确认)。
+3. 点击某一行的 **Type** 列,可更改该通道的灯具类型。
+4. 按 `Live` 离开 Patch。
+
+![按通道显示的 Patch](../images/wiki/doc-patch-chan.jpg)
 
 灯具类型:
 
@@ -54,10 +66,19 @@
 | LED Fresnel, LED Panel (Theatrical) | 强度、R、G、B |
 | Moving Light, Moving Wash (Theatrical) | 强度、R、G、B、焦点、pan、tilt |
 | Spot 8ch | 强度、pan、tilt、R、G、B、gobo、焦点 |
+| Spot 14ch | 强度、pan、tilt、R、G、B、频闪、gobo、gobo 旋转、棱镜、变焦、光圈、边缘、柔光 |
+| Wash 9ch | 强度、pan、tilt、R、G、B、频闪、变焦、柔光 |
 | RGB 3ch | R、G、B(虚拟强度) |
 | Dimmer + RGB 4ch, RGB + Dimmer 4ch | 强度以及 R、G、B |
 | Moving Head 5ch | 强度、pan、tilt、焦点、gobo |
 
-没有强度槽位的灯会获得虚拟强度:它们的颜色会按电平缩放。
+库里还有一些真实灯具(ETC、Martin、Robe、Vari-Lite、Chauvet、Clay Paky、Elation 以及通用类型)。点击 Type 列即可查看。
 
-现在试试 `1 Thru 10 @ Full Enter`,然后看看[示例演出](example-show.zh-CN.md)。
+没有强度槽位的灯会获得虚拟强度:它们的颜色会按电平缩放。Patch by Address
+(`Format`)会列出每个地址以及上面挂的是什么;参见 [Patch](displays.zh-CN.md#patchtab-12) 和
+[命令行](commands.zh-CN.md#patch)里的 Patch 命令。
+
+## 6. 点亮一盏灯
+
+输入 `1` `Thru` `1` `0` `At` `Full` `Enter`。通道 1-10 会在 Live 显示页上升到 100 %,灯也随之亮起。
+`Sneak` `Enter` 把它们释放。现在可以跟着[示例演出](example-show.zh-CN.md)继续了。

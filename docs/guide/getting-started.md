@@ -1,6 +1,9 @@
 # Getting started
 
-## Install
+This page takes you from an empty mods folder to a light that answers the desk: install, get and place a desk, pick
+a DMX network and patch a fixture. It takes about ten minutes.
+
+## 1. Install
 
 | You need | Version |
 | --- | --- |
@@ -11,44 +14,51 @@
 | [Architectury API](https://modrinth.com/mod/architectury-api) | needed by Theatrical |
 
 Put all of them and the StageDesk jar from the
-[latest release](https://github.com/TonyD365/theatrical-stagedesk/releases/latest) in your `mods` folder.
+[latest release](https://github.com/TonyD365/theatrical-stagedesk/releases/latest) in your `mods` folder, then start the game.
 
-## Get and place the desk
+## 2. Get and place the desk
 
 There are two desks, both in the **Theatrical: StageDesk** creative tab: **StageDesk SD-1 Lighting Console**
 (`/give @s stagedesk:sd1`) and the larger **StageDesk SD-X Lighting Console** (`/give @s stagedesk:sdx`).
-They have no crafting recipe. Both run the same software; the SD-X's surface is described in
-[The SD-X](sdx.md).
+They have no crafting recipe. Both run the same software; the SD-X's surface is described in [The SD-X](sdx.md).
 
-Place it on the floor. The block you place is the front-left corner. The desk grows 6 blocks to
-the right and 2 deep, and its two monitors stand on a third row behind it, so leave a 6×3
-footprint and two blocks of headroom clear. The SD-X grows 8 blocks to the right, so it needs an
-8×3 footprint and three blocks of headroom. Breaking any part removes the whole desk.
+| | SD-1 | SD-X |
+| --- | --- | --- |
+| Width | 6 blocks to the right of the block you place | 8 blocks |
+| Depth | 2, plus one row for the monitors behind | 2, plus one row for the display panel behind |
+| Headroom | 2 blocks | 3 blocks |
 
-## Working the desk
+Place it on the floor. The block you place is the front-left corner. Keep that footprint clear: breaking any part
+removes the whole desk (and its show, so save to a file first).
 
-- **Right-click** any key, fader, button or screen. Holding right-click repeats, which is handy for
-  the `+%`/`-%` keys.
+![The SD-1, placed](../images/wiki/doc-deck-whole.jpg)
+
+## 3. Working the desk
+
+- **Right-click** any key, fader, button or screen. Holding right-click repeats, which is handy for `+%` / `-%`.
 - **Mouse wheel** over a fader, encoder or the level wheel turns it.
 - A **readout under the crosshair** names the control and its value, for example `Fader 3: 75%`.
-- **Hold the middle mouse button** on the desk or a monitor to zoom in. Release it to zoom back out.
-- Clicks work from up to 8 blocks away, in any game mode, but never through walls.
+- **Hold the middle mouse button** on the desk or a monitor to zoom in; release to zoom back out.
+- Clicks reach up to 8 blocks, in any game mode, but never through walls.
 
-## Pick a network
+Every control is listed on [The desk surface](desk.md).
 
-Click the **DMX network dropdown** at the bottom right of the palm rest. It lists the Theatrical
-networks you may send on (public ones, and ones where you have the send role). Pick one. The desk
-then outputs its universe there from the server, even when nobody is online.
+## 4. Pick a network
 
-**Univ+** and **Univ−** (softkeys, page 1) choose which universe of that network the desk drives.
+1. Right-click the **DMX network dropdown** at the bottom right of the palm rest.
+2. It lists the Theatrical networks you may send on (public ones, and ones where you have the send role). Pick one.
 
-## Patch
+The desk then outputs its universe there from the server, even when nobody is online. The softkeys **Univ-** and
+**Univ+** (page 1) choose which universe of that network the desk drives. If the list is empty, see the [FAQ](faq.md).
 
-Open the **Patch** display (the `Patch` key or `Tab 12`). Then patch in either way:
+## 5. Patch
 
-- **By hand:** with Patch showing, the command line is in patch mode. Type
-  `1 @ 101 Enter` to put channel 1 at DMX address 101, or `1 @ Out Enter` to unpatch it. Tap the
-  **Type** column to change a channel's fixture type.
+1. Press `Address Patch` (or open `Tab 12`). While Patch shows, the command line patches and reads `Patch Channel:`.
+2. Type `1` `@` `1` `0` `1` `Enter` to put channel 1 at DMX address 101. `1` `@` `Enter` unpatches it (after a confirm).
+3. Tap the **Type** column of a row to change the channel's fixture type.
+4. Press `Live` to leave Patch.
+
+![Patch by Channel](../images/wiki/doc-patch-chan.jpg)
 
 Fixture types:
 
@@ -58,10 +68,19 @@ Fixture types:
 | LED Fresnel, LED Panel (Theatrical) | intensity, R, G, B |
 | Moving Light, Moving Wash (Theatrical) | intensity, R, G, B, focus, pan, tilt |
 | Spot 8ch | intensity, pan, tilt, R, G, B, gobo, focus |
+| Spot 14ch | intensity, pan, tilt, R, G, B, strobe, gobo, gobo rotation, prism, zoom, iris, edge, frost |
+| Wash 9ch | intensity, pan, tilt, R, G, B, strobe, zoom, frost |
 | RGB 3ch | R, G, B (virtual intensity) |
 | Dimmer + RGB 4ch, RGB + Dimmer 4ch | intensity and R, G, B |
 | Moving Head 5ch | intensity, pan, tilt, focus, gobo |
 
-Lights without an intensity slot get virtual intensity: their colour is scaled by the level.
+The library also holds a few real fixtures (ETC, Martin, Robe, Vari-Lite, Chauvet, Clay Paky, Elation and generic types). Tap the Type column to see them.
 
-Now try `1 Thru 10 @ Full Enter`, then the [example show](example-show.md).
+Lights without an intensity slot get virtual intensity: their color is scaled by the level. Patch by Address
+(`Format`) lists every address and what sits on it; see [Patch](displays.md#patch-tab-12) and the Patch commands in
+[Command line](commands.md#patch).
+
+## 6. Light something
+
+Type `1` `Thru` `1` `0` `At` `Full` `Enter`. Channels 1-10 go to 100 % on the Live display, and the lights follow.
+`Sneak` `Enter` releases them. Now follow the [example show](example-show.md).

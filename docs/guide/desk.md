@@ -2,9 +2,10 @@
 
 ![The whole SD-1 deck](../images/wiki/doc-deck-whole.jpg)
 
-The SD-1 is four blocks wide and two deep, with the two monitors on stands behind it. This page
-covers every physical control on the **deck**; the monitors have their own page,
-[The displays](displays.md).
+The SD-1 is six blocks wide and two deep, with the two monitors on stands behind it. This page
+covers every physical control on the **deck**: where it is, what it does and the exact keystrokes.
+The monitors have their own page, [The displays](displays.md); typed commands are on
+[Command line](commands.md). If you already know an Eos console, the keys are where you expect them.
 
 From left to right the deck has:
 
@@ -16,6 +17,16 @@ From left to right the deck has:
    and Enter.
 4. **Level wheel**, in a recessed well on the palm rest at the right.
 5. **Network dropdown**, bottom right on the palm rest.
+
+## Your first five minutes
+
+1. Right-click the **network dropdown** (bottom right) and pick a DMX network ([Getting started](getting-started.md#4-pick-a-network)).
+2. Patch a channel: `Address Patch`, then `1` `At` `1` `0` `1` `Enter` puts channel 1 at address 101. Press `Live` to leave Patch.
+3. Set a level: `1` `Thru` `1` `0` `At` `Full` `Enter`. The keypad shows `Chan 1 Thru 10 @ Full`, and Enter runs it.
+4. Take it away again: `Sneak` `Enter` releases the manual values.
+5. Store it: `Record` `Cue` `1` `Enter`. The PSD on monitor 2 now lists cue 1; `Go` plays the cues from there.
+
+Each step is explained under the control that does it, below. A longer walk-through is the [example show](example-show.md).
 
 ## Working the controls
 
@@ -228,7 +239,7 @@ Five groups, each with two rows (top row first):
 | --- | --- |
 | `Macro` | `Macro n Enter` plays a recorded key sequence. |
 | `Learn` | `Learn Macro n Enter` starts recording: every key you press afterwards is stored. Press `Learn` again to stop (`Macro 5 learned (n keys)`). |
-| `Help` | Not in this version yet. |
+| `Help` | `Help`, then any key, shows what that key does with an example syntax; the key itself does not run. |
 | `Delete` | Deletes a cue, group, sub or palette (type what, then `Enter`). |
 | `Path` | `Cue n Path 0` (straight through RGB) or `Path 1` (around the hue circle). |
 | `Effect` | `Effect n Enter` runs effect `n` on the selection; `Effect n Out Enter` stops it. |
@@ -264,7 +275,8 @@ Six short keys sit above the level wheel; their names are printed on the plate a
 | `Time` | The same as the lower band's `Time`. |
 | `Format` | Switches the Channels display between tiles and a spreadsheet (`Spreadsheet` / `Table`). |
 | `Flexi` | Flexichannel, in Eos order: each press steps All, Patched, Manual, Show, Active, In Use, Selected and View Channels (View only once defined). Selected channels always stay in view. `Shift` `Flexi` is Eos's [Flexi] & {View Chans}: the selected channels (e.g. `Group 9` `Enter`) become the View Channels state, in the order you typed them (`9 + 2 + 7` shows 9, 2, 7), and Live switches to it. The state shows at the top right of Live. |
-| `Expand`, `Data` | Not in this version yet. |
+| `Data` | Press once to show the data behind palette references until the next key; twice to latch it ("Data Latched"). |
+| `Expand` | Not in this version yet. |
 
 ### Softkeys and pages
 
@@ -324,7 +336,7 @@ Digits and `.` are the dark keys.
 | `Delay`, `Time` | Cue delay and time (`Record Cue 5 Time 3 / 5` sets up and down times). |
 | `+`, `Thru`, `-` | Add channels, make a range, remove channels (`1 Thru 10 - 5`). |
 | Digits, `.` | Add to the number being typed (up to 5 characters, and only one `.`). |
-| `Clear` | On a non-empty line it takes back the last key (or the last digit of a number). On an empty line it releases the programmer (`Programmer released`). |
+| `Clear` | On a non-empty line it takes back the last key (or the last digit of a number). On a finished (empty) line it deselects the channels. It never changes the stage. |
 | `/` | Separator between up and down times, or between list and cue. |
 | `Mark` | `Cue n Mark` toggles the Mark flag. |
 | `Sneak` | `Sneak Enter` releases all manual values (except captured ones); `3 Sneak Enter` releases only those channels. |
@@ -333,7 +345,7 @@ Digits and `.` are the dark keys.
 | `Home` | Selected channels' parameters to home. |
 | `Out`, `Full` | Level 0 and level 100 (`@ Full`, `@ Out`). |
 | `Trace` | Record or update with trace. |
-| `Level` | Not in this version yet. |
+| `Level` | Sets the level of the selection to 80 % (`1 Thru 5 Level Enter`); it needs no `@`. |
 | `Q Only Track` | On an empty line toggles Tracking and Cue Only (`Cue Only`); with something typed, it adds `Cue Only` to the command. |
 | `At` | The `@` of the command line. |
 | `Enter` | Runs the command line. |
@@ -394,7 +406,7 @@ The dropdown is the dark bar at the bottom right of the palm rest. It always sho
 | Right-click a row | Chooses that network (`Output network: <name>`) and closes the list. If you may not send there you get `Error: you can't send on that network`. |
 | Readout | The bar: `DMX network: <name>` (or `none`). A row: `Use network: <name>`. |
 
-See [Getting started](getting-started.md#pick-a-network).
+See [Getting started](getting-started.md#4-pick-a-network).
 
 ## Crosshair readouts
 
@@ -418,3 +430,12 @@ See [Getting started](getting-started.md#pick-a-network).
 | A list row or empty list | `List (scroll to move)` |
 
 The readout is hidden when the HUD is hidden (F1).
+
+## Differences from Eos
+
+The keys, softkeys and playback controls follow Eos. Only two things are different on the deck:
+
+- The command line shows `@` where Eos writes `At`.
+- You can also type on the command line with the computer keyboard; an unknown word shows `Do you mean ...?` ([Command line](commands.md#typing-with-the-computer-keyboard)).
+
+Keys marked "not in this version yet" above are not wired to anything; they do nothing.
