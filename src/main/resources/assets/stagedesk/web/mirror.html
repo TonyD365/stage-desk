@@ -46,6 +46,32 @@ const MON_W = 46, MON_TOP = 26.6, MON_H = 25.8, DECK_D = 32;
 let info = { bound: false, here: false, w: 96, typing: false };
 const ops = { m0: [], m1: [], deck: [] };
 const cv = {};
+// optimistic fader cap: while a fader/master/rate is dragged the page draws its cap at the pointer at once, and falls back to the game's cap once the game has caught up (or after a short grace)
+let opt = null;
+const GRACE = 600;
+const isTrack = o => o[0] === 2 && Math.abs(o[2] - o[1] - 0.3) < 0.02 && Math.abs(o[6] - o[5] - 0.05) < 0.02;
+const isCap = (o, a) => o[0] === 2 && Math.abs((o[1] + o[2]) / 2 - a.c) < 0.02 && Math.abs(o[2] - o[1] - 1.1) < 0.02
+    && Math.abs(o[6] - o[5] - 1.4) < 0.02 && o[3] >= a.t0 - 0.6 && o[4] <= a.t1 + 0.6;
+function optStart(pt) {
+  let best = null, bd = 1;
+  for (const o of ops.deck) {
+    if (!isTrack(o) || pt.y < o[3] - 0.6 || pt.y > o[4] + 0.6) continue;
+    const d = Math.abs((o[1] + o[2]) / 2 - pt.x);
+    if (d <= bd) { bd = d; best = o; }
+  }
+  opt = best ? { c: (best[1] + best[2]) / 2, t0: best[3], t1: best[4], d: Math.max(best[3], Math.min(best[4], pt.y)), held: true, until: 0 } : null;
+}
+function optMove(pt) {
+  if (!opt) return;
+  opt.d = Math.max(opt.t0, Math.min(opt.t1, pt.y));
+  draw(PARTS[2]);
+}
+function optEnd() {
+  if (!opt) return;
+  opt.held = false;
+  opt.until = Date.now() + GRACE;
+  setTimeout(() => { if (opt && !opt.held && Date.now() >= opt.until) { opt = null; draw(PARTS[2]); } }, GRACE + 20);
+}
 
 document.body.classList.toggle('pop', POP);
 const main = document.getElementById('main');
@@ -108,7 +134,8 @@ function draw(p) {
   } else {
     const items = list.filter(o => o[0] === 2 || o[0] === 3);
     items.sort((a, b) => (a[0] === 2 ? a[6] : a[4]) - (b[0] === 2 ? b[6] : b[4]) || (a[0] - b[0]));
-    for (const o of items) {
+    for (let o of items) {
+      if (opt && isCap(o, opt)) o = [o[0], o[1], o[2], opt.d - 0.5, opt.d + 0.5, o[5], o[6], o[7]];
       if (o[0] === 2) {
         const x = o[1] * S, y = (DECK_D - o[4]) * S, w = (o[2] - o[1]) * S, h = (o[4] - o[3]) * S;
         g.fillStyle = hex(o[7]);
@@ -156,12 +183,19 @@ function wire(p, c) {
     ev.preventDefault();
     c.setPointerCapture(ev.pointerId);
     busy = true; next = null;
-    send(ev, ev.button === 2 ? 1 : 0).then(r => { if (ev.button === 0 && r.drag) held = r.kind; busy = false; pump(); });
+    const pt = point(p, c, ev);
+    send(ev, ev.button === 2 ? 1 : 0).then(r => {
+      if (ev.button === 0 && r.drag) {
+        held = r.kind;
+        if (p.kind === 'deck' && (r.kind === 'fader' || r.kind === 'master' || r.kind === 'rate')) { optStart(pt); optMove(pt); }
+      }
+      busy = false; pump();
+    });
   });
   c.addEventListener('pointermove', ev => {
-    if (held !== null && (ev.buttons & 1)) { next = ev; pump(); }
+    if (held !== null && (ev.buttons & 1)) { next = ev; pump(); if (opt) optMove(point(p, c, ev)); }
   });
-  const up = () => { held = null; next = null; };
+  const up = () => { held = null; next = null; optEnd(); };
   c.addEventListener('pointerup', up);
   c.addEventListener('pointercancel', up);
   c.addEventListener('contextmenu', ev => ev.preventDefault());
@@ -204,6 +238,10 @@ function onMsg(m) {
       status();
     } else {
       ops[m.k] = m.d;
+      if (m.k === 'deck' && opt && !opt.held) {
+        const cap = m.d.find(o => isCap(o, opt));
+        if (!cap || Math.abs((cap[3] + cap[4]) / 2 - opt.d) < 0.15 || Date.now() >= opt.until) opt = null;
+      }
       const p = PARTS.find(q => q.id === m.k);
       if (p && cv[p.id]) draw(p);
     }
