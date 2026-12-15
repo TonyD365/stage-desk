@@ -26,6 +26,7 @@ final class EngineTests8 {
             shows();
             gobos();
             packs();
+            readyPack();
             reload();
         } finally {
             DeskEngine.LIBRARY = saved;
@@ -54,7 +55,7 @@ final class EngineTests8 {
         DeskEngine.BUILTIN.forEach(b -> ids.add(b.id()));
         expect("FP5 the built-in library has unique ids", ids.size() == DeskEngine.BUILTIN.size());
         var disc = FixtureProfiles.build(bundled());
-        expect("FP6 the Extra Lights profiles that ship with the mod load without a skip: " + disc.profiles().size() + "/" + disc.skipped(), disc.profiles().size() == 4 && disc.skipped() == 0);
+        expect("FP6 the Extra Lights profiles that ship with the mod load without a skip: " + disc.profiles().size() + "/" + disc.skipped(), disc.profiles().size() == 3 && disc.skipped() == 0);
         var vip = disc.profiles().stream().filter(p -> p.mode().equals("10ch Extended")).findFirst().orElseThrow();
         expect("FP6 Mac VIP 10ch is INT RGB zoom pan tilt and three spare", vip.slots().length == 10 && vip.slots()[4] == DeskEngine.FOCUS && vip.slots()[9] == DeskEngine.SPARE && vip.fixtureId().equals("theatricalextralights:mac_vip"));
         var p29 = disc.profiles().stream().filter(p -> p.slots().length == 29).findFirst().orElseThrow();
@@ -166,12 +167,40 @@ final class EngineTests8 {
         expect("GB7 a picture bakes into a 16 x 16 bitmap that is lit in the middle and dark in the corner", bm != null && (bm[8] & (1 << 7)) != 0 && (bm[0] & (1 << 15)) == 0);
     }
 
+    /** A 32 x 32 PNG: a lit disc on a black background. */
     private static byte[] readPng() {
-        try (var in = FixtureProfiles.class.getResourceAsStream("/assets/stagedesk/textures/stagedesk/gobos/open.png")) {
-            return in.readAllBytes();
-        } catch (java.io.IOException | RuntimeException ex) {
+        var im = new java.awt.image.BufferedImage(32, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 32; y++) {
+            for (int x = 0; x < 32; x++) {
+                im.setRGB(x, y, (x - 16) * (x - 16) + (y - 16) * (y - 16) < 144 ? 0xFFFFFFFF : 0xFF000000);
+            }
+        }
+        var out = new java.io.ByteArrayOutputStream();
+        try {
+            javax.imageio.ImageIO.write(im, "png", out);
+        } catch (java.io.IOException ex) {
             return new byte[0];
         }
+        return out.toByteArray();
+    }
+
+    /** The ready pack in the repository, when the game runs from a checkout (run/1.20.1): every profile loads and every picture is there. */
+    private static void readyPack() {
+        java.nio.file.Path pack = java.nio.file.Path.of("../../fixture-packs/theatrical-extra-lights");
+        if (!java.nio.file.Files.isDirectory(pack)) {
+            return;
+        }
+        var f = new FixtureProfiles.Found();
+        FixtureProfiles.addPack(pack, f);
+        var r = FixtureProfiles.build(f.sources);
+        boolean pics = true;
+        for (var t : r.profiles()) {
+            for (var g : t.gobos()) {
+                pics &= f.pngs.containsKey(g.image()) && FixtureProfiles.bake(f.pngs.get(g.image())) != null;
+            }
+        }
+        expect("RP1 the Extra Lights pack loads: " + r.profiles().size() + " profiles, " + r.skipped() + " skipped", r.profiles().size() == 7 && r.skipped() == 0);
+        expect("RP2 every gobo of the pack has its picture", pics && r.profiles().stream().allMatch(t -> t.gobos().size() >= 8 && t.gobos().get(0).lo() == 0 && t.gobos().get(t.gobos().size() - 1).hi() == 255));
     }
 
     private static void packs() {

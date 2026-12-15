@@ -72,13 +72,11 @@ Data packs are not read. Files in (1), (3) and (4) are read when the game starts
 
 **The server must have the same pack.** The desk engine runs on the server and needs the same slots as the players' screens. Put the same pack zip in `config/stagedesk/packs/` on the server and on every player (or install the same mods). If a type exists on one side only, the other side falls back to a Dimmer for it and the message line says which type is missing; the show still remembers the type and gets it back when the profile is there again.
 
-**Making a pack zip.** A ready example is in the repository at `examples/extra-lights-pack` (the Extra Lights profiles and eight gobo pictures). The files must be at the top of the zip:
+**Making a pack zip.** Ready packs are in the repository folder `fixture-packs/`. Each folder is a pack, and `python3 fixture-packs/build.py` zips them (reproducibly, `pack.mcmeta` at the zip root). A resource pack needs a `pack.mcmeta` with `"pack_format": 15` (Minecraft 1.20.1) to appear in the Resource Packs screen; a zip in `config/stagedesk/packs/` does not need one.
 
-```bash
-cd examples/extra-lights-pack && zip -r ../../extra-lights-pack.zip pack.mcmeta assets
-```
+**Download: Theatrical: Extra Lights pack.** <https://tonyd365.github.io/theatrical-stagedesk/fixture-packs/theatrical-extra-lights.zip> (also on the website next to the Handbook). It holds the gobo heads of Extra Lights (Profile 3, Pro Spot, Spot Xtreme, VL6C, Iris 700, Mini Spot, Mini Scan) with each light's real wheel and the mod's own gobo pictures. To install: put the zip in `config/stagedesk/packs/` on the **server** and on **every player**, and also in the player's Resource Packs list, then F3+T. Copy the folder to start a pack of your own.
 
-StageDesk already has those profiles built in, so loading the example unchanged only logs "already in the library"; copy it and change it for your own lights. A resource pack needs a `pack.mcmeta` with `"pack_format": 15` (Minecraft 1.20.1) to appear in the Resource Packs screen; a zip in `config/stagedesk/packs/` does not need one.
+**Credit.** The gobo pictures are the gobo textures of Theatrical: Extra Lights by dumann089, Rushmead and J8-Diablo (MIT licence); see the `NOTICE` file in the pack.
 
 ## Order, the picker and saved shows
 
@@ -90,14 +88,13 @@ StageDesk already has those profiles built in, so loading the example unchanged 
 
 ## Included: Theatrical: Extra Lights
 
-StageDesk ships `assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.json` (and eight gobo pictures), with the channel layouts read from the Extra Lights jar:
+StageDesk ships `assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.json` , with the channel layouts read from the Extra Lights jar:
 
 | Profile | Channels |
 | --- | --- |
 | Theatrical Extra Lights Mac VIP, 7ch Standard | intensity, red, green, blue, zoom, pan, tilt |
 | Theatrical Extra Lights Mac VIP, 10ch Extended | the 7 above and 3 spare (the mod registers them as extra Focus slots and does not read them) |
-| Theatrical Extra Lights Profile (Gobo heads), 29ch Profile 16bit | the layout of the Profile, Pro Spot, Spot Xtreme, VL6C, Iris 700 and Mini Spot/Scan gobo fixtures (no gobo entries: each of those fixtures has a different wheel) |
-| Theatrical Extra Lights Mini Spot Gobos, 29ch Profile 16bit | the same 29 slots, with the Mini Spot's 8-position wheel: Open, Ring, Breakups, Dots radial, Flowers, Stains, Bubbles, Spiral |
+| Theatrical Extra Lights Profile (Gobo heads), 29ch Profile 16bit | the layout of the Profile, Pro Spot, Spot Xtreme, VL6C, Iris 700 and Mini Spot/Scan gobo fixtures (no gobo entries: each of those fixtures has a different wheel; the pack above has one profile per light with its wheel) |
 
 The 29ch layout, slot by slot, and how it is mapped (**approximations are marked**):
 
@@ -116,6 +113,6 @@ The 29ch layout, slot by slot, and how it is mapped (**approximations are marked
 | 20 | Pan/Tilt Speed | spare |
 | 21-29 | Blade 1 A to Blade 4 B, Framing Rotation | spare |
 
-The Mini Spot's names and DMX ranges come from the mod's code (it selects position round(DMX / 255 x 7)). The **pictures are StageDesk's own simple stand-ins**, drawn for this page; they are not the mod's artwork and may not look like the beam you see in game. The other gobo fixtures have no entries yet; add them with the same format.
+In the pack, a light's wheel is read from the mod's code: the mod selects position round(DMX / 255 x (positions - 1)), so each entry owns a DMX range. Entries are named after the texture ("Gobo 15"; the mod has no names for them), and the picture is that texture, reduced to 16 x 16 black and white on the desk, so it shows the pattern's shape, not its detail.
 
 None of this has been tried with a real Extra Lights block in the game yet: the layouts come from reading the mod's code. Set the same mode on the light itself and patch it with the footprint shown in the Patch display. The Mac VIP profile uses the same ids as the library entry `Theatrical Extra Lights Mac VIP (10ch Extended)`; if the library already has that entry built in, the profile is skipped as a duplicate.

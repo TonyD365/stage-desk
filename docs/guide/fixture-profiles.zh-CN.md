@@ -72,13 +72,11 @@ my-lights/
 
 **服务器必须有同样的包。** 控台引擎在服务器上运行,需要和玩家屏幕相同的通道定义。请把同一个包 zip 放进服务器和每个玩家的 `config/stagedesk/packs/`(或安装相同的模组)。如果某个类型只有一边有,另一边对它退回为 Dimmer,消息栏会说明缺哪个类型;存档仍记得该类型,配置回来后会自动恢复。
 
-**制作包 zip。** 仓库里 `examples/extra-lights-pack` 有现成的示例(Extra Lights 配置加八张 gobo 图片)。文件必须在 zip 的最上层:
+**制作包 zip。** 做好的包在仓库的 `fixture-packs/` 文件夹里。每个文件夹是一个包,`python3 fixture-packs/build.py` 会把它们打成 zip(可重现,`pack.mcmeta` 在 zip 最上层)。要让资源包出现在资源包界面,需要 `pack.mcmeta` 里写 `"pack_format": 15`(Minecraft 1.20.1);放在 `config/stagedesk/packs/` 的 zip 不需要。
 
-```bash
-cd examples/extra-lights-pack && zip -r ../../extra-lights-pack.zip pack.mcmeta assets
-```
+**下载:Theatrical: Extra Lights 包。** <https://tonyd365.github.io/theatrical-stagedesk/fixture-packs/theatrical-extra-lights.zip>(网站上也在手册旁边)。它包含 Extra Lights 的 gobo 灯(Profile 3、Pro Spot、Spot Xtreme、VL6C、Iris 700、Mini Spot、Mini Scan),每盏灯有自己真实的转轮和模组自带的 gobo 图片。安装:把 zip 放进**服务器**和**每个玩家**的 `config/stagedesk/packs/`,玩家还要放进资源包列表,然后按 F3+T。复制该文件夹即可开始做你自己的包。
 
-StageDesk 已经内置了这些配置,所以原样载入示例只会在日志里写"已在灯库中";请复制后改成你自己的灯。要让资源包出现在资源包界面,需要 `pack.mcmeta` 里写 `"pack_format": 15`(Minecraft 1.20.1);放在 `config/stagedesk/packs/` 的 zip 不需要。
+**版权说明。** gobo 图片是 Theatrical: Extra Lights(作者 dumann089、Rushmead、J8-Diablo,MIT 许可)的 gobo 贴图,见包里的 `NOTICE` 文件。
 
 ## 顺序、选择列表和存档
 
@@ -90,14 +88,13 @@ StageDesk 已经内置了这些配置,所以原样载入示例只会在日志里
 
 ## 自带:Theatrical: Extra Lights
 
-StageDesk 自带 `assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.json`(以及八张 gobo 图片),通道布局取自 Extra Lights 的 jar:
+StageDesk 自带 `assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.json`,通道布局取自 Extra Lights 的 jar:
 
 | 配置 | 通道 |
 | --- | --- |
 | Theatrical Extra Lights Mac VIP,7ch Standard | intensity、red、green、blue、zoom、pan、tilt |
 | Theatrical Extra Lights Mac VIP,10ch Extended | 上面 7 个,再加 3 个 spare(模组把它们登记为多余的 Focus slot,并不读取) |
-| Theatrical Extra Lights Profile (Gobo heads),29ch Profile 16bit | Profile、Pro Spot、Spot Xtreme、VL6C、Iris 700、Mini Spot/Scan 等 gobo 灯的布局(没有 gobo 条目:这些灯的转轮各不相同) |
-| Theatrical Extra Lights Mini Spot Gobos,29ch Profile 16bit | 同样 29 个通道,加上 Mini Spot 的 8 位转轮:Open、Ring、Breakups、Dots radial、Flowers、Stains、Bubbles、Spiral |
+| Theatrical Extra Lights Profile (Gobo heads),29ch Profile 16bit | Profile、Pro Spot、Spot Xtreme、VL6C、Iris 700、Mini Spot/Scan 等 gobo 灯的布局(没有 gobo 条目:这些灯的转轮各不相同;上面的包里每盏灯一个配置,带自己的转轮) |
 
 29ch 布局逐个通道及映射(**近似的映射已标出**):
 
@@ -116,6 +113,6 @@ StageDesk 自带 `assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.js
 | 20 | Pan/Tilt Speed | spare |
 | 21-29 | Blade 1 A 到 Blade 4 B、Framing Rotation | spare |
 
-Mini Spot 的名字和 DMX 范围来自模组代码(它选择第 round(DMX / 255 x 7) 个位置)。**图片是 StageDesk 自己画的简单替代图**,不是模组的美术资源,可能和游戏里看到的光束不一样。其他 gobo 灯暂时没有条目,可按同样格式添加。
+包里每盏灯的转轮来自模组代码:模组选择第 round(DMX / 255 x (位置数 - 1)) 个位置,所以每项占一段 DMX 范围。条目按贴图命名("Gobo 15";模组本身没有名字),图片就是那张贴图,在控台上缩成 16 x 16 黑白,所以只能看出图案的大致形状。
 
 目前还没有在游戏里用真实的 Extra Lights 方块试过:这些布局来自阅读模组代码。请在灯自己上设置相同的模式,并按 Patch 显示的占用通道数来 Patch。Mac VIP 配置使用与库条目 `Theatrical Extra Lights Mac VIP (10ch Extended)` 相同的 id;如果灯库已经内置了该条目,这个配置会因重复而被跳过。
