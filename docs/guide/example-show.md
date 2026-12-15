@@ -5,7 +5,7 @@ lights at addresses after them.
 
 1. **Hang the rig.** Hang and address the Theatrical fixtures on one DMX network.
 2. **Place the desk and choose the network** in the palm-rest dropdown.
-3. **Patch.** Press `Patch`, tap **Auto Patch**. The message says `Auto Patch: 12 fixtures`.
+3. **Patch.** Press `Patch` and patch the fixtures by hand (`1 Thru 10 @ 1 Enter`).
    Press `Live`.
 4. **Groups.** `1 Thru 10 Record Group 1 Enter` (front wash), `11 Thru 12 Record Group 2 Enter`
    (movers).
@@ -20,7 +20,7 @@ lights at addresses after them.
    `Group 1 @ Out Enter` and `Effect 2 Out Enter` for a fade to black ten seconds later.
 9. **Clear and rehearse.** `Release` (or Clear on an empty line), `Cue Out Enter`. Press **GO**
    to step through. Stop/Back goes back. To fade a cue by hand, take the master pair down and up.
-10. **Save.** Open `Tab 42` and save the show to a slot.
+10. **Save.** Open the Browser (`Displays` > `Browser`, File) and save the show to a slot.
 
 Use the PSD (monitor 2) to check times while you run. `Blind` lets you fix the next cue without
 anyone in the audience seeing.
