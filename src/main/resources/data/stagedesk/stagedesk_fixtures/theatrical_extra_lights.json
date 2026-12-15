@@ -1,0 +1,33 @@
+{
+  "profiles": [
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Mac VIP",
+      "mode": "7ch Standard",
+      "fixtureId": "theatricalextralights:mac_vip",
+      "comment": "Slot order read from the mod's MacVipFixture: intensity, red, green, blue, focus, pan, tilt. The mod's Focus slot is the beam size here, so it is Zoom.",
+      "slots": ["intensity", "red", "green", "blue", "zoom", "pan", "tilt"]
+    },
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Mac VIP",
+      "mode": "10ch Extended",
+      "fixtureId": "theatricalextralights:mac_vip",
+      "comment": "As 7ch, plus three channels the mod registers as extra Focus slots; nothing in the mod reads them, so they are spare.",
+      "slots": ["intensity", "red", "green", "blue", "zoom", "pan", "tilt", "spare", "spare", "spare"]
+    },
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Profile (Gobo heads)",
+      "mode": "29ch Profile 16bit",
+      "fixtureId": "theatricalextralights:profile3_gobo",
+      "comment": "ProfileHeadChannels, slot by slot. Also used by spot_xtreme_gobo, vl6c_gobo, iris_700_gobo, pro_spot_gobo, mini_scan_gobos and mini_spot_gobos. Approximations: the mod's Focus slot (15) is the beam sharpness, mapped to Edge; Prism Rotation, Animation Wheel, Animation Rotation, Pan/Tilt Speed and the nine framing-shutter slots have no StageDesk parameter and are spare. Dimmer, Pan and Tilt fine bytes are real 16-bit.",
+      "slots": [
+        "strobe", "intensity", "intensity fine", "red", "green", "blue",
+        "gobo", "gobo rotation", "prism", "spare", "spare", "spare",
+        "frost", "zoom", "edge", "pan", "pan fine", "tilt", "tilt fine", "spare",
+        "spare", "spare", "spare", "spare", "spare", "spare", "spare", "spare", "spare"
+      ]
+    }
+  ]
+}

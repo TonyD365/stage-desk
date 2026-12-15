@@ -1153,7 +1153,7 @@ final class DisplayRenderer {
                     var ft = e.fixture(ch);
                     int[] sl = ft.slots();
                     int q = sl[Math.max(0, Math.min(sl.length - 1, abs - e.patch[ch]))];
-                    text("Chan " + (ch + 1) + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]) : ""), x, s, 0.55, TXT);
+                    text("Chan " + (ch + 1) + (sl.length > 1 ? " " + DeskEngine.slotName(q) : ""), x, s, 0.55, TXT);
                     s -= 0.8;
                     text(fit(ft.name(), 0.55, b.x1 - x - 0.2), x, s, 0.55, GREY);
                     s -= 0.8;
@@ -2543,7 +2543,7 @@ final class DisplayRenderer {
                 int start = pa != null ? e.chParts.get(pa[0]).get(pa[1])[1] : e.patch[ch];
                 int q = sl[abs - start];
                 chs = (ch + 1) + (pa != null ? " P" + pa[1] : "")
-                        + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : q == DeskEngine.FOCUS ? "Zoom" : DeskEngine.PARAMS[q]) : "");
+                        + (sl.length > 1 ? " " + DeskEngine.slotName(q) : "");
             }
             r.add(new String[] {(e.universe + 1) + "/" + a, chs, ch < 0 ? "" : ft.name(), ch < 0 ? "" : e.chanLabel(ch),
                 Integer.toString(dmx[a - 1] & 0xFF)});
@@ -3010,7 +3010,7 @@ final class DisplayRenderer {
                 if (ch >= 0) {
                     int[] sl = e.fixture(ch).slots();
                     int q = sl[Math.max(0, Math.min(sl.length - 1, a - e.patch[ch]))];
-                    aff = "Chan " + (ch + 1) + (sl.length > 1 ? " " + (q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]) : "");
+                    aff = "Chan " + (ch + 1) + (sl.length > 1 ? " " + DeskEngine.slotName(q) : "");
                 }
                 r.add(new String[] {"Addr " + DeskEngine.addrStr(a), v + "%", aff, "", "a"});
             });

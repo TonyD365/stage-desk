@@ -49,6 +49,27 @@ public final class DeskEngine {
     public static final int[] HOME = {50, 50, 100, 100, 100, 50, 0, 100, 50, 0, 0, 50, 0};
     /** A DMX slot that carries intensity rather than a parameter. */
     public static final int INT = -1;
+    /** A DMX slot the fixture has but the desk does not drive (always 0). */
+    public static final int SPARE = -2;
+    /** The slot code of the fine (low) byte of a 16-bit parameter; {@code INT} gives -99. */
+    public static int fineOf(int param) {
+        return -100 - param;
+    }
+    public static boolean isFine(int slot) {
+        return slot <= -99;
+    }
+    /** The parameter a slot carries (INT, 0..NP-1) or SPARE: the fine byte of a parameter belongs to that parameter. */
+    public static int paramOf(int slot) {
+        return isFine(slot) ? -100 - slot : slot;
+    }
+    /** Display name of a slot: "Intensity", "Spare", a parameter, or "Pan Fine". */
+    public static String slotName(int slot) {
+        if (slot == SPARE) {
+            return "Spare";
+        }
+        int q = paramOf(slot);
+        return (q == INT ? "Intensity" : q == FOCUS ? "Zoom" : PARAMS[q]) + (isFine(slot) ? " Fine" : "");
+    }
 
     /** A fixture type: its name, the Theatrical block it matches (or null), and what each DMX slot carries. */
     public record FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges) {
@@ -65,6 +86,21 @@ public final class DeskEngine {
         public String full() {
             return maker.equals("Generic") ? name : maker + " " + model + (mode.isEmpty() ? "" : " (" + mode + ")");
         }
+        /** The stable id saved shows use: maker|model|mode. */
+        public String id() {
+            return maker + "|" + model + "|" + mode;
+        }
+
+        /** True when the fixture sends the fine byte of a parameter (16-bit). */
+        public boolean hasFine(int param) {
+            for (int x : slots) {
+                if (x == fineOf(param)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public boolean has(int param) {
             for (int x : slots) {
                 if (x == param) {
@@ -75,7 +111,7 @@ public final class DeskEngine {
         }
     }
 
-    public static final List<FixtureType> LIBRARY = List.of(
+    public static final List<FixtureType> BUILTIN = List.of(
         new FixtureType("Dimmer", null, new int[] {INT}),
         new FixtureType("LED Fresnel", "theatrical:fresnel", new int[] {INT, RED, GREEN, BLUE}),
         new FixtureType("LED Panel", "theatrical:led_panel", new int[] {INT, RED, GREEN, BLUE}),
@@ -108,6 +144,37 @@ public final class DeskEngine {
         fx("Clay Paky", "Sharpy", "Standard", new int[] {PAN, TILT, INT, STROBE, GOBO, GOBOROT, PRISM, FOCUS, FROST}, rg(FOCUS, 0.3, 3)),
         fx("Vari-Lite", "VL2600 Wash", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, FOCUS}, rg(FOCUS, 14, 65)),
         fx("Vari-Lite", "VL3500 Spot", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}, rg(FOCUS, 14, 42)));
+
+    /**
+     * The fixture library: the built-in entries (fixed order, shows from before profiles store their index) followed
+     * by the profiles loaded from data files, see {@link FixtureProfiles}. Replaced once, at startup.
+     */
+    public static volatile List<FixtureType> LIBRARY = BUILTIN;
+
+    /** The library index of a stable id (maker|model|mode), or -1. */
+    public static int indexOfId(String id) {
+        List<FixtureType> lib = LIBRARY;
+        for (int i = 0; i < lib.size(); i++) {
+            if (lib.get(i).id().equals(id)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Fixture types a loaded show names that the library does not have (shown in the message line). */
+    private final java.util.TreeSet<String> missingTypes = new java.util.TreeSet<>();
+
+    private int resolveType(String id, int idx) {
+        if (id == null || id.isEmpty()) {
+            return idx;
+        }
+        int i = indexOfId(id);
+        if (i < 0) {
+            missingTypes.add(id.replace('|', ' ').trim());
+        }
+        return Math.max(0, i);
+    }
 
     private static double[][] rg(int q, double min, double max) {
         double[][] r = new double[NP][];
@@ -6202,25 +6269,38 @@ public final class DeskEngine {
             if (!ft.has(STROBE) && !strobeOpen(ch)) {
                 lvl = 0; // no shutter channel on the fixture: the strobe chops its intensity
             }
-            int v;
-            if (slots[k] == INT) {
-                v = Math.round(lvl * 255 / 100F);
-            } else if (!ft.has(INT) && category(slots[k]) == 1) {
+            int sk = slots[k];
+            if (sk == SPARE) {
+                continue;
+            }
+            int q0 = paramOf(sk);
+            float pct;
+            if (q0 == INT) {
+                pct = lvl;
+            } else if (!ft.has(INT) && category(q0) == 1) {
                 // no dimmer channel: the colour is scaled by the channel's intensity (virtual intensity)
-                v = Math.round(paramLive(ch, slots[k]) * lvl / 100F * 255 / 100F);
-            } else if (slots[k] == FOCUS && !ft.has(IRIS)) {
+                pct = paramLive(ch, q0) * lvl / 100F;
+            } else if (q0 == FOCUS && !ft.has(IRIS)) {
                 // no iris channel: closing the iris narrows the beam
-                v = Math.round(paramLive(ch, FOCUS) * (0.15F + 0.85F * paramLive(ch, IRIS) / 100F) * 255 / 100F);
+                pct = paramLive(ch, FOCUS) * (0.15F + 0.85F * paramLive(ch, IRIS) / 100F);
             } else {
-                int src = slots[k];
+                int src = q0;
                 if (swapPT[ch] && (src == PAN || src == TILT)) {
                     src = src == PAN ? TILT : PAN; // Swap P/T: the pan slot carries tilt and the other way round
                 }
                 float pv = paramLive(ch, src);
-                if (slots[k] == PAN && invertPan[ch] || slots[k] == TILT && invertTilt[ch]) {
+                if (q0 == PAN && invertPan[ch] || q0 == TILT && invertTilt[ch]) {
                     pv = 100 - pv;
                 }
-                v = Math.round(pv * 255 / 100F);
+                pct = pv;
+            }
+            int v;
+            if (isFine(sk)) {
+                v = Math.round(Math.max(0F, Math.min(100F, pct)) * 65535 / 100F) & 0xFF;
+            } else if (ft.hasFine(q0)) {
+                v = Math.round(Math.max(0F, Math.min(100F, pct)) * 65535 / 100F) >> 8;
+            } else {
+                v = Math.round(pct * 255 / 100F);
             }
             out[a - 1] = (byte) Math.max(v, Byte.toUnsignedInt(out[a - 1]));
         }
@@ -13389,6 +13469,13 @@ public final class DeskEngine {
         tag.putIntArray("patch", patch);
         tag.putBoolean("patchAbs", true);
         tag.putIntArray("type", type);
+        CompoundTag tid = new CompoundTag();
+        for (int c = 0; c < CHANNELS; c++) {
+            if (type[c] != 0) {
+                tid.putString(Integer.toString(c), fixture(c).id());
+            }
+        }
+        tag.put("typeId", tid); // shows name the fixture type, the index above is only read when there is no id
         tag.putInt("encPage", encPage);
         tag.putInt("mlStart", mlStart);
         tag.putInt("mlFold", mlFold);
@@ -13516,6 +13603,9 @@ public final class DeskEngine {
         CompoundTag cp = new CompoundTag();
         chParts.forEach((ch, ps) -> ps.forEach((pn, v) -> cp.putIntArray(ch + "." + pn, v)));
         tag.put("chParts", cp);
+        CompoundTag cpi = new CompoundTag();
+        chParts.forEach((ch, ps) -> ps.forEach((pn, v) -> cpi.putString(ch + "." + pn, LIBRARY.get(Math.max(0, Math.min(LIBRARY.size() - 1, v[0]))).id())));
+        tag.put("chPartIds", cpi);
         tag.putInt("collapsedCats", collapsedCats);
         tag.putBoolean("sumIntensity", sumIntensity);
         tag.putIntArray("macroEdit", new int[] {macroEdit, macroCursor});
@@ -13828,6 +13918,14 @@ public final class DeskEngine {
         }
         copy(tag.getIntArray("patch"), patch);
         copy(tag.getIntArray("type"), type);
+        missingTypes.clear();
+        CompoundTag tid = tag.getCompound("typeId");
+        for (String k : tid.getAllKeys()) {
+            int c = Integer.parseInt(k);
+            if (c >= 0 && c < CHANNELS) {
+                type[c] = resolveType(tid.getString(k), type[c]);
+            }
+        }
         encPage = tag.getInt("encPage");
         mlStart = tag.getInt("mlStart");
         mlFold = tag.getInt("mlFold");
@@ -14023,6 +14121,19 @@ public final class DeskEngine {
         for (String k : cp.getAllKeys()) {
             String[] kp = k.split("\\.");
             chParts.computeIfAbsent(Integer.parseInt(kp[0]), x -> new TreeMap<>()).put(Integer.parseInt(kp[1]), cp.getIntArray(k));
+        }
+        CompoundTag cpi = tag.getCompound("chPartIds");
+        for (String k : cpi.getAllKeys()) {
+            String[] kp = k.split("\\.");
+            var pm = chParts.get(Integer.parseInt(kp[0]));
+            int[] v = pm == null ? null : pm.get(Integer.parseInt(kp[1]));
+            if (v != null && v.length > 0) {
+                v[0] = resolveType(cpi.getString(k), v[0]);
+            }
+        }
+        if (!missingTypes.isEmpty()) {
+            message = "Fixture type not in the library, patched as Dimmer: " + String.join(", ", missingTypes);
+            org.slf4j.LoggerFactory.getLogger("StageDesk").warn("Show uses fixture types that are not loaded: {}", missingTypes);
         }
         Arrays.fill(preheat, 0);
         copy(tag.getIntArray("preheat"), preheat);

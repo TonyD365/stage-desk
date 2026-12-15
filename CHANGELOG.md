@@ -20,6 +20,9 @@ A small update: two fixes for the desk, a smoother web mirror, and a picker in P
 
 ## Unreleased
 
+- Fixture profiles: the fixture library can be extended with JSON files in `config/stagedesk/fixtures`, or by a mod in `data/<namespace>/stagedesk_fixtures`, with no code change (docs/guide/fixture-profiles.md). Slots can be spare and can be 16-bit (fine byte). Invalid files are logged and skipped.
+- Saved shows keep a channel's fixture type by a stable id (maker|model|mode) as well as its list position, so changes to the library do not change existing shows; a type that is no longer loaded becomes a Dimmer with a message. Old shows load as before.
+- Library: profiles for Theatrical: Extra Lights (Mac VIP 7ch and 10ch, and the 29ch Profile 16bit gobo heads). Not yet tried with a real Extra Lights block.
 - Patch: tapping a channel's Type cell opens a fixture type picker (a scrolling list of the whole library, current type highlighted) instead of cycling to the next type.
 - Patch: changing a channel's type (picker or `Type` on the command line) never unpatches other channels any more; an overlap is only reported in the message and marked `!`.
 

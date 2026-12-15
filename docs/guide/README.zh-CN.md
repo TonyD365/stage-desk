@@ -17,6 +17,7 @@ Theatrical: StageDesk(Theatrical 的附属模组)为 Minecraft 1.20.1(Fabric)添
 | 查某条命令 | [命令行](commands.zh-CN.md) |
 | 使用大型控台 | [SD-X](sdx.zh-CN.md) |
 | 在网页浏览器里使用控台 | [网页镜像](web.zh-CN.md) |
+| [灯具配置文件](fixture-profiles.zh-CN.md) | 用 JSON 文件把自己的灯加进灯库;模组如何自带 |
 | 解决问题 | [常见问题与故障排除](faq.zh-CN.md) |
 
 ## 页面一览
