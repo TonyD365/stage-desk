@@ -925,11 +925,11 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case Displays.SUBS -> {
                 if (row < DeskEngine.SUBS) {
-                    if (col >= 41.5) {
-                        e.cycleSubProp(row, col >= 44 ? 3 : 2);
-                    } else if (col >= 38.5) {
+                    if (col >= 37) {
+                        e.cycleSubProp(row, col >= 43.5 ? 5 : col >= 41 ? 4 : col >= 39.4 ? 3 : 2);
+                    } else if (col >= 35) {
                         e.cycleSubProp(row, 1);
-                    } else if (col >= 14 && col < 19.5) {
+                    } else if (col >= 12.5 && col < 17.5) {
                         e.cycleSubProp(row, 0);
                     } else {
                         e.selectSub(row);

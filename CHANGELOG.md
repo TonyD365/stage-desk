@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Eos checks, round 4 (manual v3.3.10)
+- Subs: Exclude From Record and Exclude From Grandmaster flags (Sub List columns NoRec, NoGM; p.679). A cue record includes the output of subs not excluded (p.610).
+- Effects: `Step n Thru m Offset ...` edits several rows; `Action` for Absolute effects (p.510). `Effect n BPM x` on a running effect with the editor closed is a cue level override, per channel with `{chans}`; recorded with the cue, shown as `En*` in Ext Links and `+` in Effect Status (p.663).
+- Learn Time: absolute effects learn fade + dwell; `@` adds steps, Enter goes back to the first (p.662-663).
+- Highlight / Lowlight Preset apply non-intensity values too (p.532); Setup: Rem Dim Preset and Highlight Rem Dim Preset (p.488, p.533).
+
 ### Eos checks, round 3 (manual v3.3.10)
 - Palette and preset recall with nothing selected does nothing (p.563, p.574); already so. `Recall From Palette n` takes the palette's own channels.
 - Shielded (Exclusive) subs now beat cues, other subs and manual control (p.677); only Park beats them.

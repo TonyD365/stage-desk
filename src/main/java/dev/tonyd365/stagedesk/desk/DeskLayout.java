@@ -660,7 +660,7 @@ public final class DeskLayout {
     /** Effect editor softkeys: the chart of a Step / Absolute effect, the pattern graph tools of a Relative one. */
     public static final String[][] CURVE_PAGES = {{"DRAW", "FORM", "CURPOINTS", "CURSTEP", "CURINTERP", "MEDONE"}};
     public static final String[][] FX_CHART_PAGES = {{"STEPK", "STEPPAR", "STEPTIME", "INTIME", "DWELL", "DECAY"},
-        {"ONSTATE", "OFFSTATE", "LEVELK", "VARIABLE", "INSBEFORE", "MEDONE"}};
+        {"ONSTATE", "OFFSTATE", "LEVELK", "VARIABLE", "INSBEFORE", "MEDONE"}, {"ACTIONK", "OFFSET"}};
     public static final String[][] FX_REL_PAGES = {{"FORM", "SCALE", "GAMMA", "SIZEK", "ROTATE", "SMOOTH"},
         {"MIRROR", "SUBDIV", "DRAW", "VARIABLE", "TYPE", "MEDONE"}};
     public static final String[][] SNAP_PAGES = {{"SNMON", "SNFAD", "SNENC", "SNDS", "LABEL"}};

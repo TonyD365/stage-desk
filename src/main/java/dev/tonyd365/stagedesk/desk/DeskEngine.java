@@ -140,9 +140,11 @@ public final class DeskEngine {
     public static final class FxHold {
         public final Map<Integer, Effects.Effect> copy = new TreeMap<>();
         public final Map<Integer, Integer> delay = new TreeMap<>(), part = new TreeMap<>();
+        /** Eos p.663: BPM as a cue level override, key effect * 100000 + (0 the effect, else channel + 1), value the BPM. */
+        public final Map<Long, Integer> bpm = new TreeMap<>();
 
         public boolean isEmpty() {
-            return copy.isEmpty() && delay.isEmpty() && part.isEmpty();
+            return copy.isEmpty() && delay.isEmpty() && part.isEmpty() && bpm.isEmpty();
         }
 
         public void copyFrom(FxHold o) {
@@ -152,12 +154,15 @@ public final class DeskEngine {
             delay.putAll(o.delay);
             part.clear();
             part.putAll(o.part);
+            bpm.clear();
+            bpm.putAll(o.bpm);
         }
 
         public void clear() {
             copy.clear();
             delay.clear();
             part.clear();
+            bpm.clear();
         }
 
         public CompoundTag toTag() {
@@ -166,6 +171,7 @@ public final class DeskEngine {
             copy.forEach((k, v) -> c.put(Integer.toString(k), Effects.toTag(v)));
             t.put("copy", c);
             t.putIntArray("delay", delay.entrySet().stream().flatMapToInt(en -> java.util.stream.IntStream.of(en.getKey(), en.getValue())).toArray());
+            t.putLongArray("bpm", bpm.entrySet().stream().flatMapToLong(en -> java.util.stream.LongStream.of(en.getKey(), en.getValue())).toArray());
             t.putIntArray("part", part.entrySet().stream().flatMapToInt(en -> java.util.stream.IntStream.of(en.getKey(), en.getValue())).toArray());
             return t;
         }
@@ -175,6 +181,10 @@ public final class DeskEngine {
             CompoundTag c = t.getCompound("copy");
             for (String k : c.getAllKeys()) {
                 h.copy.put(Integer.parseInt(k), Effects.fromTag(c.getCompound(k)));
+            }
+            long[] bp = t.getLongArray("bpm");
+            for (int i = 0; i + 1 < bp.length; i += 2) {
+                h.bpm.put(bp[i], (int) bp[i + 1]);
             }
             int[] d = t.getIntArray("delay"), p = t.getIntArray("part");
             for (int i = 0; i + 1 < d.length; i += 2) {
@@ -817,64 +827,103 @@ public final class DeskEngine {
             message = "Effect " + fxEdit + ": " + label(h).replace("\n", " ") + (t.size() > 1 ? " " + fmtNum(a) : "");
             return true;
         }
-        if (!h.equals("STEPK")) {
+        if (!h.equals("STEPK") && !h.equals("ACTIONK")) {
             return false;
         }
         if (Effects.relative(f.type)) {
             throw new IllegalArgumentException("Effect " + fxEdit + " is " + Effects.TYPES[f.type] + ": set its Type to Step or Absolute for a chart");
         }
-        int n = (int) number(t, 1);
-        if (n < 1 || n > f.chart.size() + 1 || n > 200) {
-            throw new IllegalArgumentException("step 1-" + (f.chart.size() + 1));
+        // Eos p.510: Step / Action n [Thru m] [Offset Even / Odd / n ...] selects several rows at once
+        int i = 1;
+        List<String> sel = new ArrayList<>();
+        while (i < t.size() && !FX_FIELDS.contains(t.get(i))) {
+            sel.add(t.get(i++));
         }
-        if (n == f.chart.size() + 1) {
-            Effects.Step ns = f.chart.isEmpty() ? new Effects.Step() : f.chart.get(f.chart.size() - 1).copy();
-            f.chart.add(ns);
-        }
-        Effects.Step st = f.chart.get(n - 1);
-        fxStep = n - 1;
-        int i = 2;
-        while (i < t.size()) {
-            String w = t.get(i++);
-            if (!FX_FIELDS.contains(w)) {
-                throw new IllegalArgumentException("unexpected " + label(w));
+        int[] ns;
+        if (sel.stream().anyMatch(x -> x.equals("OFFSET") || x.equals("ODD") || x.equals("EVEN") || x.equals("REVERSE") || x.equals("RANDOM")
+                || x.equals("THRU") || x.equals("PLUS") || x.equals("MINUS"))) {
+            ns = Arrays.stream(parseSelection(new ArrayList<>(sel))).map(c -> c + 1).toArray();
+            if (ns.length == 0) {
+                throw new IllegalArgumentException("no " + (h.equals("ACTIONK") ? "actions" : "steps") + " in that selection");
             }
-            List<String> v = new ArrayList<>();
-            while (i < t.size() && !FX_FIELDS.contains(t.get(i))) {
-                v.add(t.get(i++));
-            }
-            switch (w) {
-                case "CHAN" -> {
-                    v.removeIf(x -> x.equals("CHAN"));
-                    st.chans = v.isEmpty() ? new int[0] : Arrays.stream(parseSelection(new ArrayList<>(v))).map(c -> c + 1).toArray();
+            for (int x : ns) {
+                if (x < 1 || x > f.chart.size()) {
+                    throw new IllegalArgumentException((h.equals("ACTIONK") ? "action" : "step") + " 1-" + f.chart.size());
                 }
-                case "STEPPAR" -> {
-                    int p = (int) number(v, 0);
-                    if (p < 0 || p >= Effects.PARAMS.length) {
-                        throw new IllegalArgumentException("param 0-" + (Effects.PARAMS.length - 1) + " (" + String.join(", ", Effects.PARAMS) + ")");
+            }
+        } else {
+            int n = (int) number(t, 1);
+            if (n < 1 || n > f.chart.size() + 1 || n > 200) {
+                throw new IllegalArgumentException((h.equals("ACTIONK") ? "action" : "step") + " 1-" + (f.chart.size() + 1));
+            }
+            if (n == f.chart.size() + 1) {
+                Effects.Step add = f.chart.isEmpty() ? new Effects.Step() : f.chart.get(f.chart.size() - 1).copy();
+                f.chart.add(add);
+            }
+            ns = new int[] {n};
+        }
+        boolean multi = ns.length > 1;
+        // rows that change the length of the chart go from the last to the first so the numbers stay true
+        int[] order = ns.clone();
+        Arrays.sort(order);
+        List<String> fields = new ArrayList<>(t.subList(i, t.size()));
+        boolean lengthMoves = fields.contains("INSBEFORE") || fields.contains("DEL");
+        for (int oi = 0; oi < order.length; oi++) {
+            int n = lengthMoves ? order[order.length - 1 - oi] : order[oi];
+            Effects.Step st = f.chart.get(n - 1);
+            fxStep = n - 1;
+            int j = 0;
+            while (j < fields.size()) {
+                String w = fields.get(j++);
+                if (!FX_FIELDS.contains(w)) {
+                    throw new IllegalArgumentException("unexpected " + label(w));
+                }
+                List<String> v = new ArrayList<>();
+                while (j < fields.size() && !FX_FIELDS.contains(fields.get(j))) {
+                    v.add(fields.get(j++));
+                }
+                switch (w) {
+                    case "CHAN" -> {
+                        v.removeIf(x -> x.equals("CHAN"));
+                        st.chans = v.isEmpty() ? new int[0] : Arrays.stream(parseSelection(new ArrayList<>(v))).map(c -> c + 1).toArray();
                     }
-                    st.param = p;
+                    case "STEPPAR" -> {
+                        int p = (int) number(v, 0);
+                        if (p < 0 || p >= Effects.PARAMS.length) {
+                            throw new IllegalArgumentException("param 0-" + (Effects.PARAMS.length - 1) + " (" + String.join(", ", Effects.PARAMS) + ")");
+                        }
+                        st.param = p;
+                    }
+                    case "STEPTIME" -> st.stepTime = (int) Math.max(1, Math.round(number(v, 0) * 10));
+                    case "INTIME" -> st.in = (int) Math.round(number(v, 0) * 10);
+                    case "DWELL" -> st.dwell = (int) Math.round(number(v, 0) * 10);
+                    case "DECAY" -> st.decay = (int) Math.round(number(v, 0) * 10);
+                    case "ONSTATE", "LEVELK" -> st.on = fxState(v);
+                    case "OFFSTATE" -> st.off = fxState(v);
+                    case "INSBEFORE" -> {
+                        f.chart.add(n - 1, st.copy());
+                        fxStep = n - 1;
+                    }
+                    default -> {
+                        f.chart.remove(n - 1);
+                        fxStep = Math.max(0, Math.min(fxStep, f.chart.size() - 1));
+                    }
                 }
-                case "STEPTIME" -> st.stepTime = (int) Math.max(1, Math.round(number(v, 0) * 10));
-                case "INTIME" -> st.in = (int) Math.round(number(v, 0) * 10);
-                case "DWELL" -> st.dwell = (int) Math.round(number(v, 0) * 10);
-                case "DECAY" -> st.decay = (int) Math.round(number(v, 0) * 10);
-                case "ONSTATE", "LEVELK" -> st.on = fxState(v);
-                case "OFFSTATE" -> st.off = fxState(v);
-                case "INSBEFORE" -> {
-                    f.chart.add(n - 1, st.copy());
-                    fxStep = n - 1;
-                }
-                default -> {
-                    f.chart.remove(n - 1);
-                    fxStep = Math.max(0, Math.min(fxStep, f.chart.size() - 1));
+                if (w.equals("DEL")) {
+                    break;
                 }
             }
+        }
+        String what = h.equals("ACTIONK") ? "action" : "step";
+        if (multi) {
+            fxStep = Math.max(0, Math.min(order[0] - 1, f.chart.size() - 1));
+            message = "Effect " + fxEdit + ": " + order.length + " " + what + "s edited (" + f.chart.size() + " in the chart)";
+        } else {
+            message = "Effect " + fxEdit + " " + what + " " + order[0] + " (" + f.chart.size() + " in the chart)";
         }
         if (f.chart.size() == 1 && (f.type == Effects.STEP || f.type == Effects.ABSOLUTE) && f.size < 100) {
             f.size = 100;
         }
-        message = "Effect " + fxEdit + " step " + n + " (" + f.chart.size() + " in the chart)";
         return true;
     }
 
@@ -1060,6 +1109,8 @@ public final class DeskEngine {
                             subPrio[sb] = from.subPrio[sb];
                             subLtp[sb] = from.subLtp[sb];
                             subExcl[sb] = from.subExcl[sb];
+                            subNoRec[sb] = from.subNoRec[sb];
+                            subNoGM[sb] = from.subNoGM[sb];
                         }
                     }
                     copyLabels(from, "SUB ", merge);
@@ -1222,6 +1273,8 @@ public final class DeskEngine {
     public final int[] subPrio = new int[SUBS];
     public final boolean[] subLtp = new boolean[SUBS];
     public final boolean[] subExcl = new boolean[SUBS];
+    /** Eos p.679 Exclude: From Record (the sub's output is not recorded into cues) and From Grandmaster (the Grandmaster cannot master it). */
+    public final boolean[] subNoRec = new boolean[SUBS], subNoGM = new boolean[SUBS];
     /** M4: macro a sub's button fires (0 none). */
     public final int[] subMacro = new int[SUBS];
     public static final String[] SUB_KINDS = {"Intensity", "Effect Rate", "Effect Size", "Rate Master", "Effect Master"};
@@ -1246,7 +1299,7 @@ public final class DeskEngine {
         return subPrio[s] == 0 ? 4 : subPrio[s];
     }
 
-    /** Taps on a Sub List property: 0 kind, 1 priority, 2 HTP / LTP, 3 Exclusive. */
+    /** Taps on a Sub List property: 0 kind, 1 priority, 2 HTP / LTP, 3 Exclusive, 4 Exclude From Record, 5 Exclude From Grandmaster. */
     public void cycleSubProp(int s, int what) {
         switch (what) {
             case 0 -> {
@@ -1270,9 +1323,17 @@ public final class DeskEngine {
                 subLtp[s] = !subLtp[s];
                 message = "Sub " + (s + 1) + ": " + (subLtp[s] ? "LTP" : "HTP");
             }
-            default -> {
+            case 3 -> {
                 subExcl[s] = !subExcl[s];
                 message = "Sub " + (s + 1) + " exclusive " + (subExcl[s] ? "on" : "off");
+            }
+            case 4 -> {
+                subNoRec[s] = !subNoRec[s];
+                message = "Sub " + (s + 1) + " exclude from record " + (subNoRec[s] ? "on" : "off");
+            }
+            default -> {
+                subNoGM[s] = !subNoGM[s];
+                message = "Sub " + (s + 1) + " exclude from grandmaster " + (subNoGM[s] ? "on" : "off");
             }
         }
     }
@@ -1969,11 +2030,45 @@ public final class DeskEngine {
     public int hiRemTemp = -1;
     /** Setup Highlight Preset / Lowlight Preset: a preset number whose intensities replace the highlight / lowlight levels (0 none). */
     public int hiPreset, loPreset;
+    /** Eos p.488 / p.533: Live Rem Dim Level and Highlight Rem Dim may be a preset (0 none): each channel in it dims to its intensity. */
+    public int remDimPreset, hiRemPreset;
 
     /** Effect Learn Time (Eos p.662): the effect being learnt (-1 none), whether Discrete Steps, and the tap times. */
     public int learnFx = -1, learnStep;
     public boolean learnDiscrete;
     public final List<Long> learnTaps = new ArrayList<>();
+
+    /** Set when [At] has added steps in Discrete Steps mode: the next [Enter] goes back to the first step. */
+    public boolean learnAdded;
+
+    /** Eos p.662: a step-based effect's step takes the tapped time as its step time; an absolute effect's action takes it as its
+     * fade / dwell time: the fade it already has stays (up to the gap) and the rest of the gap is the dwell. */
+    private static void learnSet(Effects.Effect e, Effects.Step st, long gapMs) {
+        int t = (int) Math.max(1, Math.round(gapMs / 100.0));
+        st.stepTime = t;
+        if (e.type == Effects.ABSOLUTE) {
+            st.in = Math.min(st.in, t);
+            st.dwell = t - st.in;
+        }
+    }
+
+    /** [At] in Discrete Steps Learn Time (Eos p.663): a new step at the end of the effect, its time the time since the last tap. */
+    public void learnAdd(long ms) {
+        Effects.Effect e = fx.effects.get(learnFx);
+        if (e == null || !learnDiscrete) {
+            return;
+        }
+        Effects.Step ns = e.chart.isEmpty() ? new Effects.Step() : e.chart.get(e.chart.size() - 1).copy();
+        e.chart.add(ns);
+        if (!learnTaps.isEmpty()) {
+            learnSet(e, ns, ms - learnTaps.get(learnTaps.size() - 1));
+        }
+        learnTaps.add(ms);
+        learnAdded = true;
+        learnStep = e.chart.size() - 1;
+        fxStep = learnStep;
+        message = "Effect " + learnFx + " " + (e.type == Effects.ABSOLUTE ? "action " : "step ") + e.chart.size() + " added (Enter: back to the first)";
+    }
 
     /** One [Enter] in Learn Time mode. Sample BPM: the average of the last three taps' gaps sets the BPM and the running effect
      * follows; Discrete Steps: the time since the last tap becomes the next step's step time. */
@@ -1984,11 +2079,20 @@ public final class DeskEngine {
             return;
         }
         if (learnDiscrete) {
+            if (learnAdded) {
+                // Eos p.663: [Enter] after steps were added with [At] sends you back to the first step
+                learnAdded = false;
+                learnStep = 0;
+                learnTaps.clear();
+                learnTaps.add(ms);
+                message = "Effect " + learnFx + " Learn Time: back to " + (e.type == Effects.ABSOLUTE ? "action" : "step") + " 1";
+                return;
+            }
             if (!learnTaps.isEmpty() && !e.chart.isEmpty()) {
                 long gap = ms - learnTaps.get(learnTaps.size() - 1);
-                e.chart.get(Math.min(learnStep, e.chart.size() - 1)).stepTime = (int) Math.max(1, Math.round(gap / 100.0));
+                learnSet(e, e.chart.get(Math.min(learnStep, e.chart.size() - 1)), gap);
                 learnStep = (learnStep + 1) % e.chart.size();
-                message = "Effect " + learnFx + " step " + learnStep + " time " + gap / 1000.0 + " s";
+                message = "Effect " + learnFx + " " + (e.type == Effects.ABSOLUTE ? "action " : "step ") + learnStep + " time " + gap / 1000.0 + " s";
             }
             learnTaps.add(ms);
             return;
@@ -2424,7 +2528,7 @@ public final class DeskEngine {
         highlightLevel = 100;
         lowlightLevel = -1;
         highlightRemDim = -1;
-        hiPreset = loPreset = 0;
+        hiPreset = loPreset = remDimPreset = hiRemPreset = 0;
         recordConfirm = deleteConfirm = true;
         updateMode = 0;
         refLabels = groupBy5 = highContrast = true;
@@ -2449,6 +2553,7 @@ public final class DeskEngine {
         {"remDimLevel", "User", "Manual Control: Rem Dim Level"}, {"highlightLevel", "User", "Manual Control: Highlight Level"},
         {"lowlightLevel", "User", "Manual Control: Lowlight Level"},
         {"hiPreset", "User", "Manual Control: Highlight Preset"}, {"loPreset", "User", "Manual Control: Lowlight Preset"}, {"highlightRemDim", "User", "Manual Control: Highlight Rem Dim"},
+        {"remDimPreset", "User", "Manual Control: Rem Dim Preset"}, {"hiRemPreset", "User", "Manual Control: Highlight Rem Dim Preset"},
         {"recordConfirm", "User", "Record Defaults: Record Confirm"}, {"deleteConfirm", "User", "Record Defaults: Delete Confirm"},
         {"updateMode", "User", "Record Defaults: Update Mode"},
         {"refLabels", "User", "Displays: Show Reference Labels"}, {"psdCountdown", "User", "Displays: PSD Time Countdown"},
@@ -2480,6 +2585,8 @@ public final class DeskEngine {
             case "lowlightLevel" -> lowlightLevel < 0 ? "None" : lowlightLevel + "%";
             case "hiPreset" -> hiPreset == 0 ? "None" : "Preset " + hiPreset;
             case "loPreset" -> loPreset == 0 ? "None" : "Preset " + loPreset;
+            case "remDimPreset" -> remDimPreset == 0 ? "None" : "Preset " + remDimPreset;
+            case "hiRemPreset" -> hiRemPreset == 0 ? "None" : "Preset " + hiRemPreset;
             case "highlightRemDim" -> highlightRemDim < 0 ? "Off" : highlightRemDim + "%";
             case "recordConfirm" -> recordConfirm ? "Yes" : "No";
             case "deleteConfirm" -> deleteConfirm ? "Yes" : "No";
@@ -2520,6 +2627,8 @@ public final class DeskEngine {
             case "lowlightLevel" -> lowlightLevel = lowlightLevel >= 100 ? -1 : nextPct(lowlightLevel);
             case "hiPreset" -> hiPreset = nextPreset(hiPreset);
             case "loPreset" -> loPreset = nextPreset(loPreset);
+            case "remDimPreset" -> remDimPreset = nextPreset(remDimPreset);
+            case "hiRemPreset" -> hiRemPreset = nextPreset(hiRemPreset);
             case "highlightRemDim" -> highlightRemDim = highlightRemDim >= 100 ? -1 : nextPct(highlightRemDim);
             case "recordConfirm" -> recordConfirm = !recordConfirm;
             case "deleteConfirm" -> deleteConfirm = !deleteConfirm;
@@ -2627,6 +2736,18 @@ public final class DeskEngine {
             delay += pd == null ? 0 : pd[2] * 2L;
         }
         fx.start(n, chans, src, h == null ? null : h.copy.get(n), delay);
+        if (h != null && !h.bpm.isEmpty()) {
+            // Eos p.663: the BPM the cue was recorded with as a level override
+            Integer all = h.bpm.get(n * 100000L);
+            if (all != null) {
+                fx.overrideBpm(n, null, all);
+            }
+            for (var en : h.bpm.entrySet()) {
+                if (en.getKey() / 100000L == n && en.getKey() % 100000L > 0) {
+                    fx.overrideBpm(n, new int[] {(int) (en.getKey() % 100000L) - 1}, en.getValue());
+                }
+            }
+        }
     }
 
     private List<int[]> runsOn(int[] chs) {
@@ -3198,7 +3319,8 @@ public final class DeskEngine {
                 l.add("Label: " + subLabel(s));
                 l.add("Channels: " + on + "    Level: " + subEff(s) + "%    " + subModeName(s));
                 l.add("Kind: " + SUB_KINDS[subFxMode[s]] + "    Master: " + (subInhibit[s] ? "Inhibitive" : "Additive") + "    "
-                        + (subLtp[s] ? "LTP" : "HTP") + "    Priority " + subPriority(s) + (subExcl[s] ? "    Exclusive" : ""));
+                        + (subLtp[s] ? "LTP" : "HTP") + "    Priority " + subPriority(s) + (subExcl[s] ? "    Exclusive" : "")
+                        + (subNoRec[s] ? "    Exclude From Record" : "") + (subNoGM[s] ? "    Exclude From Grandmaster" : ""));
                 l.add("Bump: " + SUB_BTN[Math.max(0, Math.min(SUB_BTN.length - 1, subBumpMode[s]))]
                         + (subTimed(s) ? "    Up " + subUp[s] / 10F + "  Dwell " + (subDwell[s] < 0 ? "Hold" : subDwell[s] / 10F) + "  Down " + subDown[s] / 10F : ""));
             }
@@ -5808,6 +5930,29 @@ public final class DeskEngine {
         return v;
     }
 
+    /** Eos p.679: the sub level that a record takes (additive intensity subs only), leaving out subs excluded from record. */
+    public float subRecordLevel(int ch) {
+        float v = 0;
+        for (int s = 0; s < SUBS; s++) {
+            if (!subNoRec[s] && !subInhibit[s] && subFxMode[s] == 0 && subContent[s][ch] != 0) {
+                v = Math.max(v, subContent[s][ch] * subEff(s) / 100F);
+            }
+        }
+        return v;
+    }
+
+    /** Eos p.679: a channel whose level comes from a sub that is excluded from the Grandmaster is not mastered by it. */
+    public boolean subGmExempt(int ch) {
+        float b = base(ch);
+        for (int s = 0; s < SUBS; s++) {
+            if (subNoGM[s] && !subInhibit[s] && subFxMode[s] == 0 && subContent[s][ch] != 0 && subEff(s) > 0
+                    && subContent[s][ch] * subEff(s) / 100F >= b) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Final output level (highest takes precedence between base and submasters). */
     public float output(int ch) {
         boolean solo = false, inSolo = false;
@@ -5847,6 +5992,11 @@ public final class DeskEngine {
                 return presetLevel(loPreset, ch, lowlightLevel >= 0 ? lowlightLevel : (int) v);
             }
             int hrd = hiRemTemp >= 0 ? hiRemTemp : highlightRemDim;
+            if (hiRemTemp < 0 && hiRemPreset > 0) {
+                // Eos p.488: Highlight Rem Dim may be a preset: channels in it dim to its intensity, the others are not affected
+                int pl = presetLevel(hiRemPreset, ch, -1);
+                return pl >= 0 ? Math.min(v, pl) : v;
+            }
             if (hrd >= 0) {
                 return Math.min(v, hrd); // Eos Setup {Highlight Rem Dim}: the channels not selected drop to it
             }
@@ -5898,10 +6048,26 @@ public final class DeskEngine {
         if ((parkP[ch] & bitOf(q)) != 0) {
             return parkPV[ch][q];
         }
-        if (highlight && q != PAN && q != TILT && q != FOCUS && q != STROBE && contains(selection, ch)) {
-            // Eos default highlight: intensity full, colour and image at home, focus / shutter / form unchanged
-            if (q == RED || q == GREEN || q == BLUE || q == GOBO || q == GOBOROT || q == PRISM) {
-                return HOME[q];
+        if (highlight) {
+            // Eos p.532: the Highlight Preset (selected channels) and Lowlight Preset (the rest of a Next / Last walk) bring their
+            // non-intensity values too; a channel the preset holds anything for keeps its other parameters as they are
+            boolean sel = contains(selection, ch);
+            int pre = sel ? hiPreset : walkList.length > 1 && contains(walkList, ch) ? loPreset : 0;
+            int[] pv = pre > 0 ? palettes.get("PRESET").get(pre) : null;
+            boolean held = false;
+            if (pv != null) {
+                for (int k = 0; k <= NP && !held; k++) {
+                    held = pv[ch * (NP + 1) + k] >= 0;
+                }
+                if (pv[palSlot(ch, q)] >= 0) {
+                    return pv[palSlot(ch, q)];
+                }
+            }
+            if (sel && !held && q != PAN && q != TILT && q != FOCUS && q != STROBE) {
+                // Eos default highlight: intensity full, colour and image at home, focus / shutter / form unchanged
+                if (q == RED || q == GREEN || q == BLUE || q == GOBO || q == GOBOROT || q == PRISM) {
+                    return HOME[q];
+                }
             }
         }
         if (progP[ch][q] >= 0) {
@@ -5987,7 +6153,7 @@ public final class DeskEngine {
                 continue;
             }
             float inten = Math.min(100F, output(ch) * proportion[ch] / 100F);
-            float lvl = blackout && !gmExempt[ch] ? 0 : curveOut(curve[ch], inten) * (gmExempt[ch] ? 100 : grandMaster) / 100F;
+            float lvl = blackout && !gmExempt[ch] ? 0 : curveOut(curve[ch], inten) * (gmExempt[ch] || subGmExempt(ch) ? 100 : grandMaster) / 100F;
             if (!ft.has(STROBE) && !strobeOpen(ch)) {
                 lvl = 0; // no shutter channel on the fixture: the strobe chops its intensity
             }
@@ -8082,7 +8248,9 @@ public final class DeskEngine {
                 }
             }
             case "AT" -> {
-                if (!tokens.isEmpty() && tokens.get(tokens.size() - 1).equals("AT") && selectionLine0()) {
+                if (tokens.isEmpty() && learnFx >= 0 && learnDiscrete) {
+                    learnAdd(System.currentTimeMillis());
+                } else if (!tokens.isEmpty() && tokens.get(tokens.size() - 1).equals("AT") && selectionLine0()) {
                     // [At] [At] = [Level]
                     tokens.remove(tokens.size() - 1);
                     key("LEVEL");
@@ -9830,6 +9998,7 @@ public final class DeskEngine {
                     throw new IllegalArgumentException("BPM: step-based and absolute effects only");
                 }
                 learnFx = n;
+                learnAdded = false;
                 learnTaps.clear();
                 learnStep = 0;
                 fxEdit = n;
@@ -9867,6 +10036,15 @@ public final class DeskEngine {
                     double bpm = number(t, effect + 3);
                     if (bpm < 1 || bpm > 1000) {
                         throw new IllegalArgumentException("BPM 1-1000");
+                    }
+                    if (fxEdit != n && fx.running.stream().anyMatch(x -> x.effect() == n && x.stopAt() < 0)) {
+                        // Eos p.663: with the effect running (and its editor closed) {BPM} is a cue level override: the speed of
+                        // the running effect changes, the step / action times do not; with channels typed, only theirs
+                        if (fx.overrideBpm(n, effect > 0 ? sel : null, bpm) == 0) {
+                            throw new IllegalArgumentException("effect " + n + " does not run on those channels");
+                        }
+                        message = "Effect " + n + (effect > 0 ? " on " + channelRange(sel) : "") + " at " + (int) bpm + " BPM (cue level override)";
+                        return;
                     }
                     Effects.Effect be = fx.effects.get(n);
                     if (be.type != Effects.STEP && be.type != Effects.ABSOLUTE) {
@@ -10249,6 +10427,8 @@ public final class DeskEngine {
         List<String> v = t.subList(i + 1, t.size());
         boolean prop = !v.isEmpty() && v.get(0).equals("SLASH");
         int lv = v.isEmpty() ? remDimLevel : level(prop ? v.subList(1, v.size()) : v);
+        // Eos p.488: Live Rem Dim Level may be a preset (used when no level is typed): each channel in it dims to its own intensity
+        int rp = v.isEmpty() ? remDimPreset : 0;
         if (!remDim) {
             remDimSaved = prog.clone();
         }
@@ -10259,6 +10439,13 @@ public final class DeskEngine {
                 continue;
             }
             int to = prop ? Math.round(o * lv / 100F) : lv;
+            if (rp > 0) {
+                int pl = presetLevel(rp, ch, -1);
+                if (pl < 0) {
+                    continue; // not in the preset: not affected
+                }
+                to = pl;
+            }
             if (to < o) {
                 prog[ch] = to;
                 n++;
@@ -11071,6 +11258,8 @@ public final class DeskEngine {
                 subPrio[to] = subPrio[from];
                 subLtp[to] = subLtp[from];
                 subExcl[to] = subExcl[from];
+                subNoRec[to] = subNoRec[from];
+                subNoGM[to] = subNoGM[from];
                 subMacro[to] = subMacro[from];
                 subUp[to] = subUp[from];
                 subDwell[to] = subDwell[from];
@@ -12527,6 +12716,9 @@ public final class DeskEngine {
                     c.fxh.delay.put(r.effect(), fxDelayMan.get(r.effect()));
                 }
             }
+            // Eos p.663: a BPM override on the running effect is recorded with the cue (it is the cue's, not the effect's)
+            c.fxh.bpm.keySet().removeIf(k -> k / 100000L == r.effect());
+            fx.overridesOf(r.effect()).forEach((k, v) -> c.fxh.bpm.put(r.effect() * 100000L + k, v));
         }
         if (cueFxStopAll && !fxBefore.isEmpty()) {
             c.stopAllFx = true;
@@ -12591,7 +12783,7 @@ public final class DeskEngine {
             if (update && (ufl == 1)) {
                 continue; // Ref Only: the cue itself is not changed
             }
-            int lvl = zeroOnly ? 0 : Math.round(base(ch));
+            int lvl = zeroOnly ? 0 : Math.round(manualOnly ? base(ch) : Math.max(base(ch), subRecordLevel(ch)));
             int trackedIn = prev == null ? 0 : trackedLevel(cues, prev, ch);
             boolean take = manualOnly ? prog[ch] >= 0 : lvl != trackedIn || c.expl[ch];
             if (storeTakes(INT) && take && (lvl != beforeL[ch] || !manualOnly || prog[ch] >= 0)) {
@@ -13068,6 +13260,8 @@ public final class DeskEngine {
                 subPrio[s] = 0;
                 subLtp[s] = false;
                 subExcl[s] = false;
+                subNoRec[s] = false;
+                subNoGM[s] = false;
                 subFxOn[s] = false;
             }
             message = "Deleted Sub " + names(ns, false);
@@ -13181,6 +13375,8 @@ public final class DeskEngine {
         tag.putIntArray("subPrio", subPrio);
         tag.putByteArray("subLtp", bits(subLtp));
         tag.putByteArray("subExcl", bits(subExcl));
+        tag.putByteArray("subNoRec", bits(subNoRec));
+        tag.putByteArray("subNoGM", bits(subNoGM));
         tag.putInt("universe", universe);
         tag.putBoolean("patchMode", patchMode);
         tag.putInt("groupEdit", groupEdit);
@@ -13255,6 +13451,8 @@ public final class DeskEngine {
         tag.putInt("hiRemDim", highlightRemDim);
         tag.putInt("hiPreset", hiPreset);
         tag.putInt("loPreset", loPreset);
+        tag.putInt("remDimPreset", remDimPreset);
+        tag.putInt("hiRemPreset", hiRemPreset);
         tag.putIntArray("setupTimes", new int[] {cueTime, backTime, goToTime, sneakTime});
         tag.putIntArray("setup2", new int[] {downTime, focusTime, colorTime, beamTime, markTime, preheatTime, autoMark ? 1 : 0, levelKey,
             plusPct, minusPct, remDimLevel, highlightLevel, lowlightLevel, recordConfirm ? 1 : 0, deleteConfirm ? 1 : 0});
@@ -13613,6 +13811,8 @@ public final class DeskEngine {
         copy(tag.getIntArray("subPrio"), subPrio);
         unbits(tag.getByteArray("subLtp"), subLtp);
         unbits(tag.getByteArray("subExcl"), subExcl);
+        unbits(tag.getByteArray("subNoRec"), subNoRec);
+        unbits(tag.getByteArray("subNoGM"), subNoGM);
         universe = tag.getInt("universe");
         patchMode = tag.getBoolean("patchMode");
         groupEdit = tag.contains("groupEdit") ? tag.getInt("groupEdit") : -1;
@@ -13826,6 +14026,8 @@ public final class DeskEngine {
         highlightRemDim = tag.contains("hiRemDim") ? tag.getInt("hiRemDim") : -1;
         hiPreset = tag.getInt("hiPreset");
         loPreset = tag.getInt("loPreset");
+        remDimPreset = tag.getInt("remDimPreset");
+        hiRemPreset = tag.getInt("hiRemPreset");
         patchByAddress = tag.getBoolean("patchByAddr");
         msPick = tag.contains("msPick") ? tag.getInt("msPick") : -1;
         for (String[] k : new String[][] {{"subUp"}, {"subDwell"}, {"subDown"}}) {

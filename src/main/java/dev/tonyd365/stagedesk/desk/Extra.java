@@ -19,6 +19,7 @@ final class Extra {
         k("LABELSONLY", "Labels\nOnly", "Labels Only: Copy To takes only the label.", "Sub 1 Copy To Sub 2 Labels Only Enter");
         k("ALLNPS", "All\nNPs", "AllNPs: Record Preset stores every non-intensity parameter of the selected channels, changed or not.", "1 Thru 4 Record Preset 5 All NPs Enter");
         k("STEPK", "Step", "Step: in the effect editor, Step n selects, adds or edits a row of the chart (Step 2 Chan 1 Thru 3 Dwell 1).", "Step 1 Chan 1 Thru 3 Step Time 2 Enter");
+        k("ACTIONK", "Action", "Action: in an Absolute effect, Action n selects, adds or edits a row of the chart; Action 1 Thru 7 Offset Odd edits every odd action (Eos p.510).", "Action 1 Thru 7 Offset Odd Level 5 0 Enter");
         k("STEPPAR", "Param", "Param: the parameter a chart row moves (0 Intensity, 1 Pan, 2 Tilt, 3-5 Red Green Blue, 6 Zoom, 7 Gobo, 8 Color).", "Step 1 Param 1 Enter");
         k("STEPTIME", "Step\nTime", "Step Time: seconds from the start of this chart row to the next.", "Step 1 Step Time 2 Enter");
         k("INTIME", "In\nTime", "In Time (Absolute chart: Time): seconds to fade in to the On state or level.", "Step 1 In Time 0 . 5 Enter");

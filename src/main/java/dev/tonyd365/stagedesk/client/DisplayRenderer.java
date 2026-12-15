@@ -206,8 +206,8 @@ final class DisplayRenderer {
             }
             case Displays.CUES -> cueListIndex(e, m);
             case Displays.GROUPS -> groupList(e, m);
-            case Displays.SUBS -> list(e, m, "Submaster List", new String[] {"Sub", "Label", "Level", "Mode", "Chans", "Button", "Up", "Dwell", "Down", "Pri", "HTP", "Ex"},
-                    new double[] {1, 3.5, 10.5, 14, 19.5, 22.5, 27, 30.5, 34.5, 38.5, 41.5, 44.5}, subRows(e));
+            case Displays.SUBS -> list(e, m, "Submaster List", new String[] {"Sub", "Label", "Level", "Mode", "Chans", "Button", "Up", "Dwell", "Down", "Pri", "HTP", "Ex", "NoRec", "NoGM"},
+                    new double[] {1, 3.5, 9.5, 12.5, 17.5, 20.5, 24.5, 28, 31.5, 35, 37.2, 39.6, 41.2, 43.8}, subRows(e));
             case Displays.HISTORY -> {
                 List<String[]> hv = historyRows(e);
                 // Eos: undone commands that can be redone are grey, a command that cannot be undone is grey too
@@ -2546,6 +2546,7 @@ final class DisplayRenderer {
             (c.execMacro >= 0 ? "M" + c.execMacro + " " : "")
             + (c.execCue >= 0 ? "Q" + (c.execList == vl ? "" : c.execList + "/") + DeskEngine.cueName(c.execCue) + " " : "")
             + (c.execSnap >= 0 ? "Snap " + c.execSnap + " " : "")
+            + c.fxh.bpm.keySet().stream().map(bk -> bk / 100000L).distinct().map(n -> "E" + n + "* ").collect(java.util.stream.Collectors.joining())
             + (rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24))};
     }
 
@@ -2715,7 +2716,7 @@ final class DisplayRenderer {
             r.add(new String[] {Integer.toString(s + 1), e.subLabel(s), e.subEff(s) + "%", e.subModeName(s),
                 Integer.toString(on), btn + (e.subBump[s] ? " *" : ""), e.subTimed(s) ? time(e.subUp[s]) : "",
                 e.subTimed(s) ? (e.subDwell[s] < 0 ? "Hold" : time(e.subDwell[s])) : "", e.subTimed(s) ? time(e.subDown[s]) : "",
-                Integer.toString(e.subPriority(s)), e.subLtp[s] ? "LTP" : "HTP", e.subExcl[s] ? "Ex" : ""});
+                Integer.toString(e.subPriority(s)), e.subLtp[s] ? "LTP" : "HTP", e.subExcl[s] ? "Ex" : "", e.subNoRec[s] ? "X" : "", e.subNoGM[s] ? "X" : ""});
         }
         return r;
     }
@@ -3277,6 +3278,16 @@ final class DisplayRenderer {
         return r;
     }
 
+    /** Eos p.663: the BPM of a running effect; a cue level override shows with a "+" when only some channels have it. */
+    private static String bpmText(DeskEngine e, dev.tonyd365.stagedesk.desk.Effects.Run run, dev.tonyd365.stagedesk.desk.Effects.Effect f) {
+        int ov = run.chans().length == 0 ? 0 : e.fx.overrideOf(run, run.chans()[0]);
+        for (int ch : run.chans()) {
+            ov = Math.max(ov, e.fx.overrideOf(run, ch));
+        }
+        int own = f.bpm > 0 ? f.bpm : (int) Math.round(600F * (f.type == dev.tonyd365.stagedesk.desk.Effects.STEP ? Math.max(1, f.steps) : 1) / Math.max(1, f.cycle));
+        return (ov > 0 ? ov : own) + "bpm" + (e.fx.overrideSome(run) ? "+" : "");
+    }
+
     private static List<String[]> fxStatusRows(DeskEngine e) {
         List<String[]> r = new ArrayList<>();
         for (var run : e.fx.running) {
@@ -3284,7 +3295,7 @@ final class DisplayRenderer {
             // F10: source (Man / cue list / sub), rate as the cycle time and BPM, size, shape
             String src = run.src() == 0 ? "Man" : run.src() > 0 ? "Cue " + run.src() : "Sub " + (-run.src());
             r.add(new String[] {Integer.toString(run.effect()), f == null ? "?" : dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type], src,
-                Integer.toString(run.chans().length), f == null ? "" : time(f.cycle) + "s " + (f.bpm > 0 ? f.bpm : Math.round(600F / Math.max(1, f.cycle))) + "bpm",
+                Integer.toString(run.chans().length), f == null ? "" : time(f.cycle) + "s " + bpmText(e, run, f),
                 f == null ? "" : f.size + "%", f == null || !dev.tonyd365.stagedesk.desk.Effects.relative(f.type) ? ""
                 : dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern], (e.fx.ticks < run.start() ? "delay " + (run.start() - e.fx.ticks + 19) / 20 + "s" : (e.fx.ticks - run.start()) / 20 + "s")});
         }

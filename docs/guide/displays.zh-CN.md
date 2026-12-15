@@ -650,3 +650,5 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 ## 色纸选择器（Gel Picker）
 
 ML Controls 的 `Gel`（或颜色选择器里的 `Gels`）打开色纸窗口：Rosco（Roscolux、E-Colour+、Roscolene、Cinegel）、Lee、GAM、Apollo。Find 按编号或名称筛选，Match 选 Brightest、Spectral 或 Hybrid。色纸数据来自公开数据集（eosti/color-filter-sds），目录不完整，色块是显示颜色而不是光谱数据。用色纸设色的通道显示 `G`，颜色改变后消失。颜色选择器的 `Tint` 和 `Spectrum`（Hold Color Point，需四个或更多颜色参数）在颜色空间按钮里。
+
+**Eos 核对(手册 v3.3.10,第 4 轮)。** Sub List 多了两列:`NoRec`(从录制中排除:该 Sub 的输出不会被录进 Cue)和 `NoGM`(从 Grandmaster 排除:总推子管不到它);点一下单元格切换(第 679 页)。录 Cue 时现在会包含未被排除的 Sub 的输出(第 610 页),Sub 的其他参数不录。在效果编辑器里,`Step n Thru m Offset Even`(也可以用 `Odd` 或数字)可以一次编辑多行;`Action` 是绝对效果里 `Step` 的名字(第 510 页)。效果正在运行且编辑器关闭时,`Effect n BPM x` 是 Cue 级覆盖:只改速度,步骤 / 动作时间不变;`{通道} Effect n BPM x` 只改这些通道(Effect Status 的 Rate 列显示 `+`)。录 Cue 会保存它,Ext Links 显示 `En*`(第 663 页)。Learn Time 逐步学习:绝对效果每次点击设置该动作的渐变加停留时间(渐变保持不变,其余是停留);`@` 在末尾添加新步骤,之后按 Enter 回到第一步(第 662-663 页)。Highlight / Lowlight Preset 现在也带上非强度参数;Preset 里有任何值的通道,其他参数保持原样(第 532 页)。Setup > User > Manual Control 新增 Rem Dim Preset 和 Highlight Rem Dim Preset:Preset 里的通道降到它的强度,其余不受影响(第 488、533 页)。

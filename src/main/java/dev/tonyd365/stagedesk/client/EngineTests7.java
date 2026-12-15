@@ -34,6 +34,7 @@ final class EngineTests7 {
         clicks();
         gels();
         faderSnapshot();
+        batch6();
     }
 
     private static void faderSnapshot() {
@@ -289,5 +290,103 @@ final class EngineTests7 {
         e.displays.focus = 1;
         var sk = DeskLayout.softkeys(e);
         expect("B35 Cue List Index softkeys stay six", sk.length == 6);
+    }
+
+    /** Batch 6 (Eos manual v3.3.10): sub Exclude flags p.679, Offset on steps / actions p.510, cue BPM override p.663, Learn Time
+     * p.662-663, Highlight / Lowlight and Rem Dim presets p.488, 532-533. */
+    private static void batch6() {
+        // 1. Exclude From Record / Grandmaster (p.679)
+        DeskEngine e = new DeskEngine();
+        e.subContent[0][0] = 100;
+        e.subContent[1][1] = 100;
+        e.setSub(0, 100);
+        e.setSub(1, 100);
+        e.cycleSubProp(1, 4);
+        e.cycleSubProp(1, 5);
+        expect("B6-1 the sub flags toggle", e.subNoRec[1] && e.subNoGM[1] && !e.subNoRec[0]);
+        expect("B6-1 Exclude From Record: the sub's channel is left out of a record, the other sub's is in",
+                e.subRecordLevel(0) == 100 && e.subRecordLevel(1) == 0);
+        fk(e, "REC CUE 1 ENTER");
+        expect("B6-1 a cue records the sub it may and not the excluded one [" + e.message + "]",
+                e.cues.containsKey(1000) && e.cues.get(1000).levels[0] == 100 && e.cues.get(1000).levels[1] == 0);
+        expect("B6-1 Exclude From Grandmaster: only the flagged sub's channel ignores the Grandmaster", e.subGmExempt(1) && !e.subGmExempt(0));
+        e.cycleSubProp(1, 4);
+        DeskEngine b = new DeskEngine();
+        CompoundTag tag = new CompoundTag();
+        e.save(tag, true);
+        b.load(tag);
+        expect("B6-1 the flags are saved", !b.subNoRec[1] && b.subNoGM[1]);
+
+        // 2. Offset on steps and actions (p.510)
+        e = new DeskEngine();
+        fk(e, "EFFECT 5 0 ENTER TYPE 1 ENTER");
+        for (int i = 1; i <= 6; i++) {
+            fk(e, "STEPK " + i + " ENTER");
+        }
+        var f = e.fx.effects.get(50);
+        fk(e, "STEPK 1 THRU 6 OFFSET EVEN DWELL 2 ENTER");
+        expect("B6-2 Step 1 Thru 6 Offset Even edits steps 2, 4 and 6 only [" + e.message + "]",
+                f.chart.size() == 6 && f.chart.get(1).dwell == 20 && f.chart.get(3).dwell == 20 && f.chart.get(5).dwell == 20
+                && f.chart.get(0).dwell == 0 && f.chart.get(2).dwell == 0 && f.chart.get(4).dwell == 0);
+        fk(e, "ACTIONK 1 THRU 6 OFFSET ODD DWELL 1 ENTER");
+        expect("B6-2 Action 1 Thru 6 Offset Odd edits 1, 3 and 5 [" + e.message + "]",
+                f.chart.get(0).dwell == 10 && f.chart.get(2).dwell == 10 && f.chart.get(4).dwell == 10 && f.chart.get(1).dwell == 20);
+
+        // 2b. cue level BPM override (p.663)
+        e = new DeskEngine();
+        e.fx.create(1);
+        e.fx.effects.get(1).type = dev.tonyd365.stagedesk.desk.Effects.STEP;
+        e.fx.effects.get(1).steps = 4;
+        e.fx.effects.get(1).cycle = 20;
+        e.fx.effects.get(1).bpm = 120;
+        e.fx.start(1, new int[] {0, 1});
+        int cyc = e.fx.effects.get(1).cycle;
+        e.fx.ticks += 10;
+        fk(e, "EFFECT 1 BPM 6 0 ENTER");
+        expect("B6-2b BPM with the effect running is a level override: the effect's own times stay [" + e.message + "]",
+                e.fx.effects.get(1).cycle == cyc && e.fx.effects.get(1).bpm == 120 && e.fx.overridesOf(1).get(0) == 60);
+        fk(e, "2 EFFECT 1 BPM 9 0 ENTER");
+        expect("B6-2b with a channel typed only its own is changed [" + e.message + "]",
+                e.fx.overridesOf(1).get(2) != null && e.fx.overridesOf(1).get(2) == 90);
+        e.cycleSubProp(0, 0);
+        fk(e, "REC CUE 1 ENTER");
+        var ch = e.cues.get(1000);
+        expect("B6-2b the override is recorded with the cue and shows in Ext Links", ch != null && !ch.fxh.bpm.isEmpty());
+
+        // 3. Learn Time: At adds steps, Enter goes back, absolute timing (p.662-663)
+        e = new DeskEngine();
+        e.fx.create(1);
+        e.fx.effects.get(1).type = dev.tonyd365.stagedesk.desk.Effects.ABSOLUTE;
+        e.fx.effects.get(1).chart.add(new dev.tonyd365.stagedesk.desk.Effects.Step());
+        e.fx.effects.get(1).chart.get(0).in = 5;
+        fk(e, "EFFECT 1 LEARN TIME TIME ENTER");
+        expect("B6-3 Discrete Steps starts for an absolute effect [" + e.message + "]", e.learnFx == 1 && e.learnDiscrete);
+        e.learnTap(1000);
+        e.learnTap(3000);
+        var st = e.fx.effects.get(1).chart.get(0);
+        expect("B6-3 an absolute action takes the tapped time as fade + dwell (the fade it has stays) " + st.stepTime + "/" + st.in + "/" + st.dwell,
+                st.stepTime == 20 && st.in == 5 && st.dwell == 15);
+        e.learnAdd(4000);
+        expect("B6-3 At adds a step at the end with the time since the last tap", e.fx.effects.get(1).chart.size() == 2
+                && e.fx.effects.get(1).chart.get(1).stepTime == 10);
+        e.learnTap(4500);
+        expect("B6-3 Enter after At goes back to the first step", e.learnStep == 0 && !e.learnAdded);
+
+        // 4. Highlight / Lowlight preset parameters and Rem Dim presets (p.488, 532-533)
+        e = new DeskEngine();
+        e.type[0] = 1; // LED Fresnel: has red
+        fk(e, "1 AT 5 0 ENTER");
+        e.progP[0][DeskEngine.RED] = 70;
+        fk(e, "REC PRESET 1 ENTER CLR CLR");
+        e.setupTap("hiPreset");
+        fk(e, "1 HILITE ENTER");
+        expect("B6-4 Highlight Preset brings its red value [" + e.paramOut(0, DeskEngine.RED) + " preset " + e.hiPreset + " " + (e.palettes.get("PRESET").get(1) == null ? "none" : e.palettes.get("PRESET").get(1)[DeskEngine.palSlot(0, DeskEngine.RED)]) + " " + e.message + "]", Math.round(e.paramOut(0, DeskEngine.RED)) == 70);
+        expect("B6-4 a parameter the preset does not hold is not forced home", Math.round(e.paramOut(0, DeskEngine.GREEN)) == Math.round(DeskEngine.HOME[DeskEngine.GREEN]));
+        e = new DeskEngine();
+        fk(e, "1 AT 2 0 ENTER REC PRESET 1 ENTER CLR CLR");
+        e.setupTap("remDimPreset");
+        fk(e, "1 AT 6 0 ENTER 2 AT 6 0 ENTER 3 AT 6 0 ENTER REMDIM ENTER");
+        expect("B6-4 Rem Dim as a preset: channel 1 (in it) dims to 20, channel 2 (not in it) is not affected [" + Math.round(e.base(0)) + "|" + Math.round(e.base(1)) + "|" + e.message + "]",
+                Math.round(e.base(0)) == 20 && Math.round(e.base(1)) == 60 && Math.round(e.base(2)) == 60);
     }
 }
