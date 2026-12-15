@@ -76,9 +76,13 @@ public final class DeskEngine {
     public record GoboEntry(String name, int lo, int hi, String image) {
     }
 
-    public record FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges, List<GoboEntry> gobos) {
+    public record FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges, List<GoboEntry> gobos, List<String> aliases) {
         public FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges) {
-            this(name, fixtureId, slots, maker, model, mode, ranges, List.of());
+            this(name, fixtureId, slots, maker, model, mode, ranges, List.of(), List.of());
+        }
+
+        public FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges, List<GoboEntry> gobos) {
+            this(name, fixtureId, slots, maker, model, mode, ranges, gobos, List.of());
         }
 
         /** The index of the gobo entry a DMX value (0-255) selects, or -1. */
@@ -176,9 +180,7 @@ public final class DeskEngine {
         fx("Elation", "Platinum Spot 5R Pro", "Mode 1", new int[] {PAN, TILT, INT, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, FROST}, rg(FOCUS, 3, 20)),
         fx("Clay Paky", "Sharpy", "Standard", new int[] {PAN, TILT, INT, STROBE, GOBO, GOBOROT, PRISM, FOCUS, FROST}, rg(FOCUS, 0.3, 3)),
         fx("Vari-Lite", "VL2600 Wash", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, FOCUS}, rg(FOCUS, 14, 65)),
-        fx("Vari-Lite", "VL3500 Spot", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}, rg(FOCUS, 14, 42)),
-        // Theatrical: Extra Lights, Mac VIP 10ch - Extended: the mod's own slot order (the last three are spare focus slots)
-        fx("Theatrical Extra Lights", "Mac VIP", "10ch Extended", new int[] {INT, RED, GREEN, BLUE, FOCUS, PAN, TILT, FOCUS, FOCUS, FOCUS}, null));
+        fx("Vari-Lite", "VL3500 Spot", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}, rg(FOCUS, 14, 42)));
 
     /**
      * The fixture library: the built-in entries (fixed order, shows from before profiles store their index) followed
@@ -235,6 +237,11 @@ public final class DeskEngine {
         List<FixtureType> lib = LIBRARY;
         for (int i = 0; i < lib.size(); i++) {
             if (lib.get(i).id().equals(id)) {
+                return i;
+            }
+        }
+        for (int i = 0; i < lib.size(); i++) { // an old id of a profile whose mode was renamed
+            if (lib.get(i).aliases().contains(id)) {
                 return i;
             }
         }
