@@ -143,19 +143,25 @@ function point(p, c, ev) {
 }
 
 function wire(p, c) {
-  let held = null, last = 0;
+  let held = null, busy = false, next = null;
   const send = (ev, a, extra) => post('/hit', Object.assign({ p: p.idx, a }, point(p, c, ev), extra || {}));
+  // a drag sends one request at a time, always with the newest pointer position: requests that overtake each other make a fader jump
+  const pump = () => {
+    if (busy || next === null) return;
+    const ev = next; next = null; busy = true;
+    send(ev, 0, { drag: held }).then(() => { busy = false; pump(); });
+  };
   c.addEventListener('pointerdown', ev => {
     if (ev.button > 2) return;
     ev.preventDefault();
     c.setPointerCapture(ev.pointerId);
-    send(ev, ev.button === 2 ? 1 : 0).then(r => { if (ev.button === 0 && r.drag) held = r.kind; });
+    busy = true; next = null;
+    send(ev, ev.button === 2 ? 1 : 0).then(r => { if (ev.button === 0 && r.drag) held = r.kind; busy = false; pump(); });
   });
   c.addEventListener('pointermove', ev => {
-    const now = Date.now();
-    if (held !== null && (ev.buttons & 1) && now - last >= 40) { last = now; send(ev, 0, { drag: held }); }
+    if (held !== null && (ev.buttons & 1)) { next = ev; pump(); }
   });
-  const up = () => { held = null; };
+  const up = () => { held = null; next = null; };
   c.addEventListener('pointerup', up);
   c.addEventListener('pointercancel', up);
   c.addEventListener('contextmenu', ev => ev.preventDefault());
