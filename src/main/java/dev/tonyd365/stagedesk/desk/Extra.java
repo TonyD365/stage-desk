@@ -19,6 +19,7 @@ final class Extra {
         k("LABELSONLY", "Labels\nOnly", "Labels Only: Copy To takes only the label.", "Sub 1 Copy To Sub 2 Labels Only Enter");
         k("ALLNPS", "All\nNPs", "AllNPs: Record Preset stores every non-intensity parameter of the selected channels, changed or not.", "1 Thru 4 Record Preset 5 All NPs Enter");
         k("STEPK", "Step", "Step: in the effect editor, Step n selects, adds or edits a row of the chart (Step 2 Chan 1 Thru 3 Dwell 1).", "Step 1 Chan 1 Thru 3 Step Time 2 Enter");
+        k("ACTIONK", "Action", "Action: in an Absolute effect, Action n selects, adds or edits a row of the chart; Action 1 Thru 7 Offset Odd edits every odd action (Eos p.510).", "Action 1 Thru 7 Offset Odd Level 5 0 Enter");
         k("STEPPAR", "Param", "Param: the parameter a chart row moves (0 Intensity, 1 Pan, 2 Tilt, 3-5 Red Green Blue, 6 Zoom, 7 Gobo, 8 Color).", "Step 1 Param 1 Enter");
         k("STEPTIME", "Step\nTime", "Step Time: seconds from the start of this chart row to the next.", "Step 1 Step Time 2 Enter");
         k("INTIME", "In\nTime", "In Time (Absolute chart: Time): seconds to fade in to the On state or level.", "Step 1 In Time 0 . 5 Enter");
@@ -57,6 +58,7 @@ final class Extra {
         k("MSCMD", "Com-\nmand", "Command: type a command (words of the keys, @ for At) and Enter; tap a cell to put it on the sheet as a button.", "Command Enter");
         k("MSFADER", "Fader", "Fader: Fader n puts fader n's bump button on the sheet.", "Fader 3 Enter");
         k("PIXMAPK", "Pixel\nMap", "Pixel Map: Pixel Map 1 puts a button on the sheet that opens the Pixel Preview.", "Pixel Map 1 Enter");
+        k("BROWSERK", "Browser", "Browser: opens the Browser in the CIA (Record Target Lists, File, Setup, Clear). [Displays] puts it away again.", "Displays Browser");
         k("LPAREN", "(", "Open parenthesis (Shift & /): starts a subgroup in a channel list; the channels up to the closing parenthesis are one element for effects. 1 + ( 2 Thru 4 ) + 5 Record Group 3 Enter.", "( 2 Thru 4 )");
         k("RPAREN", ")", "Close parenthesis (Shift & .): ends a subgroup.", "( 2 Thru 4 )");
         k("ICONK", "Icon", "Icon: gives a group a small symbol shown on its Direct Select button and in the Group List. Group 5 Icon 3 Enter; Icon 0 takes it off.", "Group 5 Icon 3 Enter");

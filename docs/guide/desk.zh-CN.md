@@ -205,7 +205,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 | `Delete` | 删除 cue、group、sub 或调色板(输入要删的对象,再按 `Enter`)。 |
 | `Path` | `Cue n Path 0`(直接穿过 RGB)或 `Path 1`(绕色相环)。 |
 | `Effect` | `Effect n Enter` 在选区上运行效果 `n`;`Effect n Out Enter` 停止它。 |
-| `Query` | `Query ... Enter` 按内容选择通道(例如 `Query Full`)。 |
+| `Query` | `Query ... Enter` 按内容选择通道(例如 `Query Full`)。`Less Than` / `Greater Than` 含等于。在 Patch 里,`Query Unpatched` 选出没有地址的通道(`Query Unpatched Delete Enter Enter` 删除它们)。 |
 | `Copy To` | 复制通道、cue、group 或调色板。 |
 | `Recall From` | `Recall From Cue 5 Enter` 把某个 cue 的电平载入选区的 programmer。 |
 | `Go To Cue` | 在命令行上开始 `Cue`(等同于 `Cue`)。 |
@@ -255,7 +255,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 | Softkey | 作用 |
 | --- | --- |
 | Patch | 与 `Address Patch` 键相同。 |
-| High | 切换 Highlight(选区到 Highlight 电平,Setup 默认 100 %;Next / Last 列表的其余通道在 Lowlight 预设,Setup 默认 15 %)。 |
+| High | 切换 Highlight(选区到 Highlight 电平,Setup 默认 100 %;Next / Last 列表的其余通道在 Lowlight 预设,Setup 默认无;Setup 还有 Highlight Rem Dim,作用于未选中的通道)。在 Highlight 中再按一次即退出,不用按 Enter。 |
 | Release | 仅 Blind:把选中通道的数据从 Blind 的 cue 或目标里移除(Live 里:`Error: Release is a Blind function`)。 |
 | Home | `1 Home Enter` 让参数归位(不动强度)。 |
 | Univ-, Univ+ | 选择 DMX universe(1-64)。Patch 和 Output Viewer 显示页随之变化。 |
@@ -377,11 +377,10 @@ PSD 的底部一行显示 Grand Master(`GM 100%`),以及红色的 `BLACKOUT`。
 | 网络条、网络行 | `DMX network: <名称>`、`Use network: <名称>` |
 | Channels 图块 | `Chan 3: 75`(输出电平) |
 | PSD 的 cue 行 | `Cue 2`(它的编号) |
-| 标签页、其关闭标记、`+` | `Tab: <名称>`、`Close tab`、`Displays / Controls` |
+| 标签页、其关闭标记、`+` | `Tab: <名称>`、`Close tab`、`Home: Workspace Layout Menu` |
 | softkey | `Softkey: <名称>` |
 | Displays 浏览器中的条目 | `Patch [Tab 12]` 等 |
 | ML Controls 的页按钮、编码器 | `Encoder page: Color`、`Red: 100%` |
-| Auto Patch 按钮 | `Auto Patch from the DMX network` |
 | 列表行或空列表 | `List (scroll to move)` |
 
 隐藏 HUD(F1)时,读数也会隐藏。

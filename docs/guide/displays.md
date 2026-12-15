@@ -95,8 +95,8 @@ The browser is tab 0. It has three columns of entries. Each entry is a coloured 
 | Custom Direct Selects [39] | Pixel Maps [9] | ML Controls [5] |
 | Diagnostics [99] | Presets [26] | Pixel Map Preview [10] |
 | Effect Channels [8] | PSD [2] | Virtual Keyboard [7] |
-| Effects [13] | Output Viewer [37] | Video Stream [41] |
-| Encoder Maps [40] | Show Control [11] | File [42] |
+| Effects [13] | Output Viewer [37] | Encoder Maps [40] |
+| Show Control [11] | | |
 | Fader List Display [35] | Snapshots [19] | |
 | Focus Palettes [23] | Submasters [15] | |
 
@@ -190,6 +190,16 @@ At the bottom is the **master strip**: `Master:  Cue 2  (manual)   A 100%  B 100
 `BLACKOUT`), and under it ten mini faders `F1`-`F10` with orange bars. They are the first ten
 submasters of the page the fader selection wheel is on (page 1 unless it is on *Faders 41-80*).
 
+**Formats.** `Format` with the PSD in focus steps through three formats: *Expanded Cue List* (the list above), *Split PSD* (a status panel above a shorter list) and *Fader Display* (the status panel above the faders of the page, with `<` `>` arrows to change page). Tapping the status panel, or Setup > Displays: PSD Time Countdown, turns the Dur cell of a running cue into a countdown (`-x.x`).
+
+**Quick Access.** The three icons at the top of each monitor (wand, beams, camera) open Magic Sheet, ML Controls and Snapshots as pop-ups over the front tab; tapping again closes them. The Blind label at the top goes Live when tapped.
+
+**Eos audit 2 additions (batch 5).** Command History lists only commands that changed something; `Undo` greys them and a `{Redo}` row brings them back. Tapping the Intensity header of the Live Summary collapses it to intensity only. The sACN Output Viewer has a side panel (universe arrows and box, Follow Command Line, About, address, source) and the Patch Output cell shows every address value. About Channel has sections (Current Value, Background, Moves, Usage, Patch, Fixture Notes, Lamp Controls), Link and size buttons; the encoders have Home / Min / Max / Mode buttons. ML Controls blocks fold and the wheel scrolls categories. The Color Picker has xy, u'v', HS, HSB, RGB and CMY views, gel match modes (Brightest, Spectral, Hybrid) and Sort No. Snapshots can record one monitor or both. Display Setup adds Preserve Blind, Blind Next/Last target, Pop-up Nav Lock and Pop-up Magic Sheet; Cue List Index adds Partition, List Solo, List Properties and List Edit.
+
+**Eos checks (batch 6).** In the Color Picker a press just outside the chart clamps to its edge, and with a gamut triangle chosen a press outside it lands on the nearest edge point. `Effect n BPM x` works on step-based and absolute effects only; editing the cycle time removes the BPM. Holding the use or attack button on a pad, slider, encoder or fader on the monitors keeps sending, so the value follows the crosshair.
+
+**Eos checks (manual v3.3.10, round 3).** Palette and preset recall act only on the selected channels (manual p.563, p.574); `Recall From Palette n` with nothing selected takes the palette's own channels. A shielded (Exclusive) sub holds its channels against cues, other subs and manual control, only Park beats it (p.677); intensity of subs is HTP unless the sub is set to LTP. Setup > User > Manual Control now has **Highlight Preset** and **Lowlight Preset**: a preset whose intensities replace the Highlight level and the Lowlight level of the list (p.488, p.532); `{chans} Highlight Rem Dim [/] n Enter` sets a temporary rem dim for that Highlight (p.533). Query has `Can't Be` (p.545). Offset follows the manual: `Reorder` puts the channels back in numeric order, `Interleave` makes spread sets (`1 Thru 12 Chan Per Group 4 Interleave` = 1,4,7,10 / 2,5,8,11 / 3,6,9,12), `Jump n` skips n channels after each group (p.509-510). `Effect n Learn Time Enter` samples the BPM from your `Enter` taps (the average of the last three taps; `Learn` ends it), `Effect n Learn Time Time Enter` sets each step's step time from the gaps between taps (p.662). The Home headings use the manual's names: Display and Control Icons, Layout Options, Single Monitor Snapshots, Workspaces (p.323-326).
+
 **Tap:** a cue row puts `Cue n` on the command line (it adds `Cue` first unless it is already last).
 
 **Related:** `Go`, `Stop/Back`, `Record Cue n`, `Cue n Time`, `Show Control` (Tab 11).
@@ -212,18 +222,17 @@ submasters of the page the fader selection wheel is on (page 1 unless it is on *
 
 ![Direct Selects, tab 4](../images/wiki/doc-tab4.jpg)
 
-**Layout:** three banks side by side, each a column of buttons. The first row of each bank is a header in
-brackets, such as `[Groups]`. By default the banks show Groups, Color Palettes and Presets. Unused
-slots are blank.
+**Layout:** three banks side by side. Each has a type button at its top (for example `Groups`), a grid of three columns of buttons, and a pager (`<` page `>`). By default the banks show Groups, Color Palettes and Presets. Unused
+slots are blank. A button that is on the command line or running shows lit.
 
 **Tap:**
 
 | Where | Does |
 | --- | --- |
-| A bank's header | Cycles what the bank shows: Groups, Color Palettes, Presets, Intensity Palettes, Focus Palettes, Beam Palettes, Channels, Macros, Effects, Submasters, Snapshots, Magic Sheets, Custom. |
+| A bank's type button | Cycles what the bank shows: Groups, Color Palettes, Presets, Intensity Palettes, Focus Palettes, Beam Palettes, Channels, Macros, Effects, Submasters, Snapshots, Magic Sheets, Custom. |
 | A button | Types and runs that item's command: `Group n Enter` selects the group, a palette is recalled with `CP n Enter`, `Chan n Enter`, `Macro n Enter` or `Effect n Enter`. A Submasters button selects the sub's channels (like a fader's Select). A Snapshots button recalls the snapshot, a Magic Sheets button opens the sheet. A **Custom** button runs the command put on it: put a target on the command line, press `Record` and tap the button (`Group 5 Record` + tap): groups, palettes, subs, macros, snapshots, magic sheets, cues and effects can be put there; an empty button follows the last one. `Record` and a palette, group or snapshot button records to it. A group button tapped while the line ends in `+`, `-`, `Thru` or `At` goes on the line without Enter, so the line can go on (`Group 1 + ` tap `Group 2`, `Enter`). |
 
-Buttons are listed in numeric order. The list scrolls with the mouse wheel (the Channels bank shows 130).
+Buttons are listed in numeric order; the pager arrows turn the pages of a bank. **Custom Direct Selects (Tab 39)** shows its buttons as eight columns of tiles with a scroll bar.
 
 ## ML Controls (Tab 5)
 
@@ -332,9 +341,8 @@ display is showing on either monitor the desk is in **patch mode**: the top bar 
 the command line says `Patch Channel:`, and typing a command patches. The line is cleared when the mode
 changes, with the hint `Patch: Chan n @ address Enter`. `Live` leaves patch mode and closes the display.
 
-**Layout:** `Patch`, with the columns `Chan`, `Address`, `Type (tap)` and `Footprint` (512 rows). Address reads
-`universe/start-end`, such as `1/101-104`, or `-` when not patched. Footprint is the number of DMX slots of the
-type, e.g. `4 ch`. A button **Auto Patch** sits at the top right. **Text 1-10 (P19):** every channel has ten free text fields (rack, circuit, owner ...): `Chan 5 Text 3 Enter` (softkey `Text`, page 3 in Patch) opens the keyboard for field 3, Enter keeps it, empty text clears it. The first filled field shows in a `Text` column of the Patch list (`3: Rack A +1` when others are filled too); the output of every address is the `Output` column of Patch by Address (`Format`). Interface columns are not in this version.
+**Layout:** `Patch`, with the columns `Chan`, `Address`, `Type (tap)`, `Label`, `Output`, `Attributes` and `Text` (512 rows). Address reads
+`universe/start-end`, such as `1/101-104`, or `-` when not patched. Output is the DMX value now sent (`!` in front when the address overlaps another channel). Attributes holds the preheat setting. **Text 1-10 (P19):** every channel has ten free text fields (rack, circuit, owner ...): `Chan 5 Text 3 Enter` (softkey `Text`, page 3 in Patch) opens the keyboard for field 3, Enter keeps it, empty text clears it. The first filled field shows in a `Text` column of the Patch list (`3: Rack A +1` when others are filled too); the output of every address is the `Output` column of Patch by Address (`Format`). Interface columns are not in this version.
 
 **Commands:** `1 @ 101 Enter` sets channel 1's address (1-512); with a range, consecutive addresses are given
 (`1 Thru 4 @ 101 Enter` gives 101-104); `@ Out Enter` unpatches. `Univ-` and `Univ+` choose the universe.
@@ -345,7 +353,6 @@ type, e.g. `4 ch`. A button **Auto Patch** sits at the top right. **Text 1-10 (P
 | --- | --- |
 | The Type column (`drow`, about x 10-22) | Cycles the channel's fixture type: Dimmer, LED Fresnel, LED Panel, Moving Light, Moving Wash, Spot 8ch, RGB 3ch, Dimmer + RGB 4ch, RGB + Dimmer 4ch, Moving Head 5ch. The message is `Chan n: <type>`. |
 | Any other part of a row | Selects that channel and adds it to the command line. |
-| `Auto Patch` (`autopatch`) | Takes every Theatrical fixture on the desk's DMX network at the desk's universe and patches it at its channel start, into the channel already patched there or the first free one, setting a matching type. The message says `Auto Patch: n fixtures`. |
 
 See [Getting started](getting-started.md#patch).
 
@@ -704,17 +711,11 @@ filled blue when the channel is lit. **Tap:** selects that channel.
 A reference table with `Page` and `Encoders`: Intensity: Intensity; Focus: Pan, Tilt; Color: Red,
 Green, Blue; Shutter: Strobe; Image: Gobo, Gobo Rot, Prism; Form: Zoom, Iris, Edge, Frost. It is the same map ML Controls uses. Nothing to tap.
 
-## Video Stream (Tab 41)
+## Browser (the CIA)
 
-![Video Stream, tab 41](../images/wiki/doc-tab41.jpg)
+![Browser, File](../images/wiki/doc-tab42.jpg)
 
-A placeholder: a dark frame that says `No video source connected`.
-
-## File (Tab 42)
-
-![File, tab 42](../images/wiki/doc-tab42.jpg)
-
-Eos's Browser > File. Shows live in the world's **Show File Archive**, so every desk in the world opens, merges and
+Like Eos, the Browser is not a numbered tab: it covers the Central Information Area on monitor 2. Open it with `Displays` > `Browser` (the `Browser` softkey) or the `Displays` key; `Displays` again, or any tab, closes it. A bar of four buttons across the top of the displays list is **Home** (Eos's Workspace Layout Menu): **Displays / Controls** (the list of displays), **Layout Options** (`Close All Tabs In This Workspace`, `Reset This Workspace`, `Reset ALL Monitors & Workspaces`, `Monitor Mapping` which swaps the two monitors), **Monitor Snapshots** (record the tabs of a monitor and put them back later) and **Workspaces** (four saved sets of tabs; a workspace never used starts as the start-up layout). **Record Target Lists** opens the Groups, Palettes, Presets, Subs, Macros, Snapshots, Effects, Curves and Magic Sheet lists (blue header). **File** is Eos's Browser > File. Shows live in the world's **Show File Archive**, so every desk in the world opens, merges and
 saves the same shows. Each save adds a version stamped with the date and time; a show with several versions is
 written **bold** (its newest version), and its arrow lists the older ones.
 
@@ -752,3 +753,14 @@ A two-column list: `DMX network`, `Universe`, `Fixtures on the universe`, `Chann
 A scrolling cheat sheet with the columns `Command` and `Does`, about twenty lines such as
 `1 Thru 10 @ Full Enter`, `Record Cue 5 Time 3 / 5` and `Tab 27 Enter`. Nothing to tap. See
 [Commands](commands.md) for the full list.
+
+
+## Partitions, Solo Mode and the Cue List Index
+
+`Cue 2 / {Partition} 1 Enter` puts cue list 2 in partition 1; `Record Partition 1` with channels selected defines it and `Delete Partition 1` removes it. A list in a partition records and plays only the channels of the partition. `Cue 2 / {Solo Mode} Enter` toggles solo for the list; Go To Cue Out leaves a solo list playing. In the Cue List Index the top half lists the lists, the bottom half the cues of the chosen list; the move column shows L (live), D (dark) or + (both).
+
+## Gel Picker
+
+ML Controls `Gel` (or `Gels` in the Color Picker) opens the Gel Picker window: Rosco (Roscolux, E-Colour+, Roscolene, Cinegel), Lee, GAM and Apollo. Find narrows by number or name, Match chooses Brightest, Spectral or Hybrid. Gel colours come from a public dataset (eosti/color-filter-sds); the catalogue is not complete and the swatches are display colours, not spectral data. A channel coloured from a gel shows `G` until its colour changes. `Tint` and `Spectrum` (Hold Color Point, four or more colour parameters) are in the Color Picker space buttons.
+
+**Eos checks (manual v3.3.10, round 4).** Sub List has two more flag columns, `NoRec` (Exclude From Record: the sub's output is not recorded into cues) and `NoGM` (Exclude From Grandmaster: the Grandmaster cannot master it); tap a cell to switch it (p.679). A cue record now includes the output of the subs that are not excluded (p.610); the other sub parameters are not recorded. In the effect editor `Step n Thru m Offset Even` (or `Odd`, a number) edits several rows at once, and `Action` is the Absolute effect's name for `Step` (p.510). With an effect running and its editor closed, `Effect n BPM x` is a cue level override: only the speed changes, the step / action times stay; `{chans} Effect n BPM x` changes just those channels (a `+` in the Effect Status Rate column). Recording the cue keeps it, and Ext Links shows `En*` (p.663). Learn Time Discrete Steps: for an absolute effect each tap sets the action's fade plus dwell (the fade stays, the rest is dwell); `@` adds a new step at the end, and Enter then goes back to the first step (p.662-663). A Highlight or Lowlight Preset now also brings its non-intensity values; a channel the preset holds anything for keeps its other parameters as they are (p.532). Setup > User > Manual Control has Rem Dim Preset and Highlight Rem Dim Preset: channels in the preset dim to its intensity, the others are not affected (p.488, p.533).

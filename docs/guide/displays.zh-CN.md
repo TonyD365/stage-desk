@@ -81,8 +81,8 @@
 | Custom Direct Selects [39] | Pixel Maps [9] | ML Controls [5] |
 | Diagnostics [99] | Presets [26] | Pixel Map Preview [10] |
 | Effect Channels [8] | PSD [2] | Virtual Keyboard [7] |
-| Effects [13] | Output Viewer [37] | Video Stream [41] |
-| Encoder Maps [40] | Show Control [11] | File [42] |
+| Effects [13] | Output Viewer [37] | Encoder Maps [40] |
+| Show Control [11] | | |
 | Fader List Display [35] | Snapshots [19] | |
 | Focus Palettes [23] | Submasters [15] | |
 
@@ -157,6 +157,16 @@
 颜色:**当前 cue** 是深绿色底上的绿色,**下一个 cue**(`Go` 将触发的那个)是深黄色底上的黄色,其他为浅灰色。11 行的窗口跟随当前 cue,让它保持在视野内。没有 cue 时显示 `No cues. Record Cue 1 Enter`。
 
 底部是 **master 条**:`Master:  Cue 2  (manual)   A 100%  B 100%   GM 100%`(以及红色的 `BLACKOUT`),其下是十个带橙色条的小推子 `F1`-`F10`。它们是推子选择旋钮所在子推子页的前十个子推子(除非旋钮在 *Faders 41-80*,否则是第 1 页)。
+
+**格式。** PSD 在焦点时按 `Format` 依次切换三种格式:*Expanded Cue List*(上面的列表)、*Split PSD*(上方状态面板加较短的列表)和 *Fader Display*(状态面板加本页推子,用 `<` `>` 翻页)。点状态面板,或用 Setup > Displays: PSD Time Countdown,会让运行中 cue 的 Dur 单元格变成倒计时(`-x.x`)。
+
+**Quick Access。** 每块显示器顶部的三个图标(魔杖、光束、相机)把 Magic Sheet、ML Controls 和 Snapshots 作为弹出页盖在前面的 Tab 上;再点一次关闭。顶部的 Blind 标签点一下变回 Live。
+
+**Eos 审计 2 补充(第 5 批)。** Command History 只列出改变了东西的命令;`Undo` 把撤销的命令变灰,`{Redo}` 一行可以重做。点 Live Summary 的 Intensity 表头,摘要折叠成只剩亮度。sACN Output Viewer 有侧栏(通用域箭头和输入框、Follow Command Line、About、地址、来源),Patch 的 Output 格显示全部地址值。About Channel 有分区(Current Value、Background、Moves、Usage、Patch、Fixture Notes、Lamp Controls)、Link 和字号按钮;编码轮有 Home / Min / Max / Mode 按钮。ML Controls 的块可以折叠,滚轮滚动类别。Color Picker 有 xy、u'v'、HS、HSB、RGB、CMY 视图,灰膜匹配模式(Brightest、Spectral、Hybrid)和 Sort No.。快照可只记录一块显示器或两块。显示设置新增 Preserve Blind、Blind Next/Last target、Pop-up Nav Lock、Pop-up Magic Sheet;Cue List Index 新增 Partition、List Solo、List Properties、List Edit。
+
+**Eos 核对(第 6 批)。** Color Picker 里按在色图外沿一点点的位置会贴到边上;选了色域三角形时,按在三角形外面会落在最近的边上。`Effect n BPM x` 只用于步进和绝对效果;改循环时间会清掉 BPM。在显示器上按住使用或攻击键拖动板、滑块、编码轮、推子时会持续发送,数值跟着准星走。
+
+**Eos 核对(手册 v3.3.10,第 3 轮)。** 调用调色板和 Preset 只作用于选中的通道(手册第 563、574 页);没选通道时 `Recall From 调色板 n` 取该调色板自己的通道。被 Shielded(Exclusive)的 Sub 会把通道留给自己,Cue、别的 Sub、手动都动不了,只有 Park 能压过它(第 677 页);Sub 的亮度默认 HTP,可设为 LTP。Setup > User > Manual Control 新增 **Highlight Preset** 和 **Lowlight Preset**:用某个 Preset 的亮度替代 Highlight 电平和列表其余通道的 Lowlight 电平(第 488、532 页);`{通道} Highlight Rem Dim [/] n Enter` 给这次 Highlight 临时设置 Rem Dim(第 533 页)。Query 加了 `Can't Be`(第 545 页)。Offset 按手册:`Reorder` 把通道排回数字顺序,`Interleave` 生成分散的组(`1 Thru 12 Chan Per Group 4 Interleave` = 1,4,7,10 / 2,5,8,11 / 3,6,9,12),`Jump n` 在每组后跳过 n 个通道(第 509-510 页)。`Effect n Learn Time Enter` 用你按 `Enter` 的节奏采样 BPM(取最近三次的平均,`Learn` 结束),`Effect n Learn Time Time Enter` 按两次 Enter 之间的间隔设置每一步的 step time(第 662 页)。Home 的标题改用手册的名称:Display and Control Icons、Layout Options、Single Monitor Snapshots、Workspaces(第 323-326 页)。
 
 **点击:** 点某个 cue 行会把 `Cue n` 写入命令行(除非 `Cue` 已经在末尾,否则会先加上它)。
 
@@ -279,7 +289,7 @@
 
 **打开方式:** `Address Patch` 键(切换)、softkey `Patch`、`Tab 12 Enter`,或浏览器。只要 Patch 显示页在任一块显示器上显示,控台就处于**补丁模式**:顶栏和命令行变为蓝色,命令行显示 `Patch Channel:`,输入命令即进行补丁。模式改变时命令行会被清空,并提示 `Patch: Chan n @ address Enter`。`Live` 会退出补丁模式并关闭该显示页。
 
-**布局:** `Patch`,列为 `Chan`、`Address`、`Type (tap)` 和 `Footprint`(512 行)。Address 的写法是 `universe/起始-结束`,如 `1/101-104`,未补丁时为 `-`。Footprint 是该类型占用的 DMX 通道数,如 `4 ch`。右上角有一个 **Auto Patch** 按钮。**Text 1-10(P19):** 每个通道有十个自由文本栏(机架、回路、归属等):`Chan 5 Text 3 Enter`(软键 `Text`,Patch 的第 3 页)打开键盘输入第 3 栏,Enter 保存,空文本即清除。第一个有内容的栏显示在 Patch 列表的 `Text` 列(其他栏也有内容时写作 `3: Rack A +1`);每个地址的输出值是按地址排列的 Patch(`Format`)里的 `Output` 列。本版本没有 Interface 列。
+**布局:** `Patch`,列为 `Chan`、`Address`、`Type (tap)`、`Label`、`Output`、`Attributes` 和 `Text`(512 行)。Address 的写法是 `universe/起始-结束`,如 `1/101-104`,未补丁时为 `-`。Output 是当前发出的 DMX 值(地址与别的通道重叠时前面带 `!`)。Attributes 放预热(Preheat)设置。**Text 1-10(P19):** 每个通道有十个自由文本栏(机架、回路、归属等):`Chan 5 Text 3 Enter`(软键 `Text`,Patch 的第 3 页)打开键盘输入第 3 栏,Enter 保存,空文本即清除。第一个有内容的栏显示在 Patch 列表的 `Text` 列(其他栏也有内容时写作 `3: Rack A +1`);每个地址的输出值是按地址排列的 Patch(`Format`)里的 `Output` 列。本版本没有 Interface 列。
 
 **命令:** `1 @ 101 Enter` 设置通道 1 的地址(1-512);对一个范围,会依次给出连续地址(`1 Thru 4 @ 101 Enter` 得到 101-104);`@ Out Enter` 取消补丁。`Univ-` 和 `Univ+` 选择 universe。
 
@@ -289,7 +299,6 @@
 | --- | --- |
 | Type 列(`drow`,约 x 10-22) | 循环切换该通道的灯具类型:Dimmer、LED Fresnel、LED Panel、Moving Light、Moving Wash、Spot 8ch、RGB 3ch、Dimmer + RGB 4ch、RGB + Dimmer 4ch、Moving Head 5ch。消息为 `Chan n: <类型>`。 |
 | 一行的其他位置 | 选中该通道并把它加入命令行。 |
-| `Auto Patch`(`autopatch`) | 取控台 DMX 网络上、控台当前 universe 里的每一个 Theatrical 灯具,按其起始通道补丁:放入已补丁在该地址的通道,否则放入第一个空闲通道,并设置匹配的类型。消息为 `Auto Patch: n fixtures`。 |
 
 参见[快速上手](getting-started.zh-CN.md#patch)。
 
@@ -605,17 +614,11 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 一张参考表,列为 `Page` 和 `Encoders`:Intensity:Intensity;Focus:Pan、Tilt;Color:Red、Green、Blue;Shutter:Strobe;Image:Gobo、Gobo Rot、Prism;Form:Zoom、Iris、Edge、Frost。它与 ML Controls 使用的映射相同。没有可点击的东西。
 
-## Video Stream(Tab 41)
+## Browser(CIA)
 
-![Video Stream, tab 41](../images/wiki/doc-tab41.jpg)
+![Browser, File](../images/wiki/doc-tab42.jpg)
 
-占位页:一个深色的框,写着 `No video source connected`。
-
-## File(Tab 42)
-
-![File, tab 42](../images/wiki/doc-tab42.jpg)
-
-即 Eos 的 Browser > File。Show 保存在整个世界的 **Show File Archive** 里,世界里每台控台都能打开、合并、保存同样的 Show。每次保存都新增一个带日期时间的版本;有多个版本的 Show 显示为**粗体**(最新版本),点它的箭头展开旧版本。
+和 Eos 一样,Browser 不是带编号的 Tab:它盖在显示器 2 的 Central Information Area 上。用 `Displays` > `Browser`(softkey `Browser`)或 `Displays` 键打开;再按 `Displays` 或打开任何 Tab 就关闭。显示列表顶部的四个按钮是 **Home**(Eos 的 Workspace Layout Menu):**Displays / Controls**(显示页列表)、**Layout Options**(`Close All Tabs In This Workspace`、`Reset This Workspace`、`Reset ALL Monitors & Workspaces`,以及 `Monitor Mapping`:交换两块显示器)、**Monitor Snapshots**(记录一块显示器的 Tab,以后放回)和 **Workspaces**(四组保存的 Tab;没用过的工作区是启动时的布局)。**Record Target Lists** 打开 Groups、Palettes、Presets、Subs、Macros、Snapshots、Effects、Curves 和 Magic Sheet 列表(蓝色表头)。**File** 即 Eos 的 Browser > File。Show 保存在整个世界的 **Show File Archive** 里,世界里每台控台都能打开、合并、保存同样的 Show。每次保存都新增一个带日期时间的版本;有多个版本的 Show 显示为**粗体**(最新版本),点它的箭头展开旧版本。
 
 - **Save**(`Save (Show File Archive\名字)`):保存当前 Show 的新版本。任何时候按 `Shift` + `Update` 也是保存。还没保存过的新 Show 会先要求输入名字。
 - **Save As...**:在标签键盘上输入名字,按 `Enter`。
@@ -638,3 +641,14 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 ![Manual, tab 100](../images/wiki/doc-tab100.jpg)
 
 一份可滚动的速查表,列为 `Command` 和 `Does`,约二十行,如 `1 Thru 10 @ Full Enter`、`Record Cue 5 Time 3 / 5` 和 `Tab 27 Enter`。没有可点击的东西。完整列表见[命令](commands.zh-CN.md)。
+
+
+## 分区、独奏模式和 Cue List Index
+
+`Cue 2 / {Partition} 1 Enter` 把 Cue 列表 2 放进分区 1；选中通道后 `Record Partition 1` 定义分区，`Delete Partition 1` 删除。属于分区的列表只录制、播放分区内的通道。`Cue 2 / {Solo Mode} Enter` 切换列表的独奏；Go To Cue Out 不影响独奏列表。Cue List Index 上半部分是列表，下半部分是所选列表的 Cue；Move 列显示 L（现场）、D（暗场）或 +（两者）。
+
+## 色纸选择器（Gel Picker）
+
+ML Controls 的 `Gel`（或颜色选择器里的 `Gels`）打开色纸窗口：Rosco（Roscolux、E-Colour+、Roscolene、Cinegel）、Lee、GAM、Apollo。Find 按编号或名称筛选，Match 选 Brightest、Spectral 或 Hybrid。色纸数据来自公开数据集（eosti/color-filter-sds），目录不完整，色块是显示颜色而不是光谱数据。用色纸设色的通道显示 `G`，颜色改变后消失。颜色选择器的 `Tint` 和 `Spectrum`（Hold Color Point，需四个或更多颜色参数）在颜色空间按钮里。
+
+**Eos 核对(手册 v3.3.10,第 4 轮)。** Sub List 多了两列:`NoRec`(从录制中排除:该 Sub 的输出不会被录进 Cue)和 `NoGM`(从 Grandmaster 排除:总推子管不到它);点一下单元格切换(第 679 页)。录 Cue 时现在会包含未被排除的 Sub 的输出(第 610 页),Sub 的其他参数不录。在效果编辑器里,`Step n Thru m Offset Even`(也可以用 `Odd` 或数字)可以一次编辑多行;`Action` 是绝对效果里 `Step` 的名字(第 510 页)。效果正在运行且编辑器关闭时,`Effect n BPM x` 是 Cue 级覆盖:只改速度,步骤 / 动作时间不变;`{通道} Effect n BPM x` 只改这些通道(Effect Status 的 Rate 列显示 `+`)。录 Cue 会保存它,Ext Links 显示 `En*`(第 663 页)。Learn Time 逐步学习:绝对效果每次点击设置该动作的渐变加停留时间(渐变保持不变,其余是停留);`@` 在末尾添加新步骤,之后按 Enter 回到第一步(第 662-663 页)。Highlight / Lowlight Preset 现在也带上非强度参数;Preset 里有任何值的通道,其他参数保持原样(第 532 页)。Setup > User > Manual Control 新增 Rem Dim Preset 和 Highlight Rem Dim Preset:Preset 里的通道降到它的强度,其余不受影响(第 488、533 页)。

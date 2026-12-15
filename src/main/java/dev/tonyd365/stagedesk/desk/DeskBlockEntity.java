@@ -55,55 +55,6 @@ public class DeskBlockEntity extends BlockEntity {
         changed();
     }
 
-    /**
-     * Patches the Theatrical fixtures on the output universe: the channel already at a fixture's
-     * start address (else the first unpatched one) gets the matching type, and channels inside its
-     * footprint are unpatched.
-     */
-    public void autoPatch() {
-        DMXNetwork net = networkId == null || !(level instanceof ServerLevel sl) ? null
-                : DMXNetworkData.getInstance(sl.getServer().overworld()).getNetwork(networkId);
-        var consumers = net == null ? null : net.getConsumers(engine.universe);
-        int done = 0;
-        if (consumers != null) {
-            for (var c : java.util.List.copyOf(consumers)) {
-                String id = String.valueOf(c.getFixtureId());
-                int t = 0;
-                for (int i = 0; i < DeskEngine.LIBRARY.size(); i++) {
-                    if (id.equals(DeskEngine.LIBRARY.get(i).fixtureId())) {
-                        t = i;
-                    }
-                }
-                int start = DeskEngine.absAddr(engine.universe + 1, Math.max(1, c.getChannelStart()));
-                int ch = -1;
-                for (int i = 0; i < DeskEngine.CHANNELS && ch < 0; i++) {
-                    if (engine.patch[i] == start) {
-                        ch = i;
-                    }
-                }
-                for (int i = 0; i < DeskEngine.CHANNELS && ch < 0; i++) {
-                    if (engine.patch[i] == 0) {
-                        ch = i;
-                    }
-                }
-                if (ch < 0) {
-                    continue;
-                }
-                engine.patch[ch] = start;
-                engine.type[ch] = t;
-                int len = DeskEngine.LIBRARY.get(t).slots().length;
-                for (int i = 0; i < DeskEngine.CHANNELS; i++) {
-                    if (i != ch && engine.patch[i] >= start && engine.patch[i] < start + len) {
-                        engine.patch[i] = 0;
-                    }
-                }
-                done++;
-            }
-        }
-        engine.message = "Auto Patch: " + done + " fixture" + (done == 1 ? "" : "s");
-        changed();
-    }
-
     // ---- show files (Eos Browser > File, the world's Show File Archive) ----
 
     /** The open show's name ("" = a new show not saved yet). */
@@ -111,7 +62,7 @@ public class DeskBlockEntity extends BlockEntity {
     /** The archive as the File browser shows it: show name to its version stamps, newest first. */
     public final java.util.TreeMap<String, java.util.List<String>> archive = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     /** Browser state: Open / Merge expanded, the show whose versions are expanded, the selected row. */
-    public boolean fileOpen = true, fileMerge, fileClear, fileSetup;
+    public boolean fileOpen = true, fileMerge, fileClear, fileSetup, fileTargets;
     public String fileExpand = "";
     public int fileSel = -1;
     /** A dialog over the browser: "" none, "new", "unsaved", "parts"; what it is for ("new", "open", "merge"); its show. */
@@ -132,8 +83,19 @@ public class DeskBlockEntity extends BlockEntity {
     public record FileRow(String kind, String text, int depth, boolean bold, boolean expandable, boolean expanded, String show, int version) {
     }
 
+    /** The displays Browser > Record Target Lists opens. */
+    public static final int[] TARGET_TABS = {Displays.GROUPS, Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS, Displays.SUBS,
+        Displays.CUES, Displays.EFFECTS, Displays.MACROS, Displays.SNAPSHOTS, Displays.CURVES, Displays.PATHS, Displays.SHEETLIST, Displays.PIXMAPS, Displays.PARK};
+
     public java.util.List<FileRow> fileRows() {
         java.util.List<FileRow> r = new java.util.ArrayList<>();
+        // Eos Browser > Record Target Lists: the list display of every record target
+        r.add(new FileRow("hdr", "Record Target Lists", 0, false, true, fileTargets, "", 0));
+        if (fileTargets) {
+            for (int t : TARGET_TABS) {
+                r.add(new FileRow("tlist", Displays.def(t).name(), 1, false, false, false, Integer.toString(t), 0));
+            }
+        }
         r.add(new FileRow("hdr", "File", 0, false, true, true, "", 0));
         r.add(new FileRow("save", showName.isEmpty() ? "Save" : "Save (Show File Archive\\" + showName + ")", 1, false, false, false, "", 0));
         r.add(new FileRow("saveas", "Save As...", 1, false, true, false, "", 0));
@@ -342,11 +304,18 @@ public class DeskBlockEntity extends BlockEntity {
             case "ver", "mver" -> startFlow(fr.kind().equals("ver") ? "open" : "merge", fr.show(), fr.version());
             case "new" -> startFlow("new", "", 0);
             case "hdr" -> {
-                if (fr.text().equals("Clear")) {
+                if (fr.text().equals("Record Target Lists")) {
+                    fileTargets = !fileTargets;
+                } else if (fr.text().equals("Clear")) {
                     fileClear = !fileClear;
                 } else if (fr.text().equals("Setup")) {
                     fileSetup = !fileSetup;
                 }
+            }
+            case "tlist" -> {
+                // the list opens on monitor 2 in place of the browser window
+                engine.displays.open(1, Integer.parseInt(fr.show()));
+                engine.syncMode();
             }
             case "set" -> {
                 engine.setupTap(fr.show());

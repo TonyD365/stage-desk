@@ -79,6 +79,8 @@ public final class Effects {
 
     public static final class Effect {
         public int type = RELATIVE, pattern = SINE, param, size = 50, cycle = 20, steps = 4;
+        /** Beats per minute set with {BPM} (0 none); editing the cycle time removes it (Eos). */
+        public int bpm;
         /** Eos editor properties: label; entry / exit mode and time (tenths); grouping (0 = spread, else channels per group);
          * trail (-1 even, else 0-200 % of the cycle between groups); attribute flags; duration in cycles (0 infinite). */
         public String label = "";
@@ -197,6 +199,74 @@ public final class Effects {
         }
     }
 
+    /** Eos p.663: BPM as a cue level override: per run, per channel (-1: the whole run) {bpm, speed factor, elapsed at t0, t0}. The
+     * effect's own step / action times are left as they are; only the speed of the running effect changes. */
+    private final java.util.IdentityHashMap<Run, java.util.Map<Integer, double[]>> bpmOv = new java.util.IdentityHashMap<>();
+
+    /** The tempo an effect plays at without an override: its BPM, else one the cycle gives (a Step effect's cycle is all its steps). */
+    public static double baseBpm(Effect e) {
+        return e.bpm > 0 ? e.bpm : 600.0 * (e.type == STEP ? Math.max(1, e.steps) : 1) / Math.max(1, e.cycle);
+    }
+
+    /** Sets the BPM override of the running effect {@code n} on {@code chans} (null: all of its channels). Returns how many runs took it. */
+    public int overrideBpm(int n, int[] chans, double bpm) {
+        int hit = 0;
+        for (Run r : running) {
+            Effect e = settings(r);
+            if (r.effect() != n || e == null || r.stopAt() >= 0) {
+                continue;
+            }
+            double f = bpm / baseBpm(e);
+            double c = clock(r.src());
+            if (chans == null) {
+                java.util.Map<Integer, double[]> m = bpmOv.computeIfAbsent(r, k -> new java.util.HashMap<>());
+                m.keySet().removeIf(k -> k >= 0); // the whole-effect value replaces per channel ones
+                m.put(-1, new double[] {bpm, f, scaledElapsed(r, -1, c), c});
+                hit++;
+            } else {
+                for (int ch : chans) {
+                    if (java.util.Arrays.stream(r.chans()).anyMatch(x -> x == ch)) {
+                        java.util.Map<Integer, double[]> m = bpmOv.computeIfAbsent(r, k -> new java.util.HashMap<>());
+                        m.put(ch, new double[] {bpm, f, scaledElapsed(r, ch, c), c});
+                        hit++;
+                    }
+                }
+            }
+        }
+        return hit;
+    }
+
+    private double scaledElapsed(Run r, int ch, double clock) {
+        java.util.Map<Integer, double[]> m = bpmOv.get(r);
+        double[] o = m == null ? null : m.getOrDefault(ch, m.get(-1));
+        return o == null ? clock - r.start() : o[2] + (clock - o[3]) * o[1];
+    }
+
+    /** The override of a running effect: key 0 the whole effect, key channel + 1 one channel, value the BPM (empty: none). */
+    public java.util.Map<Integer, Integer> overridesOf(int n) {
+        java.util.Map<Integer, Integer> out = new java.util.TreeMap<>();
+        for (Run r : running) {
+            java.util.Map<Integer, double[]> m = r.effect() == n && r.stopAt() < 0 ? bpmOv.get(r) : null;
+            if (m != null) {
+                m.forEach((k, v) -> out.put(k + 1, (int) Math.round(v[0])));
+            }
+        }
+        return out;
+    }
+
+    /** The BPM override a channel of a running effect has (0 none). */
+    public int overrideOf(Run r, int ch) {
+        java.util.Map<Integer, double[]> m = bpmOv.get(r);
+        double[] o = m == null ? null : m.getOrDefault(ch, m.get(-1));
+        return o == null ? 0 : (int) Math.round(o[0]);
+    }
+
+    /** Whether some channels of the run, not all, have their own override (the "+" of the Effect Status display). */
+    public boolean overrideSome(Run r) {
+        java.util.Map<Integer, double[]> m = bpmOv.get(r);
+        return m != null && !m.containsKey(-1) && !m.isEmpty();
+    }
+
     private double clock(int src) {
         Long at = frozenAt.get(src);
         return (at != null ? at : ticks) + clockShift.getOrDefault(src, 0.0);
@@ -246,6 +316,7 @@ public final class Effects {
         e.param = o.param;
         e.size = o.size;
         e.cycle = o.cycle;
+        e.bpm = o.bpm;
         e.steps = o.steps;
         e.label = o.label;
         e.entry = o.entry;
@@ -322,6 +393,7 @@ public final class Effects {
 
     /** Drops runs whose exit or duration has run out (called each tick). */
     public void cleanup() {
+        bpmOv.keySet().removeIf(k -> !running.contains(k));
         running.removeIf(r -> {
             Effect e = settings(r);
             if (e == null) {
@@ -667,6 +739,9 @@ public final class Effects {
                 cyc *= 0.7 + Math.floorMod((long) idx * 7919L + 13, 61L) / 100.0;
             }
             double now = r.stopAt() >= 0 && e.exit == 6 ? r.stopAt() : clock(r.src()); // Stop and Hold freezes it
+            if (bpmOv.containsKey(r) && !(r.stopAt() >= 0 && e.exit == 6)) {
+                now = r.start() + scaledElapsed(r, ch, now);
+            }
             int esize = e.size * sizePct.getOrDefault(r.src(), 100) / 100;
             // Grouping: channels in groups of n move together; Random Group shuffles the order once
             int n = nElems;
@@ -798,6 +873,9 @@ public final class Effects {
         CompoundTag c = new CompoundTag();
         c.putIntArray("a", new int[] {e.type, e.pattern, e.param, e.size, e.cycle, e.steps, e.entry, e.exit, e.entryTime, e.exitTime, e.grouping,
             e.trail, e.attrs, e.cycles});
+        if (e.bpm > 0) {
+            c.putInt("bpm", e.bpm);
+        }
         c.putString("label", e.label);
         ListTag rows = new ListTag();
         for (Step st : e.chart) {
@@ -836,6 +914,7 @@ public final class Effects {
             e.cycles = a[13];
         }
         e.label = c.getString("label");
+        e.bpm = c.getInt("bpm");
         for (Tag t : c.getList("chart", Tag.TAG_COMPOUND)) {
             CompoundTag r = (CompoundTag) t;
             Step st = new Step();
@@ -863,6 +942,13 @@ public final class Effects {
         effects.forEach((n, e) -> ef.putIntArray(Integer.toString(n), new int[] {e.type, e.pattern, e.param, e.size, e.cycle, e.steps,
             e.entry, e.exit, e.entryTime, e.exitTime, e.grouping, e.trail, e.attrs, e.cycles}));
         tag.put("effects", ef);
+        CompoundTag bp = new CompoundTag();
+        effects.forEach((n, e) -> {
+            if (e.bpm > 0) {
+                bp.putInt(Integer.toString(n), e.bpm);
+            }
+        });
+        tag.put("fxBpm", bp);
         CompoundTag ex = new CompoundTag();
         effects.forEach((n, e) -> {
             if (e.chart.isEmpty() && e.graph == null && java.util.Arrays.stream(e.vars).allMatch(x -> x == 0)) {
@@ -931,6 +1017,13 @@ public final class Effects {
                     fe.cycles = a[13];
                 }
                 fe.label = tag.getCompound("fxLabels").getString(k);
+            }
+        }
+        CompoundTag fb = tag.getCompound("fxBpm");
+        for (String k : fb.getAllKeys()) {
+            Effect fe = effects.get(Integer.parseInt(k));
+            if (fe != null) {
+                fe.bpm = fb.getInt(k);
             }
         }
         CompoundTag ex = tag.getCompound("fxCharts");

@@ -398,6 +398,14 @@ public class DeskBlock extends BaseEntityBlock {
             case "rate" -> e.setMaster(1, e.masterB + 5 * dir);
             case "wheel" -> e.wheel(2 * dir);
             case "enc" -> e.encoder(h.index(), 2 * dir);
+            case "mlwheel", "mlrail", "mlhome", "mlbtn", "mlset", "mlslide", "mltool", "mlall", "mlfold" -> {
+                // ML Controls: the wheel moves the first category block
+                var pages = DeskLayout.mlPages(e);
+                int at = Math.max(0, pages.indexOf(e.mlStart));
+                if (!pages.isEmpty()) {
+                    e.mlStart = pages.get(Math.max(0, Math.min(pages.size() - 1, at - dir)));
+                }
+            }
             case "drow", "dlist", "dopen" -> {
                 // a browser row ("dopen") scrolls the list as well
                 int m = h.kind().equals("dlist") ? h.index() : h.index() / 1000;
@@ -412,8 +420,8 @@ public class DeskBlock extends BaseEntityBlock {
                     }
                 }
             }
-            case "clib" -> {
-                // the library list of the Color Picker
+            case "clib", "cgelw" -> {
+                // the library list of the Color Picker, the gel list of the Gel Picker window
                 int m = Integer.parseInt(h.key());
                 dev.tonyd365.stagedesk.ui.Box list = dev.tonyd365.stagedesk.ui.Tabs.colorLibList(e, m);
                 if (list == null) {
@@ -655,6 +663,72 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "dplus" -> e.displays.open(h.index(), Displays.BROWSER);
+            case "mspan" -> {
+                int m = (int) h.value(), vc = DeskLayout.sheetCols(e, m);
+                e.displays.panX[m] = Math.max(0, Math.min(DeskLayout.SHEET_COLS - vc, e.displays.panX[m] + h.index()));
+            }
+            case "dstype" -> e.dsBanks[h.index()] = (e.dsBanks[h.index()] + 1) % DeskEngine.DS_TYPES.length;
+            case "dspage" -> {
+                int b = h.index() / 2;
+                e.dsPage[b] = Math.max(0, e.dsPage[b] + (h.index() % 2 == 0 ? -1 : 1));
+            }
+            case "dsbtn" -> e.directSelect(h.index() / 1000, h.index() % 1000);
+            case "homepart" -> e.displays.home = h.index();
+            case "homeopt" -> {
+                switch (h.index()) {
+                    case 0 -> e.displays.closeAllTabs();
+                    case 1 -> e.displays.resetWorkspace();
+                    case 2 -> e.displays.resetAll();
+                    default -> e.displays.swapMonitors();
+                }
+                e.syncMode();
+            }
+            case "homesnaprec" -> e.displays.recordMonSnap((int) h.value());
+            case "homesnap" -> {
+                e.displays.applyMonSnap((int) h.value(), h.index());
+                e.syncMode();
+            }
+            case "homews" -> {
+                e.displays.switchWorkspace(h.index());
+                e.syncMode();
+            }
+            case "aboutsec" -> {
+                e.aboutSection = h.index();
+                e.aboutMode = "";
+                e.displays.scroll[(int) h.value()] = 0;
+            }
+            case "aboutlink" -> {
+                e.aboutLink = !e.aboutLink;
+                e.message = "About: " + (e.aboutLink ? "linked to the command line" : "not linked");
+            }
+            case "aboutsize" -> e.aboutSize = (e.aboutSize + 1) % 3;
+            case "outcell" -> e.outputPick(h.index());
+            case "outuni" -> e.outputUniverse(h.index());
+            case "outfollow" -> e.outFollow = !e.outFollow;
+            case "outabout" -> {
+                // {About}: the console's About for the address picked
+                int a = e.outputAddress(), ch = a > 0 ? e.channelAt(e.universe * 512 + a) : -1;
+                if (ch >= 0) {
+                    e.aboutCh = ch;
+                    e.aboutTarget = "";
+                    e.displays.open(1, Displays.ABOUT);
+                } else {
+                    e.message = "Pick a patched address first";
+                }
+            }
+            case "dscustom" -> e.directCustom(h.index());
+            case "psdtime" -> {
+                e.psdCountdown = !e.psdCountdown;
+                e.message = "PSD time: " + (e.psdCountdown ? "counting down" : "counting up");
+            }
+            case "psdpage" -> e.psdFaderPage = Math.floorMod(e.psdFaderPage + h.index(), 4);
+            case "qa" -> {
+                e.displays.togglePop(h.index() / 10, h.index() % 10);
+                if (e.displays.pop[h.index() / 10] == Displays.SHEET && e.popupMagic > 0 && e.msNumbers().contains(e.popupMagic)) {
+                    e.msSwitch(e.popupMagic); // Setup > Popup Magic Sheet
+                }
+                e.syncMode();
+            }
             case "dopen" -> {
                 int m = h.index() / 1000, tab = h.index() % 1000;
                 if (e.replaceTab >= 0 && e.replaceTab / 32 == m && e.replaceTab % 32 < e.displays.tabs.get(m).size()) {
@@ -693,8 +767,11 @@ public class DeskBlock extends BaseEntityBlock {
                         + (cleared > 0 ? " (" + cleared + " overlapping channel" + (cleared == 1 ? "" : "s") + " unpatched)" : "");
                 } else if (e.displays.current(m) == Displays.FILE) {
                     be.fileTap(row, h.value());
+                } else if (e.displays.current(m) == Displays.HISTORY) {
+                    e.historyTap(row);
                 } else {
-                    listRow(e, m, row, h.value());
+                    int fr = row;
+                    e.rowClick(m, e.displays.current(m), row, h.value(), System.currentTimeMillis(), () -> listRow(e, m, fr, h.value()));
                 }
             }
             case "cpick" -> e.pickXY(h.index() / 10000 / 10000.0, h.index() % 10000 / 10000.0);
@@ -704,6 +781,9 @@ public class DeskBlock extends BaseEntityBlock {
                 e.cpBright = (int) Math.round(h.value());
                 e.setColor(c[0] * 100 / m, c[1] * 100 / m, c[2] * 100 / m);
             }
+            case "cspace" -> e.cpSpace = h.index();
+            case "cwheel" -> e.pickHS(h.index() / 10.0, h.value());
+            case "ccomp" -> e.pickComp(h.index() / 10, h.index() % 10, h.value());
             case "cgamut" -> e.cpGamut = e.cpGamut == h.index() ? -1 : h.index();
             case "ctool" -> {
                 switch (h.index()) {
@@ -716,15 +796,35 @@ public class DeskBlock extends BaseEntityBlock {
                     case 1 -> e.cpSort = e.cpSort == 1 ? 0 : 1;
                     case 2 -> e.cpSort = e.cpSort == 2 ? 0 : 2;
                     case 3 -> e.cpCone = !e.cpCone;
+                    case 5 -> e.cpSort = e.cpSort == 3 ? 0 : 3;
+                    case 6 -> {
+                        e.cpMatch = (e.cpMatch + 1) % ColorPicker.MATCH.length;
+                        e.message = "Gel match: " + ColorPicker.MATCH[e.cpMatch];
+                    }
+                    case 7 -> e.gelWin = true;
                     default -> e.cpLib = e.cpLib == -2 ? -1 : -2;
                 }
             }
+            case "gellib" -> {
+                e.gelLib = h.index();
+                e.displays.scroll[0] = e.displays.scroll[1] = 0;
+            }
+            case "gelfind" -> e.gelFindKey();
+            case "gelmatch" -> {
+                e.cpMatch = (e.cpMatch + 1) % ColorPicker.MATCH.length;
+                e.message = "Gel match: " + ColorPicker.MATCH[e.cpMatch];
+            }
+            case "gelclose" -> e.gelWin = false;
+            case "ctint" -> e.tint(h.index() / 2, h.index() % 2 == 0 ? -1 : 1);
+            case "chold" -> e.holdToggle();
+            case "cspec" -> e.spectrumSet(h.index(), h.value());
+            case "cgelw" -> e.gelPick(h.index());
             case "clib" -> e.cpLib = e.cpLib == h.index() ? -1 : h.index();
             case "cgel" -> {
                 var gels = e.gels();
                 if (h.index() < gels.size()) {
                     var g = gels.get(h.index());
-                    e.setColor(g.r(), g.g(), g.b());
+                    e.pickGel(g);
                     e.message = "Gel " + g.name();
                 }
             }
@@ -742,6 +842,8 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "encpage" -> e.encPage = h.index();
+            case "mlwheel" -> { }
+            case "mlfold" -> e.mlFold ^= 1 << h.index();
             case "mlrail" -> {
                 e.mlStart = h.index();
                 e.encPage = h.index();
@@ -765,9 +867,9 @@ public class DeskBlock extends BaseEntityBlock {
                     e.encoder(h.index(), (int) h.value());
                 }
             }
+            case "encbtn" -> e.encButton(h.index() / 8, h.index() % 8);
             case "ciaparam" -> e.key("PARAM" + h.index());
             case "catfold" -> e.foldCategory(h.index());
-            case "autopatch" -> be.autoPatch();
             case "ledit" -> {
                 e.layoutEdit = !e.layoutEdit;
                 e.msPick = -1;
@@ -790,6 +892,22 @@ public class DeskBlock extends BaseEntityBlock {
     private static void listRow(DeskEngine e, int m, int row, double col) {
         switch (e.displays.current(m)) {
             case Displays.ABOUT -> {
+                if (e.aboutCh >= 0 && e.aboutSection == 0 && e.aboutMode.isEmpty()) {
+                    // About Channel, Current Value: a parameter row puts that parameter on the command line
+                    int r = 0;
+                    for (int q = 0; q < DeskEngine.NP; q++) {
+                        if (e.fixture(e.aboutCh).has(q) && r++ == row) {
+                            e.key("PARAM" + q);
+                        }
+                    }
+                }
+                if (e.aboutCh >= 0 && e.aboutSection == 6 && e.aboutMode.isEmpty()) {
+                    // Lamp Controls: the action tapped goes to the selection
+                    String[] acts = {"HOME", "CENTER", "WHITE", "FLIP"};
+                    if (row >= 1 && row <= acts.length) {
+                        e.fixtureAction(acts[row - 1]);
+                    }
+                }
                 if (e.aboutTarget.startsWith("LIST ")) {
                     int l = Integer.parseInt(e.aboutTarget.substring(5));
                     switch (row) {
@@ -807,11 +925,11 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case Displays.SUBS -> {
                 if (row < DeskEngine.SUBS) {
-                    if (col >= 41.5) {
-                        e.cycleSubProp(row, col >= 44 ? 3 : 2);
-                    } else if (col >= 38.5) {
+                    if (col >= 37) {
+                        e.cycleSubProp(row, col >= 43.5 ? 5 : col >= 41 ? 4 : col >= 39.4 ? 3 : 2);
+                    } else if (col >= 35) {
                         e.cycleSubProp(row, 1);
-                    } else if (col >= 14 && col < 19.5) {
+                    } else if (col >= 12.5 && col < 17.5) {
                         e.cycleSubProp(row, 0);
                     } else {
                         e.selectSub(row);
@@ -862,7 +980,10 @@ public class DeskBlock extends BaseEntityBlock {
                         }
                         case 4 -> fx.param = (fx.param + 1) % Effects.PARAMS.length;
                         case 5 -> fx.size = fx.size >= 200 ? 25 : fx.size + 25;
-                        case 6 -> fx.cycle = fx.cycle >= 600 ? 5 : fx.cycle * 2;
+                        case 6 -> {
+                            fx.cycle = fx.cycle >= 600 ? 5 : fx.cycle * 2;
+                            fx.bpm = 0; // Eos: editing the cycle time removes the BPM
+                        }
                         case 7 -> fx.entry = (fx.entry + 1) % Effects.ENTRY.length;
                         case 8 -> fx.exit = (fx.exit + 1) % Effects.EXIT.length;
                         case 9 -> fx.grouping = (fx.grouping + 1) % 5;
@@ -938,13 +1059,18 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.SNAPSHOTS -> {
-                if (row == 0) {
+                if (row < 3) {
                     int n = e.snapshots.isEmpty() ? 1 : e.snapshots.lastKey() + 1;
                     CompoundTag t = new CompoundTag();
                     e.displays.save(t);
+                    int mask = row == 0 ? 3 : row;
+                    if (mask != 3) {
+                        t.putInt("sMons", mask);
+                    }
                     e.snapshots.put(n, t);
-                    e.message = "Snapshot " + n + " recorded";
+                    e.message = "Snapshot " + n + " recorded" + (mask == 3 ? "" : " (monitor " + mask + " only)");
                 } else {
+                    row -= 2;
                     var keys = new java.util.ArrayList<>(e.snapshots.keySet());
                     if (row - 1 < keys.size() && col >= 14) {
                         // a tap on an element column switches that element of the snapshot on or off
@@ -973,15 +1099,6 @@ public class DeskBlock extends BaseEntityBlock {
                     e.tokens.add("MACRO");
                     e.tokens.add(Integer.toString(keys.get(row)));
                     e.key("ENTER");
-                }
-            }
-            case Displays.DIRECT -> {
-                // three banks side by side; the top row picks what a bank shows
-                int bank = col < 15.6 ? 0 : col < 30.8 ? 1 : 2;
-                if (row == 0) {
-                    e.dsBanks[bank] = (e.dsBanks[bank] + 1) % DeskEngine.DS_TYPES.length;
-                } else {
-                    e.directSelect(bank, row - 1);
                 }
             }
             case Displays.CURVES -> {
@@ -1054,8 +1171,12 @@ public class DeskBlock extends BaseEntityBlock {
                         e.cycleListCfg(l, DeskEngine.LC_GO);
                     } else if (col < cc[12]) {
                         e.cycleListCfg(l, DeskEngine.LC_STOMP);
-                    } else {
+                    } else if (col < cc[13]) {
                         e.cycleListCfg(l, DeskEngine.LC_MASTER);
+                    } else if (col < cc[14]) {
+                        e.toggleListProp(l, DeskEngine.L_SOLO);
+                    } else {
+                        e.cyclePartition(l);
                     }
                 } else if (row < lists.size()) {
                     e.tokens.clear();
@@ -1155,9 +1276,13 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.HISTORY -> {
-                if (row < e.history.size()) {
-                    String line = e.history.get(e.history.size() - 1 - row);
-                    e.message = line;
+                var hv = e.historyView();
+                if (row < hv.size()) {
+                    if (hv.get(row)[2].equals("r")) {
+                        e.key("REDO");
+                    } else {
+                        e.message = hv.get(row)[1];
+                    }
                 }
             }
             default -> {
@@ -1219,7 +1344,10 @@ public class DeskBlock extends BaseEntityBlock {
                 case 1 -> ef.pattern = (ef.pattern + 1) % Effects.PATTERNS.length;
                 case 2 -> ef.param = (ef.param + 1) % Effects.PARAMS.length;
                 case 3 -> ef.size = ef.size >= 200 ? 25 : ef.size + 25;
-                case 4 -> ef.cycle = ef.cycle >= 600 ? 5 : ef.cycle * 2;
+                case 4 -> {
+                    ef.cycle = ef.cycle >= 600 ? 5 : ef.cycle * 2;
+                    ef.bpm = 0; // Eos: editing the cycle time removes the BPM
+                }
                 default -> {
                     int v = row - 6;
                     if (v >= 0 && v < Effects.VARS) {

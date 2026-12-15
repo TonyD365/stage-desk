@@ -135,7 +135,7 @@ public final class DeskLayout {
         "UNIV+", "UNIV-", "REL", "HILITE", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
         "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
         "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
-        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "SEARCH", "ISIN", "ISNTIN", "CANBE", "OR", "LESS", "GREATER", "ONLYLEV", "ONLYACT", "HTP", "CHCHECK", "CHECK", "FLASHSK", "CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "SELNSUB", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "TYPE", "LOOPB", "LOOPE", "WAITK", "BPM", "LOAD", "FADER", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."));
+        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "PARTITION", "LISTSOLO", "LISTPROPS", "LISTEDIT", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "SEARCH", "ISIN", "ISNTIN", "CANBE", "CANTBE", "OR", "LESS", "GREATER", "ONLYLEV", "ONLYACT", "HTP", "CHCHECK", "CHECK", "FLASHSK", "CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "SELNSUB", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "TYPE", "LOOPB", "LOOPE", "WAITK", "BPM", "LOAD", "FADER", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."));
 
     private static java.util.Set<String> withExtra(java.util.Set<String> base) {
         java.util.Set<String> r = new java.util.HashSet<>(base);
@@ -273,6 +273,10 @@ public final class DeskLayout {
             case "MOVESONLY" -> "Moves\nOnly";
             case "USEMARKS" -> "Use\nMarks";
             case "ABCLEAN" -> "Autoblock\nClean";
+            case "PARTITION" -> "Partition";
+            case "LISTSOLO" -> "Solo\nMode";
+            case "LISTPROPS" -> "Properties";
+            case "LISTEDIT" -> "Edit";
             case "REFONLY" -> "Ref Only";
             case "UPDALL" -> "All";
             case "LASTREF" -> "Last Ref";
@@ -286,6 +290,7 @@ public final class DeskLayout {
             case "ISIN" -> "Is In";
             case "ISNTIN" -> "Isn't In";
             case "CANBE" -> "Can Be";
+            case "CANTBE" -> "Can't Be";
             case "OR" -> "Or";
             case "LESS" -> "Less\nThan";
             case "GREATER" -> "Greater\nThan";
@@ -391,6 +396,11 @@ public final class DeskLayout {
         return has.stream().mapToInt(Integer::intValue).toArray();
     }
 
+    /** ML Controls: the block of this category is collapsed to its header. */
+    public static boolean mlFolded(DeskEngine e, int page) {
+        return (e.mlFold & (1 << page)) != 0;
+    }
+
     private static double toolW(int page) {
         return page == 1 || page == 2 ? ML_TOOL_W : page == 4 ? ML_GOBO_W : 0;
     }
@@ -424,7 +434,7 @@ public final class DeskLayout {
         double x = ML_X0;
         for (int k = start; k < pages.size(); k++) {
             int pg = pages.get(k);
-            double w = ML_HEAD_W + toolW(pg) + mlParams(e, pg).length * ML_STRIP_W + 0.3;
+            double w = ML_HEAD_W + (mlFolded(e, pg) ? 0 : toolW(pg) + mlParams(e, pg).length * ML_STRIP_W) + 0.3;
             if (x + w > ML_X1 + 0.01 && !cur.isEmpty()) {
                 rows.add(cur);
                 cur = new ArrayList<>();
@@ -447,7 +457,7 @@ public final class DeskLayout {
             double heads = 0, flex = 0;
             for (int pg : rows.get(row)) {
                 heads += ML_HEAD_W + 0.3;
-                flex += toolW(pg) + mlParams(e, pg).length * ML_STRIP_W;
+                flex += mlFolded(e, pg) ? 0 : toolW(pg) + mlParams(e, pg).length * ML_STRIP_W;
             }
             // strips and tools grow into the width that is left
             double f = flex <= 0 ? 1 : Math.max(1, Math.min(1.6, (ML_X1 - ML_X0 + 0.3 - heads) / flex));
@@ -456,6 +466,10 @@ public final class DeskLayout {
             for (int pg : rows.get(row)) {
                 c.add(new MlCell("head", pg, -1, x, x + ML_HEAD_W - 0.1, s0, s1));
                 x += ML_HEAD_W;
+                if (mlFolded(e, pg)) {
+                    x += 0.3;
+                    continue; // a collapsed block is only its header
+                }
                 if (toolW(pg) > 0) {
                     c.add(new MlCell("tool", pg, -1, x, x + toolW(pg) * f - 0.1, s0, s1));
                     x += toolW(pg) * f;
@@ -477,6 +491,11 @@ public final class DeskLayout {
             case 2 -> new String[] {"Open White", "Gel"};
             default -> new String[0];
         };
+    }
+
+    /** The row of a header column that collapses / expands the block (after Home and the extra buttons). */
+    public static int mlFoldSlot(int page) {
+        return mlHeadButtons(page).length + 1;
     }
 
     /** Heights in a block: title band, and the rows of a header column and of a strip. */
@@ -508,8 +527,8 @@ public final class DeskLayout {
     }
     // PSD encoder band: page buttons, then four encoders
     public static final double ENC_S0 = 11.0, ENC_S1 = 19.0, ENC_PAGE_W = 4.6, ENC_X0 = 19.6, ENC_W = 6.5;
-    // Patch display: Auto Patch button, and the Type column (tap to change the type)
-    public static final double AP_X0 = 34, AP_X1 = 45.5, AP_S0 = 23.9, AP_S1 = 25.0, TYPE_X0 = 10, TYPE_X1 = 22;
+    // Patch display: the Type column (tap to change the type)
+    public static final double TYPE_X0 = 10, TYPE_X1 = 22;
     public static final double CUE_TOP = 22.4, CUE_ROW_H = 1.3, SOFT_S0 = 0.8, SOFT_S1 = 2.1;
     /** Softkey pages (More SK steps through them). */
     public static final String[][] SOFT_PAGES = {
@@ -548,6 +567,9 @@ public final class DeskLayout {
         }
         if (e.curveEdit >= 0) {
             return CURVE_PAGES;
+        }
+        if (tk.isEmpty() && !e.displays.cia && e.displays.current(e.displays.focus) == Displays.BROWSER) {
+            return BROWSER_PAGES;
         }
         if (e.layoutEdit && e.displays.showing(Displays.SHEET) && (tk.isEmpty() || tk.get(0).startsWith("MS") || tk.get(0).equals("QTARGET"))) {
             return MS_PAGES;
@@ -606,13 +628,13 @@ public final class DeskLayout {
     /** While Go To Cue is on the line. */
     public static final String[][] GTC_PAGES = {{"MOVESONLY", "USEMARKS", "TIME", "AT", "OUT", "NEXT"}};
     /** In the Cue List Index: Autoblock Clean and friends. */
-    public static final String[][] CUES_PAGES = {{"ABCLEAN", "BLIND", "SELMAN", "STOPFX", "PATCH", "HILITE"}};
+    public static final String[][] CUES_PAGES = {{"PARTITION", "ABCLEAN", "LISTSOLO", "EXECUTE", "LISTPROPS", "LISTEDIT"}};
     /** {Offset} softkeys, while Offset is on the command line. */
     public static final String[][] OFFSET_PAGES = {{"ODD", "EVEN", "REVERSE", "RANDOM", "MIRRORIN", "MIRROROUT"},
         {"CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "MIRRORIN", "MIRROROUT"}};
     /** While Query / Recall From / Address is on the line: the conditions, the sources, the check modes. */
     public static final String[][] QUERY_PAGES = {{"FULL", "OUT", "CUE", "GROUP", "SUB", "PARK"}, {"CAPTURE", "MARK", "EFFECT", "ASSERT", "BLOCK", "PART"},
-        {"ISIN", "ISNTIN", "CANBE", "OR", "LESS", "GREATER"}};
+        {"ISIN", "ISNTIN", "CANBE", "CANTBE", "OR", "LESS"}, {"GREATER", "UNPATCH"}};
     public static final String[][] RECALL_PAGES = {{"CUE", "SUB", "PARK", "GROUP", "IP", "FP"}, {"CP", "BP", "PRESET", "ONLYLEV", "ONLYACT", "HTP"},
         {"SNEAK", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "MAKEABS"}};
     /** Blind and Highlight softkeys. */
@@ -638,10 +660,11 @@ public final class DeskLayout {
     /** Effect editor softkeys: the chart of a Step / Absolute effect, the pattern graph tools of a Relative one. */
     public static final String[][] CURVE_PAGES = {{"DRAW", "FORM", "CURPOINTS", "CURSTEP", "CURINTERP", "MEDONE"}};
     public static final String[][] FX_CHART_PAGES = {{"STEPK", "STEPPAR", "STEPTIME", "INTIME", "DWELL", "DECAY"},
-        {"ONSTATE", "OFFSTATE", "LEVELK", "VARIABLE", "INSBEFORE", "MEDONE"}};
+        {"ONSTATE", "OFFSTATE", "LEVELK", "VARIABLE", "INSBEFORE", "MEDONE"}, {"ACTIONK", "OFFSET"}};
     public static final String[][] FX_REL_PAGES = {{"FORM", "SCALE", "GAMMA", "SIZEK", "ROTATE", "SMOOTH"},
         {"MIRROR", "SUBDIV", "DRAW", "VARIABLE", "TYPE", "MEDONE"}};
     public static final String[][] SNAP_PAGES = {{"SNMON", "SNFAD", "SNENC", "SNDS", "LABEL"}};
+    public static final String[][] BROWSER_PAGES = {{"BROWSERK"}};
     public static final String[][] FOCUSPT_PAGES = {{"TRACKK", "HEIGHTK", "FIXEDK", "LABEL"}};
     public static final String[][] REC_PRESET_PAGES = {{"ALLNPS", "LABEL", "CATFOCUS", "CATCOLOR", "CATBEAM", "CATINT"}};
     public static final String[][] PALETTE_PAGES = {PALETTE_SOFT, {"DISCRETE", "CLEANUP", "OFFSET", "LABEL", "UPDATE", "QUERY"}};
@@ -677,7 +700,7 @@ public final class DeskLayout {
     }
     /** Cue List Index columns: List, Cues, Playback, Current, Pending, Priority, Background, Assert, Mode, Back From First, Go From
      * Last, Stomp, Master. */
-    public static final double[] CUES_COLS = {0.8, 3.0, 5.4, 10.6, 14.2, 17.8, 20.2, 22.8, 25.4, 28.6, 33.8, 39.0, 42.2};
+    public static final double[] CUES_COLS = {0.8, 2.8, 4.8, 9.2, 12.4, 15.6, 17.6, 19.8, 22.0, 24.6, 29.6, 34.6, 37.6, 40.4, 42.6};
     /** Fader Configuration columns: Fader, Level, Mode, Chans, Bump, Type, Button A, Button B. */
     public static final double[] FADER_COLS = {0.8, 6.3, 10.3, 17, 21, 26.5, 35, 40.5};
     // list displays
@@ -760,6 +783,9 @@ public final class DeskLayout {
 
     /** A channel whose fixture has more than intensity: its tile shows the Focus, Color and Beam rows. */
     public static boolean tall(DeskEngine e, int ch) {
+        if (e.sumIntensity && !e.tableView) {
+            return false;
+        }
         for (int q = 0; q < DeskEngine.NP; q++) {
             if (e.fixture(ch).has(q)) {
                 return true;
@@ -924,7 +950,7 @@ public final class DeskLayout {
         }
         int n = d == Displays.SHEET ? SHEET_COLS : layout ? GRID_COLS : cols(e, m);
         int rows = ((d == Displays.SHEET ? SHEET_CELLS : layout ? LAYOUT_CELLS : e.flexiChans().length) + n - 1) / n;
-        int vis = layout ? layoutRows(d, m) : e.hundredMode == 1 ? 5 : e.hundredMode == 2 ? 4
+        int vis = d == Displays.SHEET ? sheetRows(e, m) : layout ? layoutRows(d, m) : e.hundredMode == 1 ? 5 : e.hundredMode == 2 ? 4
                 : Math.max(1, (int) ((GRID_TOP - gridBottom(e, m)) / (TILE_SHORT * scale(e, m) + 0.3)));
         return Math.max(0, Math.min(e.displays.scroll[m], rows - vis));
     }
@@ -952,7 +978,10 @@ public final class DeskLayout {
         r.add(new MenuRow("row", "replace", "Replace Tab", false, cl, null, null));
         r.add(new MenuRow("row", "closeothers", "Close All Tabs But This", false, true, null, null));
         r.add(new MenuRow("row", "closeall", "Close All Tabs", false, true, null, null));
-        r.add(new MenuRow("row", "resetcols", "Reset Columns", false, false, null, null));
+        if (tab >= 0 && dev.tonyd365.stagedesk.ui.Tabs.isTable(e, Displays.base(tab))) {
+            // Eos: only a display that has columns offers them to be reset
+            r.add(new MenuRow("row", "resetcols", "Reset Columns", false, true, null, null));
+        }
         r.add(new MenuRow("row", "lock", "Lock Frame", e.menuMon >= 0 && e.displays.locked[e.menuMon], true, null, null));
         r.add(new MenuRow("row", "newtabs", "Open New Tabs In This Frame", e.displays.newTabsMon == e.menuMon, true, null, null));
         r.add(new MenuRow("zoom", "zoomout", "Zoom Out", false, true, "zoomin", "Zoom In"));
@@ -1192,6 +1221,21 @@ public final class DeskLayout {
             return h != null ? h : new Hit("none", 0, null, 0);
         }
         return new Hit("none", 0, null, 0);
+    }
+
+    /** K3: the Magic Sheet's zoom (the tab tools Zoom -2 .. +2) as the factor its cells are drawn at. */
+    public static double sheetScale(DeskEngine e, int m) {
+        return new double[] {0.6, 0.8, 1, 1.4, 1.9}[Math.max(-2, Math.min(2, e.displays.zoomOf(m))) + 2];
+    }
+
+    /** Columns of the Magic Sheet that show at its zoom (zoomed in, the rest are reached with the pan arrows). */
+    public static int sheetCols(DeskEngine e, int m) {
+        return Math.max(1, Math.min(SHEET_COLS, (int) Math.floor(44.5 / (SHEET_W * sheetScale(e, m)))));
+    }
+
+    /** Rows of the Magic Sheet that fit above the tab bar at its zoom. */
+    public static int sheetRows(DeskEngine e, int m) {
+        return Math.max(1, Math.min(40, (int) Math.floor((SHEET_TOP - (TAB_S1 + off(m) + 0.15)) / (SHEET_ROW * sheetScale(e, m)))));
     }
 
     /** Rows of the Layout Sheet or Pixel Preview that fit above the tab bar of monitor {@code m} (at most {@link #LAYOUT_ROWS}). */
