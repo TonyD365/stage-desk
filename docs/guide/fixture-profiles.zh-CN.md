@@ -72,9 +72,9 @@ my-lights/
 
 **服务器必须有同样的包。** 控台引擎在服务器上运行,需要和玩家屏幕相同的通道定义。请把同一个包 zip 放进服务器和每个玩家的 `config/stagedesk/packs/`(或安装相同的模组)。如果某个类型只有一边有,另一边对它退回为 Dimmer,消息栏会说明缺哪个类型;存档仍记得该类型,配置回来后会自动恢复。
 
-**制作包 zip。** 做好的包在仓库的 `fixture-packs/` 文件夹里。每个文件夹是一个包,`python3 fixture-packs/build.py` 会把它们打成 zip(可重现,`pack.mcmeta` 在 zip 最上层)。要让资源包出现在资源包界面,需要 `pack.mcmeta` 里写 `"pack_format": 15`(Minecraft 1.20.1);放在 `config/stagedesk/packs/` 的 zip 不需要。
+**制作包 zip。** 做好的包在仓库的 `fixture-packs/` 文件夹里。每个文件夹是一个包,`python3 fixture-packs/build.py` 会把它们打成 zip,放在文件夹旁边(可重现,`pack.mcmeta` 在 zip 最上层);zip 已提交,CI 会检查它与文件夹一致。要让资源包出现在资源包界面,需要 `pack.mcmeta` 里写 `"pack_format": 15`(Minecraft 1.20.1);放在 `config/stagedesk/packs/` 的 zip 不需要。
 
-**下载:Theatrical: Extra Lights 包。** <https://tonyd365.github.io/theatrical-stagedesk/fixture-packs/theatrical-extra-lights.zip>(网站上也在手册旁边)。它包含 Extra Lights 的 gobo 灯(Profile 3、Pro Spot、Spot Xtreme、VL6C、Iris 700、Mini Spot、Mini Scan),每盏灯有自己真实的转轮和模组自带的 gobo 图片。安装:把 zip 放进**服务器**和**每个玩家**的 `config/stagedesk/packs/`,玩家还要放进资源包列表,然后按 F3+T。复制该文件夹即可开始做你自己的包。
+**下载:Theatrical: Extra Lights 包。** zip 已提交在仓库里:<https://github.com/TonyD365/theatrical-stagedesk/raw/main/fixture-packs/theatrical-extra-lights.zip>(网站上也在手册旁边:<https://tonyd365.github.io/theatrical-stagedesk/fixture-packs/theatrical-extra-lights.zip>)。文件夹 `fixture-packs/theatrical-extra-lights` 是它的源文件。它包含 Extra Lights 的 gobo 灯(Profile 3、Pro Spot、Spot Xtreme、VL6C、Iris 700、Mini Spot、Mini Scan),每盏灯有自己真实的转轮和模组自带的 gobo 图片。安装:把 zip 放进**服务器**和**每个玩家**的 `config/stagedesk/packs/`,玩家还要放进资源包列表,然后按 F3+T。复制该文件夹即可开始做你自己的包。
 
 **版权说明。** gobo 图片是 Theatrical: Extra Lights(作者 dumann089、Rushmead、J8-Diablo,MIT 许可)的 gobo 贴图,见包里的 `NOTICE` 文件。
 

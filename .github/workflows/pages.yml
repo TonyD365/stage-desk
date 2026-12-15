@@ -46,8 +46,8 @@ jobs:
         run: |
           pip install --require-hashes -r docs/handbook/requirements.txt
           python docs/handbook/build.py "$RUNNER_TEMP/Theatrical-StageDesk-Handbook.pdf"
-      - name: Build the fixture pack zips
-        run: python fixture-packs/build.py "$RUNNER_TEMP/fixture-packs"
+      - name: Check the committed fixture pack zips are up to date
+        run: python fixture-packs/build.py --check
 
   deploy:
     name: Publish the website
