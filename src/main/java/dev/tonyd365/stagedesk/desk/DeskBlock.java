@@ -771,6 +771,12 @@ public class DeskBlock extends BaseEntityBlock {
                     e.historyTap(row);
                 } else {
                     int fr = row;
+                    if (e.displays.current(m) == Displays.CHANNELS) {
+                        // the Live table: taps add and take out single channels (a range is a drag, or Shift)
+                        listRow(e, m, fr, h.value());
+                        be.changed();
+                        return;
+                    }
                     e.rowClick(m, e.displays.current(m), row, h.value(), System.currentTimeMillis(), () -> listRow(e, m, fr, h.value()));
                 }
             }
