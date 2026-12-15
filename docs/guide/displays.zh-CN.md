@@ -6,6 +6,8 @@
 
 初始时,1 号显示器显示 Live Table(1 号标签),2 号显示器显示 PSD(2 号标签)。
 
+2 号显示器比 1 号矮(softkey 和编码器占去了空间),所以它的显示页显示的行数更少,文字大小不变。放不下的列表可用滚轮滚动,右边缘会出现滚动条(Cue List 跟随当前 cue;Layout Sheet、Pixel Preview、Custom Direct Select、Output Viewer 和 About 按行滚动)。
+
 ## 显示器的组成
 
 从玻璃屏顶部到底部:
@@ -79,12 +81,12 @@
 | Custom Direct Selects [39] | Pixel Maps [9] | ML Controls [5] |
 | Diagnostics [99] | Presets [26] | Pixel Map Preview [10] |
 | Effect Channels [8] | PSD [2] | Virtual Keyboard [7] |
-| Effects [13] | Output Viewer [37] | Video Stream [41] |
-| Encoder Maps [40] | Show Control [11] | File [42] |
+| Effects [13] | Output Viewer [37] | Encoder Maps [40] |
+| Show Control [11] | | |
 | Fader List Display [35] | Snapshots [19] | |
 | Focus Palettes [23] | Submasters [15] | |
 
-(没有 34 号标签。)瞄准一个条目会读出 `<名称> [Tab n]`。
+(没有 34 号标签。)瞄准一个条目会读出 `<名称> [Tab n]`。Displays 浏览器可以用鼠标滚轮滚动,并带有滚动条。
 
 大多数列表显示页一次显示 13 行。点击某一行会做什么取决于显示页;下面各节分别说明。
 
@@ -102,7 +104,7 @@
 
 **显示器上的鼠标操作(同 Eos):** 左键点显示器就是点屏幕,手里拿什么都行,不会拆掉控台;其他地方右键和左键一样。**标签工具菜单**(同 Eos):点标签栏最左边的齿轮,或在标签上右键 / 双击,菜单从标签上方弹出:Close Tab、Replace Tab(Tab 1 Live 和 Tab 2 PSD 不能关,是灰的)、Close All Tabs But This、Close All Tabs、Reset Columns(灰:这里的列宽固定)、Lock Frame(新标签不再开在这块屏,除非在浏览器里选)、Open New Tabs In This Frame、Zoom Out / Zoom In(Live:每行 30、25、20、15 或 10 个方块)。Live 标签的最后一行("Live Summary >")打开 Live / Blind 设置:Suppress Target Status Bar、MC Line Wrap、Suppress Target Labels、Show Reference Labels、Group Channels By 5、High Contrast、100 通道模式(关、5x20、4x25)、Reset to Default、Set Current as Default、Reset to Eos Default。点菜单外关闭。**Shift + 右键**显示器进入屏幕模式:视角移到两块屏幕正前方,鼠标解锁,左右键和滚轮直接操作屏幕;按 **Esc** 退出。要拆控台,左键点台面(按键、推子):第一下会弹出提示,1 秒内再点一下才拆除。
 
-**Blind(同 Eos):** 按 `Blind` 打开选中的 Cue(没有就用当前 Cue)作为 Blind 目标;顶栏和命令行变蓝,任何操作都不影响舞台。`Cue 3 Enter`、`CP 4 Enter`(任何调色板或 Preset)、`Sub 2 Enter` 打开别的目标;空命令行按 `Next` / `Last` 在同类目标之间切换。电平、`At + n`、`At Enter`(删除数据)、调色板引用、ML Controls 和编码器都只改目标。数值按目标显示颜色(Cue:move 蓝 / 绿,沿用洋红,Block 白)。Blind 里按 `Format` 多一个表格视图:每个 Cue 一行,通道横排。`Data` 锁定显示调色板引用背后的数值("Data Latched")。选中通道后按 `About` 在右屏打开 About Channel(类型、地址、电平、来源、每个参数)。Live 方块还会显示 `R`(手动值盖过 Cue 的调色板引用)、`I`(被抑制型 Sub 压住)、`t` / `A` / `M`(独立时间、Assert、Mark),正在渐变的数值颜色变浅。
+**Blind(同 Eos):** 按 `Blind` 打开选中的 Cue(没有就用当前 Cue)作为 Blind 目标;顶栏和命令行变蓝,任何操作都不影响舞台。`Cue 3 Enter`、`CP 4 Enter`(任何调色板或 Preset)、`Sub 2 Enter` 打开别的目标;空命令行按 `Next` / `Last` 在同类目标之间切换。电平、`At + n`、`At Enter`(删除数据)、调色板引用、ML Controls 和编码器都只改目标。数值按目标显示颜色(Cue:move 蓝 / 绿,沿用洋红,Block 白)。Blind 里按 `Format` 多一个表格视图:每个 Cue 一行,通道横排。`Data` 锁定显示调色板引用背后的数值("Data Latched")。选中通道后按 `About` 在右屏打开 About Channel(类型、地址、电平、来源、每个参数)。Live 方块还会显示 `R`(手动值盖过 Cue 的调色板引用)、`I`(被抑制型 Sub 压住)、`s`(被已推起的 Exclusive Sub 屏蔽)、`c`(颜色路径:手动红色 / 在 Cue 里蓝色)、`t` / `A` / `M`(独立时间、Assert、Mark),正在渐变的数值颜色变浅。
 
 **Group List(Tab 17):** 打开后命令行变成蓝色的 `BLIND: Group n`,同 Eos。`Group 4` Enter 选中(或新建)组 4,再输入 `7 1 Thru 8 2` Enter 就把这些通道放进去(按输入顺序)。`+ 39` Enter 加到末尾,`- 39` Enter 移除,`11 {Insert Before} 7` Enter 把 11 移到 7 前面(`{Insert After}` 移到后面),`7 Delete` Enter 删除 7,`{Reorder}`、`{Reverse}`、`{Random}` Enter 重新排序,`Label` 命名。`Format` 切换按存储顺序/按编号显示。点一行即选中该组。
 
@@ -156,19 +158,33 @@
 
 底部是 **master 条**:`Master:  Cue 2  (manual)   A 100%  B 100%   GM 100%`(以及红色的 `BLACKOUT`),其下是十个带橙色条的小推子 `F1`-`F10`。它们是推子选择旋钮所在子推子页的前十个子推子(除非旋钮在 *Faders 41-80*,否则是第 1 页)。
 
+**格式。** PSD 在焦点时按 `Format` 依次切换三种格式:*Expanded Cue List*(上面的列表)、*Split PSD*(上方状态面板加较短的列表)和 *Fader Display*(状态面板加本页推子,用 `<` `>` 翻页)。点状态面板,或用 Setup > Displays: PSD Time Countdown,会让运行中 cue 的 Dur 单元格变成倒计时(`-x.x`)。
+
+**Quick Access。** 每块显示器顶部的三个图标(魔杖、光束、相机)把 Magic Sheet、ML Controls 和 Snapshots 作为弹出页盖在前面的 Tab 上;再点一次关闭。顶部的 Blind 标签点一下变回 Live。
+
+**Eos 审计 2 补充(第 5 批)。** Command History 只列出改变了东西的命令;`Undo` 把撤销的命令变灰,`{Redo}` 一行可以重做。点 Live Summary 的 Intensity 表头,摘要折叠成只剩亮度。sACN Output Viewer 有侧栏(通用域箭头和输入框、Follow Command Line、About、地址、来源),Patch 的 Output 格显示全部地址值。About Channel 有分区(Current Value、Background、Moves、Usage、Patch、Fixture Notes、Lamp Controls)、Link 和字号按钮;编码轮有 Home / Min / Max / Mode 按钮。ML Controls 的块可以折叠,滚轮滚动类别。Color Picker 有 xy、u'v'、HS、HSB、RGB、CMY 视图,灰膜匹配模式(Brightest、Spectral、Hybrid)和 Sort No.。快照可只记录一块显示器或两块。显示设置新增 Preserve Blind、Blind Next/Last target、Pop-up Nav Lock、Pop-up Magic Sheet;Cue List Index 新增 Partition、List Solo、List Properties、List Edit。
+
+**Eos 核对(第 6 批)。** Color Picker 里按在色图外沿一点点的位置会贴到边上;选了色域三角形时,按在三角形外面会落在最近的边上。`Effect n BPM x` 只用于步进和绝对效果;改循环时间会清掉 BPM。在显示器上按住使用或攻击键拖动板、滑块、编码轮、推子时会持续发送,数值跟着准星走。
+
+**Eos 核对(手册 v3.3.10,第 3 轮)。** 调用调色板和 Preset 只作用于选中的通道(手册第 563、574 页);没选通道时 `Recall From 调色板 n` 取该调色板自己的通道。被 Shielded(Exclusive)的 Sub 会把通道留给自己,Cue、别的 Sub、手动都动不了,只有 Park 能压过它(第 677 页);Sub 的亮度默认 HTP,可设为 LTP。Setup > User > Manual Control 新增 **Highlight Preset** 和 **Lowlight Preset**:用某个 Preset 的亮度替代 Highlight 电平和列表其余通道的 Lowlight 电平(第 488、532 页);`{通道} Highlight Rem Dim [/] n Enter` 给这次 Highlight 临时设置 Rem Dim(第 533 页)。Query 加了 `Can't Be`(第 545 页)。Offset 按手册:`Reorder` 把通道排回数字顺序,`Interleave` 生成分散的组(`1 Thru 12 Chan Per Group 4 Interleave` = 1,4,7,10 / 2,5,8,11 / 3,6,9,12),`Jump n` 在每组后跳过 n 个通道(第 509-510 页)。`Effect n Learn Time Enter` 用你按 `Enter` 的节奏采样 BPM(取最近三次的平均,`Learn` 结束),`Effect n Learn Time Time Enter` 按两次 Enter 之间的间隔设置每一步的 step time(第 662 页)。Home 的标题改用手册的名称:Display and Control Icons、Layout Options、Single Monitor Snapshots、Workspaces(第 323-326 页)。
+
 **点击:** 点某个 cue 行会把 `Cue n` 写入命令行(除非 `Cue` 已经在末尾,否则会先加上它)。
 
 **相关:** `Go`、`Stop/Back`、`Record Cue n`、`Cue n Time`、Show Control(11 号标签)。
 
-## Layout Sheet(Tab 3)
+## Magic Sheet(Tab 3)与 Magic Sheet List(Tab 14)
 
 ![Layout Sheet, tab 3](../images/wiki/doc-tab3.jpg)
 
-**布局:** 顶部是一条 `Stage` 线,下面每个通道一个格子(共 512 个),画成小灯具图标,一屏 8 行;鼠标滚轮可以滚动,标题会显示 `Rows 1-8 of 35 (scroll)`,每行 15 个,相邻行错开半个图标。每个都带编号。图标的填充色就是该通道的输出:RGB 灯具用其实时颜色,其他灯具为暖白色,再乘以电平;通道没有输出时为深灰色。**黄色外框**标出被选中的通道。
+**多张 Sheet(K1)。** 控台最多保存 99 张 Magic Sheet。`Magic Sheet n Enter` 在当前显示器打开第 n 张(新的从空白开始,第 1 张放着全部通道);`Magic Sheet n Label` + `Enter` 给它命名(标题显示名字);`Delete Magic Sheet n Enter Enter` 删除(最后一张只清空)。Magic Sheet List(Tab 14)列出各张的标签和对象数,点一行即打开那张。舞台图按张保存:通道、对象及其外观。
 
-**点击:** 点击图标选中该通道(按住并移动可选中一个范围),与 Live Table 相同。
+**布局:** 顶部一行 `Stage`,下面是格子(每行 15 个,隔行错开半格,一次 8 行,滚轮滚动)。通道是按输出着色的灯;选中时黄色外框。点标题切换编辑模式(标题变金色,格子角有点)。
 
-**打开方式:** Layout Sheet List(14 号标签)可以打开它;`Tab 3 Enter`。
+**对象(K2)。** 编辑模式下在命令行输入目标再点格子:`Group 5`、`CP 3`、`IP`/`FP`/`BP n`、`Preset 2`、`Macro 1`、`Cue 4`、`Sub 2`、`Effect 1`、`Snapshot 2`、`Magic Sheet 3`、`Fader 4`(该推子的 Bump 按钮)、`Pixel Map 1`(打开 Pixel Preview)、`Button <键>`(任意控台按键,如 `Button Home`)、`Softkey 1`-`6`(当前页第 n 个软键)和 `Command`(点格子,用键盘输入按键的词,再 Enter;`@` 即 At)。`Label` 加格子是文字。在 Live 中点对象等于按它的键(Group 选中、Palette 应用、Snapshot 召回、Magic Sheet 按钮打开那张、Command 键入其词)。编辑模式点对象拿起,再点空格子移动;`Delete` 加格子删除。拿起的对象可用 `Obj Size w / h`(横竖 1 到 6 格;它盖住的每一格都算点它,放不下的尺寸会被拒绝)、`Obj Shape`(0 矩形、1 标签、2 内缩)、`Obj Font`(1 小、2 中、3 大)和 `Obj Color`(0 为该类对象本色,1-8 红、橙、黄、绿、青、蓝、洋红、白)。
+
+**编辑器(K3)。** `Quick Layout Enter` 把所有 Group、Palette、Preset、Macro、Snapshot 和有内容的 Sub 依序放进空格子;`Quick Target Group 1 Thru 5` 再点一格,会从该格起横排这些目标。对象始终落在格子网格上(吸附常开);滚轮平移。本版本没有缩放。
+
+**打开方式:** Magic Sheet List(Tab 14);`Tab 3 Enter`。
 
 ## Direct Selects(Tab 4)
 
@@ -180,8 +196,8 @@
 
 | 位置 | 作用 |
 | --- | --- |
-| bank 的标题 | 循环切换这个 bank 显示的内容:Groups、Color Palettes、Presets、Intensity Palettes、Focus Palettes、Beam Palettes、Channels、Macros、Effects、Submasters。 |
-| 按钮 | 输入并执行该项的命令:`Group n Enter` 选中编组,调色板用 `CP n Enter` 调用,另有 `Chan n Enter`、`Macro n Enter` 或 `Effect n Enter`。Submasters 按钮会选中该子推子的通道(与推子的 Select 相同)。 |
+| bank 的标题 | 循环切换这个 bank 显示的内容:Groups、Color Palettes、Presets、Intensity Palettes、Focus Palettes、Beam Palettes、Channels、Macros、Effects、Submasters、Snapshots、Magic Sheets、Custom。 |
+| 按钮 | 输入并执行该项的命令:`Group n Enter` 选中编组,调色板用 `CP n Enter` 调用,另有 `Chan n Enter`、`Macro n Enter` 或 `Effect n Enter`。Submasters 按钮会选中该子推子的通道(与推子的 Select 相同)。Snapshots 按钮召回该 Snapshot,Magic Sheets 按钮打开该 Sheet。**Custom** 按钮执行放在上面的命令:在命令行输入目标,按 `Record` 再点按钮(`Group 5 Record` 后点按钮),可放 Group、Palette、Sub、Macro、Snapshot、Magic Sheet、Cue、Effect;最后一个按钮后面总跟着一个空按钮。`Record` 加 Palette、Group 或 Snapshot 按钮即录制到它。命令行以 `+`、`-`、`Thru` 或 `At` 结尾时点 Group 按钮,会不带 Enter 加到行上,方便继续输入(`Group 1 +` 点 `Group 2`,再 `Enter`)。 |
 
 按钮按编号顺序排列。列表可用鼠标滚轮滚动(Channels bank 显示 130 个)。
 
@@ -206,6 +222,8 @@
 | Image | Gobo, Gobo Rot, Prism |
 | Shutter | Strobe |
 
+在 Shift + 右键的屏幕视图中,Pan/Tilt 网格和推子条都可以拖动(见[操作控件](desk.zh-CN.md#working-the-controls))。
+
 和 Eos 一样,*Focus* 指 pan 和 tilt;光束大小叫 *Zoom*。有亮度的灯都有 **Strobe**,有 Zoom 的灯都有 **Iris**:灯本身没有这个 DMX 通道时(Theatrical 的灯),控台自己做:Strobe 让亮度闪(每秒 1-10 次),Iris 把 Zoom 收窄。灯库里的 **Spot 14ch** 和 **Wash 9ch** 把所有参数都从 DMX 发出去。
 
 **点击:**
@@ -226,7 +244,7 @@
 
 ![Effect Status, tab 6](../images/wiki/doc-tab6.jpg)
 
-**标题:** `Effect Status (tap to stop)`。**列:** Effect、Type、Chans、Running(秒)。每个正在运行的效果一行。
+**标题:** `Effect Status (tap to stop)`。**列:** Effect、Type、Source、Chans、Rate、Size、Shape、Running(秒)。每个正在运行的效果一行。
 
 **点击:** 点某一行会停止该效果的这次运行(`Effect n stopped`)。`Stop FX`(第 2 页 softkey)会停止所有效果。
 
@@ -234,9 +252,9 @@
 
 ![Virtual Keyboard, tab 7](../images/wiki/doc-tab7.jpg)
 
-**布局:** 8 列 6 行的大按键网格:`Record`、`Cue`、`Group`、`Sub`、`Time`、`Delete`、`Copy To`、`Move To`;`Chan`、`At`、`Thru`、`+`、`-`、`Full`、`Out`、`Sneak`;数字键以及 `+%`/`-%`、`Last`、`Next`、`.`、`<-`(退格);`Undo`、`High`、`Home`、`Data`、`Patch`、`Univ-`、`Univ+`、`Escape`;`Go`、`Stop/Back`、`B.O.`、`GM -`、`GM +`、`Follow`、`Hang`、`Stop FX`。它是弹出式标签(洋红色)。
+**布局:** 按 Eos 的虚拟键盘原样复制,整体按比例缩放以适应显示器(两个显示器都放得下)。左边是主推子一对(A 和 B,带百分比和 `CL 1` 框),下方有加载、停止、Go 按钮;`Release`、`Load`、`Assert`、`Spread`、`Off`、`Filter`、`Freeze`、`Timing Disable`;然后是 Eos 面板的各个键块(`Snapshot`、`Fader`、`Macro`、`Delete`、`Path`、`Effect`、`Part`、`Cue`、`Record`、各种 Palette、`Preset`、`Sub`、`Group`、`Shift`、`Delay`、`Time`;softkey `Hold`、`Execute`、`Manual`、`Properties`、`Query`;带 `Thru`、`+`、`-`、`Clear` 的数字区;`Label Note`、`Offset`、`Mark`、`Sneak`、`Rem Dim`、`+%`、`-%`、`Home`、`Out`、`Trace`、`Full`、`Level`、`QOnly Track`、`At` 和双宽的 `Enter`;`More SK`、`Park`、`Capture`、`Select Last/Manual/Active`、`Last`、`Next`;`Live`、`Blind`、`Stage`、`Displays`、`System`、`Undo`、`Scroll Lock`、`Escape`、翻页键、`Tab`、`Flexi`、`Time`、`Format`、`Expand`、`Data`)。每个键显示名称,右下角有小号快捷键。空白键保持空白,和真实键盘一样。它是弹出式标签(洋红色)。右下角的 `Keyboard Shortcuts` 只是标签。
 
-**点击:** 相当于在台面上按下那个键。只有这里才有 `Chan`、`Move To`、`GM -`、`GM +`、`Follow` 和 `Hang` 按钮。
+**点击:** 相当于在台面上按下那个键。停止框发送 `Stop/Back`,播放框发送 `Go`;拖动主推子可设置电平。StageDesk 尚未实现的键(例如 `Fader`、`Stage`、`System`、`Load`、`Spread`、`Off`、`Filter`、`Freeze`)会提示 "not in this version yet"。
 
 ## Effect Channels(Tab 8)
 
@@ -271,7 +289,7 @@
 
 **打开方式:** `Address Patch` 键(切换)、softkey `Patch`、`Tab 12 Enter`,或浏览器。只要 Patch 显示页在任一块显示器上显示,控台就处于**补丁模式**:顶栏和命令行变为蓝色,命令行显示 `Patch Channel:`,输入命令即进行补丁。模式改变时命令行会被清空,并提示 `Patch: Chan n @ address Enter`。`Live` 会退出补丁模式并关闭该显示页。
 
-**布局:** `Patch`,列为 `Chan`、`Address`、`Type (tap)` 和 `Footprint`(512 行)。Address 的写法是 `universe/起始-结束`,如 `1/101-104`,未补丁时为 `-`。Footprint 是该类型占用的 DMX 通道数,如 `4 ch`。右上角有一个 **Auto Patch** 按钮。
+**布局:** `Patch`,列为 `Chan`、`Address`、`Type (tap)`、`Label`、`Output`、`Attributes` 和 `Text`(512 行)。Address 的写法是 `universe/起始-结束`,如 `1/101-104`,未补丁时为 `-`。Output 是当前发出的 DMX 值(地址与别的通道重叠时前面带 `!`)。Attributes 放预热(Preheat)设置。**Text 1-10(P19):** 每个通道有十个自由文本栏(机架、回路、归属等):`Chan 5 Text 3 Enter`(软键 `Text`,Patch 的第 3 页)打开键盘输入第 3 栏,Enter 保存,空文本即清除。第一个有内容的栏显示在 Patch 列表的 `Text` 列(其他栏也有内容时写作 `3: Rack A +1`);每个地址的输出值是按地址排列的 Patch(`Format`)里的 `Output` 列。本版本没有 Interface 列。
 
 **命令:** `1 @ 101 Enter` 设置通道 1 的地址(1-512);对一个范围,会依次给出连续地址(`1 Thru 4 @ 101 Enter` 得到 101-104);`@ Out Enter` 取消补丁。`Univ-` 和 `Univ+` 选择 universe。
 
@@ -281,7 +299,6 @@
 | --- | --- |
 | Type 列(`drow`,约 x 10-22) | 循环切换该通道的灯具类型:Dimmer、LED Fresnel、LED Panel、Moving Light、Moving Wash、Spot 8ch、RGB 3ch、Dimmer + RGB 4ch、RGB + Dimmer 4ch、Moving Head 5ch。消息为 `Chan n: <类型>`。 |
 | 一行的其他位置 | 选中该通道并把它加入命令行。 |
-| `Auto Patch`(`autopatch`) | 取控台 DMX 网络上、控台当前 universe 里的每一个 Theatrical 灯具,按其起始通道补丁:放入已补丁在该地址的通道,否则放入第一个空闲通道,并设置匹配的类型。消息为 `Auto Patch: n fixtures`。 |
 
 参见[快速上手](getting-started.zh-CN.md#patch)。
 
@@ -316,21 +333,41 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **相关:** `Effect n Enter` 运行,`Effect n Out Enter` 停止,`Stop FX`,Effect Status(6 号标签)。
 
-## Layout Sheet List(Tab 14)
+### 效果编辑器(F3、F4、F5、F7、F12)
 
-![Layout Sheet List, tab 14](../images/wiki/doc-tab14.jpg)
+没有选通道时按 `Effect n Enter` 打开第 n 号效果的编辑器(不存在就新建);`{Done}` 退出。软键变成编辑器的软键。`Type k` 设类型:1 Step、2 Absolute、3 Relative、4 Linear、5 Focus、6 Color。Linear、Focus、Color 是 Relative 的几种形式(Focus 让 Pan 和 Tilt 沿图形运动;Color 在颜色里走一圈)。
 
-一个列表,列为 `#` 和 `Sheet`,只有一行:`1  Layout Sheet: all channels, stage plan`。点击这一行会在同一块显示器上打开 Layout Sheet(3 号标签)。
+**Step 图表(F3)。** 每个步骤一行:`Step n` 选行(图表有 3 行时 `Step 4` 新增;`Step 2 {Insert Before}` 插入,`Step 2 Delete` 删除)。字段写在同一行里:`Step 2 Chan 1 Thru 3 Param 0 Step Time 2 In Time 0.5 Dwell 1 Decay 0.5 On State 100 Off State 0 Enter`。`Chan` 是通道在效果中的位置(1 是效果的第一个通道;不写 `Chan` 就是全部)。Step Time 是到下一步的时间,In 是淡入,Dwell 是保持多久(0 = 到步骤时间结束),Decay 是淡出到 Off 状态。通道在第一个提到它的步骤开始之前停在那一步的 Off 状态。图表循环播放;列表里的 Size(Scale)缩放幅度。Param:0 Intensity、1 Pan、2 Tilt、3-5 红绿蓝、6 Zoom、7 Gobo、8 Color。点图表里的格子可以在常用值之间切换。
+
+**Absolute 图表(F4)。** 同样的行:每行在它的 Time(In Time 键)里把参数推到它的 Level(先等 Dwell),然后保持到下一行;最后一行接着回到第一行。Level 可以是数字、变量或 Palette(`Step 2 Level CP 3`):取该 Palette 里通道的值。
+
+**变量与背景值(F12)。** 每个效果十个变量(`Variable 3 At 70`,或点 Var 行)。On、Off、Level 可以是数字、`Variable 3`,或相对于通道没有效果时的值(背景值):什么都不写 = 背景值,`+ 20`、`- 20`、`/ 2`(`On State + 20` = 背景值加 20)。
+
+**图形(F5)。** Relative 效果有一个 32 点的图形(-100 到 100),在编辑器里画出来。用这些工具修改后变成 Custom 图案:`Form n`(0 正弦、1 上升斜波、2 方波、3 三角波、4 下降斜波)、`Scale %`、`Size %`(峰值)、`Gamma g`、`Rotate %`、`Smooth n`、`Mirror`、`Subdivide n`、`Draw p At v`(第 p 点)。Focus 效果的图形是 Pan,Tilt 晚四分之一周期;Figure 8 是 Circle 旁边内置的另一条路径。
+
+**属性(F7)。** 点 Attributes 逐个切换。*Continuous Run* 让效果超过 Duration 后继续运行,并在 Cue 列表里没有提到它的 Cue 之间继续运行(只有 Stop FX 能停);*Repeat on Go* 每次播放运行它的 Cue 时从头再开始(否则保持运行);*Random Rate* 给每个通道各自的速度。*Build* 让某一步的通道保持在 On 状态直到这一周期重新开始(图表里:该步的通道在步时间之后仍亮着);*Break Mode* 像一个光点滚过静态背景:通道不互相等待,一个淡出时下一个淡入(图表里忽略 Dwell);*Bounce Channels* 通道顺序一次正向、一次反向交替运行;*Forward* 按编程方向运行(它会关掉 Reverse,Reverse 也会关掉它)。
+
+**Cue、Sub、Preset 里的效果(F13)。** 录制效果的对象保存的是效果设置的*副本*(类型、波形、大小、周期、图表、变量),所以之后在效果列表里编辑该效果,不会改变以前录制的 Cue、Sub 或 Preset;由它们启动的效果运行的是这份副本(并随它一起保存)。Sub 或 Preset 的 `Copy To` / `Move To` 会带上它的效果(各自有独立的列表);`Delete Preset` 会清掉它们。**延迟与 Part:** `Effect 3 Delay 2 Enter` 手动给运行中的效果加延迟(不给时间则去掉),随下一次 Record 录入;`Cue 5 Effect 3 Delay 1.5` 与 `Sub 2 Effect 3 Delay 1` 修改已录制内容里的延迟(其他列表用 `Cue 2 / 5 Effect 3 Delay 1`);`Cue 5 Effect 3 Part 2` 把效果放进 Cue 的某个 Part(该 Part 必须存在;`Part 0` 取出),Part 里的效果还要等该 Part 的延迟。延迟结束前 Effect Status 的 Running 列显示 `delay n s`。
+
+## Magic Sheet List(Tab 14)
+
+见 Magic Sheet(Tab 3):列表有 `#`、`Label`、`Objects`、`Open` 四列,点一行即打开那张 Sheet。
 
 ## Submasters(Tab 15)
 
 ![Submasters, tab 15](../images/wiki/doc-tab15.jpg)
 
-**列:** `Sub`、`Level`、`Mode`、`Chans`(它包含的通道数)、`Bump`(bump 时为 `On`)、`Label`;共 80 行。
+**列:** `Sub`、`Label`、`Level`、`Mode`、`Chans`(它包含的通道数)、`Button`、`Up`、`Dwell`、`Down`(bump 时间)、`Pri`(优先级)、`HTP`(HTP 或 LTP)、`Ex`(Exclusive);共 999 行。点 `Pri` 改优先级,点 `HTP` 在 HTP 和 LTP 之间切换,点 `Ex` 开关 Exclusive。
 
 **Label:** 和 Eos 一样,`Sub 3 Label` `Enter`,在键盘显示页上输入名字,再 `Enter`。名字显示在这里、Fader List、Direct Selects,以及 Faders 显示页的推子上方。
 
 **点击:** **Mode** 列(约 x 14-22)切换 Additive / Inhibitive(`Sub n: Inhibitive`);一行的其他位置选中该子推子(与推子的 Select 相同:选中其通道,命令行里出现 `Sub n`)。瞄准列表会看到 `List (scroll to move)`。
+
+**999 个 Sub(S6):** 最多 999 个 Sub(Sub List 可滚动)。任何内容都能放到任何推子上:`Sub 500` 再按某个推子的 Load 键,就把第 500 号 Sub 放到该推子上(保留它自己的电平、标签和设置);Shift + Load 让推子回到它自己的 Sub。推子上放 Palette 见 Palettes。
+
+**按钮选项(S3):** 点 `Button` 列依次切换 Sub 按钮的功能:Bump、Solo、Off、Assert(Sub 的参数重新接管)、Grp Sel(选中 Sub 的通道)、Freeze(冻结 Sub 的效果,再按继续)、Release(推子归 0、Bump 关)、FX On/Off(手动启停 Sub 的效果)、Mark NPs(把 Sub 的参数放到亮度为 0 的通道上),Macro 触发 Sub 的宏。
+
+**Copy To(S8):** `Sub 1 Copy To Sub 2 {Attrs Only}` 复制类型、优先级、HTP/LTP、Exclusive、按钮和时间,不复制内容和标签;`{Labels Only}` 只复制标签。
 
 ## Cues(Tab 16)
 
@@ -348,6 +385,10 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **点击:** 点某一行会执行 `Group n Enter`,选中该编组的通道。
 
+**子编组(G2)。** 括号(软键 `(` 和 `)`,在 Group List 软键最后一页和 Live 的最后一页)构成子编组:`1 + ( 2 Thru 4 ) + 5 Record Group 3 Enter` 把通道 2-4 作为一个元素记录进编组。Group List 写作 `1, (2 3 4), 5`。对该编组启动的效果(`Group 3 Enter`、`Effect 1 Enter`)把每个元素当作一个通道来处理步进、分组、级联和图表行:子编组的三个通道一起动。Copy To / Move To 会带上子编组。本版本没有:Next / Last、Reverse、Reorder 不按元素步进。
+
+**图标(G6)。** `Group 3 Icon 5 Enter`(软键 `Icon`,1-12 对应 `* + # o ^ v < > = ~ x !`,0 取消)在该编组的 Direct Select 按钮(`Group 3 [^]`)和 Group List 的编号后面加一个小符号。
+
 ## Macros(Tab 18)
 
 ![Macros, tab 18](../images/wiki/doc-tab18.jpg)
@@ -363,6 +404,12 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 **列:** `#`、`Monitor 1`、`Monitor 2`(每个快照保存的标签名称)。第一行 `+  New snapshot (records the current layout)` 是一个按钮。
 
 **点击:** `+` 行会把两块显示器当前的标签记录为下一个快照(`Snapshot n recorded`);其他行会恢复该标签布局(`Snapshot n`)。
+
+### Snapshot 的元素(N1、N3)
+
+一个 Snapshot 最多含四种元素:**Monitors**(两块显示器的标签页)、**Faders**(推子页和推子上载入的内容)、**Encoders**(编码轮页)和 **Direct Selects**(三个 bank 显示的内容)。`Record Snapshot n Enter` 记录 Monitors;在命令里加元素软键(`Record Snapshot 2 {Faders} {Encoders} {Direct Selects} Enter`)就一并记录。调用 Snapshot 只恢复它包含的元素。
+
+列表里每种元素一列(含有时显示 Yes)。`Snapshot n {Faders} Enter` 把该 Snapshot 的某个元素关掉,或再打开(记录台上当前的状态);点 Faders、Encoders、Direct Selects 或 Monitors 的格子效果相同。Label 列显示 Snapshot 的标签。
 
 ## Park(Tab 20)
 
@@ -380,6 +427,21 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 **标题:** `Curves (tap to apply to the selected channels)`。**列:** `#`、`Curve`、`Shape`、`Chans`(使用它的通道数)。七条曲线是 Linear、Square、Inverse Square、Preheat 10%、Slow Top、Switch at 50% 和 User。`Shape` 是一行 ASCII 字符,表示输出随电平如何上升。
 
 **点击:** 点某一行会把该曲线应用到选中的通道(`Curve Square: 5 ch`)。每台控台有自己的 User 曲线。在 **User** 行上,Shape 列显示五个数字,即曲线在输入 0、25、50、75 和 100 % 处的值;点其中一个(x 约 18-38)可把该点提高 10(超过 100 后回到 0)。
+
+### 演出自己的曲线(C1、C2)
+
+七条内置曲线在列表里编号 901 到 907,其后是演出自己的曲线(编号 1 到 899)。`Curve n Enter` 新建 n 号曲线(新建时是五个点的直线)并打开曲线编辑器;软键变成 `{Draw}`、`{Form}`、`{Points}`、`{Stepped}`、`{Interpolated}` 和 `{Done}`:
+
+| 命令 | 作用 |
+| --- | --- |
+| `Draw p At v Enter` | 把第 p 点(1 到点数)设为 v 百分比。 |
+| `Form n Enter` | 填充曲线:0 线性、1 平方、2 反平方、3 S 形、4 50% 处切换。 |
+| `Points n Enter` | 把曲线重采样为 n 个点(2 到 100)。 |
+| `{Stepped}` / `{Interpolated}` | 每个点保持到下一个点,或点与点之间连直线。 |
+
+点一行的点会加 10(100 回到 0)。在列表里,选了通道时点演出曲线就给它们这条曲线;没选通道则打开编辑器。`Curve n Copy To Curve m Enter`、`Curve n Move To Curve m Enter` 和 `Delete Curve n Enter Enter` 与其他目标一样(被删的曲线,用到它的通道和 Cue 回到 Linear)。曲线随演出保存。
+
+任何输入曲线编号的地方都可以用演出曲线或内置曲线(901 到 907):`Cue 5 Curve 3 Enter`(Cue 的曲线,C2),Patch 里 `Chan 1 Curve 905 Enter`(通道的亮度曲线)。Cue 列表的 Curve 列显示编号。
 
 ## Palettes 与 Presets(Tabs 22-26)
 
@@ -400,6 +462,18 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 **列:** `#`、`Chans`(有数值的通道数)、`Values`(它的标签,然后是第一个通道的数值,如 `Ch1: I100 R50`,还有更多时带 `...`)。强度、聚焦、颜色和光束调色板只存储各自的参数;Preset 存储全部参数。调用的数值会保留对调色板的引用,所以之后修改调色板,会改变所有用到它的 cue。
 
 **点击:** 点某一行会把调色板的词和编号加入命令行。如果已选中通道且命令行原本为空,它还会按下 `Enter`,立即把调色板应用到选区。否则会等着你加上 `@` 或 `Record`。
+
+**选择性录制(T2):** 类别软键和参数键写在 `Record` 前面时,对 Palette 和 Preset 同样有效:`1 Thru 4 {Focus} Record Preset 3` 只存 Pan 和 Tilt(设了 Null 的参数不存)。`Record Preset 5 {All NPs}` 存所选通道的全部非亮度参数,不管有没有改过。`Record Only Preset Next` 取下一个空号。
+
+**Update 选项(T5):** 命令行上有 `Update` 时,软键第 2 页有 `{Break Nested}`。`Update Preset 2 {Break Nested}` 把当前值写进 Preset,并断开它与嵌套 Palette 的关联;`Update Preset 2 {Last Ref}`(或 Setup > Record Defaults > Update Mode 设为 Last Ref)把每个值写回它最后一次调用的 Palette;`{Make Absolute}` 留下不带引用的普通值。
+
+**By Type Palette 在 Blind 里(T6):** 领头通道的数据显示蓝色,通道自己的独立数据白色,跟随者(用领头通道数据的通道)洋红色并显示领头通道的值。
+
+**By Type Palette(T6):** 同一灯型的"领头通道"是第一个有数据的通道。命令行上有该 Palette(或它是 Blind 目标)时,软键第 2 页有 `{Discrete}`(`1 Thru 3 CP 3 Discrete`,或 `CP 3 Discrete` 作用于所选通道:这些通道得到领头通道数据的独立副本)、`{Cleanup}`(删除与领头通道相同的独立数据,作用于所给通道,没给就是全部)和 `{Offset}`。
+
+**放到推子上(T9):** 命令行上写 `CP 3`(或 `IP`、`FP`、`BP`、`Preset`),再按某个推子的 Load 键。Palette 就以一个独立 Sub 的形式放到该推子上(用最后一个空 Sub 号,标签 "CP 3"),并跟随 Palette:录制或 Update 该 Palette 时推子内容同步更新。Shift + Load 取下。
+
+**临时推子列表(T9)。** 先按 `Load`,再按一个*空*推子(没有加载内容、Sub 里没有数据)的按钮:命令行会提示下一步。在 Direct Selects 上点 Preset / Palette(只是添加,不会调用),或直接输入,再按 `Enter`:该推子得到一个 Cue 列表,每个条目一个 Cue,按选择顺序排列,像别的回放推子一样用 Go / Stop-Back 播放(时间:推子的 / 默认 Cue 时间)。`Escape` 取消。也可以用命令:`Fader 10 Preset 1 Preset 2 CP 3 Enter`。该列表随演出保存(Cue 列表号 9001 + 推子号,在 Cue List Index 里可见),在 Fader List / Fader Configuration 里显示为条目("Color Palette 2, Preset 1");卸下推子(Shift + Load)会删除它。
 
 ## Color Picker(Tab 27)
 
@@ -466,7 +540,11 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 ![Color Paths, tab 33](../images/wiki/doc-tab33.jpg)
 
-**标题:** `Color Paths (tap to use: Cue n Path p)`。两行:`0  Linear (straight through RGB)` 和 `1  Hue (around the colour circle)`。**点击:** 把 `Path 0`、`Path 1` 或 `Path 2` 加入命令行。第 `2` 行 `User: via R G B` 是可编辑的路径:渐变会在中途经过这个颜色。先在 Color Picker 上选好颜色,再点该行右侧的 `[Set from picker]`(x 30 以右)保存(`Path 2 via 0 100 0`)。用法:`Cue n Path 2 Enter`。该颜色随控台保存。
+**标题:** `Color Paths (tap to use: Cue n Path p)`。两行:`0  Linear (straight through RGB)` 和 `1  Hue (around the colour circle)`。**点击:** 把 `Path 0`、`Path 1` 或 `Path 2` 加入命令行。**Fade 预览(CP2)。** 每个路径行都画出它的渐变:从第一个所选通道现在的颜色到手动设定的颜色(没有时是红到蓝)。点路径行选中它(同时把 `Path n` 放到命令行);`Scrub` 行上点击进度条任意位置移动标记,`Replay` 从头播放。列出内置路径 0-7 和用户路径(7 以上)。
+
+第 `2` 行 `User: via R G B` 是可编辑的路径:渐变会在中途经过这个颜色。先在 Color Picker 上选好颜色,再点该行右侧的 `[Set from picker]`(x 30 以右)保存(`Path 2 via 0 100 0`)。用法:`Cue n Path 2 Enter`。该颜色随控台保存。
+
+**Cue 里按通道设置(CP2)。** `1 Thru 4 Cue 5 Path 2 Enter` 让通道 1 到 4 在 Cue 5 里用 2 号颜色路径,优先于 Cue 自己的 `Cue 5 Path n`;`Path 0` 取消。随 Cue 保存。手动:`1 Thru 4 Path 2 Enter`(或选好通道后点一个路径再按 Enter)给这些通道设路径;下一次 Record / Update 把它写进 Cue。Live 里通道在路径只是手动设定时显示**红色** `c`,在正在播放的 Cue 里有路径时显示**蓝色** `c`。
 
 ## Fader List Display(Tab 35)与 Fader Config(Tab 36)
 
@@ -497,6 +575,33 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 **标题:** `3D View (plan)`。控台所在 universe 上的灯具围绕控台(画成中间的一条)的俯视图。每个灯具是一个小方块,以其输出颜色点亮,并标有通道编号(没有则为 `?`)。没有灯具时显示 `No fixtures on this universe`。没有可点击的东西。
 
+玩家显示为带名字的橙色方块,Focus Point 显示为绿色十字并标 `FPn`(见下面的 Focus Points 与 Trackables)。
+
+
+## Focus Points(Tab 43)与 Trackables(Tab 44)
+
+摇头灯可以跟随玩家。参照 Eos 的 Focus Point 和追踪器输入(RTTrP、BlackTrax):这里的追踪器就是玩家。
+
+**Trackables(Tab 44)。** 每个和灯控台一起进过世界的玩家都是一个 trackable,按第一次见到的顺序编号。列:`#`、`Player`、`Distance`(离灯控台多少格,离线显示 `-`)、`Position`、`Online`。列表随演出保存,玩家保留自己的编号。已有当前 Focus Point 时,点一个玩家就把它链接到他。
+
+**Focus Points(Tab 43)。** Focus Point 是摇头灯看向的一个地点:**Fixed**(固定在 x / y / z),或 **Track**(跟随一个 trackable,在脚上方某个高度,默认 1.2 格,约胸口)。列:`#`(带 `<` 的是命令行正在用的)、`Label`、`Mode`、`Target`、`Height`、`Lights`(现在有多少个通道在跟随它)。点一行会把 `Focus Point n` 放到命令行。
+
+| 命令 | 作用 |
+| --- | --- |
+| `Focus Point 1 Enter` | 新建 Focus Point 1(固定在 0 / 0 / 0)或设为当前;已选了通道且这个点已存在时,让它们看向它。 |
+| `Focus Point 1 Track 2 Enter` | 链接到 2 号 trackable。`Focus Point 1 Track Enter` 变回固定点。 |
+| `Focus Point 1 Height 1 . 6 Enter` | 在玩家脚上方的高度。 |
+| `Focus Point 2 Fixed 1 0 / 6 5 / Minus 3 Enter` | 固定在 x 10、y 65(光束目标的高度)、z -3。 |
+| `Record Focus Point 3 Enter` | 在操作者(最后一个用灯控台的玩家)站的地方记一个固定点,高度为胸口附近。 |
+| `1 Thru 4 Focus Point 1 Enter` | 通道 1 到 4 看向 Focus Point 1。它们会一直跟随(玩家走动、点本身变化),直到被别的东西停止。 |
+| `Delete Focus Point 3 Enter` | 删除(立即删除,不需要第二次 Enter)。 |
+
+跟随的存储方式和效果一样:录进 Cue,Go 时开始;后面没有它的 Cue 会像对其他效果一样停止它;`Stop FX` 和 `Chan n Effect Enter` 也能停止。跟随用的是隐藏的 9001 到 9999 号效果,不会出现在效果列表里。
+
+每个 tick 的 Pan 和 Tilt 是这样算的:从灯具方块的位置(灯控台根据通道上 Patch 的 Theatrical 方块找到,即它悬挂的位置)指向目标。**Pan 0 度是灯具方块朝向的方向,从上往下看顺时针为正;Tilt 0 度为水平,正值向下看。** 单位是灯具类型的度数,所以灯具库里的 Pan、Tilt 范围同样适用(Moving Light 类型:Pan -270 到 270,Tilt -135 到 135)。目标超出范围,或玩家已离开,灯就停在最后指向的位置。只有带 Pan 和 Tilt 的灯具才会被驱动,其他灯具忽略 Focus Point。
+
+注意:这些零点是灯控台的约定。这一点只在灯控台自己的测试里验证过,没有对照放置的 Theatrical 摇头灯自己的零点;如果那盏灯的零点不同,请反馈。
+
 ## Custom Direct Selects(Tab 39)
 
 ![Custom Direct Selects, tab 39](../images/wiki/doc-tab39.jpg)
@@ -509,22 +614,17 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 一张参考表,列为 `Page` 和 `Encoders`:Intensity:Intensity;Focus:Pan、Tilt;Color:Red、Green、Blue;Shutter:Strobe;Image:Gobo、Gobo Rot、Prism;Form:Zoom、Iris、Edge、Frost。它与 ML Controls 使用的映射相同。没有可点击的东西。
 
-## Video Stream(Tab 41)
+## Browser(CIA)
 
-![Video Stream, tab 41](../images/wiki/doc-tab41.jpg)
+![Browser, File](../images/wiki/doc-tab42.jpg)
 
-占位页:一个深色的框,写着 `No video source connected`。
-
-## File(Tab 42)
-
-![File, tab 42](../images/wiki/doc-tab42.jpg)
-
-即 Eos 的 Browser > File。Show 保存在整个世界的 **Show File Archive** 里,世界里每台控台都能打开、合并、保存同样的 Show。每次保存都新增一个带日期时间的版本;有多个版本的 Show 显示为**粗体**(最新版本),点它的箭头展开旧版本。
+和 Eos 一样,Browser 不是带编号的 Tab:它盖在显示器 2 的 Central Information Area 上。用 `Displays` > `Browser`(softkey `Browser`)或 `Displays` 键打开;再按 `Displays` 或打开任何 Tab 就关闭。显示列表顶部的四个按钮是 **Home**(Eos 的 Workspace Layout Menu):**Displays / Controls**(显示页列表)、**Layout Options**(`Close All Tabs In This Workspace`、`Reset This Workspace`、`Reset ALL Monitors & Workspaces`,以及 `Monitor Mapping`:交换两块显示器)、**Monitor Snapshots**(记录一块显示器的 Tab,以后放回)和 **Workspaces**(四组保存的 Tab;没用过的工作区是启动时的布局)。**Record Target Lists** 打开 Groups、Palettes、Presets、Subs、Macros、Snapshots、Effects、Curves 和 Magic Sheet 列表(蓝色表头)。**File** 即 Eos 的 Browser > File。Show 保存在整个世界的 **Show File Archive** 里,世界里每台控台都能打开、合并、保存同样的 Show。每次保存都新增一个带日期时间的版本;有多个版本的 Show 显示为**粗体**(最新版本),点它的箭头展开旧版本。
 
 - **Save**(`Save (Show File Archive\名字)`):保存当前 Show 的新版本。任何时候按 `Shift` + `Update` 也是保存。还没保存过的新 Show 会先要求输入名字。
 - **Save As...**:在标签键盘上输入名字,按 `Enter`。
 - **Open > Show File Archive > Show**(或它的旧版本):如果当前 Show 有未保存的修改,先弹出保存提示(`Save`、`Save As`、`Continue w/o Saving`、`Cancel`),然后是部分打开界面:默认全部选中(Cues、Groups、Palettes、Presets、Subs、Effects、Macros、Snapshots、Curves、Patch),点一下取消某部分,`Reset`、`Deselect All`、`OK`、`Cancel`。没选的部分会被清空,同 Eos。
 - **Merge > Show File Archive > Show**:同样的界面,默认全部不选;只把选中的部分合并进来,其他保持不变。
+- **Advanced(H1)与合并选项(H3)。** 两个界面在各部分下面都有 `Start`、`End` 和 `Lists`:点一个,在键盘显示上输入数字,`Enter`(留空即不限)。Start / End 限定要取的目标(Cue 用 cue 编号;Group、Palette、Preset、Sub、Effect、Macro、Snapshot 用各自编号;Patch 用通道号),`Lists`(`1 3 5-7`)限定要取的 Cue 列表。部分打开时,没选的内容照样清空。Merge 界面另有两个开关:`Merge Channels` 把传入 cue 的动作并进这里同编号的 cue(而不是替换它);`Merge Patch` 只取文件里已补丁的通道(而不是它的整个补丁)。
 - **New**:先保存提示,然后 `Do you really want to create a new show?` `OK` / `Cancel`。
 - **删除**:在 Open 下选中一个 Show(或版本),按 `Delete`,再按 `Enter`。
 
@@ -541,3 +641,14 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 ![Manual, tab 100](../images/wiki/doc-tab100.jpg)
 
 一份可滚动的速查表,列为 `Command` 和 `Does`,约二十行,如 `1 Thru 10 @ Full Enter`、`Record Cue 5 Time 3 / 5` 和 `Tab 27 Enter`。没有可点击的东西。完整列表见[命令](commands.zh-CN.md)。
+
+
+## 分区、独奏模式和 Cue List Index
+
+`Cue 2 / {Partition} 1 Enter` 把 Cue 列表 2 放进分区 1；选中通道后 `Record Partition 1` 定义分区，`Delete Partition 1` 删除。属于分区的列表只录制、播放分区内的通道。`Cue 2 / {Solo Mode} Enter` 切换列表的独奏；Go To Cue Out 不影响独奏列表。Cue List Index 上半部分是列表，下半部分是所选列表的 Cue；Move 列显示 L（现场）、D（暗场）或 +（两者）。
+
+## 色纸选择器（Gel Picker）
+
+ML Controls 的 `Gel`（或颜色选择器里的 `Gels`）打开色纸窗口：Rosco（Roscolux、E-Colour+、Roscolene、Cinegel）、Lee、GAM、Apollo。Find 按编号或名称筛选，Match 选 Brightest、Spectral 或 Hybrid。色纸数据来自公开数据集（eosti/color-filter-sds），目录不完整，色块是显示颜色而不是光谱数据。用色纸设色的通道显示 `G`，颜色改变后消失。颜色选择器的 `Tint` 和 `Spectrum`（Hold Color Point，需四个或更多颜色参数）在颜色空间按钮里。
+
+**Eos 核对(手册 v3.3.10,第 4 轮)。** Sub List 多了两列:`NoRec`(从录制中排除:该 Sub 的输出不会被录进 Cue)和 `NoGM`(从 Grandmaster 排除:总推子管不到它);点一下单元格切换(第 679 页)。录 Cue 时现在会包含未被排除的 Sub 的输出(第 610 页),Sub 的其他参数不录。在效果编辑器里,`Step n Thru m Offset Even`(也可以用 `Odd` 或数字)可以一次编辑多行;`Action` 是绝对效果里 `Step` 的名字(第 510 页)。效果正在运行且编辑器关闭时,`Effect n BPM x` 是 Cue 级覆盖:只改速度,步骤 / 动作时间不变;`{通道} Effect n BPM x` 只改这些通道(Effect Status 的 Rate 列显示 `+`)。录 Cue 会保存它,Ext Links 显示 `En*`(第 663 页)。Learn Time 逐步学习:绝对效果每次点击设置该动作的渐变加停留时间(渐变保持不变,其余是停留);`@` 在末尾添加新步骤,之后按 Enter 回到第一步(第 662-663 页)。Highlight / Lowlight Preset 现在也带上非强度参数;Preset 里有任何值的通道,其他参数保持原样(第 532 页)。Setup > User > Manual Control 新增 Rem Dim Preset 和 Highlight Rem Dim Preset:Preset 里的通道降到它的强度,其余不受影响(第 488、533 页)。

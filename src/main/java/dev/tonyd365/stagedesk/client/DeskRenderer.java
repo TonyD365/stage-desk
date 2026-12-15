@@ -43,14 +43,15 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         double dist = cam.distanceTo(be.getBlockPos().getCenter());
         int tier = dist < 16 ? 0 : dist < 32 ? 1 : 2;
         long minute = be.getLevel() == null ? 0 : be.getLevel().getDayTime() / 17;
-        java.util.List<Object> key = java.util.List.of(be.version, light, tier, minute);
+        java.util.List<Object> key = java.util.List.of(be.version, light, tier, minute, CommandTyping.word(be), be.engine.anySubHoming() ? System.currentTimeMillis() / 500 % 2 : 2);
         long t0 = System.nanoTime();
         if (!Baked.direct()) {
             Baked.draw(be, key, pose, buf, (p, out) -> part(be, p, out, light, tier, 1));
             if (tier < 2) {
                 // the displays are drawn again at most ten times a second
                 Shown s = SHOWN.computeIfAbsent(be, b -> new Shown());
-                if (s.key == null || !key.equals(s.key) && System.currentTimeMillis() - s.at >= 100) {
+                boolean typing = s.key != null && !key.get(4).equals(((java.util.List<?>) s.key).get(4));
+                if (s.key == null || !key.equals(s.key) && (typing || System.currentTimeMillis() - s.at >= 100)) {
                     s.key = key;
                     s.at = System.currentTimeMillis();
                 }
@@ -99,8 +100,18 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
     private static final java.util.Map<DeskBlockEntity, MeshCache> CACHES = new java.util.WeakHashMap<>();
 
     private void draw(DeskBlockEntity be, PoseStack pose, MultiBufferSource buf, int light, int tier) {
+        draw(be, PanelDraw.begin(pose, buf, be.getBlockState().getValue(DeskBlock.FACING)), light, tier);
+    }
+
+    /** The desk's deck seen from above as shapes, for the web mirror (without the monitors). */
+    static String record(DeskBlockEntity be) {
+        PanelDraw.Rec rec = new PanelDraw.Rec(false, 0);
+        new DeskRenderer().draw(be, PanelDraw.recording(rec), FB, 2);
+        return rec.json();
+    }
+
+    private void draw(DeskBlockEntity be, PanelDraw p, int light, int tier) {
         DeskEngine e = be.engine;
-        PanelDraw p = PanelDraw.begin(pose, buf, be.getBlockState().getValue(DeskBlock.FACING));
         if (be.sdx()) {
             SdxRenderer.draw(p, be, light, tier);
             p.end();
@@ -127,8 +138,9 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
             }
             p.box(c - BTN_W, c + BTN_W, selD0(i), selD0(i) + SEL_LEN, DECK, DECK + 0.4, KEY, light);
             p.box(c - BTN_W, c + BTN_W, bumpD0(i), bumpD0(i) + BUMP_LEN, DECK, DECK + 0.4, KEY, light);
-            int led = (e.faderSub(i) >= 0 ? e.subBump[e.faderSub(i)] : fch >= 0 && e.chanFlash[fch]) ? 0xFFF04A : loaded ? 0x9AA82A : 0x2A2C20;
-            p.box(c - 0.2, c + 0.2, bumpD0(i) + BUMP_LEN - 0.7, bumpD0(i) + BUMP_LEN - 0.3, DECK + 0.4, DECK + 0.5, led, (e.faderSub(i) >= 0 ? e.subBump[e.faderSub(i)] : fch >= 0 && e.chanFlash[fch]) || loaded ? FB : light);
+            boolean homing = e.faderSub(i) >= 0 && e.subNeedsHoming(e.faderSub(i)) && System.currentTimeMillis() / 500 % 2 == 0;
+            int led = (e.faderSub(i) >= 0 ? e.subBump[e.faderSub(i)] : fch >= 0 && e.chanFlash[fch]) || homing ? 0xFFF04A : loaded ? 0x9AA82A : 0x2A2C20;
+            p.box(c - 0.2, c + 0.2, bumpD0(i) + BUMP_LEN - 0.7, bumpD0(i) + BUMP_LEN - 0.3, DECK + 0.4, DECK + 0.5, led, (e.faderSub(i) >= 0 ? e.subBump[e.faderSub(i)] : fch >= 0 && e.chanFlash[fch]) || homing || loaded ? FB : light);
         }
 
         // centre column: paging knob, Master button, fader pair, Stop, Go

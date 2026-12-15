@@ -10,6 +10,12 @@ import net.minecraft.nbt.CompoundTag;
  */
 public final class Fades {
 
+    /** The shape of a fade curve: output 0-100 for input 0-100 (the desk's built-in and user curves). */
+    public interface CurveFn {
+        float out(int curve, float v);
+    }
+
+
     private static final int CH = DeskEngine.CHANNELS, NP = DeskEngine.NP;
 
     public final float[] out;
@@ -22,11 +28,14 @@ public final class Fades {
         pDur = new float[CH * NP];
     /** Colour path per channel (0 straight RGB, 1 hue circle, 2 via a colour) and its via colour. */
     private final int[] path = new int[CH];
+    private final boolean[] hueRev = new boolean[CH];
     private final float[][] via = new float[CH][3];
     private float clock;
     private int active;
     /** Stop/Back held every running fade. */
     public boolean paused;
+    /** Go To Cue {At} n: new moves go only this far (0-1) from where they start. */
+    public float partial = 1;
 
     public Fades(float[] out, float[][] outP) {
         this.out = out;
@@ -87,6 +96,9 @@ public final class Fades {
 
     /** Starts (or redirects, from the value it has now) the intensity fade of a channel. Times in ticks, curve -1 none. */
     public void moveI(int ch, float to, float delay, float dur, int curve) {
+        if (partial < 1) {
+            to = out[ch] + (to - out[ch]) * partial;
+        }
         if (delay + dur <= 1) {
             snapI(ch, to);
             return;
@@ -102,6 +114,9 @@ public final class Fades {
 
     public void moveP(int ch, int q, float to, float delay, float dur) {
         int k = ch * NP + q;
+        if (partial < 1) {
+            to = outP[ch][q] + (to - outP[ch][q]) * partial;
+        }
         if (delay + dur <= 1) {
             snapP(ch, q, to);
             return;
@@ -116,6 +131,16 @@ public final class Fades {
 
     /** The colour path of the channel's colour fades that start now (0 straight, 1 hue circle, 2 via {@code v}). */
     public void setPath(int ch, int p, int[] v) {
+        hueRev[ch] = p == 3;
+        if (p == 3 || p == 7) {
+            p = p == 3 ? 1 : 2;
+            if (p == 2) {
+                v = new int[] {70, 70, 70}; // desaturate through a pale grey
+            }
+        } else if (p >= 4 && p <= 6) {
+            v = p == 4 ? new int[] {100, 100, 100} : p == 5 ? new int[] {0, 0, 0} : new int[] {50, 50, 50};
+            p = 2;
+        }
         path[ch] = p;
         if (p == 2) {
             for (int k = 0; k < 3; k++) {
@@ -175,7 +200,7 @@ public final class Fades {
     }
 
     /** One tick; {@code factor} scales the time (the rate wheel). True if a value moved. */
-    public boolean tick(float factor, int[] userCurve) {
+    public boolean tick(float factor, CurveFn curves) {
         if (active == 0 || paused) {
             return false;
         }
@@ -185,7 +210,7 @@ public final class Fades {
                 float el = clock - iStart[ch];
                 float t = part(el, iDelay[ch], iDur[ch]);
                 if (iCurve[ch] >= 0) {
-                    t = DeskEngine.curve(iCurve[ch], t * 100, userCurve) / 100F;
+                    t = curves.out(iCurve[ch], t * 100) / 100F;
                 }
                 out[ch] = iFrom[ch] + (iTo[ch] - iFrom[ch]) * t;
                 if (el >= iDelay[ch] + iDur[ch]) {
@@ -215,6 +240,50 @@ public final class Fades {
         return true;
     }
 
+    /** The colour (R G B, 0-100) {@code tp} (0-1) of the way along a colour path: 0 straight, 1 around the hue circle (the long way
+     * when {@code rev}), 2 through the colour {@code via}. The colour fades and the Color Path display use the same maths. */
+    public static float[] pathAt(int path, boolean rev, float[] via, float[] from, float[] to, float tp) {
+        float[] r = new float[3];
+        if (path == 2) {
+            for (int c = 0; c < 3; c++) {
+                float v = via[c];
+                r[c] = tp < 0.5F ? from[c] + (v - from[c]) * tp * 2 : v + (to[c] - v) * (tp * 2 - 1);
+            }
+        } else if (path == 1) {
+            float[] a = java.awt.Color.RGBtoHSB(Math.round(from[0] * 2.55F), Math.round(from[1] * 2.55F), Math.round(from[2] * 2.55F), null);
+            float[] z = java.awt.Color.RGBtoHSB(Math.round(to[0] * 2.55F), Math.round(to[1] * 2.55F), Math.round(to[2] * 2.55F), null);
+            float dh = z[0] - a[0];
+            dh -= Math.round(dh);
+            if (rev) {
+                dh = dh > 0 ? dh - 1 : dh + 1;
+            }
+            int c = java.awt.Color.HSBtoRGB(a[0] + dh * tp, a[1] + (z[1] - a[1]) * tp, a[2] + (z[2] - a[2]) * tp);
+            r[0] = ((c >> 16) & 255) / 2.55F;
+            r[1] = ((c >> 8) & 255) / 2.55F;
+            r[2] = (c & 255) / 2.55F;
+        } else {
+            for (int c = 0; c < 3; c++) {
+                r[c] = from[c] + (to[c] - from[c]) * tp;
+            }
+        }
+        return r;
+    }
+
+    /** The path and via colour as {@link #setPath} would store them for a path number (0-7) and a user via colour. */
+    public static Object[] resolvePath(int p, int[] v) {
+        boolean rev = p == 3;
+        if (p == 3 || p == 7) {
+            p = p == 3 ? 1 : 2;
+            if (p == 2) {
+                v = new int[] {70, 70, 70};
+            }
+        } else if (p >= 4 && p <= 6) {
+            v = p == 4 ? new int[] {100, 100, 100} : p == 5 ? new int[] {0, 0, 0} : new int[] {50, 50, 50};
+            p = 2;
+        }
+        return new Object[] {p, rev, v};
+    }
+
     /** A colour fade that does not go straight: through the user's via colour, or around the hue circle. */
     private void colourPath(int ch) {
         int kr = ch * NP + DeskEngine.RED;
@@ -224,22 +293,14 @@ public final class Fades {
             return;
         }
         int[] rgb = {DeskEngine.RED, DeskEngine.GREEN, DeskEngine.BLUE};
-        if (path[ch] == 2) {
-            for (int c = 0; c < 3; c++) {
-                int k = ch * NP + rgb[c];
-                float v = via[ch][c];
-                outP[ch][rgb[c]] = tp < 0.5F ? pFrom[k] + (v - pFrom[k]) * tp * 2 : v + (pTo[k] - v) * (tp * 2 - 1);
-            }
-        } else {
-            int r = ch * NP + DeskEngine.RED, g = ch * NP + DeskEngine.GREEN, b = ch * NP + DeskEngine.BLUE;
-            float[] a = java.awt.Color.RGBtoHSB(Math.round(pFrom[r] * 2.55F), Math.round(pFrom[g] * 2.55F), Math.round(pFrom[b] * 2.55F), null);
-            float[] z = java.awt.Color.RGBtoHSB(Math.round(pTo[r] * 2.55F), Math.round(pTo[g] * 2.55F), Math.round(pTo[b] * 2.55F), null);
-            float dh = z[0] - a[0];
-            dh -= Math.round(dh);
-            int c = java.awt.Color.HSBtoRGB(a[0] + dh * tp, a[1] + (z[1] - a[1]) * tp, a[2] + (z[2] - a[2]) * tp);
-            outP[ch][DeskEngine.RED] = ((c >> 16) & 255) / 2.55F;
-            outP[ch][DeskEngine.GREEN] = ((c >> 8) & 255) / 2.55F;
-            outP[ch][DeskEngine.BLUE] = (c & 255) / 2.55F;
+        float[] from = new float[3], to = new float[3];
+        for (int c = 0; c < 3; c++) {
+            from[c] = pFrom[ch * NP + rgb[c]];
+            to[c] = pTo[ch * NP + rgb[c]];
+        }
+        float[] at = pathAt(path[ch], hueRev[ch], via[ch], from, to, tp);
+        for (int c = 0; c < 3; c++) {
+            outP[ch][rgb[c]] = at[c];
         }
         if (tp >= 1) {
             for (int c : rgb) {

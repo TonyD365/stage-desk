@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StageDesk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; background: #0b0c0e; color: #d8dce2; font: 13px/1.4 -apple-system, "Segoe UI", Arial, sans-serif; }
+  body.pop { overflow: hidden; }
+  header { display: flex; gap: 12px; align-items: center; padding: 8px 12px; background: #141518; border-bottom: 1px solid #26282c; }
+  header b { color: #f0a030; }
+  #status { flex: 1; }
+  #status.warn { color: #f0a030; }
+  #status.typing { color: #6cff8e; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
+  .part { background: #000; border: 1px solid #26282c; position: relative; }
+  .part.surface { grid-column: 1 / 3; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 3px 8px; background: #141518; font-size: 12px; color: #9aa0a8; }
+  button { background: #26282c; color: #d8dce2; border: 1px solid #3a3d42; border-radius: 3px; padding: 1px 8px; cursor: pointer; font: inherit; }
+  button:hover { border-color: #f0a030; }
+  canvas { display: block; width: 100%; background: #000; touch-action: none; }
+  body.pop main { display: block; padding: 0; }
+  body.pop .part { border: 0; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+  body.pop .bar, body.pop header { display: none; }
+  body.pop canvas { width: auto; }
+  #veil { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center;
+          background: rgba(11,12,14,.82); font-size: 22px; padding: 30px; z-index: 5; pointer-events: none; }
+  #veil.on { display: flex; }
+</style>
+</head>
+<body>
+<header><b>StageDesk</b><span id="status">connecting...</span></header>
+<main id="main"></main>
+<div id="veil"></div>
+<script>
+"use strict";
+const T = new URLSearchParams(location.search).get('t') || '';
+const path = location.pathname;
+const POP = path !== '/';
+const PARTS = [
+  { id: 'm0', title: 'Monitor 1', route: '/monitor/1', kind: 'mon', idx: 0 },
+  { id: 'm1', title: 'Monitor 2', route: '/monitor/2', kind: 'mon', idx: 1 },
+  { id: 'deck', title: 'Keys and faders', route: '/surface', kind: 'deck', idx: 2 },
+];
+const MON_W = 46, MON_TOP = 26.6, MON_H = 25.8, DECK_D = 32;
+let info = { bound: false, here: false, w: 96, typing: false };
+const ops = { m0: [], m1: [], deck: [] };
+const cv = {};
+
+document.body.classList.toggle('pop', POP);
+const main = document.getElementById('main');
+for (const p of PARTS) {
+  if (POP && path !== p.route) continue;
+  const d = document.createElement('div');
+  d.className = 'part' + (p.kind === 'deck' ? ' surface' : '');
+  d.innerHTML = '<div class="bar"><span>' + p.title + '</span><button>Pop out</button></div><canvas></canvas>';
+  d.querySelector('button').onclick = () => window.open(location.origin + p.route + '?t=' + T, 'sd-' + p.id,
+      'popup,width=' + (p.kind === 'deck' ? 1400 : 1000) + ',height=' + (p.kind === 'deck' ? 520 : 600));
+  main.appendChild(d);
+  const c = d.querySelector('canvas');
+  cv[p.id] = c;
+  wire(p, c);
+}
+
+function dims(p) {
+  return p.kind === 'mon' ? [MON_W, MON_H] : [info.w, DECK_D];
+}
+
+function size(p) {
+  const c = cv[p.id], [w, h] = dims(p), S = p.kind === 'mon' ? 24 : Math.round(1500 / w);
+  c.width = Math.round(w * S);
+  c.height = Math.round(h * S);
+  c.dataset.s = S;
+  if (POP) {
+    const k = Math.min(innerWidth / c.width, innerHeight / c.height);
+    c.style.width = Math.floor(c.width * k) + 'px';
+    c.style.height = Math.floor(c.height * k) + 'px';
+  }
+}
+
+function hex(rgb) { return '#' + (rgb & 0xFFFFFF).toString(16).padStart(6, '0'); }
+
+function text(g, t, x, y, size, w, rgb, S) {
+  g.font = (1.1 * size * S) + 'px "Helvetica Neue", Arial, sans-serif';
+  g.textBaseline = 'alphabetic';
+  const m = g.measureText(t).width;
+  g.save();
+  g.translate(x * S, y * S + 0.88 * size * S);
+  if (m > 0) g.scale(w * S / m, 1);
+  g.fillStyle = hex(rgb);
+  g.fillText(t, 0, 0);
+  g.restore();
+}
+
+function draw(p) {
+  const c = cv[p.id];
+  if (!c) return;
+  const S = +c.dataset.s, g = c.getContext('2d'), list = ops[p.id];
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, c.width, c.height);
+  if (p.kind === 'mon') {
+    const faces = list.filter(o => o[0] === 0).sort((a, b) => b[5] - a[5]);
+    for (const o of faces) {
+      g.fillStyle = hex(o[6]);
+      g.fillRect(o[1] * S, (MON_TOP - o[4]) * S, (o[2] - o[1]) * S, (o[4] - o[3]) * S);
+    }
+    for (const o of list) if (o[0] === 1) text(g, o[1], o[2], MON_TOP - o[3], o[4], o[6], o[5], S);
+  } else {
+    const items = list.filter(o => o[0] === 2 || o[0] === 3);
+    items.sort((a, b) => (a[0] === 2 ? a[6] : a[4]) - (b[0] === 2 ? b[6] : b[4]) || (a[0] - b[0]));
+    for (const o of items) {
+      if (o[0] === 2) {
+        const x = o[1] * S, y = (DECK_D - o[4]) * S, w = (o[2] - o[1]) * S, h = (o[4] - o[3]) * S;
+        g.fillStyle = hex(o[7]);
+        g.fillRect(x, y, w, h);
+        if (w > 3 && h > 3) { g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(x + .5, y + .5, w - 1, h - 1); }
+      } else {
+        text(g, o[1], o[2], DECK_D - o[3], o[5], o[7], o[6], S);
+      }
+    }
+  }
+}
+
+function status() {
+  const el = document.getElementById('status'), veil = document.getElementById('veil');
+  let msg = '', warn = false, v = '';
+  if (!info.bound) { msg = v = 'Click any desk in game to bind this page to it.'; warn = true; }
+  else if (!info.here) { msg = 'Desk at ' + info.pos + ' is not loaded on this client (out of view distance).'; warn = true; v = msg; }
+  else msg = 'Bound to the desk at ' + info.pos + (info.sdx ? ' (SD-X)' : ' (SD-1)') + '. Click another desk in game to rebind.';
+  el.textContent = msg + (info.typing ? '  Typing: words + Space, Enter ends, Backspace clears, Esc stops.' : '');
+  el.className = warn ? 'warn' : (info.typing ? 'typing' : '');
+  veil.textContent = v;
+  veil.classList.toggle('on', !!v);
+}
+
+function post(url, o) {
+  return fetch(url + '?t=' + T, { method: 'POST', body: new URLSearchParams(o) }).then(r => r.json()).catch(() => ({ ok: false }));
+}
+
+function point(p, c, ev) {
+  const r = c.getBoundingClientRect(), fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
+  return p.kind === 'mon' ? { x: fx * MON_W, y: MON_TOP - fy * MON_H } : { x: fx * info.w, y: DECK_D - fy * DECK_D };
+}
+
+function wire(p, c) {
+  let held = null, last = 0;
+  const send = (ev, a, extra) => post('/hit', Object.assign({ p: p.idx, a }, point(p, c, ev), extra || {}));
+  c.addEventListener('pointerdown', ev => {
+    if (ev.button > 2) return;
+    ev.preventDefault();
+    c.setPointerCapture(ev.pointerId);
+    send(ev, ev.button === 2 ? 1 : 0).then(r => { if (ev.button === 0 && r.drag) held = r.kind; });
+  });
+  c.addEventListener('pointermove', ev => {
+    const now = Date.now();
+    if (held !== null && (ev.buttons & 1) && now - last >= 40) { last = now; send(ev, 0, { drag: held }); }
+  });
+  const up = () => { held = null; };
+  c.addEventListener('pointerup', up);
+  c.addEventListener('pointercancel', up);
+  c.addEventListener('contextmenu', ev => ev.preventDefault());
+  c.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    if (ev.deltaY !== 0) send(ev, ev.deltaY < 0 ? 2 : 3);
+  }, { passive: false });
+}
+
+// typed characters go one after the other (separate requests may overtake each other, and "chan" must not arrive as "cahn")
+let typed = Promise.resolve();
+function typeSend(o) { typed = typed.then(() => post('/type', o)); }
+
+addEventListener('keydown', ev => {
+  if (!info.typing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.key.length === 1) typeSend({ c: ev.key });
+  else if (['Enter', 'Backspace', 'Escape'].includes(ev.key)) typeSend({ k: ev.key });
+  else return;
+  ev.preventDefault();
+});
+
+addEventListener('resize', () => { for (const p of PARTS) if (cv[p.id]) { size(p); draw(p); } });
+
+function connect() {
+  if (new URLSearchParams(location.search).has('shot')) {
+    fetch('/snapshot?t=' + T).then(r => r.json()).then(a => a.forEach(onMsg));
+    return;
+  }
+  const es = new EventSource('/events?t=' + T);
+  es.onmessage = e => onMsg(JSON.parse(e.data));
+  es.onerror = () => { document.getElementById('status').textContent = 'Connection to the game lost; retrying...'; };
+}
+
+function onMsg(m) {
+  {
+    if (m.k === 'info') {
+      const wide = m.w !== info.w;
+      info = m;
+      if (wide) for (const p of PARTS) if (cv[p.id] && p.kind === 'deck') { size(p); draw(p); }
+      status();
+    } else {
+      ops[m.k] = m.d;
+      const p = PARTS.find(q => q.id === m.k);
+      if (p && cv[p.id]) draw(p);
+    }
+  }
+}
+
+for (const p of PARTS) if (cv[p.id]) { size(p); draw(p); }
+status();
+connect();
+</script>
+</body>
+</html>

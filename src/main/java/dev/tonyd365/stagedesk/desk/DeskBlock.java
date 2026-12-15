@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -180,6 +181,9 @@ public class DeskBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(main) instanceof DeskBlockEntity be)) {
             return InteractionResult.PASS;
         }
+        if (!level.isClientSide && player instanceof ServerPlayer sp) {
+            bindWeb(sp, be);
+        }
         DeskLayout.Hit h = hitFor(be, player);
         if (h == null || h.kind().equals("none")) {
             return InteractionResult.PASS;
@@ -255,6 +259,22 @@ public class DeskBlock extends BaseEntityBlock {
         if (h == null || h.kind().equals("none") || player.distanceToSqr(be.getBlockPos().getCenter()) > (REACH + 4) * (REACH + 4)) {
             return;
         }
+        if (player instanceof ServerPlayer sp) {
+            bindWeb(sp, be);
+        }
+        activate(be, player, h, mon, right);
+    }
+
+    /** Runs a hit as a click of {@code player} (on monitor {@code mon}, -1 for the deck): focus, context menu, press, sound. */
+    public static void activate(DeskBlockEntity be, Player player, DeskLayout.Hit h, int mon, boolean right) {
+        activate(be, player, h, mon, right, true);
+    }
+
+    /**
+     * As above; {@code debounce} false for the web page, whose clicks are deliberate: the double-tap guard counts game time,
+     * which stands still while the game is paused (its window is in the background when the page is in use).
+     */
+    public static void activate(DeskBlockEntity be, Player player, DeskLayout.Hit h, int mon, boolean right, boolean debounce) {
         if (mon >= 0 && !be.engine.displays.tabs.get(mon).isEmpty()) {
             be.engine.displays.focus = mon; // a click on a monitor gives its front tab the focus
         }
@@ -262,9 +282,66 @@ public class DeskBlock extends BaseEntityBlock {
             be.changed();
             return;
         }
-        if (press(player, be.getLevel().getGameTime(), h)) {
+        if (!debounce || press(player, be.getLevel().getGameTime(), h)) {
             apply(be, h, player);
             be.getLevel().playSound(null, be.getBlockPos(), SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.25F, 1.8F);
+        }
+    }
+
+    // ---- web mirror: the desk each player's web page is bound to ----
+
+    private static final Map<UUID, BlockPos> WEB = new HashMap<>();
+
+    /** A normal in-game click on a desk (reach and sight as always) binds that player's web page to it. */
+    public static void bindWeb(ServerPlayer sp, DeskBlockEntity be) {
+        BlockPos pos = be.getBlockPos();
+        if (!pos.equals(WEB.put(sp.getUUID(), pos))) {
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            buf.writeBlockPos(pos);
+            dev.architectury.networking.NetworkManager.sendToPlayer(sp, StageDesk.WEB_BIND, buf);
+        }
+    }
+
+    public static void unbindWeb(UUID who) {
+        WEB.remove(who);
+    }
+
+    /** The desk the player's web page is bound to if it is {@code pos} (no distance or sight needed once bound). */
+    public static boolean webBound(Player player, BlockPos pos) {
+        return pos.equals(WEB.get(player.getUUID()));
+    }
+
+    /** The control at a point of a part of the desk: part 0 / 1 the monitors (x across, s up), 2 the deck (u across, depth). */
+    public static DeskLayout.Hit webHit(DeskBlockEntity be, int part, double x, double y) {
+        if (part < 2) {
+            return DeskLayout.screen(DeskLayout.monitorU0(part) + x, y, be.engine);
+        }
+        int nets = be.netOpen ? be.netNames.size() : 0;
+        return be.sdx() ? sdxFaders(be, SdxLayout.deck(x, y, nets)) : DeskLayout.deck(x, y, nets);
+    }
+
+    /** A click of the player's web page on a part of the desk it is bound to (the same action as an in-game click). */
+    public static void webClick(DeskBlockEntity be, Player player, int part, double x, double y, int action) {
+        DeskLayout.lastMonitor = -1;
+        DeskLayout.Hit h = webHit(be, part, x, y);
+        if (h == null || h.kind().equals("none")) {
+            return;
+        }
+        if (action >= 2) {
+            scroll(be, h, action == 2 ? 1 : -1);
+        } else {
+            activate(be, player, h, part < 2 ? part : -1, action == 1, false);
+        }
+        pushNow(be, player);
+    }
+
+    /**
+     * Sends the desk's state to the player at once. Changes normally travel with the chunk's next broadcast, which a paused game
+     * never makes; the web page's clicks have to show even then.
+     */
+    public static void pushNow(DeskBlockEntity be, Player player) {
+        if (player instanceof ServerPlayer sp && be.getLevel() != null && !be.getLevel().isClientSide) {
+            sp.connection.send(be.getUpdatePacket());
         }
     }
 
@@ -282,7 +359,10 @@ public class DeskBlock extends BaseEntityBlock {
         if (!be.sdx()) {
             return DeskLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, nets);
         }
-        DeskLayout.Hit h = SdxLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, nets);
+        return sdxFaders(be, SdxLayout.ray(o[0], o[1], o[2], v[0], v[1], v[2], be.engine, nets));
+    }
+
+    private static DeskLayout.Hit sdxFaders(DeskBlockEntity be, DeskLayout.Hit h) {
         // the wing's ten faders stand for the engine faders on the current page
         return h != null && java.util.Set.of("fader", "select", "bump", "fscroll").contains(h.kind())
                 ? new DeskLayout.Hit(h.kind(), SdxLayout.engineFader(be.xPage, h.index()), h.key(), h.value()) : h;
@@ -306,7 +386,7 @@ public class DeskBlock extends BaseEntityBlock {
                 if (ch >= 0) {
                     e.chanFader[ch] = Math.max(0, Math.min(100, e.chanFader[ch] + 5 * dir));
                 } else if (e.faderSub(h.index()) >= 0) {
-                    e.setSub(e.faderSub(h.index()), e.subLevel[e.faderSub(h.index())] + 5 * dir);
+                    e.moveSubFader(e.faderSub(h.index()), e.subLevel[e.faderSub(h.index())] + 5 * dir);
                 }
             }
             case "fswitch" -> e.faderMode = Math.floorMod(e.faderMode + dir, 5);
@@ -318,14 +398,38 @@ public class DeskBlock extends BaseEntityBlock {
             case "rate" -> e.setMaster(1, e.masterB + 5 * dir);
             case "wheel" -> e.wheel(2 * dir);
             case "enc" -> e.encoder(h.index(), 2 * dir);
-            case "drow", "dlist" -> {
-                int m = h.kind().equals("dlist") ? h.index() : h.index() / 1000;
-                e.displays.scroll[m] = Math.max(0, e.displays.scroll[m] - dir * 2);
-                if (DeskLayout.gridScroll(e, m)) {
-                    e.displays.scroll[m] = DeskLayout.gridTop(e, m);
+            case "mlwheel", "mlrail", "mlhome", "mlbtn", "mlset", "mlslide", "mltool", "mlall", "mlfold" -> {
+                // ML Controls: the wheel moves the first category block
+                var pages = DeskLayout.mlPages(e);
+                int at = Math.max(0, pages.indexOf(e.mlStart));
+                if (!pages.isEmpty()) {
+                    e.mlStart = pages.get(Math.max(0, Math.min(pages.size() - 1, at - dir)));
                 }
             }
-            case "grid", "lmove" -> {
+            case "drow", "dlist", "dopen" -> {
+                // a browser row ("dopen") scrolls the list as well
+                int m = h.kind().equals("dlist") ? h.index() : h.index() / 1000;
+                dev.tonyd365.stagedesk.ui.Box list = dev.tonyd365.stagedesk.ui.Tabs.scrollList(e, m);
+                if (list != null) {
+                    // a list in the tab's box tree: its own count of rows decides how far it scrolls
+                    e.displays.scroll[m] = Math.max(0, Math.min(list.maxScroll(), list.first - dir * 2));
+                } else {
+                    e.displays.scroll[m] = Math.max(0, e.displays.scroll[m] - dir * 2);
+                    if (DeskLayout.gridScroll(e, m)) {
+                        e.displays.scroll[m] = DeskLayout.gridTop(e, m);
+                    }
+                }
+            }
+            case "clib", "cgelw" -> {
+                // the library list of the Color Picker, the gel list of the Gel Picker window
+                int m = Integer.parseInt(h.key());
+                dev.tonyd365.stagedesk.ui.Box list = dev.tonyd365.stagedesk.ui.Tabs.colorLibList(e, m);
+                if (list == null) {
+                    return false;
+                }
+                e.displays.scroll[m] = Math.max(0, Math.min(list.maxScroll(), list.first - dir));
+            }
+            case "grid", "lmove", "msedit", "msobj" -> {
                 if (h.kind().equals("grid") && h.key() == null) {
                     return false;
                 }
@@ -375,7 +479,11 @@ public class DeskBlock extends BaseEntityBlock {
         if (h.kind().equals("fader") || h.kind().equals("fscroll") || h.kind().equals("master") || h.kind().equals("rate") || h.kind().equals("gm") || h.kind().equals("wheel") || h.kind().equals("enc")) {
             return true;
         }
-        String id = h.kind() + h.index() + h.key();
+        if ((h.flags() & dev.tonyd365.stagedesk.ui.Box.DRAG) != 0) {
+            return true; // pads, charts and sliders follow a held button: every sample counts
+        }
+        // the value is part of the id: Max then Min of one strip a moment apart are two presses, not a double tap
+        String id = h.kind() + h.index() + h.key() + h.value();
         Long t = LAST_T.get(p.getUUID());
         boolean again = id.equals(LAST.get(p.getUUID())) && t != null && time - t < 6;
         LAST.put(p.getUUID(), id);
@@ -388,6 +496,13 @@ public class DeskBlock extends BaseEntityBlock {
     }
 
     public static void apply(DeskBlockEntity be, DeskLayout.Hit h, @Nullable Player player) {
+        if (player != null) {
+            // where the operator stands: Record Focus Point puts a point here
+            be.engine.tracking.opX = player.getX();
+            be.engine.tracking.opY = player.getY();
+            be.engine.tracking.opZ = player.getZ();
+            be.engine.tracking.opKnown = true;
+        }
         if (h.kind().equals("net")) {
             be.toggleNetworks(player);
             return;
@@ -403,7 +518,7 @@ public class DeskBlock extends BaseEntityBlock {
                 if (ch >= 0) {
                     e.chanFader[ch] = (int) Math.round(h.value());
                 } else if (e.faderSub(h.index()) >= 0) {
-                    e.setSub(e.faderSub(h.index()), (int) Math.round(h.value()));
+                    e.moveSubFader(e.faderSub(h.index()), (int) Math.round(h.value()));
                 }
             }
             case "fswitch" -> {
@@ -429,7 +544,37 @@ public class DeskBlock extends BaseEntityBlock {
             case "gm" -> e.grandMaster = (int) Math.round(h.value());
             case "wheel" -> e.wheel((int) h.value());
             case "select" -> {
-                int sl = e.faderSub(h.index());
+                int sl = e.faderSlot(h.index());
+                if (sl >= 0 && e.tokens.equals(java.util.List.of("LOAD"))) {
+                    // T9: [Load] and an unmapped fader's button start a temporary list of presets and palettes
+                    e.tokens.clear();
+                    if (e.faderEmpty(sl)) {
+                        e.startTempLoad(sl);
+                    } else {
+                        e.message = "Fader " + (sl + 1) + " is not empty";
+                    }
+                    be.changed();
+                    return;
+                }
+                // S6 / T9: Sub n, or a palette, then the fader's Load: that content goes on the fader
+                if (sl >= 0 && e.tokens.size() == 2 && (e.tokens.get(0).equals("SUB") || DeskEngine.palKind(e.tokens.get(0)) >= 0)) {
+                    try {
+                        if (e.loadFaderContent(sl, new java.util.ArrayList<>(e.tokens))) {
+                            e.tokens.clear();
+                        }
+                    } catch (IllegalArgumentException ex) {
+                        e.message = "Error: " + ex.getMessage();
+                    }
+                    be.changed();
+                    return;
+                }
+                if (sl >= 0 && e.shift && e.faderMap[sl] != sl && e.fpb[sl] == null) {
+                    e.shift = false;
+                    e.faderMap[sl] = sl; // Shift & Load takes the loaded content off the fader again
+                    e.message = "Fader " + (sl + 1) + " back to its own sub";
+                    be.changed();
+                    return;
+                }
                 // [Cue] n [/] then the fader's Load (select) button: cue list n on that fader (Eos playback fader)
                 if (sl >= 0 && e.tokens.size() >= 3 && e.tokens.get(0).equals("CUE") && e.tokens.contains("SLASH")) {
                     int listNo = (int) Double.parseDouble(e.tokens.get(1));
@@ -438,13 +583,19 @@ public class DeskBlock extends BaseEntityBlock {
                     be.changed();
                     return;
                 }
+                // Record Cue, then a fader's Load: cue 1 of the next free list, loaded on that fader
+                if (sl >= 0 && e.tokens.equals(java.util.List.of("REC", "CUE"))) {
+                    e.recordCueLoad(sl);
+                    be.changed();
+                    return;
+                }
                 if (sl >= 0 && e.fpb[sl] != null) {
-                    // a cue list fader: Shift & Load releases it; otherwise the button is its Stop/Back
+                    // a cue list fader: Shift & Load releases it; otherwise button B (Stop/Back unless set otherwise)
                     if (e.shift) {
                         e.shift = false;
                         e.unloadFader(sl);
                     } else {
-                        e.faderBack(sl);
+                        e.faderButton(sl, 1);
                     }
                     be.changed();
                     return;
@@ -467,13 +618,13 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case "bump" -> {
                 int ch = e.faderChannel(h.index());
-                int sl = e.faderSub(h.index());
+                int sl = e.faderSlot(h.index());
                 if (ch < 0 && sl >= 0 && e.fpb[sl] != null) {
-                    e.faderGo(sl); // a cue list fader: the button is its Go
+                    e.faderButton(sl, 0); // a cue list fader: button A (Go unless set otherwise)
                 } else if (ch >= 0) {
                     e.chanFlash[ch] = !e.chanFlash[ch];
-                } else if (e.faderSub(h.index()) >= 0 && e.subBumpMode[e.faderSub(h.index())] != 2) {
-                    e.bump(e.faderSub(h.index()));
+                } else if (e.faderSub(h.index()) >= 0) {
+                    e.subButton(e.faderSub(h.index()));
                 }
             }
             case "grid" -> {
@@ -512,6 +663,72 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "dplus" -> e.displays.open(h.index(), Displays.BROWSER);
+            case "mspan" -> {
+                int m = (int) h.value(), vc = DeskLayout.sheetCols(e, m);
+                e.displays.panX[m] = Math.max(0, Math.min(DeskLayout.SHEET_COLS - vc, e.displays.panX[m] + h.index()));
+            }
+            case "dstype" -> e.dsBanks[h.index()] = (e.dsBanks[h.index()] + 1) % DeskEngine.DS_TYPES.length;
+            case "dspage" -> {
+                int b = h.index() / 2;
+                e.dsPage[b] = Math.max(0, e.dsPage[b] + (h.index() % 2 == 0 ? -1 : 1));
+            }
+            case "dsbtn" -> e.directSelect(h.index() / 1000, h.index() % 1000);
+            case "homepart" -> e.displays.home = h.index();
+            case "homeopt" -> {
+                switch (h.index()) {
+                    case 0 -> e.displays.closeAllTabs();
+                    case 1 -> e.displays.resetWorkspace();
+                    case 2 -> e.displays.resetAll();
+                    default -> e.displays.swapMonitors();
+                }
+                e.syncMode();
+            }
+            case "homesnaprec" -> e.displays.recordMonSnap((int) h.value());
+            case "homesnap" -> {
+                e.displays.applyMonSnap((int) h.value(), h.index());
+                e.syncMode();
+            }
+            case "homews" -> {
+                e.displays.switchWorkspace(h.index());
+                e.syncMode();
+            }
+            case "aboutsec" -> {
+                e.aboutSection = h.index();
+                e.aboutMode = "";
+                e.displays.scroll[(int) h.value()] = 0;
+            }
+            case "aboutlink" -> {
+                e.aboutLink = !e.aboutLink;
+                e.message = "About: " + (e.aboutLink ? "linked to the command line" : "not linked");
+            }
+            case "aboutsize" -> e.aboutSize = (e.aboutSize + 1) % 3;
+            case "outcell" -> e.outputPick(h.index());
+            case "outuni" -> e.outputUniverse(h.index());
+            case "outfollow" -> e.outFollow = !e.outFollow;
+            case "outabout" -> {
+                // {About}: the console's About for the address picked
+                int a = e.outputAddress(), ch = a > 0 ? e.channelAt(e.universe * 512 + a) : -1;
+                if (ch >= 0) {
+                    e.aboutCh = ch;
+                    e.aboutTarget = "";
+                    e.displays.open(1, Displays.ABOUT);
+                } else {
+                    e.message = "Pick a patched address first";
+                }
+            }
+            case "dscustom" -> e.directCustom(h.index());
+            case "psdtime" -> {
+                e.psdCountdown = !e.psdCountdown;
+                e.message = "PSD time: " + (e.psdCountdown ? "counting down" : "counting up");
+            }
+            case "psdpage" -> e.psdFaderPage = Math.floorMod(e.psdFaderPage + h.index(), 4);
+            case "qa" -> {
+                e.displays.togglePop(h.index() / 10, h.index() % 10);
+                if (e.displays.pop[h.index() / 10] == Displays.SHEET && e.popupMagic > 0 && e.msNumbers().contains(e.popupMagic)) {
+                    e.msSwitch(e.popupMagic); // Setup > Popup Magic Sheet
+                }
+                e.syncMode();
+            }
             case "dopen" -> {
                 int m = h.index() / 1000, tab = h.index() % 1000;
                 if (e.replaceTab >= 0 && e.replaceTab / 32 == m && e.replaceTab % 32 < e.displays.tabs.get(m).size()) {
@@ -534,7 +751,7 @@ public class DeskBlock extends BaseEntityBlock {
                 int m = h.index() / 1000, row = h.index() % 1000;
                 if (e.displays.current(m) == Displays.PATCH && h.value() >= DeskLayout.TYPE_X0 && h.value() < DeskLayout.TYPE_X1
                         && e.patchRowChannel(row) >= 0) {
-                    int[] pa = e.patchByAddress ? e.partAt(row + 1) : null;
+                    int[] pa = e.patchByAddress ? e.partAt(e.universe * 512 + row + 1) : null;
                     if (pa != null) {
                         // a part's address: that part's type
                         int[] v = e.chParts.get(pa[0]).get(pa[1]);
@@ -550,8 +767,11 @@ public class DeskBlock extends BaseEntityBlock {
                         + (cleared > 0 ? " (" + cleared + " overlapping channel" + (cleared == 1 ? "" : "s") + " unpatched)" : "");
                 } else if (e.displays.current(m) == Displays.FILE) {
                     be.fileTap(row, h.value());
+                } else if (e.displays.current(m) == Displays.HISTORY) {
+                    e.historyTap(row);
                 } else {
-                    listRow(e, m, row, h.value());
+                    int fr = row;
+                    e.rowClick(m, e.displays.current(m), row, h.value(), System.currentTimeMillis(), () -> listRow(e, m, fr, h.value()));
                 }
             }
             case "cpick" -> e.pickXY(h.index() / 10000 / 10000.0, h.index() % 10000 / 10000.0);
@@ -561,6 +781,9 @@ public class DeskBlock extends BaseEntityBlock {
                 e.cpBright = (int) Math.round(h.value());
                 e.setColor(c[0] * 100 / m, c[1] * 100 / m, c[2] * 100 / m);
             }
+            case "cspace" -> e.cpSpace = h.index();
+            case "cwheel" -> e.pickHS(h.index() / 10.0, h.value());
+            case "ccomp" -> e.pickComp(h.index() / 10, h.index() % 10, h.value());
             case "cgamut" -> e.cpGamut = e.cpGamut == h.index() ? -1 : h.index();
             case "ctool" -> {
                 switch (h.index()) {
@@ -573,15 +796,35 @@ public class DeskBlock extends BaseEntityBlock {
                     case 1 -> e.cpSort = e.cpSort == 1 ? 0 : 1;
                     case 2 -> e.cpSort = e.cpSort == 2 ? 0 : 2;
                     case 3 -> e.cpCone = !e.cpCone;
+                    case 5 -> e.cpSort = e.cpSort == 3 ? 0 : 3;
+                    case 6 -> {
+                        e.cpMatch = (e.cpMatch + 1) % ColorPicker.MATCH.length;
+                        e.message = "Gel match: " + ColorPicker.MATCH[e.cpMatch];
+                    }
+                    case 7 -> e.gelWin = true;
                     default -> e.cpLib = e.cpLib == -2 ? -1 : -2;
                 }
             }
+            case "gellib" -> {
+                e.gelLib = h.index();
+                e.displays.scroll[0] = e.displays.scroll[1] = 0;
+            }
+            case "gelfind" -> e.gelFindKey();
+            case "gelmatch" -> {
+                e.cpMatch = (e.cpMatch + 1) % ColorPicker.MATCH.length;
+                e.message = "Gel match: " + ColorPicker.MATCH[e.cpMatch];
+            }
+            case "gelclose" -> e.gelWin = false;
+            case "ctint" -> e.tint(h.index() / 2, h.index() % 2 == 0 ? -1 : 1);
+            case "chold" -> e.holdToggle();
+            case "cspec" -> e.spectrumSet(h.index(), h.value());
+            case "cgelw" -> e.gelPick(h.index());
             case "clib" -> e.cpLib = e.cpLib == h.index() ? -1 : h.index();
             case "cgel" -> {
                 var gels = e.gels();
                 if (h.index() < gels.size()) {
                     var g = gels.get(h.index());
-                    e.setColor(g.r(), g.g(), g.b());
+                    e.pickGel(g);
                     e.message = "Gel " + g.name();
                 }
             }
@@ -599,6 +842,8 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "encpage" -> e.encPage = h.index();
+            case "mlwheel" -> { }
+            case "mlfold" -> e.mlFold ^= 1 << h.index();
             case "mlrail" -> {
                 e.mlStart = h.index();
                 e.encPage = h.index();
@@ -615,16 +860,16 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case "mlall" -> e.mlAllNps = !e.mlAllNps;
             case "mlbtn" -> e.mlButton(h.key());
-            case "mlset" -> e.setParam(h.index(), (int) h.value());
+            case "mlset", "mlslide" -> e.setParam(h.index(), (int) h.value());
             case "mltool" -> e.mlTool(h.index(), (int) h.value() / 1000 / 1000.0, (int) h.value() % 1000 / 1000.0);
             case "enc" -> {
                 if (h.value() != 0) {
                     e.encoder(h.index(), (int) h.value());
                 }
             }
+            case "encbtn" -> e.encButton(h.index() / 8, h.index() % 8);
             case "ciaparam" -> e.key("PARAM" + h.index());
             case "catfold" -> e.foldCategory(h.index());
-            case "autopatch" -> be.autoPatch();
             case "ledit" -> {
                 e.layoutEdit = !e.layoutEdit;
                 e.msPick = -1;
@@ -635,10 +880,7 @@ public class DeskBlock extends BaseEntityBlock {
             case "msobj" -> e.msTap(h.index());
             case "lmove" -> e.moveToCell("pix".equals(h.key()) ? e.pixCell : e.sheetCell, h.index());
             case "cue" -> {
-                var vis = DeskLayout.visibleCues(e);
-                if (h.index() < vis.size()) {
-                    e.tapCue(vis.get(h.index()));
-                }
+                e.tapCue(h.index());
             }
             default -> e.key(h.key());
         }
@@ -649,11 +891,46 @@ public class DeskBlock extends BaseEntityBlock {
     /** A tap on a row of a list display puts that item on the command line. */
     private static void listRow(DeskEngine e, int m, int row, double col) {
         switch (e.displays.current(m)) {
+            case Displays.ABOUT -> {
+                if (e.aboutCh >= 0 && e.aboutSection == 0 && e.aboutMode.isEmpty()) {
+                    // About Channel, Current Value: a parameter row puts that parameter on the command line
+                    int r = 0;
+                    for (int q = 0; q < DeskEngine.NP; q++) {
+                        if (e.fixture(e.aboutCh).has(q) && r++ == row) {
+                            e.key("PARAM" + q);
+                        }
+                    }
+                }
+                if (e.aboutCh >= 0 && e.aboutSection == 6 && e.aboutMode.isEmpty()) {
+                    // Lamp Controls: the action tapped goes to the selection
+                    String[] acts = {"HOME", "CENTER", "WHITE", "FLIP"};
+                    if (row >= 1 && row <= acts.length) {
+                        e.fixtureAction(acts[row - 1]);
+                    }
+                }
+                if (e.aboutTarget.startsWith("LIST ")) {
+                    int l = Integer.parseInt(e.aboutTarget.substring(5));
+                    switch (row) {
+                        case 2 -> e.cycleListCfg(l, DeskEngine.LC_PRI);
+                        case 3 -> e.cycleListCfg(l, -1);
+                        case 4 -> e.cycleListCfg(l, DeskEngine.LC_BACK);
+                        case 5 -> e.cycleListCfg(l, DeskEngine.LC_GO);
+                        case 6 -> e.cycleListCfg(l, DeskEngine.LC_STOMP);
+                        case 7 -> e.cycleListCfg(l, DeskEngine.LC_MASTER);
+                        case 8 -> e.toggleListProp(l, DeskEngine.L_ASSERT);
+                        case 9 -> e.toggleListProp(l, DeskEngine.L_HTP);
+                        default -> { }
+                    }
+                }
+            }
             case Displays.SUBS -> {
                 if (row < DeskEngine.SUBS) {
-                    if (col >= 17 && col < 23) {
-                        e.subInhibit[row] = !e.subInhibit[row];
-                        e.message = "Sub " + (row + 1) + ": " + (e.subInhibit[row] ? "Inhibitive" : "Additive");
+                    if (col >= 37) {
+                        e.cycleSubProp(row, col >= 43.5 ? 5 : col >= 41 ? 4 : col >= 39.4 ? 3 : 2);
+                    } else if (col >= 35) {
+                        e.cycleSubProp(row, 1);
+                    } else if (col >= 12.5 && col < 17.5) {
+                        e.cycleSubProp(row, 0);
                     } else {
                         e.selectSub(row);
                     }
@@ -672,7 +949,10 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case Displays.EFFECTS -> {
                 var keys = new java.util.ArrayList<>(e.fx.effects.keySet());
-                if (row < keys.size()) {
+                keys.removeIf(Effects::isTrack);
+                if (e.fxEdit >= 0 && e.fx.effects.containsKey(e.fxEdit)) {
+                    fxTap(e, row, col);
+                } else if (row < keys.size()) {
                     int n = keys.get(row);
                     Effects.Effect fx = e.fx.effects.get(n);
                     // Effect List (Eos effect editor fields): a tap on a field steps its value
@@ -692,7 +972,7 @@ public class DeskBlock extends BaseEntityBlock {
                         }
                         case 2 -> fx.type = (fx.type + 1) % Effects.TYPES.length;
                         case 3 -> {
-                            if (fx.type == Effects.RELATIVE) {
+                            if (Effects.relative(fx.type)) {
                                 fx.pattern = (fx.pattern + 1) % Effects.PATTERNS.length;
                             } else {
                                 fx.steps = fx.steps >= 8 ? 2 : fx.steps + 1;
@@ -700,14 +980,19 @@ public class DeskBlock extends BaseEntityBlock {
                         }
                         case 4 -> fx.param = (fx.param + 1) % Effects.PARAMS.length;
                         case 5 -> fx.size = fx.size >= 200 ? 25 : fx.size + 25;
-                        case 6 -> fx.cycle = fx.cycle >= 600 ? 5 : fx.cycle * 2;
+                        case 6 -> {
+                            fx.cycle = fx.cycle >= 600 ? 5 : fx.cycle * 2;
+                            fx.bpm = 0; // Eos: editing the cycle time removes the BPM
+                        }
                         case 7 -> fx.entry = (fx.entry + 1) % Effects.ENTRY.length;
                         case 8 -> fx.exit = (fx.exit + 1) % Effects.EXIT.length;
                         case 9 -> fx.grouping = (fx.grouping + 1) % 5;
                         case 10 -> fx.trail = fx.trail < 0 ? 0 : fx.trail >= 200 ? -1 : fx.trail + 50;
                         case 11 -> {
                             int[] seq = {0, Effects.BOUNCE, Effects.REVERSE, Effects.POSITIVE, Effects.NEGATIVE, Effects.RANDOM_GROUP,
-                                Effects.BOUNCE | Effects.REVERSE};
+                                Effects.BOUNCE | Effects.REVERSE, Effects.RANDOM_RATE, Effects.CONTINUOUS, Effects.REPEAT_ON_GO,
+                                Effects.CONTINUOUS | Effects.REPEAT_ON_GO, Effects.BUILD, Effects.BREAK_MODE, Effects.BOUNCE_CHANNELS, Effects.FORWARD,
+                                Effects.BUILD | Effects.BREAK_MODE};
                             int i = 0;
                             while (i < seq.length && seq[i] != fx.attrs) {
                                 i++;
@@ -727,7 +1012,8 @@ public class DeskBlock extends BaseEntityBlock {
             case Displays.PARK -> {
                 int k = 0;
                 for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-                    if ((e.parked[ch] >= 0 || e.parkScale[ch] >= 0) && k++ == row) {
+                    if ((e.parked[ch] >= 0 || e.parkScale[ch] >= 0 || e.parkP[ch] != 0) && k++ == row) {
+                        e.parkP[ch] = 0;
                         e.parked[ch] = -1;
                         e.parkScale[ch] = -1;
                         e.message = "Chan " + (ch + 1) + " unparked";
@@ -751,17 +1037,49 @@ public class DeskBlock extends BaseEntityBlock {
                     }
                 }
             }
+            case Displays.FOCUSPTS -> {
+                var keys = new java.util.ArrayList<>(e.tracking.points.keySet());
+                if (row < keys.size()) {
+                    e.tracking.cur = keys.get(row);
+                    e.tokens.clear();
+                    e.tokens.add("FOCUSPT");
+                    e.tokens.add(Integer.toString(keys.get(row)));
+                    e.message = "Focus Point " + keys.get(row) + ": " + e.tracking.describe(keys.get(row)) + " (Enter points the selected channels at it)";
+                }
+            }
+            case Displays.TRACKABLES -> {
+                var keys = new java.util.ArrayList<>(e.tracking.trackables.keySet());
+                if (row < keys.size() && e.tracking.points.containsKey(e.tracking.cur)) {
+                    // a tap links the current Focus Point to that player
+                    var p = e.tracking.points.get(e.tracking.cur);
+                    p.track = keys.get(row);
+                    e.message = "Focus Point " + e.tracking.cur + ": " + e.tracking.describe(e.tracking.cur);
+                } else if (row < keys.size()) {
+                    e.message = "Make a Focus Point first (Focus Point 1 Enter), then tap the player to follow";
+                }
+            }
             case Displays.SNAPSHOTS -> {
-                if (row == 0) {
+                if (row < 3) {
                     int n = e.snapshots.isEmpty() ? 1 : e.snapshots.lastKey() + 1;
                     CompoundTag t = new CompoundTag();
                     e.displays.save(t);
+                    int mask = row == 0 ? 3 : row;
+                    if (mask != 3) {
+                        t.putInt("sMons", mask);
+                    }
                     e.snapshots.put(n, t);
-                    e.message = "Snapshot " + n + " recorded";
+                    e.message = "Snapshot " + n + " recorded" + (mask == 3 ? "" : " (monitor " + mask + " only)");
                 } else {
+                    row -= 2;
                     var keys = new java.util.ArrayList<>(e.snapshots.keySet());
-                    if (row - 1 < keys.size()) {
-                        e.displays.load(e.snapshots.get(keys.get(row - 1)).copy());
+                    if (row - 1 < keys.size() && col >= 14) {
+                        // a tap on an element column switches that element of the snapshot on or off
+                        int ci = col < 20 ? 1 : col < 27 ? 2 : col < 35 ? 3 : 0;
+                        e.tokens.clear();
+                        e.tokens.addAll(java.util.List.of("SNAPSHOT", Integer.toString(keys.get(row - 1)), java.util.List.of("SNMON", "SNFAD", "SNENC", "SNDS").get(ci)));
+                        e.key("ENTER");
+                    } else if (row - 1 < keys.size()) {
+                        e.recallSnapshot(e.snapshots.get(keys.get(row - 1)));
                         e.message = "Snapshot " + keys.get(row - 1);
                     }
                 }
@@ -783,17 +1101,28 @@ public class DeskBlock extends BaseEntityBlock {
                     e.key("ENTER");
                 }
             }
-            case Displays.DIRECT -> {
-                // three banks side by side; the top row picks what a bank shows
-                int bank = col < 15.6 ? 0 : col < 30.8 ? 1 : 2;
-                if (row == 0) {
-                    e.dsBanks[bank] = (e.dsBanks[bank] + 1) % DeskEngine.DS_TYPES.length;
-                } else {
-                    e.directSelect(bank, row - 1);
-                }
-            }
             case Displays.CURVES -> {
-                if (row == DeskEngine.CURVES.length - 1 && col >= 18 && col < 38) {
+                if (e.curveEdit >= 0 && e.curves.containsKey(e.curveEdit)) {
+                    // a tap on a point of the curve raises it by 10 (wraps to 0)
+                    var cv = e.curves.get(e.curveEdit);
+                    if (row < cv.pts.length) {
+                        cv.pts[row] = (cv.pts[row] + 10) % 110;
+                        e.message = "Curve " + e.curveEdit + " point " + (row + 1) + " = " + cv.pts[row] + "%";
+                    }
+                } else if (row >= DeskEngine.CURVES.length && row - DeskEngine.CURVES.length < e.curves.size()) {
+                    int n = new java.util.ArrayList<>(e.curves.keySet()).get(row - DeskEngine.CURVES.length);
+                    if (e.selection.length == 0) {
+                        e.curveEdit = n;
+                        e.softPage = 0;
+                        e.syncMode();
+                        e.message = "Curve " + n + ": Draw p At v, Form, Points, Stepped, Interpolated (Done to leave)";
+                    } else {
+                        for (int ch : e.selection) {
+                            e.curve[ch] = 1000 + n;
+                        }
+                        e.message = "Curve " + n + ": " + e.selection.length + " ch";
+                    }
+                } else if (row == DeskEngine.CURVES.length - 1 && col >= 18 && col < 38) {
                     // the user curve: tap a point to raise it by 10 (wraps to 0)
                     int pt = Math.min(4, (int) ((col - 18) / 4));
                     e.userCurve[pt] = (e.userCurve[pt] + 10) % 110;
@@ -824,9 +1153,31 @@ public class DeskBlock extends BaseEntityBlock {
                 // Cue List Index: a list row posts "Cue n /" (ready for a fader's Load); a cue row posts the cue
                 var lists = new java.util.ArrayList<>(e.lists.keySet());
                 var keys = new java.util.ArrayList<>(e.cues.keySet());
-                if (row < lists.size() && col >= 30) {
-                    // the Assert / Wrap / HTP columns toggle the list's properties
-                    e.toggleListProp(lists.get(row), col < 34 ? DeskEngine.L_ASSERT : col < 38 ? DeskEngine.L_WRAP : DeskEngine.L_HTP);
+                if (row < lists.size() && col >= DeskLayout.CUES_COLS[5]) {
+                    // the property columns cycle the list's properties
+                    double[] cc = DeskLayout.CUES_COLS;
+                    int l = lists.get(row);
+                    if (col < cc[6]) {
+                        e.cycleListCfg(l, DeskEngine.LC_PRI);
+                    } else if (col < cc[7]) {
+                        e.cycleListCfg(l, -1);
+                    } else if (col < cc[8]) {
+                        e.toggleListProp(l, DeskEngine.L_ASSERT);
+                    } else if (col < cc[9]) {
+                        e.toggleListProp(l, DeskEngine.L_HTP);
+                    } else if (col < cc[10]) {
+                        e.cycleListCfg(l, DeskEngine.LC_BACK);
+                    } else if (col < cc[11]) {
+                        e.cycleListCfg(l, DeskEngine.LC_GO);
+                    } else if (col < cc[12]) {
+                        e.cycleListCfg(l, DeskEngine.LC_STOMP);
+                    } else if (col < cc[13]) {
+                        e.cycleListCfg(l, DeskEngine.LC_MASTER);
+                    } else if (col < cc[14]) {
+                        e.toggleListProp(l, DeskEngine.L_SOLO);
+                    } else {
+                        e.cyclePartition(l);
+                    }
                 } else if (row < lists.size()) {
                     e.tokens.clear();
                     e.tokens.add("CUE");
@@ -862,11 +1213,23 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.PATHS -> {
-                if (row == 2 && col >= 30) {
-                    e.setPathVia();
-                } else if (row < DeskEngine.PATHS.length) {
-                    e.tokens.add("PATH");
-                    e.tokens.add(Integer.toString(row));
+                // CP2: a path row picks the path (and puts Path n on the command line); the scrub row moves the Fade display; Replay
+                // plays it from the start; a user path's via colour is set from the picker with a tap on the first column
+                var ps = e.pathList();
+                if (row < ps.size()) {
+                    e.pathSel = ps.get(row);
+                    if (ps.get(row) == 2 && col >= 30) {
+                        e.setPathVia();
+                    } else {
+                        e.tokens.add("PATH");
+                        e.tokens.add(Integer.toString(ps.get(row)));
+                    }
+                } else if (row == ps.size()) {
+                    e.pathPlay = false;
+                    e.pathScrub = (float) Math.max(0, Math.min(100, (col - 20) / (44.5 - 20) * 100));
+                } else if (row == ps.size() + 1) {
+                    e.pathScrub = 0;
+                    e.pathPlay = true;
                 }
             }
             case Displays.CUSTOMDS -> {
@@ -876,7 +1239,14 @@ public class DeskBlock extends BaseEntityBlock {
                     e.touchChannel(ch);
                 }
             }
-            case Displays.SHEETLIST -> e.displays.open(m, Displays.SHEET);
+            case Displays.SHEETLIST -> {
+                var nums = new java.util.ArrayList<>(e.msNumbers());
+                if (row >= 0 && row < nums.size()) {
+                    e.msSwitch(nums.get(row));
+                    e.message = "Magic Sheet " + nums.get(row);
+                }
+                e.displays.open(m, Displays.SHEET);
+            }
             case Displays.PIXMAPS -> e.displays.open(m, Displays.PIXPREVIEW);
             case Displays.LAMP, Displays.MLCTRL -> {
                 // fixture controls for the selection: Home, Center, Open White, Flip
@@ -887,21 +1257,32 @@ public class DeskBlock extends BaseEntityBlock {
             }
             case Displays.FADERCFG, Displays.FADERLIST -> {
                 if (row < DeskEngine.SUBS) {
-                    if (col >= 36) {
-                        e.subBumpMode[row] = (e.subBumpMode[row] + 1) % 3;
-                    } else if (col >= 14 && col < 22) {
-                        e.subInhibit[row] = !e.subInhibit[row];
-                    } else if (col >= 22 && col < 29) {
+                    double[] fc = DeskLayout.FADER_COLS;
+                    if (col >= fc[7]) {
+                        e.cycleFader(row, -2);
+                    } else if (col >= fc[6]) {
+                        e.cycleFader(row, -1);
+                    } else if (col >= fc[5]) {
+                        e.cycleFader(row, 0);
+                    } else if (col >= fc[4]) {
+                        e.subBumpMode[row] = (e.subBumpMode[row] + 1) % DeskEngine.SUB_BTN.length;
+                    } else if (col >= fc[3]) {
                         e.assignSub(row);
+                    } else if (col >= fc[2]) {
+                        e.subInhibit[row] = !e.subInhibit[row];
                     } else {
                         e.selectSub(row);
                     }
                 }
             }
             case Displays.HISTORY -> {
-                if (row < e.history.size()) {
-                    String line = e.history.get(e.history.size() - 1 - row);
-                    e.message = line;
+                var hv = e.historyView();
+                if (row < hv.size()) {
+                    if (hv.get(row)[2].equals("r")) {
+                        e.key("REDO");
+                    } else {
+                        e.message = hv.get(row)[1];
+                    }
                 }
             }
             default -> {
@@ -920,6 +1301,89 @@ public class DeskBlock extends BaseEntityBlock {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private static final double[] FX_CHART_COLS = {1, 4.5, 13, 20, 26, 29.5, 33, 37, 42};
+    private static final String[] FX_STATES = {"100", "0", "50", "B", "B+20", "B-20", "B/2", "V1", "V2"};
+    private static final int[] FX_TIMES = {0, 2, 5, 10, 20, 40};
+
+    private static int nextIn(int[] a, int v) {
+        for (int x : a) {
+            if (x > v) {
+                return x;
+            }
+        }
+        return a[0];
+    }
+
+    private static String nextIn(String[] a, String v) {
+        for (int i = 0; i < a.length; i++) {
+            if (a[i].equals(v)) {
+                return a[(i + 1) % a.length];
+            }
+        }
+        return a[0];
+    }
+
+    /** A tap in the effect editor: a chart cell steps its value; a variable row steps by ten; a pattern setting cycles. */
+    private static void fxTap(DeskEngine e, int row, double col) {
+        var ef = e.fx.effects.get(e.fxEdit);
+        if (Effects.relative(ef.type)) {
+            switch (row) {
+                case 0 -> {
+                    ef.type = Effects.RELATIVE + (ef.type - Effects.RELATIVE + 1) % (Effects.TRACK - Effects.RELATIVE);
+                    if (ef.type == Effects.FOCUS) {
+                        ef.param = 1;
+                        ef.pattern = Effects.CIRCLE;
+                    } else if (ef.type == Effects.COLOR) {
+                        ef.param = Effects.P_COLOR;
+                    }
+                }
+                case 1 -> ef.pattern = (ef.pattern + 1) % Effects.PATTERNS.length;
+                case 2 -> ef.param = (ef.param + 1) % Effects.PARAMS.length;
+                case 3 -> ef.size = ef.size >= 200 ? 25 : ef.size + 25;
+                case 4 -> {
+                    ef.cycle = ef.cycle >= 600 ? 5 : ef.cycle * 2;
+                    ef.bpm = 0; // Eos: editing the cycle time removes the BPM
+                }
+                default -> {
+                    int v = row - 6;
+                    if (v >= 0 && v < Effects.VARS) {
+                        ef.vars[v] = ef.vars[v] >= 100 ? 0 : ef.vars[v] + 10;
+                    }
+                }
+            }
+            return;
+        }
+        int n = ef.chart.size();
+        if (row < n) {
+            var st = ef.chart.get(row);
+            e.fxStep = row;
+            int f = 0;
+            while (f + 1 < FX_CHART_COLS.length && col >= FX_CHART_COLS[f + 1]) {
+                f++;
+            }
+            switch (f) {
+                case 1 -> st.chans = st.chans.length == 0 ? new int[] {1, 3, 5, 7, 9, 11, 13, 15} : st.chans.length > 1 && st.chans[0] == 1 && st.chans[1] == 3
+                        ? new int[] {2, 4, 6, 8, 10, 12, 14, 16} : st.chans.length > 1 ? new int[] {1} : st.chans[0] >= 8 ? new int[0] : new int[] {st.chans[0] + 1};
+                case 2 -> st.param = (st.param + 1) % Effects.PARAMS.length;
+                case 3 -> st.stepTime = nextIn(new int[] {5, 10, 20, 40, 80}, st.stepTime);
+                case 4 -> st.in = nextIn(FX_TIMES, st.in);
+                case 5 -> st.dwell = nextIn(FX_TIMES, st.dwell);
+                case 6 -> st.decay = nextIn(FX_TIMES, st.decay);
+                case 7 -> st.on = nextIn(FX_STATES, st.on);
+                case 8 -> st.off = nextIn(FX_STATES, st.off);
+                default -> { }
+            }
+        } else if (row == n) {
+            ef.chart.add(n == 0 ? new Effects.Step() : ef.chart.get(n - 1).copy());
+            e.fxStep = n;
+        } else {
+            int v = row - n - 2;
+            if (v >= 0 && v < Effects.VARS) {
+                ef.vars[v] = ef.vars[v] >= 100 ? 0 : ef.vars[v] + 10;
             }
         }
     }

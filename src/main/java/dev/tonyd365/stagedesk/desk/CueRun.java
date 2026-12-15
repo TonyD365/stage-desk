@@ -58,6 +58,9 @@ final class CueRun {
             catDB = back || c.bdelay < 0 ? -1 : c.bdelay * 2;
         int longest = 0;
         for (int ch = 0; ch < CH; ch++) {
+            if (!e.partOk(list, ch)) {
+                continue; // outside the list's partition
+            }
             boolean assertCh = asserts(e, list, c, ch) && holds(cues, cue, ch);
             int[] pt = back ? null : c.parts.get((int) c.part[ch]);
             int chUp = (pt != null ? pt[0] : up) * 2, chDown = (pt != null ? pt[1] : down) * 2, chDelay = (pt != null ? pt[2] : delay) * 2;
@@ -82,9 +85,15 @@ final class CueRun {
                 anyP |= mv;
                 rgb |= mv && q >= DeskEngine.RED && q <= DeskEngine.BLUE;
             }
-            int path = back ? 0 : c.path;
+            int path = back ? 0 : c.chPath.getOrDefault(ch, c.path != 0 ? c.path : e.defPath[ch]);
             if (rgb) {
-                f.setPath(ch, path, e.pathVia);
+                if (path >= DeskEngine.PATHS.length) {
+                    int[] uv = e.userPaths.get(path);
+                    path = uv == null ? 0 : path;
+                    f.setPath(ch, uv == null ? 0 : 2, uv == null ? e.pathVia : uv);
+                } else {
+                    f.setPath(ch, path, e.pathVia);
+                }
             }
             for (int q = 0; q < NP; q++) {
                 float tp = e.trackedParam(cues, cue, ch, q);
@@ -111,6 +120,19 @@ final class CueRun {
         }
         longest = Math.max(longest, delay * 2 + Math.max(Math.max(catF, catC), catB));
         return Math.max(longest, Math.max(1, delay * 2 + Math.max(up * 2, down * 2)));
+    }
+
+    /** {Use Marks} on an out of sequence Go: the marked channels' parameters go to their new values at once, before the fade. */
+    static void useMarks(DeskEngine e, Fades f, TreeMap<Integer, DeskEngine.Cue> cues, int key) {
+        DeskEngine.Cue c = cues.get(key);
+        for (int ch = 0; ch < CH; ch++) {
+            if (!(c.mark || c.markCh[ch] || e.autoMark) || f.out[ch] > 0 || e.trackedLevel(cues, key, ch) <= 0) {
+                continue;
+            }
+            for (int q = 0; q < NP; q++) {
+                f.snapP(ch, q, e.trackedParam(cues, key, ch, q));
+            }
+        }
     }
 
     /**
@@ -141,6 +163,24 @@ final class CueRun {
                 f.moveP(ch, q, tp, 0, tenths * 2);
             }
         }
+    }
+
+    /** Whether the cue moves parameters of a channel that is up in the cue: a live move ("L"). */
+    static boolean liveMoves(DeskEngine e, TreeMap<Integer, DeskEngine.Cue> cues, int key) {
+        DeskEngine.Cue c = cues.get(key);
+        if (c == null) {
+            return false;
+        }
+        for (int ch = 0; ch < CH; ch++) {
+            boolean any = false;
+            for (int q = 0; q < NP && !any; q++) {
+                any = c.explP[ch * NP + q];
+            }
+            if (any && e.trackedLevel(cues, key, ch) > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether the cue moves parameters of a channel that is at 0 in the cue: a dark move ("D"). */
