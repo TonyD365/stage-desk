@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2 (2026-12-15)
+
+### Fixes
+- **Web mirror:** two quick clicks on Live tiles are two taps again, not a `Thru` range (a page click was counted as a drag across tiles).
+
 ## 2.0.1 (2026-12-15)
 
 A small update: two fixes for the desk, a smoother web mirror, and a picker in Patch.
