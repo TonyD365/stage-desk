@@ -1,0 +1,9 @@
+stagedesk/fixtures/theatrical_extra_lights.json
+textures/stagedesk/gobos/open.png
+textures/stagedesk/gobos/ring.png
+textures/stagedesk/gobos/breakups.png
+textures/stagedesk/gobos/dots_radial.png
+textures/stagedesk/gobos/flowers.png
+textures/stagedesk/gobos/stains.png
+textures/stagedesk/gobos/bubbles.png
+textures/stagedesk/gobos/spiral.png

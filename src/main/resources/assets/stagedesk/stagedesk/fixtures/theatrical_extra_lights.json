@@ -1,0 +1,181 @@
+{
+  "profiles": [
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Mac VIP",
+      "mode": "7ch Standard",
+      "fixtureId": "theatricalextralights:mac_vip",
+      "comment": "Slot order read from the mod's MacVipFixture: intensity, red, green, blue, focus, pan, tilt. The mod's Focus slot is the beam size here, so it is Zoom.",
+      "slots": [
+        "intensity",
+        "red",
+        "green",
+        "blue",
+        "zoom",
+        "pan",
+        "tilt"
+      ]
+    },
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Mac VIP",
+      "mode": "10ch Extended",
+      "fixtureId": "theatricalextralights:mac_vip",
+      "comment": "As 7ch, plus three channels the mod registers as extra Focus slots; nothing in the mod reads them, so they are spare.",
+      "slots": [
+        "intensity",
+        "red",
+        "green",
+        "blue",
+        "zoom",
+        "pan",
+        "tilt",
+        "spare",
+        "spare",
+        "spare"
+      ]
+    },
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Profile (Gobo heads)",
+      "mode": "29ch Profile 16bit",
+      "fixtureId": "theatricalextralights:profile3_gobo",
+      "comment": "ProfileHeadChannels, slot by slot. Also used by spot_xtreme_gobo, vl6c_gobo, iris_700_gobo, pro_spot_gobo, mini_scan_gobos and mini_spot_gobos. Approximations: the mod's Focus slot (15) is the beam sharpness, mapped to Edge; Prism Rotation, Animation Wheel, Animation Rotation, Pan/Tilt Speed and the nine framing-shutter slots have no StageDesk parameter and are spare. Dimmer, Pan and Tilt fine bytes are real 16-bit.",
+      "slots": [
+        "strobe",
+        "intensity",
+        "intensity fine",
+        "red",
+        "green",
+        "blue",
+        "gobo",
+        "gobo rotation",
+        "prism",
+        "spare",
+        "spare",
+        "spare",
+        "frost",
+        "zoom",
+        "edge",
+        "pan",
+        "pan fine",
+        "tilt",
+        "tilt fine",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare"
+      ]
+    },
+    {
+      "maker": "Theatrical Extra Lights",
+      "model": "Mini Spot Gobos",
+      "mode": "29ch Profile 16bit",
+      "fixtureId": "theatricalextralights:mini_spot_gobos",
+      "comment": "Same 29 slots as the Profile heads. The wheel has 8 positions: the mod sends position round(DMX / 255 * 7), so each entry owns the DMX range shown. The names are the mod's own for this wheel; the pictures are StageDesk's own simple stand-ins, not the mod's artwork. Slot notes: see the Profile (Gobo heads) profile.",
+      "slots": [
+        "strobe",
+        "intensity",
+        "intensity fine",
+        "red",
+        "green",
+        "blue",
+        "gobo",
+        "gobo rotation",
+        "prism",
+        "spare",
+        "spare",
+        "spare",
+        "frost",
+        "zoom",
+        "edge",
+        "pan",
+        "pan fine",
+        "tilt",
+        "tilt fine",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare",
+        "spare"
+      ],
+      "gobos": [
+        {
+          "name": "Open",
+          "range": [
+            0,
+            18
+          ],
+          "image": "stagedesk:open"
+        },
+        {
+          "name": "Ring",
+          "range": [
+            19,
+            54
+          ],
+          "image": "stagedesk:ring"
+        },
+        {
+          "name": "Breakups",
+          "range": [
+            55,
+            91
+          ],
+          "image": "stagedesk:breakups"
+        },
+        {
+          "name": "Dots radial",
+          "range": [
+            92,
+            127
+          ],
+          "image": "stagedesk:dots_radial"
+        },
+        {
+          "name": "Flowers",
+          "range": [
+            128,
+            163
+          ],
+          "image": "stagedesk:flowers"
+        },
+        {
+          "name": "Stains",
+          "range": [
+            164,
+            200
+          ],
+          "image": "stagedesk:stains"
+        },
+        {
+          "name": "Bubbles",
+          "range": [
+            201,
+            236
+          ],
+          "image": "stagedesk:bubbles"
+        },
+        {
+          "name": "Spiral",
+          "range": [
+            237,
+            255
+          ],
+          "image": "stagedesk:spiral"
+        }
+      ]
+    }
+  ]
+}

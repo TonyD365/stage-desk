@@ -49,18 +49,20 @@ public final class StageDesk {
     }
 
     /** Common start-up, called by each loader's entry point (Fabric's main entrypoint, Forge's mod constructor). */
-    /** Fills the fixture library from config/stagedesk/fixtures and the data/&lt;namespace&gt;/stagedesk_fixtures folder of every mod. Never throws. */
+    /** Fills the fixture library from config/stagedesk (fixtures and packs) and the assets and data folders of every mod. Never throws. */
     private static void loadFixtureProfiles() {
         try {
-            var dirs = new java.util.ArrayList<java.nio.file.Path>();
+            var assets = new java.util.ArrayList<java.nio.file.Path>();
+            var data = new java.util.ArrayList<java.nio.file.Path>();
             for (var mod : dev.architectury.platform.Platform.getMods()) {
                 try {
-                    mod.findResource("data").ifPresent(dirs::add);
+                    mod.findResource("assets").ifPresent(assets::add);
+                    mod.findResource("data").ifPresent(data::add);
                 } catch (RuntimeException ex) {
                     LOGGER.warn("Could not look in mod {} for fixture profiles: {}", mod.getModId(), ex.toString());
                 }
             }
-            dev.tonyd365.stagedesk.desk.FixtureProfiles.apply(dev.tonyd365.stagedesk.desk.FixtureProfiles.discover(dev.architectury.platform.Platform.getConfigFolder(), dirs));
+            dev.tonyd365.stagedesk.desk.FixtureProfiles.start(dev.architectury.platform.Platform.getConfigFolder(), assets, data);
         } catch (RuntimeException | LinkageError ex) {
             LOGGER.error("Fixture profiles could not be loaded, the built-in library is used", ex);
         }

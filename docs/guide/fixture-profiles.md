@@ -27,6 +27,7 @@ A file holds one profile (an object), a list of profiles, or `{"profiles": [ ...
 | `mode` | Optional (for example `8ch`). Part of the stable id. |
 | `fixtureId` | Optional. The id of the Theatrical block this profile belongs to. It is kept for information; it is not used to patch anything yet. |
 | `slots` | Required. The DMX channels in order, 1 to 512 of them. Each is the StageDesk parameter that channel carries. |
+| `gobos` | Optional. The positions of the gobo wheel, with pictures: see below. |
 | `ranges` | Optional. `[min, max]` per parameter, the units the encoders and displays show (degrees for pan, tilt and zoom). Without it the normal 0 to 100 % range is used. |
 
 Any other key (such as `"comment"`) is ignored. There are no per-fixture home values: every fixture starts from StageDesk's own home values.
@@ -35,12 +36,49 @@ Any other key (such as `"comment"`) is ignored. There are no per-fixture home va
 
 **16-bit.** Put `pan fine` (any parameter plus `fine`) on the channel that carries the low byte. The coarse and fine channels need not be next to each other. The desk then sends the value as 16 bits: coarse is the high byte, fine the low byte. A fine channel without a coarse channel of the same parameter is treated as `spare` and noted in the log.
 
+## Gobo pictures
+
+A profile with a `gobo` slot can list what each position of the wheel is:
+
+```json
+"gobos": [
+  { "name": "Open",  "range": [0, 20] },
+  { "name": "Stars", "range": [21, 60], "image": "acme:stars" },
+  { "name": "Ring",  "value": 200,      "image": "ring" }
+]
+```
+
+`range` is the DMX values (0 to 255, low first) that select the entry; `value` is a single value (the desk moves in whole percents, 2.55 DMX apart, so StageDesk allows 1 either side). `image` is a picture id `namespace:name` (a bare name is in the `stagedesk` namespace): the PNG `assets/<namespace>/textures/stagedesk/gobos/<name>.png` of a pack or mod. Draw the pattern **light on a dark or transparent background**; any size, it is reduced to a **16 x 16 black-and-white bitmap** (a cell is lit when it is mostly bright and not transparent). The bitmap is drawn as flat squares, so it looks the same on the 3D monitor and in the web mirror. Entries without a picture show only their name.
+
+Where the entries show up: on **ML Controls, the Image tool** (Gobo Select) the entries of the selected fixture appear as pictures with their names, four across and two rows high, with a scroll bar on the right when there are more (tap its top half to scroll up, bottom half to scroll down); tapping one sets the gobo to a value inside its range. Everywhere the gobo value is shown as text (the ML strip, tables) it shows the **name** of the entry instead of a number. Long names are cut to fit the picture (the full name is in the message line when you pick it). Only the gobo wheel has entries; there are none yet for animation or colour wheels. Without `gobos` the Image tool is the old row of eight generic patterns.
+
 ## Where to put files
 
-1. **Users:** `config/stagedesk/fixtures/*.json` in the game folder.
-2. **Mod developers:** `data/<your namespace>/stagedesk_fixtures/*.json` inside your mod's jar (in `src/main/resources`). Nothing from StageDesk is needed to compile or run your mod. StageDesk reads the folder of every installed mod when the game starts. Data packs are not read.
+StageDesk reads the same layout everywhere, the layout of a normal Minecraft **resource pack**:
 
-Files are read once, **when the game starts**; restart to see changes.
+```
+my-lights/
+  pack.mcmeta
+  assets/<namespace>/stagedesk/fixtures/*.json
+  assets/<namespace>/textures/stagedesk/gobos/*.png
+```
+
+1. **config/stagedesk/packs/** (zips or folders in that layout). Read by the **server and the client**, also on a dedicated server. Use this for a pack that must work in multiplayer.
+2. **The client's resource packs** (the Resource Packs screen). Read again whenever resources reload (**F3+T**, or changing the pack list), so you can edit a profile and see it at once; every channel keeps its fixture, because shows use the stable id. A dedicated server has no resource packs, so it cannot read these.
+3. **A mod's jar:** `assets/<namespace>/stagedesk/fixtures/*.json` and `.../textures/stagedesk/gobos/*.png` inside the jar (or the older `data/<namespace>/stagedesk_fixtures/*.json`). No code dependency on StageDesk is needed. Read by server and client when the game starts.
+4. **config/stagedesk/fixtures/*.json:** loose files for a quick edit, read at start.
+
+Data packs are not read. Files in (1), (3) and (4) are read when the game starts; the client also reads (1) to (4) again on every resource reload.
+
+**The server must have the same pack.** The desk engine runs on the server and needs the same slots as the players' screens. Put the same pack zip in `config/stagedesk/packs/` on the server and on every player (or install the same mods). If a type exists on one side only, the other side falls back to a Dimmer for it and the message line says which type is missing; the show still remembers the type and gets it back when the profile is there again.
+
+**Making a pack zip.** A ready example is in the repository at `examples/extra-lights-pack` (the Extra Lights profiles and eight gobo pictures). The files must be at the top of the zip:
+
+```bash
+cd examples/extra-lights-pack && zip -r ../../extra-lights-pack.zip pack.mcmeta assets
+```
+
+StageDesk already has those profiles built in, so loading the example unchanged only logs "already in the library"; copy it and change it for your own lights. A resource pack needs a `pack.mcmeta` with `"pack_format": 15` (Minecraft 1.20.1) to appear in the Resource Packs screen; a zip in `config/stagedesk/packs/` does not need one.
 
 ## Order, the picker and saved shows
 
@@ -48,17 +86,18 @@ Files are read once, **when the game starts**; restart to see changes.
 * A profile whose id is already taken (a built-in, or an earlier profile with the same maker, model and mode) is skipped.
 * An invalid file or profile never stops the game: it is logged (`Fixture profile ... skipped: reason` in `latest.log`) and skipped. The line `Fixture library: N built in, M loaded from F profile file(s), S skipped` tells you how many.
 * **Saved shows** name a channel's fixture type by its stable id, `maker|model|mode`, and also keep the old list position. Adding, removing or re-sorting profiles therefore does not change the fixtures of an existing show. Shows saved before this feature (position only) load as before. If a show uses a type that is no longer loaded, that channel becomes a **Dimmer** and the message line says which type is missing; put the file back and load the show again to get it back.
-* **Multiplayer:** every client and the server must have the same profile files (the same mods and the same `config/stagedesk/fixtures`). Shows are saved and loaded by id, so a difference does not corrupt a show, but a desk and a screen with different libraries can show different types for a click in the picker. A dedicated server cannot send its library to clients; keep them identical.
+* **Multiplayer:** see "The server must have the same pack" above. A dedicated server cannot send its library to clients; keep them identical.
 
 ## Included: Theatrical: Extra Lights
 
-StageDesk ships `data/stagedesk/stagedesk_fixtures/theatrical_extra_lights.json`, with the channel layouts read from the Extra Lights jar:
+StageDesk ships `assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.json` (and eight gobo pictures), with the channel layouts read from the Extra Lights jar:
 
 | Profile | Channels |
 | --- | --- |
 | Theatrical Extra Lights Mac VIP, 7ch Standard | intensity, red, green, blue, zoom, pan, tilt |
 | Theatrical Extra Lights Mac VIP, 10ch Extended | the 7 above and 3 spare (the mod registers them as extra Focus slots and does not read them) |
-| Theatrical Extra Lights Profile (Gobo heads), 29ch Profile 16bit | the layout of the Profile, Pro Spot, Spot Xtreme, VL6C, Iris 700 and Mini Spot/Scan gobo fixtures |
+| Theatrical Extra Lights Profile (Gobo heads), 29ch Profile 16bit | the layout of the Profile, Pro Spot, Spot Xtreme, VL6C, Iris 700 and Mini Spot/Scan gobo fixtures (no gobo entries: each of those fixtures has a different wheel) |
+| Theatrical Extra Lights Mini Spot Gobos, 29ch Profile 16bit | the same 29 slots, with the Mini Spot's 8-position wheel: Open, Ring, Breakups, Dots radial, Flowers, Stains, Bubbles, Spiral |
 
 The 29ch layout, slot by slot, and how it is mapped (**approximations are marked**):
 
@@ -76,5 +115,7 @@ The 29ch layout, slot by slot, and how it is mapped (**approximations are marked
 | 16-19 | Pan, Pan Fine, Tilt, Tilt Fine | Pan, Tilt, both 16-bit |
 | 20 | Pan/Tilt Speed | spare |
 | 21-29 | Blade 1 A to Blade 4 B, Framing Rotation | spare |
+
+The Mini Spot's names and DMX ranges come from the mod's code (it selects position round(DMX / 255 x 7)). The **pictures are StageDesk's own simple stand-ins**, drawn for this page; they are not the mod's artwork and may not look like the beam you see in game. The other gobo fixtures have no entries yet; add them with the same format.
 
 None of this has been tried with a real Extra Lights block in the game yet: the layouts come from reading the mod's code. Set the same mode on the light itself and patch it with the footprint shown in the Patch display. The Mac VIP profile uses the same ids as the library entry `Theatrical Extra Lights Mac VIP (10ch Extended)`; if the library already has that entry built in, the profile is skipped as a duplicate.

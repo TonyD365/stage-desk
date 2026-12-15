@@ -20,9 +20,11 @@ A small update: two fixes for the desk, a smoother web mirror, and a picker in P
 
 ## Unreleased
 
-- Fixture profiles: the fixture library can be extended with JSON files in `config/stagedesk/fixtures`, or by a mod in `data/<namespace>/stagedesk_fixtures`, with no code change (docs/guide/fixture-profiles.md). Slots can be spare and can be 16-bit (fine byte). Invalid files are logged and skipped.
+- Fixture profiles: the fixture library can be extended with JSON files in `config/stagedesk/fixtures`, or by a mod, with no code change (docs/guide/fixture-profiles.md). Slots can be spare and can be 16-bit (fine byte). Invalid files are logged and skipped.
 - Saved shows keep a channel's fixture type by a stable id (maker|model|mode) as well as its list position, so changes to the library do not change existing shows; a type that is no longer loaded becomes a Dimmer with a message. Old shows load as before.
-- Library: profiles for Theatrical: Extra Lights (Mac VIP 7ch and 10ch, and the 29ch Profile 16bit gobo heads). Not yet tried with a real Extra Lights block.
+- Fixture profiles read as a resource pack (`assets/<namespace>/stagedesk/fixtures`, `.../textures/stagedesk/gobos`): from `config/stagedesk/packs` (server and client), from the client's resource packs (re-read on F3+T, channels keep their fixtures) and from mod jars. The server must have the same pack as the players.
+- Gobo wheels in profiles: named positions with a picture each (a 16 x 16 bitmap), shown as pictures on the ML Controls Image tool and as names where the gobo value is shown.
+- Library: profiles for Theatrical: Extra Lights (Mac VIP 7ch and 10ch, the 29ch Profile 16bit gobo heads, and the Mini Spot Gobos with its 8-position wheel and StageDesk's own stand-in pictures), and an example pack in `examples/extra-lights-pack`. Not yet tried with a real Extra Lights block.
 - Patch: tapping a channel's Type cell opens a fixture type picker (a scrolling list of the whole library, current type highlighted) instead of cycling to the next type.
 - Patch: changing a channel's type (picker or `Type` on the command line) never unpatches other channels any more; an overlap is only reported in the message and marked `!`.
 

@@ -27,6 +27,7 @@
 | `mode` | 可选(例如 `8ch`)。也是稳定 id 的一部分。 |
 | `fixtureId` | 可选。对应的 Theatrical 方块 id。目前只作记录,不会用来自动 Patch。 |
 | `slots` | 必填。按顺序列出 DMX 通道,1 到 512 个。每一项是该通道所控制的 StageDesk 参数。 |
+| `gobos` | 可选。gobo 转轮各个位置及其图片,见下文。 |
 | `ranges` | 可选。每个参数的 `[最小, 最大]`,即编码器和显示屏上的单位(pan、tilt、zoom 为度数)。不写则用普通的 0-100 %。 |
 
 其他键(例如 `"comment"`)会被忽略。不支持按灯设置 home 值:所有灯都从 StageDesk 自己的 home 值开始。
@@ -35,12 +36,49 @@
 
 **16 位。** 在承载低字节的通道写 `pan fine`(任何参数加 `fine`)。粗调和细调通道不必相邻。控台会按 16 位输出:粗调为高字节,细调为低字节。只有细调、没有同一参数粗调的通道会当作 `spare`,并写入日志。
 
+## Gobo 图片
+
+带 `gobo` 通道的配置可以列出转轮每个位置是什么:
+
+```json
+"gobos": [
+  { "name": "Open",  "range": [0, 20] },
+  { "name": "Stars", "range": [21, 60], "image": "acme:stars" },
+  { "name": "Ring",  "value": 200,      "image": "ring" }
+]
+```
+
+`range` 是选中该项的 DMX 值(0 到 255,小的在前);`value` 是单个值(控台按整数百分比移动,相隔 2.55 DMX,所以 StageDesk 允许前后各 1)。`image` 是图片 id `命名空间:名字`(只写名字则属于 `stagedesk` 命名空间),对应资源包或模组里的 PNG `assets/<命名空间>/textures/stagedesk/gobos/<名字>.png`。请把图案画成**深色或透明背景上的亮色**;尺寸不限,会缩成 **16 x 16 的黑白位图**(一个格子大部分明亮且不透明就算亮)。位图用平面方块绘制,所以在 3D 显示器和网页镜像里看起来一样。没有图片的项只显示名字。
+
+显示位置:在 **ML Controls 的 Image 工具**(Gobo Select)里,所选灯的各项以图片加名字显示,每行四个、共两行,多于八项时右侧有滚动条(点上半部分向上,点下半部分向下);点一项会把 gobo 设为其范围内的值。凡是以文字显示 gobo 值的地方(ML 条、表格)会显示该项的**名字**而不是数字。过长的名字会按图片宽度截断(选中时消息栏显示完整名字)。目前只有 gobo 转轮有条目,动画轮和色轮还没有。没有 `gobos` 时,Image 工具仍是原来的八个通用图案。
+
 ## 文件放哪里
 
-1. **玩家:** 游戏文件夹里的 `config/stagedesk/fixtures/*.json`。
-2. **模组开发者:** 放在你的模组 jar 里的 `data/<你的命名空间>/stagedesk_fixtures/*.json`(源码里是 `src/main/resources`)。编译和运行你的模组都不需要 StageDesk。StageDesk 在游戏启动时读取每个已安装模组的该文件夹。数据包不会被读取。
+StageDesk 在各处读取同一种结构,即普通 Minecraft **资源包**的结构:
 
-文件只在**游戏启动时**读取一次;修改后需要重启。
+```
+my-lights/
+  pack.mcmeta
+  assets/<命名空间>/stagedesk/fixtures/*.json
+  assets/<命名空间>/textures/stagedesk/gobos/*.png
+```
+
+1. **config/stagedesk/packs/**(这种结构的 zip 或文件夹)。**服务器和客户端**都会读取,专用服务器也是。需要在多人游戏里生效的包请放这里。
+2. **客户端的资源包**(资源包界面)。每次资源重新加载(**F3+T** 或更改资源包列表)都会重新读取,改了配置马上就能看到;每个通道都保留自己的灯具,因为存档用稳定 id。专用服务器没有资源包,读不到这些。
+3. **模组 jar 里:** jar 内的 `assets/<命名空间>/stagedesk/fixtures/*.json` 和 `.../textures/stagedesk/gobos/*.png`(或旧的 `data/<命名空间>/stagedesk_fixtures/*.json`)。不需要依赖 StageDesk 的代码。服务器和客户端在游戏启动时读取。
+4. **config/stagedesk/fixtures/*.json:** 方便快速修改的散文件,启动时读取。
+
+数据包不会被读取。(1)、(3)、(4) 在游戏启动时读取;客户端每次资源重新加载时会再读一遍 (1) 到 (4)。
+
+**服务器必须有同样的包。** 控台引擎在服务器上运行,需要和玩家屏幕相同的通道定义。请把同一个包 zip 放进服务器和每个玩家的 `config/stagedesk/packs/`(或安装相同的模组)。如果某个类型只有一边有,另一边对它退回为 Dimmer,消息栏会说明缺哪个类型;存档仍记得该类型,配置回来后会自动恢复。
+
+**制作包 zip。** 仓库里 `examples/extra-lights-pack` 有现成的示例(Extra Lights 配置加八张 gobo 图片)。文件必须在 zip 的最上层:
+
+```bash
+cd examples/extra-lights-pack && zip -r ../../extra-lights-pack.zip pack.mcmeta assets
+```
+
+StageDesk 已经内置了这些配置,所以原样载入示例只会在日志里写"已在灯库中";请复制后改成你自己的灯。要让资源包出现在资源包界面,需要 `pack.mcmeta` 里写 `"pack_format": 15`(Minecraft 1.20.1);放在 `config/stagedesk/packs/` 的 zip 不需要。
 
 ## 顺序、选择列表和存档
 
@@ -48,17 +86,18 @@
 * id 已被占用的配置(内置灯,或之前的同 maker、model、mode 的配置)会被跳过。
 * 无效的文件或配置不会让游戏出错:`latest.log` 里会记录 `Fixture profile ... skipped: 原因`,然后跳过。`Fixture library: N built in, M loaded from F profile file(s), S skipped` 这一行告诉你各有多少。
 * **存档**用稳定 id `maker|model|mode` 记录通道的灯具类型,同时保留旧的列表位置。所以增加、删除或重新排序配置文件不会改变已有存档里的灯。在此功能之前保存的存档(只有位置)照常读取。如果存档用到的类型现在没有加载,该通道会变成 **Dimmer**,消息栏会说明缺少哪个类型;把文件放回去再读取存档即可恢复。
-* **多人游戏:** 每个客户端和服务器必须有相同的配置文件(相同的模组和相同的 `config/stagedesk/fixtures`)。存档按 id 保存和读取,所以不一致不会损坏存档,但控台和屏幕灯库不同时,选择列表里点击的类型可能不一样。专用服务器无法把灯库发给客户端,请保持一致。
+* **多人游戏:** 见上文"服务器必须有同样的包"。专用服务器无法把灯库发给客户端,请保持一致。
 
 ## 自带:Theatrical: Extra Lights
 
-StageDesk 自带 `data/stagedesk/stagedesk_fixtures/theatrical_extra_lights.json`,通道布局取自 Extra Lights 的 jar:
+StageDesk 自带 `assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.json`(以及八张 gobo 图片),通道布局取自 Extra Lights 的 jar:
 
 | 配置 | 通道 |
 | --- | --- |
 | Theatrical Extra Lights Mac VIP,7ch Standard | intensity、red、green、blue、zoom、pan、tilt |
 | Theatrical Extra Lights Mac VIP,10ch Extended | 上面 7 个,再加 3 个 spare(模组把它们登记为多余的 Focus slot,并不读取) |
-| Theatrical Extra Lights Profile (Gobo heads),29ch Profile 16bit | Profile、Pro Spot、Spot Xtreme、VL6C、Iris 700、Mini Spot/Scan 等 gobo 灯的布局 |
+| Theatrical Extra Lights Profile (Gobo heads),29ch Profile 16bit | Profile、Pro Spot、Spot Xtreme、VL6C、Iris 700、Mini Spot/Scan 等 gobo 灯的布局(没有 gobo 条目:这些灯的转轮各不相同) |
+| Theatrical Extra Lights Mini Spot Gobos,29ch Profile 16bit | 同样 29 个通道,加上 Mini Spot 的 8 位转轮:Open、Ring、Breakups、Dots radial、Flowers、Stains、Bubbles、Spiral |
 
 29ch 布局逐个通道及映射(**近似的映射已标出**):
 
@@ -76,5 +115,7 @@ StageDesk 自带 `data/stagedesk/stagedesk_fixtures/theatrical_extra_lights.json
 | 16-19 | Pan、Pan Fine、Tilt、Tilt Fine | Pan、Tilt,均为 16 位 |
 | 20 | Pan/Tilt Speed | spare |
 | 21-29 | Blade 1 A 到 Blade 4 B、Framing Rotation | spare |
+
+Mini Spot 的名字和 DMX 范围来自模组代码(它选择第 round(DMX / 255 x 7) 个位置)。**图片是 StageDesk 自己画的简单替代图**,不是模组的美术资源,可能和游戏里看到的光束不一样。其他 gobo 灯暂时没有条目,可按同样格式添加。
 
 目前还没有在游戏里用真实的 Extra Lights 方块试过:这些布局来自阅读模组代码。请在灯自己上设置相同的模式,并按 Patch 显示的占用通道数来 Patch。Mac VIP 配置使用与库条目 `Theatrical Extra Lights Mac VIP (10ch Extended)` 相同的 id;如果灯库已经内置了该条目,这个配置会因重复而被跳过。

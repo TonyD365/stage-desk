@@ -72,7 +72,40 @@ public final class DeskEngine {
     }
 
     /** A fixture type: its name, the Theatrical block it matches (or null), and what each DMX slot carries. */
-    public record FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges) {
+    /** One position of a gobo wheel: its name, the DMX values (low to high) that select it, and a picture id ("namespace:name", or empty). */
+    public record GoboEntry(String name, int lo, int hi, String image) {
+    }
+
+    public record FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges, List<GoboEntry> gobos) {
+        public FixtureType(String name, String fixtureId, int[] slots, String maker, String model, String mode, double[][] ranges) {
+            this(name, fixtureId, slots, maker, model, mode, ranges, List.of());
+        }
+
+        /** The index of the gobo entry a DMX value (0-255) selects, or -1. */
+        public int goboAt(int dmx) {
+            for (int i = 0; i < gobos.size(); i++) {
+                if (dmx >= gobos.get(i).lo() && dmx <= gobos.get(i).hi()) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /** The Gobo position (0-100 %) that sends a DMX value inside entry i, as near its middle as whole percents allow. */
+        public int goboPercent(int i) {
+            GoboEntry g = gobos.get(i);
+            int mid = (g.lo() + g.hi()) / 2, best = Math.round(mid * 100F / 255), bestD = Integer.MAX_VALUE;
+            for (int pct = 0; pct <= 100; pct++) {
+                int dmx = Math.round(pct * 255 / 100F);
+                int d = Math.abs(dmx - mid);
+                if (dmx >= g.lo() && dmx <= g.hi() && d < bestD) {
+                    best = pct;
+                    bestD = d;
+                }
+            }
+            return best;
+        }
+
         public FixtureType(String name, String fixtureId, int[] slots) {
             this(name, fixtureId, slots, "Generic", name, "", null);
         }
@@ -150,6 +183,50 @@ public final class DeskEngine {
      * by the profiles loaded from data files, see {@link FixtureProfiles}. Replaced once, at startup.
      */
     public static volatile List<FixtureType> LIBRARY = BUILTIN;
+
+    /** Every desk engine alive, so a new library can renumber their types (by id) without losing any. */
+    private static final java.util.Set<DeskEngine> ENGINES = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
+
+    /** Types a channel has in its show that the library lacks for now (channel to id): kept so they come back with the library. */
+    private final TreeMap<Integer, String> lostType = new TreeMap<>();
+
+    /**
+     * Replaces the library (startup, or the client's resource reload). Every engine's channel and part types move to
+     * the same fixtures by id; a type that is gone becomes a Dimmer but its id is remembered and saved, and it comes
+     * back when a later library has it again.
+     */
+    public static void setLibrary(List<FixtureType> lib) {
+        List<FixtureType> old = LIBRARY;
+        LIBRARY = lib;
+        synchronized (ENGINES) {
+            for (DeskEngine e : ENGINES) {
+                e.remapTypes(old, lib);
+            }
+        }
+    }
+
+    private void remapTypes(List<FixtureType> old, List<FixtureType> lib) {
+        for (int c = 0; c < CHANNELS; c++) {
+            String id = lostType.containsKey(c) && type[c] == 0 ? lostType.get(c) : type[c] > 0 && type[c] < old.size() ? old.get(type[c]).id() : null;
+            if (id != null) {
+                int i = indexOfId(id);
+                type[c] = Math.max(0, i);
+                if (i < 0) {
+                    lostType.put(c, id);
+                } else {
+                    lostType.remove(c);
+                }
+            }
+        }
+        chParts.forEach((ch, ps) -> ps.forEach((pn, v) -> {
+            if (v[0] > 0 && v[0] < old.size()) {
+                v[0] = Math.max(0, indexOfId(old.get(v[0]).id()));
+            }
+        }));
+    }
+
+    /** Gobo page of the Image tool: the first visible row of entries. */
+    public int goboRow;
 
     /** The library index of a stable id (maker|model|mode), or -1. */
     public static int indexOfId(String id) {
@@ -1685,6 +1762,12 @@ public final class DeskEngine {
 
     /** A unit value for display: one decimal when the range is small (Zoom of a Sharpy), else whole. */
     public String unitText(int ch, int q, float pct) {
+        if (q == GOBO && ch >= 0 && ch < CHANNELS && !fixture(ch).gobos().isEmpty()) {
+            int gi = fixture(ch).goboAt(Math.round(pct * 255 / 100F));
+            if (gi >= 0) {
+                return fixture(ch).gobos().get(gi).name();
+            }
+        }
         double[] r = unitRange(ch, q);
         double v = pctToUnit(ch, q, pct);
         return r[1] - r[0] < 10 ? String.format("%.1f", v) : Long.toString(Math.round(v));
@@ -3732,6 +3815,7 @@ public final class DeskEngine {
             }
         } else {
             type[pickCh] = idx;
+            lostType.remove(pickCh);
             int over = overlapping(pickCh).length;
             message = "Chan " + (pickCh + 1) + ": " + fixture(pickCh).name()
                 + (over > 0 ? " (overlaps " + over + " channel" + (over == 1 ? "" : "s") + ")" : "");
@@ -4036,6 +4120,7 @@ public final class DeskEngine {
                 }
                 for (int ch : chans) {
                     type[ch] = hasNum ? n - 1 : (type[ch] + 1) % LIBRARY.size();
+                    lostType.remove(ch);
                 }
                 message = "Type " + (type[chans[0]] + 1) + ": " + fixture(chans[0]).full() + " (" + channelRange(chans) + ")";
             }
@@ -5602,6 +5687,7 @@ public final class DeskEngine {
     public int fadeTicks;
 
     public DeskEngine() {
+        ENGINES.add(this);
         releaseLevels();
         for (int i = 0; i < CHANNELS; i++) {
             patch[i] = i + 1;
@@ -6550,6 +6636,22 @@ public final class DeskEngine {
             }
             case 3 -> setParam(STROBE, u < 0.08 ? 0 : pu);
             case 4 -> {
+                FixtureType gft = selection.length > 0 ? fixture(selection[0]) : null;
+                if (gft != null && !gft.gobos().isEmpty()) {
+                    int rowsAll = (gft.gobos().size() + DeskLayout.GOBO_COLS - 1) / DeskLayout.GOBO_COLS, maxRow = Math.max(0, rowsAll - DeskLayout.GOBO_ROWS);
+                    goboRow = Math.max(0, Math.min(maxRow, goboRow));
+                    if (u >= DeskLayout.GOBO_BAR) {
+                        goboRow = Math.max(0, Math.min(maxRow, goboRow + (v >= 0.5 ? -1 : 1)));
+                        return;
+                    }
+                    int col = Math.min(DeskLayout.GOBO_COLS - 1, (int) (u / DeskLayout.GOBO_BAR * DeskLayout.GOBO_COLS));
+                    int gi = (goboRow + (v >= 0.5 ? 0 : 1)) * DeskLayout.GOBO_COLS + col;
+                    if (gi < gft.gobos().size()) {
+                        setParam(GOBO, gft.goboPercent(gi));
+                        message = "Gobo: " + gft.gobos().get(gi).name();
+                    }
+                    return;
+                }
                 int cols = DeskLayout.GOBO_SLOTS / 2;
                 int slot = Math.min(cols - 1, (int) (u * cols)) + (v >= 0.5 ? 0 : cols);
                 setParam(GOBO, Math.round(slot * 100F / (DeskLayout.GOBO_SLOTS - 1)));
@@ -13473,6 +13575,8 @@ public final class DeskEngine {
         for (int c = 0; c < CHANNELS; c++) {
             if (type[c] != 0) {
                 tid.putString(Integer.toString(c), fixture(c).id());
+            } else if (lostType.containsKey(c)) {
+                tid.putString(Integer.toString(c), lostType.get(c)); // a type the library lacks right now stays in the show
             }
         }
         tag.put("typeId", tid); // shows name the fixture type, the index above is only read when there is no id
@@ -13919,11 +14023,15 @@ public final class DeskEngine {
         copy(tag.getIntArray("patch"), patch);
         copy(tag.getIntArray("type"), type);
         missingTypes.clear();
+        lostType.clear();
         CompoundTag tid = tag.getCompound("typeId");
         for (String k : tid.getAllKeys()) {
             int c = Integer.parseInt(k);
             if (c >= 0 && c < CHANNELS) {
                 type[c] = resolveType(tid.getString(k), type[c]);
+                if (type[c] == 0 && !tid.getString(k).isEmpty() && indexOfId(tid.getString(k)) < 0) {
+                    lostType.put(c, tid.getString(k));
+                }
             }
         }
         encPage = tag.getInt("encPage");

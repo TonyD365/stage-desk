@@ -24,6 +24,9 @@ final class EngineTests8 {
             parsing();
             sixteenBit();
             shows();
+            gobos();
+            packs();
+            reload();
         } finally {
             DeskEngine.LIBRARY = saved;
         }
@@ -40,7 +43,7 @@ final class EngineTests8 {
             new FixtureProfiles.Source("builtin.json", "{\"maker\":\"Generic\",\"model\":\"Dimmer\",\"mode\":\"Intensity\",\"slots\":[\"intensity\"]}"),
             new FixtureProfiles.Source("list.json", "[{\"maker\":\"Zed\",\"model\":\"One\",\"slots\":[\"red\",\"green\",\"blue\"]},{\"maker\":\"Zed\"}]")));
         expect("FP1 a valid profile loads, a list holds several; bad ones are skipped, never thrown", r.profiles().size() == 2);
-        expect("FP1 skipped count " + r.skipped() + " (broken, no slots, unknown, all spare, duplicate, built-in id, bad list item)", r.skipped() == 7);
+        expect("FP1 skipped count " + r.skipped() + " (broken, no slots, unknown, all spare, built-in id, bad list item; the same profile twice counts once)", r.skipped() == 6);
         var t = r.profiles().get(0);
         expect("FP2 profiles are sorted by maker, model, mode: " + t.id(), t.id().equals("Acme|Beam|8ch") && r.profiles().get(1).maker().equals("Zed"));
         expect("FP3 slots map to parameters, spare is SPARE", t.slots()[0] == DeskEngine.PAN && t.slots()[3] == DeskEngine.SPARE && t.slots()[6] == DeskEngine.FOCUS && t.slots()[7] == DeskEngine.GOBOROT);
@@ -50,12 +53,22 @@ final class EngineTests8 {
         var ids = new java.util.HashSet<String>();
         DeskEngine.BUILTIN.forEach(b -> ids.add(b.id()));
         expect("FP5 the built-in library has unique ids", ids.size() == DeskEngine.BUILTIN.size());
-        var disc = FixtureProfiles.build(FixtureProfiles.discover(null, List.of()));
-        expect("FP6 the Extra Lights profiles that ship with the mod load without a skip: " + disc.profiles().size() + "/" + disc.skipped(), disc.profiles().size() == 3 && disc.skipped() == 0);
+        var disc = FixtureProfiles.build(bundled());
+        expect("FP6 the Extra Lights profiles that ship with the mod load without a skip: " + disc.profiles().size() + "/" + disc.skipped(), disc.profiles().size() == 4 && disc.skipped() == 0);
         var vip = disc.profiles().stream().filter(p -> p.mode().equals("10ch Extended")).findFirst().orElseThrow();
         expect("FP6 Mac VIP 10ch is INT RGB zoom pan tilt and three spare", vip.slots().length == 10 && vip.slots()[4] == DeskEngine.FOCUS && vip.slots()[9] == DeskEngine.SPARE && vip.fixtureId().equals("theatricalextralights:mac_vip"));
         var p29 = disc.profiles().stream().filter(p -> p.slots().length == 29).findFirst().orElseThrow();
         expect("FP6 the 29ch profile has 16-bit dimmer, pan and tilt", p29.hasFine(DeskEngine.INT) && p29.hasFine(DeskEngine.PAN) && p29.hasFine(DeskEngine.TILT) && !p29.hasFine(DeskEngine.RED));
+    }
+
+    private static FixtureProfiles.Found bundledFound() {
+        var f = new FixtureProfiles.Found();
+        FixtureProfiles.addBundled(f);
+        return f;
+    }
+
+    private static List<FixtureProfiles.Source> bundled() {
+        return bundledFound().sources;
     }
 
     private static void sixteenBit() {
@@ -121,5 +134,107 @@ final class EngineTests8 {
         DeskEngine e6 = new DeskEngine();
         e6.load(t5);
         expect("FS5 a part's type is also saved by id", e6.chParts.get(9).get(1)[0] == idx + 1 && e6.chParts.get(9).get(1)[1] == 33);
+    }
+
+    private static final String SPOT = "{\"maker\":\"Acme\",\"model\":\"Spot\",\"mode\":\"4ch\",\"slots\":[\"intensity\",\"gobo\",\"spare\",\"spare\"],"
+        + "\"gobos\":[{\"name\":\"Open\",\"range\":[0,20]},{\"name\":\"Stars\",\"range\":[21,60],\"image\":\"acme:stars\"},{\"name\":\"Ring\",\"value\":200,\"image\":\"ring\"}]}";
+
+    private static void gobos() {
+        var r = FixtureProfiles.build(List.of(new FixtureProfiles.Source("spot.json", SPOT),
+            new FixtureProfiles.Source("bad.json", "{\"maker\":\"Acme\",\"model\":\"Bad\",\"slots\":[\"gobo\"],\"gobos\":[{\"name\":\"X\",\"range\":[9,3]}]}")));
+        expect("GB1 a profile with a good gobo list loads and one with a backwards range is skipped", r.profiles().size() == 1 && r.skipped() == 1);
+        var ft = r.profiles().get(0);
+        expect("GB2 the entries are read, a bare picture name is in the stagedesk namespace", ft.gobos().size() == 3 && ft.gobos().get(2).image().equals("stagedesk:ring") && ft.gobos().get(1).hi() == 60);
+        expect("GB3 a DMX value selects its entry, a value between entries selects none", ft.goboAt(0) == 0 && ft.goboAt(21) == 1 && ft.goboAt(201) == 2 && ft.goboAt(203) == -1 && ft.goboAt(100) == -1);
+        boolean ok = true;
+        for (int i = 0; i < 3; i++) {
+            ok &= ft.goboAt(Math.round(ft.goboPercent(i) * 255 / 100F)) == i;
+        }
+        expect("GB4 picking an entry sends a DMX value inside its range", ok);
+        DeskEngine.LIBRARY = List.of(DeskEngine.BUILTIN.get(0), ft);
+        DeskEngine e = new DeskEngine();
+        e.type[0] = 1;
+        e.patch[0] = 1;
+        e.key("1");
+        e.key("ENTER");
+        e.mlTool(4, 0.30, 0.75); // second column, top row: Stars
+        e.tick();
+        int g = Byte.toUnsignedInt(e.dmxAll()[1]);
+        expect("GB5 tapping the Stars picture on the Image tool sends a value in its range: " + g, g >= 21 && g <= 60 && e.message.equals("Gobo: Stars"));
+        expect("GB6 the gobo's value shows as its name", e.unitText(0, DeskEngine.GOBO, 100F * g / 255).equals("Stars"));
+        var bm = FixtureProfiles.bake(readPng());
+        expect("GB7 a picture bakes into a 16 x 16 bitmap that is lit in the middle and dark in the corner", bm != null && (bm[8] & (1 << 7)) != 0 && (bm[0] & (1 << 15)) == 0);
+    }
+
+    private static byte[] readPng() {
+        try (var in = FixtureProfiles.class.getResourceAsStream("/assets/stagedesk/textures/stagedesk/gobos/open.png")) {
+            return in.readAllBytes();
+        } catch (java.io.IOException | RuntimeException ex) {
+            return new byte[0];
+        }
+    }
+
+    private static void packs() {
+        try {
+            java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("sdpack");
+            java.nio.file.Path folder = dir.resolve("packs").resolve("folderpack");
+            java.nio.file.Files.createDirectories(folder.resolve("assets/acme/stagedesk/fixtures"));
+            java.nio.file.Files.createDirectories(folder.resolve("assets/acme/textures/stagedesk/gobos"));
+            java.nio.file.Files.writeString(folder.resolve("assets/acme/stagedesk/fixtures/spot.json"), SPOT);
+            java.nio.file.Files.write(folder.resolve("assets/acme/textures/stagedesk/gobos/stars.png"), readPng());
+            java.nio.file.Files.writeString(folder.resolve("assets/acme/stagedesk/fixtures/broken.json"), "nope");
+            try (var zo = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(dir.resolve("packs").resolve("zippack.zip")))) {
+                zo.putNextEntry(new java.util.zip.ZipEntry("pack.mcmeta"));
+                zo.write("{\"pack\":{\"pack_format\":15,\"description\":\"t\"}}".getBytes());
+                zo.putNextEntry(new java.util.zip.ZipEntry("assets/zed/stagedesk/fixtures/one.json"));
+                zo.write("{\"maker\":\"Zed\",\"model\":\"One\",\"slots\":[\"red\",\"green\",\"blue\"]}".getBytes());
+                zo.putNextEntry(new java.util.zip.ZipEntry("assets/zed/textures/stagedesk/gobos/dot.png"));
+                zo.write(readPng());
+            }
+            java.nio.file.Files.writeString(dir.resolve("packs").resolve("notapack.zip"), "not a zip");
+            var f = new FixtureProfiles.Found();
+            FixtureProfiles.addConfig(dir, f);
+            // addConfig looks in <dir>/stagedesk/packs
+            expect("PK1 no packs are found outside config/stagedesk/packs", f.sources.isEmpty());
+            java.nio.file.Path cfg = dir.resolve("cfg");
+            java.nio.file.Files.createDirectories(cfg.resolve("stagedesk"));
+            java.nio.file.Files.move(dir.resolve("packs"), cfg.resolve("stagedesk").resolve("packs"));
+            java.nio.file.Files.createDirectories(cfg.resolve("stagedesk/fixtures"));
+            java.nio.file.Files.writeString(cfg.resolve("stagedesk/fixtures/quick.json"), "{\"maker\":\"Quick\",\"model\":\"Edit\",\"slots\":[\"intensity\"]}");
+            var found = new FixtureProfiles.Found();
+            FixtureProfiles.addConfig(cfg, found);
+            var res = FixtureProfiles.build(found.sources);
+            expect("PK2 a pack folder, a pack zip and the quick-edit folder are all read: " + res.profiles().size() + " profiles, " + res.skipped() + " skipped",
+                res.profiles().size() == 3 && res.skipped() == 2);
+            expect("PK3 the pictures of a folder pack and of a zip pack are found by namespace:name", found.pngs.containsKey("acme:stars") && found.pngs.containsKey("zed:dot"));
+        } catch (java.io.IOException ex) {
+            expect("PK0 the pack test could not make its files: " + ex, false);
+        }
+    }
+
+    private static void reload() {
+        var ft = FixtureProfiles.build(List.of(new FixtureProfiles.Source("good.json", GOOD))).profiles().get(0);
+        var spot = FixtureProfiles.build(List.of(new FixtureProfiles.Source("spot.json", SPOT))).profiles().get(0);
+        List<DeskEngine.FixtureType> lib = new java.util.ArrayList<>(DeskEngine.BUILTIN);
+        lib.add(ft);
+        lib.add(spot);
+        DeskEngine.setLibrary(List.copyOf(lib));
+        DeskEngine e = new DeskEngine();
+        e.type[2] = lib.size() - 2;
+        e.type[3] = lib.size() - 1;
+        e.type[4] = 14;
+        // the pack list changes: the Spot profile goes, another one is sorted in before Beam
+        var other = new DeskEngine.FixtureType("Aaa Zero", null, new int[] {DeskEngine.INT}, "Aaa", "Zero", "", null);
+        List<DeskEngine.FixtureType> lib2 = new java.util.ArrayList<>(DeskEngine.BUILTIN);
+        lib2.add(other);
+        lib2.add(ft);
+        DeskEngine.setLibrary(List.copyOf(lib2));
+        expect("RL1 after a resource reload a channel keeps its fixture (found by id)", e.fixture(2).id().equals("Acme|Beam|8ch") && e.type[4] == 14);
+        expect("RL2 a type that left the library is a Dimmer meanwhile", e.type[3] == 0);
+        CompoundTag t = new CompoundTag();
+        e.save(t, true);
+        expect("RL3 the show still names the missing type", t.getCompound("typeId").getString("3").equals("Acme|Spot|4ch"));
+        DeskEngine.setLibrary(List.copyOf(lib));
+        expect("RL4 when the pack comes back the channel gets its type back", e.fixture(3).id().equals("Acme|Spot|4ch") && e.fixture(2).id().equals("Acme|Beam|8ch"));
     }
 }
