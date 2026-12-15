@@ -1,0 +1,194 @@
+<h1>The desk surface: a tour of the SD-1</h1>
+<p>This chapter walks over the StageDesk SD-1 control by control, apart from the keypad, which has its own three chapters. You will learn where each part sits, how to place the desk in the world, how to operate it with the mouse, and what the faders, playback controls, wheel and network dropdown do. If you have used an ETC Eos console, the arrangement will look familiar. The larger SD-X desk runs the same software and is covered in a later chapter.</p>
+<figure><img src="../../images/wiki/doc-deck-whole.jpg" alt="The SD-1 placed in the world with its two monitors"><figcaption>The SD-1: deck in front, two monitors on stands behind it.</figcaption></figure>
+
+<h2>Overview and areas</h2>
+<p>The SD-1 is six blocks wide and two blocks deep, with the two monitors on stands behind the deck. From left to right the deck has five areas.</p>
+<table>
+<tr><th>Area</th><th>Where</th><th>What it is for</th></tr>
+<tr><td>Fader bank</td><td>Left, two rows</td><td>40 faders with a Select and a Bump button each. They control channels or submasters.</td></tr>
+<tr><td>Centre column</td><td>Between faders and keys</td><td>Fader selection wheel, Master button, master fader pair, Stop/Back, Go.</td></tr>
+<tr><td>Keypad</td><td>Right of the centre column</td><td>Upper band (displays, softkeys, functions), short named keys, and the lower band with targets, numbers and Enter.</td></tr>
+<tr><td>Level wheel</td><td>Recessed well on the palm rest, right</td><td>Raises and lowers the selected channels.</td></tr>
+<tr><td>Network dropdown</td><td>Bottom right of the palm rest</td><td>Chooses the DMX network the desk sends on.</td></tr>
+</table>
+<p>The two monitors are touch screens. The left one is monitor 1, the right one monitor 2. Both show the command line at the bottom. Monitor 2 also carries the softkey row and a fader status bar. At start, monitor 1 shows the Live Table (Tab 1) and monitor 2 the Playback Status Display, or PSD (Tab 2).</p>
+
+<h2>Placing and removing the desk</h2>
+<h3>Getting the block</h3>
+<p>The desk is in the creative tab <b>Theatrical: StageDesk</b> as <b>StageDesk SD-1 Lighting Console</b>. You can also type <code>/give @s stagedesk:sd1</code>. There is no crafting recipe. The mod needs Minecraft 1.20.1 with Fabric Loader, Fabric API, Theatrical and Architectury API.</p>
+<h3>Placing</h3>
+<p>Stand where you want the front-left corner and place the block on the floor. The block you place is that corner, and the desk grows six blocks to your right. It needs two blocks of depth for the deck, one more row behind for the monitors, and two blocks of headroom. Make sure the whole space is clear.</p>
+<h3>Breaking</h3>
+<p>Breaking any part removes the whole desk together with the show stored in it. Save the show to a file first. As a safety catch, the first left-click on the deck only shows a warning; a second left-click within one second breaks the desk. A left-click on a monitor never breaks anything, it clicks the screen.</p>
+<div class="warn">Losing a show by breaking the desk is the most expensive mistake you can make here. Use Save in the Browser, or press <kbd>Shift</kbd> then <kbd>Update</kbd> for a quick save, before you move a desk.</div>
+
+<h2>Clicking and aiming</h2>
+<h3>Right-click, reach and sight</h3>
+<p>Aim the crosshair at a control and right-click. You can reach up to 8 blocks, in any game mode. The first thing your line of sight meets must be the desk, so you cannot operate it through a wall.</p>
+<h3>Holding the button</h3>
+<p>Holding right-click repeats the click. The effect depends on what you aim at.</p>
+<table>
+<tr><th>Control</th><th>While held</th></tr>
+<tr><td>Faders, master pair, level wheel, encoders</td><td>Every repeat is applied. Sweep the crosshair along a fader to drag it.</td></tr>
+<tr><td>Keys, Select, Bump, Go, Stop/Back, fader selection wheel, dropdown, tabs, softkeys, list rows</td><td>Only one press. A repeat on the same control within 0.3 s is ignored. Release before you press it again.</td></tr>
+<tr><td>Channel tiles on a monitor</td><td>Sweep from one tile to another to select the range; the command line reads <code>Chan a Thru b</code>.</td></tr>
+</table>
+<h3>Mouse wheel and zoom</h3>
+<p>Scroll while aiming at a fader, the master pair, the level wheel, the fader selection wheel or a monitor list to adjust or scroll it. Hold the middle mouse button on the desk or a monitor to zoom in, and release to zoom out. Each accepted press makes a soft click.</p>
+<h3>The screen view</h3>
+<p><kbd>Shift</kbd> (your Minecraft sneak key) plus right-click on a monitor moves the camera square in front of both screens and frees the mouse pointer. Use it for dragging on the pan/tilt pad, colour chart and faders drawn on screen, and for typing on the command line. Press Escape on your keyboard to leave.</p>
+<h3>Typing with your own keyboard</h3>
+<p>Click the command line box on monitor 1, then type words. <code>Space</code> or <code>Enter</code> sends each word as a key press. This is the quickest way to long commands, and the only way to reach a few functions that have no physical key, as noted in this chapter. A word that is not a key gives an error with a suggestion, for example <code>Error: "thruu" is not a command. Do you mean "Thru"?</code></p>
+<pre class="cmd">chan 12 thru 14 at 5 enter</pre>
+<p>The screen shows <code>at</code> as <code>@</code>. These two things, typed words and the <code>@</code> sign, are the only differences from Eos.</p>
+
+<h2>Fader bank</h2>
+<figure class="small"><img src="../../images/wiki/doc-deck-faders-left.jpg" alt="Left half of the fader bank"><figcaption>Left half of the fader bank.</figcaption></figure>
+<figure class="small"><img src="../../images/wiki/doc-deck-faders-right.jpg" alt="Right half of the fader bank"><figcaption>Right half.</figcaption></figure>
+<p>The bank holds 40 faders in two rows. Faders 1 to 20 are on the far (back) row and 21 to 40 on the near (front) row. Each row is split into four groups of five, so you can find a fader by counting groups. Below each fader track there are two buttons: <b>Select</b>, the one nearer the track, and <b>Bump</b> with its LED, nearest to you. What the 40 faders control depends on the fader selection wheel.</p>
+
+<h3>Faders</h3>
+<p>The far end of the track is 100 %, the near end 0 %. Right-click a point on the track to jump there, hold and sweep to drag, or scroll for 5 % per notch. The crosshair readout shows the current value.</p>
+<ul>
+<li><b>Channel positions</b> of the wheel: fader <i>i</i> is a direct manual level for one channel. The desk combines it with the other levels of that channel by taking the highest. Readout: <code>Fader 3 (Chan 43): 75%</code>.</li>
+<li><b>Faders positions</b>: fader <i>n</i> is a submaster. Readout: <code>Fader 3: 75%</code>, where the number is the submaster number.</li>
+</ul>
+<p>Submasters are additive unless you make one inhibitive, in which case it limits its channels to the fader level instead of adding light. In the Submaster List (Tab 15) a submaster can also get a type such as Effect Rate, Effect Size, Rate Master or Effect Master. A Rate Master at 50 % runs cues at their recorded times, 100 % twice as fast, 0 % stops them.</p>
+<p>Position, colour and beam values in a submaster behave as latest-takes-precedence: raising the sub moves those parameters to its values, and they stay there when the fader returns to 0. Only intensity follows the fader. Pan and tilt never jump; each move glides, a full sweep taking about 1.5 s.</p>
+<p>If a submaster's level was set by a command, a macro or a Sneak rather than by hand, its Bump LED blinks until you move that fader, to show that the fader and the level disagree.</p>
+<div class="note">The PSD mini faders and the Faders display (Tab 28) follow the same page as the deck: page 2 (faders 41-80) only while the wheel is on Faders 41-80.</div>
+<p>Where levels from several places meet, intensity follows the highest: a channel at 40 % in the cue and 70 % on a submaster shows 70 %. Pulling the submaster down returns it to 40 %. This is why a fader that seems to do nothing is often simply lower than what the cue already gives.</p>
+<p>Common mistakes: expecting a channel position to record anything by itself (it is a level source until you record), and leaving a fader up before building a new cue, so that its light ends up stored in the cue. Before recording a clean look, run the bank down and check the Faders display. Related controls: the fader selection wheel, the Select and Bump buttons, and the Submaster List.</p>
+
+<h3>Select button</h3>
+<p>Pressing Select depends on the wheel position.</p>
+<ul>
+<li>Channel positions: the command line is cleared and the fader's channel is selected, shown as <code>Chan n</code>.</li>
+<li>Faders positions: the channels stored in that submaster are selected, <code>Sub n</code> appears on the command line and the message reads <code>Sub n: k ch selected</code>.</li>
+</ul>
+<p>Select also completes some commands typed first:</p>
+<pre class="cmd">Record  (then press Select 4)          stores the stage into submaster 4
+Sub 500  (then press Select 4)         puts submaster 500 on fader 4
+Color Palette 3  (then press Select 4) puts that palette on fader 4
+Cue 2 /  (then press Select 4)         loads cue list 2 on fader 4</pre>
+<p>Pressing <kbd>Shift</kbd> and then Select on a fader that carries loaded content takes the content off again. On a fader that carries a cue list, Select works as the list's second button (Stop/Back unless you change it) and <kbd>Shift</kbd> Select releases the list. To build a temporary list of palettes on an empty fader, type <code>load</code> on your keyboard, press that fader's Select, pick palettes on the Direct Selects, then press <kbd>Enter</kbd>.</p>
+<p>Readout: <code>Fader n select</code>.</p>
+<p>An example from building a show: you have set a warm wash by hand on channels 1 to 12. Press <kbd>Record</kbd>, then the Select button under fader 1. Later, to adjust it, press the same Select: the twelve channels come back as your selection, you change their level, and Record followed by Select asks you to replace or stores the new look, according to the message shown. Selecting from the fader saves you remembering which channels a sub holds.</p>
+
+<h3>Bump button and LED</h3>
+<ul>
+<li>Channel positions: toggles a flash of the channel at 100 %. Press again to release. Readout <code>Chan n flash</code>.</li>
+<li>Faders positions: toggles the submaster's bump, which plays it at 100 % wherever the fader is. Readout <code>Fader n bump</code>, with <code>: on</code> while latched. A submaster with bump times plays its envelope instead.</li>
+<li>Cue list fader: the list's first button (Go unless you change it).</li>
+</ul>
+<p>The Button column of the Submaster List changes what a submaster's Bump does: Bump, Solo (only its channels stay lit), Off, Assert, Group Select, Freeze (holds its effects), Release, FX On/Off, Mark NPs or Macro. The LED is bright yellow while a bump or flash is on; otherwise it is olive when its submaster holds channels and dark when it is empty.</p>
+<div class="warn">A bump is a toggle, not a momentary flash. If a channel stays at full after a press, press the same Bump again.</div>
+
+<h2>Fader selection wheel</h2>
+<figure class="small"><img src="../../images/wiki/doc-deck-playback.jpg" alt="Centre column with fader selection wheel, master button, master pair, Stop and Go"><figcaption>The centre column.</figcaption></figure>
+<p>The five-position knob at the far end of the centre column decides what the faders do.</p>
+<table>
+<tr><th>Position</th><th>The faders control</th></tr>
+<tr><td>Channels 1-40</td><td>channels 1 to 40</td></tr>
+<tr><td>Channels 41-80</td><td>channels 41 to 80</td></tr>
+<tr><td>Channels 81-120</td><td>channels 81 to 120</td></tr>
+<tr><td>Faders 1-40</td><td>submasters 1 to 40 (the starting position)</td></tr>
+<tr><td>Faders 41-80</td><td>submasters 41 to 80</td></tr>
+</table>
+<p>Right-click to step to the next position, wrapping from the last to the first; scroll to step either way. The message reads <code>Faders: &lt;position&gt;</code> and the readout <code>Fader selection wheel: Faders 1-40</code>. Five green LEDs beside the knob mark the position: the one nearest you is Faders 41-80, the farthest is Channels 1-40. The fader status bar at the bottom of monitor 2 lists what each fader holds in the current position.</p>
+<div class="warn">If your faders seem to have stopped working, look at the wheel first. A channel position moves single channels, not the submasters you expect.</div>
+<p>Changing the wheel does not move any light by itself and does not change what is stored. It only decides which forty things the handles and buttons speak to. A submaster left up keeps playing while you look at channel positions; you will not see its handle level on the deck until you turn back. A practical habit is to stay on Faders 1-40 during a show and use the channel positions only for focusing and fault finding, where a single fader per lamp is quicker than typing.</p>
+
+<h2>Master button</h2>
+<p>The button above the master pair is the console's Load button for the master playback. It loads a cue as <b>pending</b>, so that the next <kbd>Go</kbd> runs it, without changing the stage. The readout is <code>Load</code>.</p>
+<table>
+<tr><th>Line before the press</th><th>Result</th></tr>
+<tr><td>empty</td><td>loads the cue selected in the PSD</td></tr>
+<tr><td><code>Cue 5</code></td><td>loads cue 5</td></tr>
+<tr><td><code>Cue 2 /</code></td><td>puts cue list 2 on the master with its first cue pending</td></tr>
+<tr><td><code>Cue 5 Time 2</code></td><td>loads cue 5 to run once in 2 seconds</td></tr>
+</table>
+<p>The message is like <code>Loaded Cue 5 (pending)</code>. If there is nothing to load you get <code>Error: no cue to load</code>. Loading a cue is how you jump out of sequence without a visible change before the next Go.</p>
+
+<h2>Master fader pair</h2>
+<p>Below the Master button are two faders, A on the left and B on the right. Both start at 100. Move them like any fader; the readouts are <code>Master A (up): 100%</code> and <code>Master B (down): 100%</code>, with <code>manual</code> added during a manual crossfade. Together they let you run a cue by hand.</p>
+<h3>Manual crossfade</h3>
+<ol>
+<li>Pull both handles to 0. Nothing changes on stage yet.</li>
+<li>Press <kbd>Go</kbd>. Because both are at 0, the pending cue is prepared but held: the message is <code>Go Cue 1/2: Man</code>.</li>
+<li>Raise the handles. Handle A carries the channels that are getting brighter, and all moving light and colour values, from the old look to the new one. Handle B carries the channels that are getting dimmer.</li>
+<li>With both at 100 the cue is complete: <code>Cue 1/2 complete</code>, and it becomes the current cue.</li>
+</ol>
+<p>You can also take over a timed fade: pull both handles to 0 while it runs, and the handles carry on from that point (<code>Man: the master faders took over Cue 2</code>). Moving only one handle during a timed fade just changes its own value. While a manual fade is in progress, Go does not fire another cue, and Stop/Back cancels it.</p>
+<div class="warn">Handles left at 0 after a show turn every later Go into a manual cue that seems to do nothing. Return both to 100.</div>
+
+<h2>Stop/Back</h2>
+<p>The key below the master pair, marked with a white bar. Its readout is <code>Stop/Back</code>.</p>
+<ul>
+<li>While a fade is running: the fade is held where it is (<code>Fade held</code>). Press <kbd>Go</kbd> to resume it.</li>
+<li>While held, or when nothing is fading: goes back one cue in the back time, 1 second by default (<code>Back to Cue 1/1</code>).</li>
+<li>With no earlier cue: by default fades to Cue Out, taking intensities to 0 (<code>Back: Cue Out</code>). Cue list properties can change this.</li>
+<li>During a manual crossfade: cancels it (<code>Manual crossfade cancelled</code>).</li>
+</ul>
+<p><kbd>Shift</kbd> then Stop/Back cuts back one cue in no time.</p>
+
+<h2>Go</h2>
+<p>The key at the near end of the column. It runs the pending cue with that cue's own times, and the message reads <code>Go Cue 1/2</code> (list 1, cue 2). The <code>&gt;</code> on the key turns green while a fade runs.</p>
+<ul>
+<li>After a held fade, Go resumes it (<code>Go: resumed Cue 1/2</code>).</li>
+<li>With nothing pending you get <code>No pending cue</code>, unless the list is set to go to Cue Out or release after its last cue.</li>
+<li><kbd>Shift</kbd> then Go runs the pending cue in no time (cut).</li>
+<li><kbd>Shift</kbd> then <kbd>Next</kbd> and <kbd>Shift</kbd> then <kbd>Last</kbd> are keypad versions of Go and Stop/Back that keep your channel selection.</li>
+</ul>
+<p>Go acts on the cue list of the master playback. Cue lists on faders have their own buttons.</p>
+<p>Pressing Go again while a fade is still running starts the next cue from wherever the light is at that moment, so a quick double press skips ahead. The 0.3 second guard only protects against a held mouse button, not against two deliberate clicks. In a performance, keep the crosshair on Go, watch the PSD for the pending cue name, and click once per cue.</p>
+
+<h2>Level wheel</h2>
+<figure class="small"><img src="../../images/wiki/doc-deck-wheel.jpg" alt="The level wheel in its well"><figcaption>The level wheel.</figcaption></figure>
+<p>The ribbed drum in the palm rest raises or lowers the intensity of the selected channels. Scroll for 2 % per notch. You can also right-click: the half farther from you raises, the nearer half lowers, and the farther from the middle you aim, the larger the step. Holding repeats.</p>
+<p>Every selected channel moves from its current level by the same step, staying between 0 and 100, and becomes a manual value. The message reads <code>Wheel: 5 ch @ 60</code>, the level being the first channel's. The readout shows the selection, for example <code>Level wheel: Chan 1-10 @ 50</code>, or <code>Level wheel: no channels selected</code>. The <kbd>+%</kbd> and <kbd>-%</kbd> keys do the same in steps of 10.</p>
+<div class="warn">The wheel does nothing without a selection. Select channels first, for example with <kbd>1</kbd> <kbd>Thru</kbd> <kbd>5</kbd> <kbd>Enter</kbd>.</div>
+
+<h2>Grand Master and Blackout</h2>
+<p>The <b>Grand Master</b> scales the whole output, and <b>Blackout</b> takes all intensity to 0 until you switch it off. Channels patched as GM Exempt ignore both. The SD-1 deck has no physical fader or key for either, and they are not on any softkey page. Use the computer keyboard on the command line:</p>
+<pre class="cmd">gm-        Grand Master down 10 %
+gm+        Grand Master up 10 %
+bo         Blackout on or off</pre>
+<p>The messages are <code>Grand Master 90%</code>, <code>Blackout</code> and <code>Blackout off</code>. The master strip at the bottom of the PSD shows <code>GM 100%</code> and a red <code>BLACKOUT</code>, so check it whenever a patched rig stays dark.</p>
+
+<h2>Network dropdown</h2>
+<p>The dark bar at the bottom right of the palm rest reads <code>DMX: &lt;network&gt;</code> or <code>DMX: none</code>, with a <code>v</code> arrow that turns into <code>^</code> when open. Until you choose a network, nothing leaves the desk.</p>
+<ol>
+<li>Right-click the bar. The list opens upward over the deck, showing up to eight networks you may send on (public ones and those where you hold the send role). The message says <code>Pick a DMX network</code>.</li>
+<li>Right-click a row. The message says <code>Output network: &lt;name&gt;</code> and the list closes.</li>
+</ol>
+<p>Errors: <code>No DMX network you can send on</code> means you need to create a public network or be given the send role; <code>Error: you can't send on that network</code> means your permission does not cover the row you chose. Right-click the bar again to close the list without choosing.</p>
+<p>The desk sends from the server, even when no player is nearby. It drives one universe of the network at a time; change it by typing <code>univ+</code> or <code>univ-</code> on the keyboard (universes 1 to 64).</p>
+
+<h2>Crosshair readouts</h2>
+<p>Aim at a control and a gold text appears below the crosshair naming it. It disappears when the game HUD is hidden (F1).</p>
+<table>
+<tr><th>You aim at</th><th>Readout</th></tr>
+<tr><td>Deck fader</td><td><code>Fader 3 (Chan 43): 75%</code> or <code>Fader 3: 75%</code></td></tr>
+<tr><td>Select button</td><td><code>Fader 3 select</code></td></tr>
+<tr><td>Bump button</td><td><code>Fader 3 bump</code> (<code>: on</code>) or <code>Chan 43 flash</code></td></tr>
+<tr><td>Fader selection wheel</td><td><code>Fader selection wheel: Faders 1-40</code></td></tr>
+<tr><td>Master fader A or B</td><td><code>Master A (up): 100%</code>, <code>Master B (down): 100%</code></td></tr>
+<tr><td>Master button, Stop/Back, Go</td><td><code>Load</code>, <code>Stop/Back</code>, <code>Go</code></td></tr>
+<tr><td>Level wheel</td><td><code>Level wheel: Chan 1-10 @ 50</code></td></tr>
+<tr><td>Keypad key</td><td><code>Key: Record</code> (its printed name)</td></tr>
+<tr><td>Network bar or row</td><td><code>DMX network: &lt;name&gt;</code>, <code>Use network: &lt;name&gt;</code></td></tr>
+<tr><td>Channel tile on a monitor</td><td><code>Chan 3: 75</code></td></tr>
+<tr><td>Softkey on monitor 2</td><td><code>Softkey: High</code></td></tr>
+<tr><td>Tabs and lists</td><td><code>Tab: &lt;name&gt;</code>, <code>Close tab</code>, <code>List (scroll to move)</code></td></tr>
+</table>
+
+<h2>Try it: a submaster and a two-cue fade</h2>
+<ol>
+<li>Pick a network, then patch with <kbd>Address Patch</kbd>, <kbd>1</kbd> <kbd>Thru</kbd> <kbd>5</kbd> <kbd>At</kbd> <kbd>1</kbd> <kbd>Enter</kbd>, and press <kbd>Live</kbd>.</li>
+<li>Check the wheel is on Faders 1-40. Type <kbd>1</kbd> <kbd>Thru</kbd> <kbd>5</kbd> <kbd>At</kbd> <kbd>Full</kbd> <kbd>Enter</kbd>, then <kbd>Record</kbd> and the Select button under fader 1.</li>
+<li>Run <kbd>Sneak</kbd> <kbd>Enter</kbd> to release, then push fader 1 up. The channels follow it.</li>
+<li>Store two looks: <code>1 Thru 5 @ 50 Enter</code>, <code>Record Cue 1 Enter</code>, <code>1 Thru 5 @ Full Enter</code>, <code>Record Cue 2 Time 5 Enter</code>, then <code>Sneak Enter</code>.</li>
+<li>Press Go twice. During cue 2's fade press Stop/Back to hold it, then Go to finish it.</li>
+</ol>

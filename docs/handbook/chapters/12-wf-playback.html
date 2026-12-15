@@ -1,0 +1,211 @@
+<h1>Complete workflow: playback and performance</h1>
+<p>Programming gives you looks; playback turns them into a performance. This chapter covers cues and their times, running a cue list, submaster faders, effects, macros, snapshots and magic sheets.</p>
+
+<h2>Record your first cues</h2>
+<p>A cue is a snapshot of the whole stage, stored with fade times. Recording never changes what you see.</p>
+<ol>
+<li><kbd>1</kbd> <kbd>Thru</kbd> <kbd>1</kbd> <kbd>0</kbd> <kbd>At</kbd> <kbd>3</kbd> <kbd>0</kbd> <kbd>Enter</kbd>.</li>
+<li><kbd>Record</kbd> <kbd>Cue</kbd> <kbd>1</kbd> <kbd>Enter</kbd>. The message starts <code>Recorded Cue 1/1</code>, meaning list 1, cue 1. The PSD on monitor 2 gains a row.</li>
+<li>Change the stage and <kbd>Record</kbd> <kbd>Cue</kbd> <kbd>2</kbd> <kbd>Enter</kbd>.</li>
+</ol>
+<p>A new cue takes a default fade of 3 seconds. Recording onto an existing number answers <code>Cue 1/1 exists: [Enter] to replace</code>.</p>
+<h3>Track or cue only</h3>
+<p>Lists track by default: a value stays in force until a later cue changes it. So if you raise channel 5 in cue 2 and update it, cue 3 and later inherit the change unless they set channel 5 themselves. Press <kbd>Q Only Track</kbd> on an empty line to switch to cue-only mode, or add it to one command, for example <code>Record Cue 4 Cue Only Enter</code>. The PSD header shows <code>Tracking</code> or <code>Cue Only</code>.</p>
+
+<h2>Set timing</h2>
+<table>
+<tr><th>Keys</th><th>Meaning</th></tr>
+<tr><td><code>Record Cue 5 Time 3 Enter</code></td><td>3 s fade</td></tr>
+<tr><td><code>Record Cue 5 Time 3 / 6 Enter</code></td><td>3 s up, 6 s down</td></tr>
+<tr><td><code>Cue 5 Time 8 Enter</code></td><td>change the time later</td></tr>
+<tr><td><code>Cue 5 Delay 2 Enter</code></td><td>wait 2 s before fading</td></tr>
+<tr><td><code>Cue 5 Part 1 Time 8 Enter</code></td><td>time for one part of a cue</td></tr>
+<tr><td><code>Cue 3 Follow 10 Enter</code></td><td>run the next cue 10 s after this one starts</td></tr>
+<tr><td><code>Cue 3 Hang 2 Enter</code></td><td>run the next cue 2 s after this one finishes</td></tr>
+</table>
+<p><kbd>Delay</kbd> after <kbd>Shift</kbd> writes <code>Follow</code>; doing it again swaps to <code>Hang</code>. Focus, colour and beam can have their own times, which show in their PSD columns.</p>
+<h3>Cue options</h3>
+<ul>
+<li><kbd>Block</kbd>: <code>Cue 5 Block Enter</code> stops tracked changes from earlier cues passing through cue 5.</li>
+<li><kbd>Assert</kbd>: <code>Cue 5 Assert Enter</code> replays values even when unchanged.</li>
+<li><kbd>Mark</kbd>: <code>Cue 5 Mark Enter</code> moves fixtures to their new position in the dark beforehand.</li>
+<li><code>Cue 5 Label Enter</code> names it; the name shows in the PSD.</li>
+<li><code>Cue 5 Curve 3 Enter</code> applies a fade curve.</li>
+</ul>
+
+<h2>Run the cue list</h2>
+<ol>
+<li>Release leftover manual data: <code>Sneak Enter</code>.</li>
+<li>Clear the stage: <code>Go To Cue Out Enter</code> (the <kbd>Go To Cue</kbd> key starts the line).</li>
+<li>Press <strong>Go</strong>. The message reads <code>Go Cue 1/1</code>. The current cue turns green in the PSD, the next cue yellow.</li>
+<li>Press <strong>Go</strong> again for each cue.</li>
+<li>Press <strong>Stop/Back</strong> during a fade to hold it (<code>Fade held</code>). <strong>Go</strong> resumes it. Pressing Stop/Back again, or with no fade, goes back one cue in 1 s.</li>
+</ol>
+<figure><img src="../../images/wiki/doc-psd-split.jpg" alt=""><figcaption>Split PSD with a status panel and cue list.</figcaption></figure>
+<h3>Jump to a cue</h3>
+<p><code>Go To Cue 5 Enter</code> plays cue 5 from wherever you are, in the Go To Cue time of 5 s by default. Add a time, <code>Go To Cue 5 Time 1 Enter</code>. To play cue 5 of list 2 type <code>Go To Cue 2 / 5 Enter</code>. Note that <code>Cue 5 Enter</code> only selects the cue for editing.</p>
+<h3>Cut instead of fade</h3>
+<p><kbd>Shift</kbd> then <strong>Go</strong> runs the next cue in no time. <kbd>Shift</kbd> then <strong>Stop/Back</strong> cuts back.</p>
+<h3>Fade by hand</h3>
+<ol>
+<li>With no fade running, pull master handle A to 0, then B to 0. The desk loads the next cue and says <code>Manual crossfade to Cue 1/2</code>.</li>
+<li>Raise the handles. A moves what goes up, B moves what goes down.</li>
+<li>With both at full the message reads <code>Cue 1/2 complete</code>.</li>
+</ol>
+<h3>Set real-time triggers</h3>
+<p>Show Control (<code>Tab 11</code>) lets a cue fire at a Minecraft time of day. Tap a cue row to step through off, morning (06:00), noon, dusk, night, midnight and dawn. The cue goes when the day time passes that point, and the time appears in the PSD's Timecode column.</p>
+
+<h2>Edit cues safely</h2>
+<p>Change a level with the cue playing, then <kbd>Update</kbd> <kbd>Enter</kbd> to write it into the current cue. <code>Update Q Only Enter</code> keeps the change from tracking forward. <code>Update Trace Enter</code> sends it back to the cue it was tracked from. To change a cue that is not playing, use <code>Recall From</code> (see the advanced chapter) or Blind. <code>Delete Cue 5 Enter Enter</code> removes a cue; the second <kbd>Enter</kbd> confirms.</p>
+
+<h2>Submaster faders</h2>
+<p>A submaster holds levels on a physical fader, for things you want to ride by hand such as houselights or a special.</p>
+<ol>
+<li>Turn the fader selection wheel to <em>Faders 1-40</em>; its LEDs show the position.</li>
+<li><code>1 Thru 10 @ 60 Enter</code>.</li>
+<li><kbd>Record</kbd> <kbd>Sub</kbd> <kbd>1</kbd> <kbd>Enter</kbd>. Or press <kbd>Record</kbd> and then the Select button under fader 1.</li>
+<li><code>Sneak Enter</code>, then raise fader 1. The channels follow it.</li>
+<li>Press its Bump button to flash the content at 100 %.</li>
+</ol>
+<p><code>Sub 1 @ 50 Enter</code> sets it from the keypad and <code>Sub 1 Label Enter</code> names it. Additive subs (the default) add to the stage; Fader Config (<code>Tab 36</code>) can make one inhibitive, so it limits its channels instead. Bump can be Flash, Solo or Off. Faders also offer types in the Sub List: Effect Rate, Effect Size, Rate Master and Effect Master. With a Rate Master, 50 % keeps cue times, 100 % runs twice as fast and 0 % stops the fade.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab15.jpg" alt=""><figcaption>The Submasters list.</figcaption></figure>
+
+<h2>Effects</h2>
+<p>Six effects come ready. Effect 1 is a sine on intensity, effect 2 a pan circle, effect 3 a step chase, effect 4 a colour step, effect 5 a ramp and effect 6 a fast square.</p>
+<ol>
+<li><code>Group 2 Effect 2 Enter</code>. The movers circle.</li>
+<li>Check it in Effect Status (<code>Tab 6</code>): one row per running effect with channels, rate and size.</li>
+<li>Change its shape in the Effects display (<code>Tab 13</code>) by tapping Size (steps of 25 %), Cycle (0.5 to 8 s) or Steps (2 to 8).</li>
+<li><code>Effect 2 Out Enter</code> stops it. Tapping its Effect Status row does the same.</li>
+</ol>
+<p>Record a cue while an effect runs and the cue stores its own copy, so editing the library effect later does not alter the cue. A cue that does not mention it stops it, unless it has the Continuous Run attribute. To design your own, type <code>Effect 7 Enter</code> with nothing selected, which opens the editor; <code>{Done}</code> leaves it.</p>
+<h3>Tap a tempo</h3>
+<p>For a chase that follows music, <code>Effect 3 Learn Time Enter</code>, then tap <kbd>Enter</kbd> on the beat. The average of the last taps sets the BPM; <kbd>Learn</kbd> ends it.</p>
+
+<h2>Macros</h2>
+<p>A macro replays a sequence of key presses.</p>
+<ol>
+<li><kbd>Learn</kbd> <kbd>1</kbd> <kbd>Enter</kbd>. Recording starts.</li>
+<li>Press the keys: <kbd>Go To Cue</kbd> <kbd>Out</kbd> <kbd>Enter</kbd>.</li>
+<li><kbd>Learn</kbd> again. The message reads <code>Macro 1 learned</code> with the key count.</li>
+<li>Run it with <code>Macro 1 Enter</code>, or tap its row in the Macros display (<code>Tab 18</code>).</li>
+</ol>
+<p>A cue can run one: <code>Cue 5 Execute Macro 1 Enter</code>.</p>
+
+<h2>Snapshots</h2>
+<p>A snapshot restores what your screens show. Arrange both monitors the way you like for focusing, then open Snapshots (<code>Tab 19</code>) and tap the <code>+ New snapshot</code> row. Make a second layout for running the show. Tap a row to switch. <code>Record Snapshot 2 {Faders} {Encoders} {Direct Selects} Enter</code> also saves the fader page, encoder page and Direct Select banks.</p>
+
+<h2>Magic sheets</h2>
+<p>A magic sheet is a touch panel you draw yourself, usually a stage plan with buttons.</p>
+<ol>
+<li><code>Magic Sheet 2 Enter</code> opens a new empty sheet (sheet 1 holds every channel). The {Magic Sheet} softkey or typed words both work.</li>
+<li>Tap the title to switch edit mode on; it turns gold.</li>
+<li>Type <code>Group 1</code> and tap a cell. A group button appears.</li>
+<li>Repeat with <code>Color Palette 1</code>, <code>Cue 4</code> or <code>Sub 1</code>.</li>
+<li>Or run <code>Quick Layout Enter</code> to place every group, palette, preset, macro, snapshot and sub with content.</li>
+<li>Tap the title again to leave edit mode. Taps now run the objects.</li>
+</ol>
+<figure><img src="../../images/wiki/doc-magic-sheet.jpg" alt=""><figcaption>A magic sheet with its objects.</figcaption></figure>
+<p>To move an object, tap it in edit mode and tap an empty cell. <kbd>Delete</kbd> and a tap removes it. <code>Obj Color</code>, <code>Obj Shape</code> and <code>Obj Size</code> change its look.</p>
+
+<h2>A tracking example</h2>
+<p>Tracking confuses almost everyone the first time, so walk through it. Record these three cues on an empty list.</p>
+<pre class="cmd">1 Thru 10 @ 50 Enter
+Record Cue 1 Enter
+1 Thru 5 @ 80 Enter
+Record Cue 2 Enter
+6 Thru 10 @ Out Enter
+Record Cue 3 Enter</pre>
+<table>
+<tr><th>Channels</th><th>Cue 1</th><th>Cue 2</th><th>Cue 3</th></tr>
+<tr><td>1 to 5</td><td>50</td><td>80 (changed)</td><td>80 (tracked)</td></tr>
+<tr><td>6 to 10</td><td>50</td><td>50 (tracked)</td><td>0 (changed)</td></tr>
+</table>
+<p>Cue 3 never mentioned channels 1 to 5, yet they remain at 80 because the value tracks through. Now go back to cue 1, change channel 2 to 20 and run <code>Update</code>. Cue 2 still says 80 for channel 2 because cue 2 set it itself, but any channel cue 2 left alone would follow the change. The PSD and the magenta numbers in the Live Table tell you which values are tracked.</p>
+<h3>Stop a change tracking</h3>
+<p>Block cue 3 to freeze its values: <code>Cue 3 Block Enter</code>. A blocked value shows white in Blind. Or record a one-off change with <code>Update Q Only Enter</code>, which writes it into this cue and restores the old value in the next.</p>
+
+<h2>Cue parts</h2>
+<p>A part splits one cue into groups with their own timing, so that a single Go can make the wash fade slowly while the movers snap. Select the channels for part 1, then record the part and time it.</p>
+<pre class="cmd">1 Thru 10 Record Cue 6 Part 1 Enter
+11 Thru 12 Record Cue 6 Part 2 Enter
+Cue 6 Part 1 Time 8 Enter
+Cue 6 Part 2 Time 1 Enter</pre>
+<p>A cue with parts shows <code>P</code> in the PSD's MBAP column.</p>
+
+<h2>More than one cue list</h2>
+<p>Write a list and cue as <code>list / cue</code>. <code>Record Cue 2 / 1 Enter</code> puts a cue into list 2. The Cue List Index shows all lists on top and the cues of the chosen one below; press <kbd>Cue</kbd> twice to open it. Use a second list for something that runs independently, such as an ambient background or a sequence for one area.</p>
+<p>A list can be restricted to some channels. <code>1 Thru 20 Record Partition 1 Enter</code> defines a partition and <code>Cue 2 / Partition 1 Enter</code> attaches list 2 to it; the list then records and plays only those channels. <code>Cue 2 / Solo Mode Enter</code> pulls a list aside while you work, and Go To Cue Out leaves it running.</p>
+
+<h2>Play a list from a fader</h2>
+<p>A temporary list built from palettes is useful for unplanned moments, such as a choice of looks during a rehearsal. Press <kbd>Load</kbd>, then the button of an empty fader, then tap presets or palettes on the Direct Selects and press <kbd>Enter</kbd>. The fader gets one cue per item, played with its Go and Stop/Back. The command form is <code>Fader 10 Preset 1 Preset 2 Color Palette 3 Enter</code>. Shift and Load unloads it and deletes the list.</p>
+
+<h2>Link and scenes</h2>
+<p><code>Cue 5 Link 8 Enter</code> makes cue 8 the one that follows cue 5, which is how you jump back to a repeated section. A scene names a block of cues in the PSD: <code>Cue 10 Scene Enter</code> starts one and <code>Cue 19 Scene End Enter</code> ends it. On a long show this makes the list far easier to read.</p>
+
+<h2>Notes and labels for the operator</h2>
+<p>Name every cue with what triggers it, for example <em>Door closes</em>. <code>Cue 5 Label Enter</code> opens the keyboard on monitor 1. <code>Cue 5 Note Enter</code> stores a longer note. A clear label in the PSD is what lets another person run your show.</p>
+
+<h2>Rates and masters</h2>
+<p><code>Cue 5 Rate 200 Enter</code> scales all the times of cue 5 by 200 %, without rewriting each number. For live control, give a sub the Rate Master type in the Sub List and ride it during a scene that depends on an actor's pace. Raise it above 50 % to hurry, lower it to drag, and at 0 the fades stop.</p>
+<p>The Grand Master fader on the deck scales all intensity (except channels marked {GM Exempt} in Patch). The PSD shows <code>GM 100%</code>; if your whole stage is dim, look there first.</p>
+
+<h2>Running the show: a habit that works</h2>
+<ol>
+<li>Before the house opens, <code>Sneak Enter</code> and <code>Go To Cue Out Enter</code> so nothing is left over.</li>
+<li>Run the preset cue and watch the PSD settle.</li>
+<li>During the show, keep your eyes on the next cue shown in yellow.</li>
+<li>Press Go once. If you press it early, Stop/Back holds it and a second press returns one cue.</li>
+<li>Do not edit in Live during a performance. If something needs fixing, do it in Blind.</li>
+</ol>
+<h3>What Stop/Back does in each state</h3>
+<table>
+<tr><th>State</th><th>Result</th></tr>
+<tr><td>a fade is running</td><td>fade held; Go resumes it</td></tr>
+<tr><td>held or idle</td><td>back one cue over 1 s</td></tr>
+<tr><td>no previous cue</td><td>message <code>No previous cue</code></td></tr>
+<tr><td>with <kbd>Shift</kbd></td><td>cut back with no time</td></tr>
+</table>
+
+<h2>Submaster details worth knowing</h2>
+<p>The Submasters display (<code>Tab 15</code>) has more than a level. Each row also shows a mode, priority, whether it is HTP or LTP, and whether it is exclusive.</p>
+<table>
+<tr><th>Column</th><th>Meaning</th></tr>
+<tr><td>Mode</td><td>Additive adds its levels; Inhibitive limits its channels</td></tr>
+<tr><td>HTP / LTP</td><td>highest level wins, or the latest change wins</td></tr>
+<tr><td>Ex</td><td>Exclusive: holds its channels against cues and manual control (only Park beats it)</td></tr>
+<tr><td>NoRec</td><td>its output is not recorded into cues</td></tr>
+<tr><td>NoGM</td><td>the Grand Master does not affect it</td></tr>
+<tr><td>Button</td><td>what the Bump does: Bump, Solo, Off, Assert, Grp Sel, Freeze, Release and more</td></tr>
+</table>
+<p>A record of a cue includes the output of subs that are not excluded, so lower your working subs before recording, or set NoRec on the ones you use as work light. Forgetting this is the usual reason a cue comes out brighter than expected.</p>
+<p>A submaster that carries positions or colours moves them when raised, and they remain where they are after you bring the fader down. Only intensity follows the fader. The next cue or submaster that sets the same parameter moves it on.</p>
+<p>The desk has 80 subs on 40 physical faders across two pages; turn the fader selection wheel to <em>Faders 41-80</em> for the second page. Up to 999 subs can exist, and any of them can be loaded on a fader from the list.</p>
+
+<h2>Build a chase in the effect editor</h2>
+<p><code>Effect 7 Enter</code> with nothing selected creates effect 7 and opens the editor. For a step chart, each row is one step.</p>
+<pre class="cmd">Step 1 Chan 1 Param 0 Step Time 0.5 On State 100 Off State 0 Enter
+Step 2 Chan 2 Param 0 Step Time 0.5 On State 100 Off State 0 Enter
+Step 3 Chan 3 Param 0 Step Time 0.5 On State 100 Off State 0 Enter</pre>
+<p>Here <code>Chan</code> is the position of the channel inside the effect, not a patch channel: 1 means the first channel you run it on. Param 0 is intensity. Then press {Done} and run it on three lamps with <code>1 Thru 3 Effect 7 Enter</code>. To change the speed live, <code>Effect 7 BPM 120 Enter</code> (step-based effects only).</p>
+<p>The other types are Absolute, which moves a parameter through set values or palettes, and Relative, which adds a wave to the values the lamps already hold. Relative effects are the easiest to drop into a cue because they respect what is underneath: a sine of intensity on a 60 % wash breathes around 60 %.</p>
+
+<h2>Timing tools for tricky moments</h2>
+<ul>
+<li><code>Cue 5 Time Disable Enter</code> makes a cue a cut, shown as TD in the PSD.</li>
+<li><code>Cue 5 Time Manual Enter</code> hands the fade to the master faders, so you run it by eye.</li>
+<li><code>Go To Cue 6 Moves Only Enter</code> plays only the channels the cue moves.</li>
+<li><code>Go To Cue 6 Use Marks Enter</code> sets marked channels' positions first.</li>
+<li><code>Cue 5 AF/MF Enter</code> makes every parameter fade, not only intensity.</li>
+</ul>
+
+<h2>Macros that save time</h2>
+<p>Good macros are short and do one thing. Some worth recording on every show:</p>
+<table>
+<tr><th>Macro</th><th>Keys to learn</th><th>Use</th></tr>
+<tr><td>Reset</td><td>Go To Cue Out</td><td>start of show</td></tr>
+<tr><td>Clear up</td><td>Sneak Enter</td><td>after focusing</td></tr>
+<tr><td>Work light</td><td>Sub 1 @ Full Enter</td><td>between scenes</td></tr>
+<tr><td>Live view</td><td>Tab 1 Enter</td><td>back to the channels</td></tr>
+</table>
+<p>The macro records keys exactly as you press them, so go slowly and do not press extra keys. If you make a mistake, learn the same number again to replace it.</p>

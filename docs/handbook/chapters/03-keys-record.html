@@ -1,0 +1,322 @@
+<h1>Keys for recording and cues</h1>
+<p>The keys in this chapter store looks, shape cues and fetch data back. Most of them put a word on the command line and wait for numbers and <kbd>Enter</kbd>. A cue is a stored look with times. StageDesk tracks: a value you set in one cue stays in the following cues until something changes it.</p>
+
+<h2>Storing</h2>
+<h3><kbd>Record</kbd></h3>
+<p>Top row of the first group of the lower band. Stores the present look into a cue, group, submaster, palette, preset or snapshot.</p>
+<h4>Cues</h4>
+<pre class="cmd">Record Cue 5 Enter                 store as cue 5
+Record 5 Enter                     the word Cue may be left out
+Record Enter                       the next free cue number
+Record Next Enter                  the same, spelled out
+Record Cue 2 / 5 Enter             cue 5 of list 2
+Record Cue 4 + 6 Enter             two cues at once
+Record Cue 5 Time 3 / 5 Enter      with up and down times
+1 Thru 5 Record Cue 4 Enter        selective: only those channels
+1 Thru 5 Color Palette Record Cue 4 Enter   only their colour
+- Color Palette Record Cue 4 Enter everything except colour</pre>
+<p>A new cue takes the default times from Setup (3 s). Recording over an existing cue asks first: <code>Cue 1/5 exists: [Enter] to replace</code>. If you list several cues and some exist, you are asked once. Effects running on stage are recorded into the cue, as is the output of submasters that are not excluded from recording. Record ends the channel selection; the next manual action with no channels brings it back.</p>
+<h4>Other targets</h4>
+<pre class="cmd">1 Thru 5 Record Group 1 Enter
+Record Sub 3 Enter
+1 Thru 3 Record Color Palette 2 Enter
+Record Intensity Palette 1 Enter
+Record Focus Palette Next Enter
+Record Preset 4 Enter
+Record Snapshot 1 Enter</pre>
+<p>A group recorded with no channels takes every channel that is not at its default. Recording an existing group asks <code>Group 1 exists: [Enter] to replace</code>. Messages are like <code>Recorded Group 1 (5 ch)</code> and <code>Recorded Sub 3 (5 ch)</code>. With <code>Record</code> alone on the line, a fader's Select button records straight into that submaster.</p>
+<h4>Common mistakes</h4>
+<ul>
+<li>Recording a cue while Highlight or a bumped sub is on: the output is what gets stored.</li>
+<li>Adding <code>Label</code> to the same line. Record first, then use the <kbd>Label</kbd> key.</li>
+<li>Forgetting that later cues track the new values. See <kbd>Q Only</kbd> and <kbd>Block</kbd>.</li>
+</ul>
+<p><kbd>Record</kbd> pressed twice becomes <kbd>Record Only</kbd>.</p>
+<figure class="small"><img src="../../images/wiki/doc-cl-record.jpg" alt="Command line after recording"><figcaption>A Record command and its result.</figcaption></figure>
+<h4>A worked example</h4>
+<p>You want a blue night state as cue 10, fading in over six seconds. Select the wash, give it a level and colour, then type <code>Record Cue 1 0 Time 6 Enter</code>. Now run <code>Sneak Enter</code> to drop your manual values: the stage falls back to the current cue. <code>Go To Cue 1 0 Enter</code> shows exactly what you stored. If the result differs from what you built, something on stage came from a source that Record treats differently, such as a captured, parked or Make Null channel.</p>
+<p>What appears on screen: the result at the right of the command line, the new row in the PSD with its times, and flags for marks, blocks and follows. Related keys: <kbd>Update</kbd>, <kbd>Record Only</kbd>, <kbd>Q Only Track</kbd>, <kbd>Label</kbd>.</p>
+
+<h3><kbd>Record Only</kbd></h3>
+<p>Records only the <b>manual</b> values, leaving out what comes from cues and submasters. It does not ask before adding to an existing target.</p>
+<pre class="cmd">Record Only Cue 5 Enter          add my changes to cue 5
+Record Record Cue 5 Enter        the same, by double press
+1 Thru 4 Record Only Sub 2 Enter
+Record Only Preset Next Enter</pre>
+<p>It is the right tool when you have adjusted two channels and want only those in the cue or submaster. With nothing manual there is nothing to add.</p>
+
+<h3><kbd>Update</kbd></h3>
+<p>Third row of the first group. Writes your manual changes back where they belong.</p>
+<pre class="cmd">Update Enter                     into the current cue
+Update Cue 5 Enter               into cue 5
+Update Cue 4 Thru 6 Enter
+Update Q Only Track Enter        this cue only (switch of the tracking mode)
+Update Trace Enter               back into the cue the value came from
+Update Color Palette 2 Enter     rewrite a palette
+Update Sub 3 Enter
+1 3 Update Group 2 Enter         add channels to a group</pre>
+<p>While <code>Update</code> is on the line the softkeys offer Make Absolute, Ref Only, All, Last Ref, Q Only/Track and Trace, and a second page with Break Nested.</p>
+<table>
+<tr><th>Softkey</th><th>Effect on palette references</th></tr>
+<tr><td>Make Absolute</td><td>the cue gets plain values (the default)</td></tr>
+<tr><td>Ref Only</td><td>the palettes and presets referred to are changed, not the cue</td></tr>
+<tr><td>All</td><td>both the cue and the references</td></tr>
+<tr><td>Last Ref</td><td>each value goes to the palette it was last recalled from</td></tr>
+</table>
+<p>Setup lets you change the default mode. <code>Update</code> ends the selection like Record. To take a channel's moves out of the cue, press <code>@ Enter</code> on it first, then Update. <code>no cue to update</code> means no cue is current or selected. <kbd>Shift</kbd> then <kbd>Update</kbd> saves the show at once.</p>
+<p>The difference between Update and Record over the same cue is what gets written. Record takes the whole look as you see it; Update takes only what you changed by hand and leaves the rest of the cue as it was, including its tracked values. During a rehearsal, Update is nearly always the right choice: fix the channel, press <code>Update Enter</code>, carry on. If nothing seems to change, check that your adjustment really is manual (red in Live) and that the cue named in the message is the one you meant.</p>
+
+<h3><kbd>Cue</kbd></h3>
+<p>Top row of the first group. Names a cue.</p>
+<pre class="cmd">Cue 5 Enter                      select cue 5 (gold outline in the PSD)
+Cue 5 Time 8 Enter               edit its attributes
+Cue 2 / 5 Enter                  cue 5 of list 2
+Cue 2 / Enter                    choose list 2
+Cue 4 Thru 6 Time 2 Enter        several cues
+Cue Out Enter                    same as Go To Cue Out
+Cue Cue                          open the Cue List Index
+Cue 5 Label Enter                name it</pre>
+<p><code>Cue 5 Enter</code> <b>does not play the cue</b>. It only selects it (<code>Cue 5 selected</code>). Use <kbd>Go To Cue</kbd> to run it, or the Master button to make it pending. A missing cue gives <code>Error: no cue 1/5</code>. In Blind, <code>Cue 5 Enter</code> opens the cue as the Blind target.</p>
+<p>While a cue is on the line the softkeys show its attributes (Link/Loop, Rate, Curve, AF/MF, Scene, Execute; page 2: Note, Manual, Time Disable, Scene End, Preheat, Stop FX).</p>
+<pre class="cmd">Cue 5 Link/Loop 8 Enter           after cue 5 comes cue 8
+Cue 5 Rate 2 0 0 Enter            all its times twice as fast (200 %)
+Cue 5 Curve 3 Enter               fade along curve 3
+Cue 5 Execute Macro 3 Enter       fire a macro with the cue
+Cue 5 AF/MF Enter                 all parameters fade
+Cue 5 Scene Enter                 start a scene heading
+Cue 7 Scene End Enter
+Cue 5 Manual Enter                run it on the master faders
+Cue 5 Time Disable Enter          make it a cut</pre>
+<p>Cue numbers give the running order, not the order in which you created them. Leaving gaps (10, 20, 30) lets you add cues later without decimals. Each list is independent, so list 2 can hold a background state that runs alongside list 1. When you type a cue number without a list, the list of the master playback is meant.</p>
+
+<h3><kbd>Part</kbd></h3>
+<p>First key of the top row. Splits a cue into parts (1 to 20) with their own times, or gives a channel more than one address in Patch.</p>
+<pre class="cmd">Cue 5 Part 2 Time 8 Enter
+Cue 5 Part 1 Delay 2 Enter
+1 Thru 4 Record Cue 5 Part 2 Enter       put those channels in part 2
+1 Part 2 @ 1 0 1 Enter                   (Patch) a second address
+1 Part 2 @ Enter                         (Patch) remove it</pre>
+<p>Record the selected channels into a part, then set the part's times with the <kbd>Cue</kbd> key. An effect can be placed in a part too (<code>Cue 5 Effect 3 Part 2</code>). The PSD flags cues with parts with a <code>P</code>. A part number outside 1 to 20 gives an error.</p>
+
+<h2>Timing</h2>
+<h3><kbd>Time</kbd></h3>
+<p>Bottom row of the first group. There is a second Time key among the short keys on the right; they are identical.</p>
+<pre class="cmd">Cue 5 Time 3 Enter                  up and down 3 s
+Cue 5 Time 3 / 5 Enter              up 3, down 5
+Cue 5 Time / 7 Enter                down only
+Cue 5 Time 5 Time 8 Enter           up 5, down 8
+Cue 5 Color Palette Time 4 Enter    colour takes 4 s
+Cue 5 Time + 3 Enter                add 3 s to the present times
+Cue 5 Time Enter                    back to the Setup defaults
+Cue 5 Time Manual Enter             fade run by the master faders
+Record Cue 5 Time 3 Enter
+1 Thru 5 Time 2 Enter               discrete time on channels</pre>
+<p>Extra <code>Time</code> groups set, in order, down, focus, colour and beam. Discrete time (<code>Discrete time 2.0 s: 5 ch</code>) is manual data recorded with the next cue, shown as <code>t</code> in Live. <code>Sneak Time</code> and <code>Go To Cue Time</code> use this key too. On a submaster, Time sets bump timing: <code>Sub 3 Time 1 Time 2 Time 1</code> for up, dwell and down.</p>
+<div class="warn">A time only acts where you put it. <code>Time 3 Enter</code> with no cue or channels changes nothing useful; name the target.</div>
+<p>A cue's up time governs channels that get brighter, the down time those that get dimmer. A short up and long down, such as <code>Cue 5 Time 2 / 8</code>, makes the new area appear quickly while the old one lingers. Focus, colour and beam times are separate so that a moving light can travel slowly while intensity changes quickly. Times are in seconds and decimals are allowed. The PSD shows the result in the duration column, which is the quickest check that you edited the cue you intended.</p>
+
+<h3><kbd>Delay</kbd></h3>
+<p>Left of Time. A delay waits before a fade begins.</p>
+<pre class="cmd">Cue 5 Delay 2 Enter            both directions wait 2 s
+Cue 5 Delay / 4 Enter          only the down fade waits 4 s
+Cue 5 Part 2 Delay 3 Enter
+Effect 3 Delay 2 Enter         delay a running effect</pre>
+<p><b>Follow and Hang</b> make the next cue run by itself. Press <kbd>Shift</kbd> then <kbd>Delay</kbd> for Follow (counted from the start of this cue) and Shift-Delay twice for Hang (counted from the end of its fade).</p>
+<pre class="cmd">Cue 5 Follow 2 Enter
+Cue 5 Hang 2 Enter
+Cue 5 Hang - 1 Enter            the next cue overlaps by 1 s
+Cue 5 Follow Out Enter          remove it</pre>
+<p>The PSD shows the delay under Dur and follow or hang as <code>F2.0</code> or <code>H2.0</code> under Fw/Hg.</p>
+<p>Follow and Hang answer two different questions. Follow says "start the next cue this long after I pressed Go", whatever the fade time; Hang says "start it this long after the fade has finished". If you later change the fade time, a Hang moves with it and a Follow does not. Use Follow for things locked to a music cue and Hang for chains that should breathe with your fades.</p>
+
+<h2>Submasters and groups</h2>
+<h3><kbd>Sub</kbd></h3>
+<p>Fourth row. Addresses a submaster by number.</p>
+<pre class="cmd">Sub 3 @ 5 0 Enter                  set its level
+Sub 3 @ Full Enter
+Sub 3 Label Enter                  name it
+Sub 3 Time 1 Time 2 Time 1 Enter   bump up, dwell, down
+Sub 3 Time Enter                   reset the bump times
+Sub 3 Macro 4 Enter                its button fires macro 4
+Record Sub 3 Enter
+Sub 1 Copy To Sub 2 Enter
+Sub Sub                            open the Submaster List</pre>
+<p><code>Sub n Enter</code> alone is not a command in Live (<code>Error: expected @</code>); in Blind it opens that sub as the target. To select its channels, press its fader's Select button or tap it on Direct Selects. A level set here makes the fader's LED blink until you move the fader.</p>
+<p>Submasters suit anything the operator must control by feel: a follow-spot-like special, house lights, a smoke-filled effect. Cues suit anything that must be repeated exactly. Remember that a sub adds to the cue rather than replacing it, so a channel already at full in the cue will not visibly react to the fader.</p>
+
+<h3><kbd>Group</kbd></h3>
+<p>Fourth row, right. A group is a named, ordered list of channels.</p>
+<pre class="cmd">Group 1 Enter                     select it
+Group 1 @ Full Enter
+Group 1 + Group 2 - 5 Enter
+Group 2 Thru 4 @ 7 0 Enter
+Group 1 Label Enter
+Record Group 1 Enter
+Group Cue 5 Enter                 the channels that cue moves
+Group Sub 3 Enter                 the channels in a sub
+Group Color Palette 2 Enter       the channels in a palette
+Group Group                       open the Group List</pre>
+<p>A group keeps the order in which you selected the channels, which matters for fans and effects. In the Group List you can edit it: <code>Group 4 Enter</code> picks it, then channels and Enter fill it, <code>+ 39 Enter</code> adds, <code>- 39 Enter</code> removes, Insert Before, Insert After, Reorder, Reverse and Random are softkeys.</p>
+<figure class="small"><img src="../../images/wiki/doc-cl-groups.jpg" alt="A group selected on the Live display"><figcaption>A selected group.</figcaption></figure>
+<p>Make groups early. A rig of thirty lamps is far quicker to program as "front wash", "back light" and "movers" than as number ranges, and groups appear automatically on the red target column of the SD-X and on Direct Selects. Changing a group later does not alter cues already recorded: a group is only a way of selecting.</p>
+
+<h2>Palettes and presets</h2>
+<p>A palette stores one kind of data; a preset stores all of it. Recalling one into a cue keeps a <b>reference</b>, so changing the palette later updates every cue that uses it. Each key pressed twice opens its list (Tabs 22 to 26). Recalling acts only on selected channels; with nothing selected you get <code>Color Palette 1: no channels selected</code>. The four options Absolute, Locked and By Type, plus Label, appear as softkeys when a palette number is on the line.</p>
+<pre class="cmd">Color Palette 3 Absolute Enter    plain values, not references
+Color Palette 3 Locked Enter      cannot be recorded over or deleted
+Color Palette 3 By Type Enter     applies to same fixture type</pre>
+
+<h3><kbd>Intensity Palette</kbd></h3>
+<p>Stores intensity only. It can be recalled in proportion, which breaks the link.</p>
+<pre class="cmd">1 Thru 5 Record Intensity Palette 1 Enter
+1 Thru 5 Intensity Palette 1 Enter
+1 Thru 5 @ Intensity Palette 1 Enter
+Intensity Palette 1 @ 5 0 Enter      at half strength</pre>
+
+<h3><kbd>Focus Palette</kbd></h3>
+<p>Stores pan, tilt and focus. The usual way to build a moving light show is to aim once, save the position, and use it in cues; refocus by updating the palette.</p>
+<pre class="cmd">Chan 1 1 Thru 1 2 Record Focus Palette 3 Enter
+1 1 Thru 1 2 Focus Palette 3 Enter
+Update Focus Palette 3 Enter</pre>
+
+<h3><kbd>Color Palette</kbd></h3>
+<p>Stores colour. Pick a colour on the Color Picker, then record it.</p>
+<pre class="cmd">1 Thru 1 0 Record Color Palette 1 Enter
+1 Thru 1 0 Color Palette 1 Enter
+Color Palette 1 About               what it holds and where it is used
+Record Color Palette 1 Label Enter</pre>
+<p>A palette recorded with the Label word opens the label keyboard straight away. This works for palettes, groups and subs.</p>
+<p>Build a small set first (warm white, cool white, red, blue, amber) and use them everywhere. When the director asks for a deeper blue, you pick the new colour on any lamp using the palette, record Color Palette 4 again, confirm, and each cue that refers to it follows. Cues made with values typed directly would each need editing.</p>
+
+<h3><kbd>Beam Palette</kbd></h3>
+<p>Stores the beam shape: zoom, iris, edge, frost, gobo, prism and strobe.</p>
+<pre class="cmd">Chan 1 1 Record Beam Palette 1 Enter
+1 1 Thru 1 2 Beam Palette 1 Enter</pre>
+
+<h3><kbd>Preset</kbd></h3>
+<p>Stores every parameter of the channels, and can hold palette references inside it.</p>
+<pre class="cmd">1 Thru 8 Record Preset 1 Enter
+1 Thru 8 Preset 1 Enter
+1 Thru 4 Record Preset 5 All NPs Enter     every non-intensity value
+Update Preset 1 Break Nested Enter
+Group 3 Copy To Preset 6 Enter</pre>
+<p><code>All NPs</code> is a softkey offered while recording a preset. It stores even the parameters you did not change.</p>
+
+<h2>Cue data flags</h2>
+<h3><kbd>Block</kbd></h3>
+<p>Stops tracking. It makes the values that reach a cue from earlier cues fixed in that cue, so changes made earlier no longer flow past.</p>
+<pre class="cmd">Cue 5 Block Enter           block the whole cue (again removes it)
+1 Thru 5 Block Enter        only those channels
+Cue 5 Intensity Block Enter intensity only</pre>
+<p>Press <kbd>Shift</kbd> then <kbd>Block</kbd> for Intensity Block; the PSD flags it <code>I</code>. Typical use: block the first cue of each scene so edits in the previous scene cannot spill into it.</p>
+<p>Suppose channel 1 comes up in cue 1 and is never touched again. In tracking it is still on in cue 20. If you block cue 10, the level that reaches cue 10 is written into it, so changing cue 1 no longer alters cue 10 or anything after. The light looks the same; what changes is where the value lives. In Blind, held values are shown in white.</p>
+
+<h3><kbd>Assert</kbd></h3>
+<p>Next to Block. Plays a cue's values again even if they did not change, taking them back from a sub, another list or manual control.</p>
+<pre class="cmd">Cue 5 Assert Enter
+1 Thru 5 Assert Enter       recorded with the next cue</pre>
+<p>Channel flags are red in Live (<code>A</code>) until recorded. Do not confuse Assert with Block: Block fixes stored data, Assert re-sends it during playback.</p>
+
+<h3><kbd>Mark</kbd></h3>
+<p>Third group, first row. Marks a cue so that fixtures move to their next position in the dark, before the cue that lights them.</p>
+<pre class="cmd">Cue 5 Mark Enter
+1 1 Thru 1 2 Mark Enter      recorded with the next cue</pre>
+<p>The PSD shows <code>M</code> for marked cues, and channel marks show <code>M</code> in Live. Recording the next cue stores the channel flag and clears the manual one. Press again to remove it. If a light still travels visibly, check that it was at 0 in the cue before.</p>
+
+<h3><kbd>Q Only / Track</kbd></h3>
+<p>Third group, fourth row, third key. On an empty line it flips the desk between <code>Tracking</code> and <code>Cue Only</code>, and the message and the top of the Live Table say which. With something typed it adds <code>Cue Only</code>, which reverses the mode for that one command.</p>
+<pre class="cmd">Q Only Track                          switch mode
+Record Cue 5 Q Only Track Enter       this command only
+Update Q Only Track Enter</pre>
+<p>In Tracking, a change carries forward through later cues. In Cue Only, the following cue keeps the values it had.</p>
+
+<h3><kbd>Trace</kbd></h3>
+<p>Third group, third row, third key; also a softkey. It sends a change backwards: to the cue where the value was first set, stopping at a block.</p>
+<pre class="cmd">Update Trace Enter
+Record Cue 8 Trace Enter
+Update Trace Trace Enter     back through the whole tracked range</pre>
+<p>Use it when you fix a light in the fifth cue of a scene and want the correction from the first cue where it came up.</p>
+
+<h2>Naming, removing and moving</h2>
+<h3><kbd>Label</kbd></h3>
+<p>Top of the third group of the upper band. Names a cue, group, sub, palette, preset, macro, effect, snapshot or channel.</p>
+<pre class="cmd">Cue 5 Label Enter
+Group 1 Label Enter
+Color Palette 2 Label Enter
+1 Label Enter                channel 1
+Group 1 Label Label          clear the label</pre>
+<p>Enter on the command opens a keyboard on monitor 1. Tap letters or use the desk's digit keys, then <code>Enter</code> to keep or <code>Esc</code> / <kbd>Clear</kbd> to cancel. A label holds up to 24 characters; Caps and Shift change case. <kbd>Shift</kbd> then <kbd>Label</kbd> writes the <b>note</b> of the cue on the line, or of the selected cue (shown in the PSD Notes column); with none you get <code>Error: select a cue first</code>.</p>
+
+<h3><kbd>Delete</kbd></h3>
+<p>Upper band, first group, lower row. Removes a stored item. It asks for a second Enter: <code>Delete Cue 5? [Enter] to confirm</code>.</p>
+<pre class="cmd">Delete Cue 5 Enter Enter
+Delete Cue 2 Thru 8 Enter Enter
+Delete Group 3 + Group 5 Enter Enter
+Delete Color Palette 1 Thru 4 Enter Enter
+Delete Sub 3 Enter Enter
+Delete Macro 2 Enter Enter
+1 Thru 3 Delete Group 2 Enter      take channels out of group 2</pre>
+<p>The last form edits rather than deletes, so it does not ask. A locked palette refuses (<code>Color Palette 1 is locked</code>). Deleting a built-in effect brings it back to its original. In the Show file browser, Delete removes the selected show. Deletion can be undone with <kbd>Undo</kbd> as long as it is in the history.</p>
+<p>Deleting a cue in a tracking list affects what follows: values that were first set in the deleted cue no longer arrive in the later ones. Before deleting a cue that introduces lights, block the cue after it, or check the following cues in Blind.</p>
+
+<h3><kbd>Copy To</kbd></h3>
+<p>Second group, top row. Copies channel data, cues, groups, palettes, presets, subs, effects, macros, snapshots and curves.</p>
+<pre class="cmd">1 Copy To 5 Enter                    channel data
+Cue 2 Copy To Cue 3 Enter
+Group 1 Copy To 2 Enter              a bare number keeps the type
+Group 3 Copy To Preset 6 Enter
+Sub 1 Copy To Sub 2 Attrs Only Enter  settings, not contents
+Sub 1 Copy To Sub 2 Labels Only Enter
+Effect 1 Copy To 7 Enter</pre>
+<p>Press <kbd>Copy To</kbd> <b>twice</b> for <b>Move To</b>: the source is removed after copying. In Patch, Copy To copies type, label and attributes but not the address; Move To moves the address too.</p>
+<pre class="cmd">Cue 2 Copy To Copy To 5 Enter        Cue 2 Move To 5</pre>
+
+<h2>Recall and jump</h2>
+<h3><kbd>Recall From</kbd></h3>
+<p>Second group, top row. Pulls stored data into your channels as manual data, without changing what is stored.</p>
+<pre class="cmd">1 Thru 5 Recall From Cue 3 Enter
+Recall From Cue 4 Enter              the channels the cue moves
+1 Thru 5 Recall From Preset 2 Enter
+1 Thru 5 Recall From Sub 3 Enter
+Recall From Group 1 Enter            as they look now
+Recall From Park Enter
+1 Thru 5 Recall From Cue 3 Only Levels Enter
+1 Thru 5 Recall From Cue 3 Sneak 5 Enter
+Color Palette Recall From Cue 3 Enter</pre>
+<p>Softkeys on the line narrow it: Only Levels, Only Active, HTP (only if higher than now), Sneak (fade in), category words, and Make Absolute. The message is <code>Recalled 5 ch from Cue 1/3</code>. Press <kbd>Recall From</kbd> twice to get <code>Recall From Cue</code> typed for you.</p>
+<p>Recall is how you borrow. To make cue 30 use the backlight exactly as it was in cue 8, select the backlight, type <code>Recall From Cue 8 Enter</code>, then record or update cue 30. Cue 8 is untouched. The values arrive as manual data, so you can inspect and adjust them before storing.</p>
+
+<h3><kbd>Go To Cue</kbd></h3>
+<p>Second group, lower row. Runs any cue directly, in the Go To Cue time (5 seconds by default).</p>
+<pre class="cmd">Go To Cue 5 Enter
+Go To Cue 5 Time 3 Enter
+Go To Cue 5 Time Enter             with the cue's own times
+Go To Cue 2 / 5 Enter
+Go To Cue Next Enter
+Go To Cue Last Enter
+Go To Cue 5 @ 5 0 Enter            half way into the look
+Go To Cue 6 Moves Only Enter       only what the cue changes
+Go To Cue 6 Use Marks Enter
+Go To Cue Out Enter                fade everything and home
+Go To Cue 0 Enter                  fade intensity only
+Go To Cue 2 / Out Enter</pre>
+<p>With an empty <code>Go To Cue Enter</code> the current cue runs again. The message is <code>Go To Cue 5</code>. A cue that does not exist gives <code>Error: no cue 5</code>; no active cue gives <code>no active cue</code>. Cue lists in Solo Mode are left alone by Out and 0. Go To Cue also lifts Make Null. Use it for rehearsals: it is the fast way back to the top of a scene.</p>
+<p>Go To Cue also sets your place in the list: after <code>Go To Cue 1 2</code>, the next press of Go runs cue 13. That makes it the normal way to start a scene again in rehearsal. During a show, be careful: it changes the stage at once, with its own time and not the cue's.</p>
+
+<h2>Colour path</h2>
+<h3><kbd>Path</kbd></h3>
+<p>Upper band, first group. Chooses how colours travel from one cue to the next. Path 0 goes straight through RGB, path 1 round the hue circle; further built-in paths run up to 7, and you can store your own above them. Tab 33 shows each path as a preview strip.</p>
+<pre class="cmd">Cue 5 Path 1 Enter                 the whole cue
+1 Thru 4 Cue 5 Path 2 Enter        only those channels
+1 Thru 4 Path 2 Enter              by hand, stored on the next Record
+1 Thru 4 Cue 5 Path 0 Enter        take it off again
+Record Path 9 Enter                store the picker's via colour as path 9</pre>
+<p>In Live a red <code>c</code> shows a path set by hand, a blue <code>c</code> one in the playing cue. If two colours look washed out mid-fade, try path 1.</p>
+
+<h2>Try it</h2>
+<ol>
+<li><code>1 Thru 10 @ 6 0 Enter</code>, then <code>Record Cue 1 Time 4 Enter</code>.</li>
+<li><code>1 Thru 5 @ Full Enter</code>, <code>Record Cue 2 Enter</code>.</li>
+<li><code>Cue 2 Follow 3 Enter</code> and run cue 1 with <code>Go To Cue 1 Enter</code>, then press Go.</li>
+<li>Change channel 3 by hand, <code>Update Trace Enter</code>, and check where it went in Blind.</li>
+</ol>

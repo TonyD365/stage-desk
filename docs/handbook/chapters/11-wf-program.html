@@ -1,0 +1,195 @@
+<h1>Complete workflow: programming looks</h1>
+<p>With the rig patched, you now build the raw material of a show: levels, colours and positions, then the groups and palettes that let you recall them in two keys. Everything here works in Live, and you can see the result on the stage.</p>
+
+<h2>Select channels</h2>
+<p>Every instruction needs a selection. The desk remembers it until you choose another one.</p>
+<table>
+<tr><th>Keys</th><th>Selects</th></tr>
+<tr><td><code>5 Enter</code></td><td>channel 5 (the line reads <code>Chan 5</code>)</td></tr>
+<tr><td><code>1 Thru 10 Enter</code></td><td>a range</td></tr>
+<tr><td><code>1 Thru 10 - 5 Enter</code></td><td>the range without channel 5</td></tr>
+<tr><td><code>1 + 3 + 11 Enter</code></td><td>a scattered set</td></tr>
+<tr><td><code>1 Thru 10 Odd Enter</code></td><td>1, 3, 5, 7, 9</td></tr>
+<tr><td><code>Group 1 Enter</code></td><td>a recorded group</td></tr>
+</table>
+<p>You can also tap a tile in the Live display, or hold right-click and drag across tiles to select a run. Press <kbd>Shift</kbd> and tap tiles to add or remove channels one at a time. Selected tiles get a gold outline.</p>
+<h3>Walk through the channels</h3>
+<p><kbd>Next</kbd> and <kbd>Last</kbd> move to the channel after or before the selection. Use them to check each lamp in turn: select channel 1, set it to full, press <kbd>Next</kbd>, set it to full, and so on. <kbd>Select Last</kbd> brings back the previous selection, <kbd>Select Manual</kbd> picks channels with manual data, and <kbd>Select Active</kbd> picks channels that are above zero.</p>
+
+<h2>Set levels</h2>
+<ol>
+<li><kbd>1</kbd> <kbd>Thru</kbd> <kbd>1</kbd> <kbd>0</kbd> <kbd>At</kbd> <kbd>7</kbd> <kbd>0</kbd> <kbd>Enter</kbd> puts the wash at 70 %.</li>
+<li><kbd>At</kbd> <kbd>+</kbd> <kbd>1</kbd> <kbd>0</kbd> <kbd>Enter</kbd> raises the selection by ten points.</li>
+<li><kbd>+%</kbd> and <kbd>-%</kbd> step by the Setup amount (10 by default) with no <kbd>Enter</kbd>.</li>
+<li>Scroll the level wheel for 2 % per notch. The message reads <code>Wheel: 10 ch @ 72</code> or similar.</li>
+<li><kbd>Full</kbd> and <kbd>Out</kbd> set 100 and 0.</li>
+<li><kbd>Level</kbd> takes the selection to the preset Level from Setup (80 by default) without <kbd>At</kbd>.</li>
+</ol>
+<p>One digit after <kbd>At</kbd> counts as tens: <code>@ 5</code> is 50 %, while <code>@ 05</code> is 5 %. Numbers you type appear red in the Live tiles because they are manual, meaning they are not yet stored anywhere.</p>
+<h3>Fan a level across the selection</h3>
+<pre class="cmd">1 Thru 10 @ 20 Thru 100 Enter</pre>
+<p>Channel 1 gets 20 %, channel 10 gets 100 % and the others step between. <kbd>Fan</kbd> works like <kbd>Thru</kbd> after <kbd>At</kbd>. Add <code>Mirror</code> to peak in the middle of the row.</p>
+<h3>Release what you do not want</h3>
+<p><kbd>Sneak</kbd> <kbd>Enter</kbd> fades all manual values back to what playback holds, over 5 seconds. <code>3 Sneak Enter</code> releases channel 3 only, and <code>Sneak Time 2 Enter</code> changes the time once. <kbd>Clear</kbd> never changes the stage: it removes your last keystroke, and on a finished line it deselects.</p>
+
+<h2>Change parameters with ML Controls</h2>
+<p>Intensity is only one parameter. The Fresnels also have red, green and blue, and the movers have pan, tilt and focus. Set them in ML Controls, which works like the Eos tab of the same name.</p>
+<ol>
+<li>Select the movers: <code>11 Thru 12 Enter</code>.</li>
+<li>Press <kbd>Tab</kbd> <kbd>5</kbd>. The ML Controls pop-up shows category keys on the left: Intens, Focus, Color, Form, Image, Shutter. A category the fixture lacks is grey.</li>
+<li>In the Focus block, tap the Pan/Tilt grid. Pan runs across and tilt runs up. Each mover shows as a cross, the first one orange.</li>
+<li>Fine adjust with the fader strips: <code>Max</code>, <code>Min</code>, the fader itself, and ⌂ to return to home.</li>
+<li>Open the screen view (<kbd>Shift</kbd> + right-click a monitor) if you want to drag the grid and faders.</li>
+</ol>
+<figure><img src="../../images/wiki/doc-ml-spot.jpg" alt=""><figcaption>ML Controls for a selected spot.</figcaption></figure>
+<p>Position moves are smooth: pan and tilt glide to the new value rather than jumping. Cue times set how long the move takes later.</p>
+<h3>Home and lamp controls</h3>
+<p><code>11 Home Enter</code> returns every parameter except intensity to its home value. Name a category to limit it, as in <code>1 Thru 10 Color Home Enter</code>. The Lamp Controls display (<code>Tab 31</code>) adds one-tap Home, Center, Open White and Flip for the selection.</p>
+<h3>Lights without a real dimmer</h3>
+<p>A fixture type with no intensity slot gets a virtual intensity: the desk scales its colour by the level. So <code>@ 50</code> still dims it.</p>
+
+<h2>Choose colours</h2>
+<h3>Color Picker</h3>
+<ol>
+<li>Select colour channels: <code>Group 1 Enter</code> once you have groups, or <code>1 Thru 10 Enter</code> for now.</li>
+<li>Press <kbd>Tab</kbd> <kbd>2</kbd> <kbd>7</kbd> <kbd>Enter</kbd>.</li>
+<li>Tap the CIE chart to pick a chromaticity. The bar beside it sets brightness from 0 to 100.</li>
+<li>For a repeatable choice, tap the fields <code>x</code>, <code>y</code> and <code>Brightness</code> at the bottom left.</li>
+</ol>
+<figure><img src="../../images/wiki/doc-tab27.jpg" alt=""><figcaption>The Color Picker.</figcaption></figure>
+<p>The column of magenta tool buttons helps you compare: <code>Sort Hue</code> orders the swatches, <code>Similar</code> orders them by closeness to the current colour, and <code>Show</code> lists your own colour palettes as swatches. If no colour fixture is selected the desk says so and nothing changes.</p>
+<h3>Gels</h3>
+<p>To match a real gel, tap <code>Gel</code> under Color in ML Controls. Pick a library (Roscolux, E-Colour+, Roscolene, Cinegel, Lee, GAM or Apollo), type a number or name in <code>Find</code>, then tap a swatch. <code>Match</code> chooses Brightest, Spectral or Hybrid. A channel coloured this way shows <code>G</code> until its colour changes. The swatches are screen colours, so treat them as a guide.</p>
+<figure class="small"><img src="../../images/wiki/doc-gel-picker.jpg" alt=""><figcaption>The Gel Picker.</figcaption></figure>
+
+<h2>Record groups</h2>
+<p>A group is a named selection. Record the ones you use constantly first.</p>
+<ol>
+<li><kbd>1</kbd> <kbd>Thru</kbd> <kbd>1</kbd> <kbd>0</kbd> <kbd>Record</kbd> <kbd>Group</kbd> <kbd>1</kbd> <kbd>Enter</kbd>. The message confirms <code>Recorded Group 1 (10 ch)</code>.</li>
+<li><kbd>1</kbd> <kbd>1</kbd> <kbd>Thru</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>Record</kbd> <kbd>Group</kbd> <kbd>2</kbd> <kbd>Enter</kbd>.</li>
+<li>Name them: <code>Group 1 Label Enter</code>, type <em>Wash</em>, <kbd>Enter</kbd>.</li>
+</ol>
+<p>Recording onto an existing group answers <code>Group 1 exists: [Enter] to replace</code>. Press <kbd>Enter</kbd> again to overwrite, or any other key to abandon. Numbers can have one decimal, so <code>Group 1.5</code> sits between 1 and 2.</p>
+<h3>Edit a group's order</h3>
+<p>Press <kbd>Group</kbd> twice to open the Group List. The command line shows <code>BLIND: Group n</code>. Type <code>Group 4 Enter</code>, then the channels in the order you want, and <kbd>Enter</kbd>. <code>+ 39 Enter</code> adds to the end and <code>- 39 Enter</code> removes. Order matters: fans and effects follow it.</p>
+<figure class="small"><img src="../../images/wiki/doc-gl-filled.jpg" alt=""><figcaption>A filled group in the Group List.</figcaption></figure>
+
+<h2>Palettes and presets</h2>
+<p>A palette stores one kind of data: intensity (IP), focus (FP), colour (CP) or beam (BP). A preset stores all of it. A cue that uses a palette keeps a reference to it, so editing the palette later changes every cue that used it. This is what makes a late change to "the blue" quick.</p>
+<h3>Two colour palettes</h3>
+<ol>
+<li><code>Group 1 Enter</code>.</li>
+<li>Open the Color Picker and pick a warm amber.</li>
+<li><kbd>Record</kbd> <kbd>Color Palette</kbd> <kbd>1</kbd> <kbd>Enter</kbd>.</li>
+<li>Pick a deep blue, then <kbd>Record</kbd> <kbd>Color Palette</kbd> <kbd>2</kbd> <kbd>Enter</kbd>.</li>
+<li>Label them: <code>Color Palette 1 Label Enter</code> <em>Amber</em>.</li>
+</ol>
+<h3>A focus palette</h3>
+<ol>
+<li>Select the movers (<code>Group 2 Enter</code>), and aim them at centre stage in ML Controls.</li>
+<li><kbd>Record</kbd> <kbd>Focus Palette</kbd> <kbd>1</kbd> <kbd>Enter</kbd>.</li>
+</ol>
+<h3>Recall and apply</h3>
+<pre class="cmd">Group 1 @ Color Palette 1 Enter
+Group 2 Focus Palette 1 Enter
+1 Thru 5 Preset 2 Enter</pre>
+<p>Both forms work, with or without <kbd>At</kbd>. In the Live tiles a referenced value reads <code>CP 1</code> or <code>FP 1</code> instead of a number. Press <kbd>Data</kbd> to see the numbers behind the references until your next key; press it twice to latch the view.</p>
+<h3>Presets</h3>
+<p>Record a preset when you want intensity, colour and position together, for example a "speaker at the lectern" look:</p>
+<pre class="cmd">1 Thru 10 + 11 Record Preset 1 Enter</pre>
+<p>Use a category key before <kbd>Record</kbd> to store only part of it, such as <code>1 Thru 4 {Focus} Record Preset 3 Enter</code>. Applying a preset needs no <kbd>At</kbd>: type the channels, then the preset.</p>
+<h3>Change a palette</h3>
+<ol>
+<li><code>Group 1 @ Color Palette 1 Enter</code>.</li>
+<li>Pick a slightly different amber.</li>
+<li><kbd>Record</kbd> <kbd>Color Palette</kbd> <kbd>1</kbd> <kbd>Enter</kbd> <kbd>Enter</kbd>, confirming the replacement.</li>
+</ol>
+<p>Every cue that refers to CP 1 now shows the new amber. To check what a palette holds and which cues use it, type <code>Color Palette 1 About</code>.</p>
+<figure class="small"><img src="../../images/wiki/doc-about-target.jpg" alt=""><figcaption>About on a palette.</figcaption></figure>
+<h3>Palettes on faders and Direct Selects</h3>
+<p>Direct Selects (<code>Tab 4</code>) shows buttons for groups, colour palettes and presets; tap one to run it, which is much faster than typing during a session. To put a palette on a fader, type <code>Color Palette 1</code> and press the fader's Load button. Raising that fader mixes the palette in like a submaster.</p>
+
+<h2>Check your work before recording</h2>
+<p>Before you move on to cues, look for leftovers. Press <kbd>Select Manual</kbd> to see which channels still hold manual data; if the list surprises you, <code>Sneak Enter</code> releases it. Press <kbd>Select Active</kbd> to find lamps still lit. Open About on a channel (<code>Chan 1 About Enter</code>) to see its type, address and where each value comes from. A clean programmer means the first cue you record holds only what you meant.</p>
+
+<h2>A worked programming session</h2>
+<p>Here is how the pieces above fit together when you sit down to build the looks for a scene. The goal is an interview setup: warm light on two chairs, a cool backwash behind them and the movers parked on a centre table. Channels 1 to 10 are the front row of Fresnels and 11 and 12 the movers.</p>
+<ol>
+<li>Choose the chairs: <code>3 + 4 + 7 + 8 @ 80 Enter</code>. Watch the stage and adjust with the wheel until the faces look right.</li>
+<li>Add a little fill to the rest: <code>1 Thru 10 - 3 - 4 - 7 - 8 @ 30 Enter</code>.</li>
+<li>Colour the chairs warm: <code>3 + 4 + 7 + 8 Enter</code>, then open the Color Picker with <code>Tab 27 Enter</code> and tap a pale amber.</li>
+<li>Aim the movers: <code>Group 2 @ 60 Enter</code>, open <code>Tab 5 Enter</code> and place the crosses on the table.</li>
+<li>Record the position: <code>Record Focus Palette 3 Enter</code>.</li>
+<li>Capture the look as a preset: <code>1 Thru 12 Record Preset 4 Enter</code>, then <code>Preset 4 Label Enter</code> and type <em>Interview</em>.</li>
+<li>Release: <code>Sneak Enter</code>. Recall it any time with <code>1 Thru 12 Preset 4 Enter</code>.</li>
+</ol>
+<p>Note the order. Levels come first because they are quickest to judge, colour next, position last. Save the focus palette before the preset, so the preset keeps a reference to the palette rather than loose numbers.</p>
+
+<h2>Intensity and beam palettes</h2>
+<p>Intensity palettes store a set of levels only, which is handy for the "walk-in" level or the "house half" level that you use in many places. Beam palettes store focus, iris, edge, gobo and the like: the shape of the beam rather than where it points.</p>
+<pre class="cmd">1 Thru 10 @ 50 Enter
+1 Thru 10 Record Intensity Palette 1 Enter
+1 Thru 10 @ Intensity Palette 1 Enter</pre>
+<p>For a moving light with a gobo, pick the gobo and focus in ML Controls, then record it as <code>Record Beam Palette 1 Enter</code>. Intensity, focus, colour and beam palettes each store only their own parameters, so you can stack them: apply a focus palette and a colour palette to the same movers and neither disturbs the other.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab22.jpg" alt=""><figcaption>The Intensity Palettes display.</figcaption></figure>
+
+<h2>Tap to work: Direct Selects</h2>
+<p>Once you have a dozen targets, tapping is quicker than typing. Open <code>Tab 4 Enter</code>. You see three banks, by default Groups, Color Palettes and Presets. Tap the type button at the top of a bank to change what it holds, for instance to Macros or Submasters.</p>
+<ol>
+<li>Tap <code>Group 1</code>. The wash is selected.</li>
+<li>Tap <code>CP 2</code>. It turns blue.</li>
+<li>Type <code>Group 1 +</code> and then tap <code>Group 2</code>, and press <kbd>Enter</kbd> to select both groups at once.</li>
+</ol>
+<p>The buttons that are in use light up gold, which confirms at a glance what the selection is using. To fill a Custom bank with your own commands, put a target on the line, press <kbd>Record</kbd> and tap the button: <code>Group 5 Record</code> followed by a tap.</p>
+<figure class="small"><img src="../../images/wiki/doc-ds-gold.jpg" alt=""><figcaption>Direct Selects with active buttons in gold.</figcaption></figure>
+
+<h2>Keep and protect data</h2>
+<h3>Capture</h3>
+<p><kbd>Capture</kbd> holds the values of selected channels so that Clear, Sneak and Record leave them alone. It is useful when you want a follow spot to stay put while you release everything else. Select the channels and press <kbd>Capture</kbd> once (<code>Captured 5 ch</code>), then again to let them go. A captured channel shows a yellow <code>C</code>.</p>
+<h3>Null, manual and absolute</h3>
+<p>The softkeys on the fourth page change how data behaves. {Make Manual} turns the current output of the selection into manual data, so you can record what is on stage even if it came from a cue. {Make Absolute} turns palette references into plain numbers. {Make Null} keeps the look on stage but tells Record to ignore those channels. For example, <code>1 Thru 5 Make Null Enter</code> lets you record the rest of the stage without those five.</p>
+<h3>Store only part of a look</h3>
+<p>Category softkeys narrow a record. <code>1 Thru 10 {Color} Record Preset 6 Enter</code> stores only colour, and <code>- Color Record Cue 4 Enter</code> records everything except colour. This is how you give one cue a new position without freezing the colour you happened to be trying.</p>
+
+<h2>By Type palettes</h2>
+<p>A colour palette recorded from one fixture can serve all others of the same type. Mark it with <code>Color Palette 1 By Type Enter</code>. The first channel with data leads; other fixtures of that type follow it. If one lamp needs its own version, use the {Discrete} softkey while the palette is on the line, as in <code>3 Color Palette 1 Discrete Enter</code>. A follower shows the leader's value in magenta in Blind, and discrete data shows white.</p>
+<p>By Type is valuable when you add lamps later: patch a new Fresnel as the same type, apply CP 1, and it receives the colour without re-recording anything.</p>
+
+<h2>Keeping your palette library tidy</h2>
+<p>Plan numbers before you record, because you will soon have many. A common scheme: colour palettes 1 to 9 for the show's main colours, 10 to 19 for tints and specials; focus palettes by stage area, numbered left to right; presets for whole-scene looks. Label each one as you record it.</p>
+<ul>
+<li>Delete a mistake with <code>Delete Color Palette 9 Enter Enter</code>.</li>
+<li>Copy a near miss rather than starting again: <code>Color Palette 1 Copy To Color Palette 5 Enter</code>.</li>
+<li>Protect a finished palette with <code>Color Palette 1 Locked Enter</code>; it then refuses to be recorded over.</li>
+<li>Check what each one does in its list display, which shows channel count and first values.</li>
+</ul>
+
+<h2>Table and spreadsheet views</h2>
+<p><kbd>Format</kbd> in Live switches between the Summary tiles and a Table. In Table, intensity-only channels stay as tiles, while each other fixture type gets its own table with columns for intensity, pan and tilt, colour and beam. This is the clearest way to compare several movers at once: you see at a glance which head has a different gobo or a stray tilt value. Tap a row to select it, and scroll with the wheel.</p>
+<figure><img src="../../images/wiki/doc-tv-table.jpg" alt=""><figcaption>The Live Table view.</figcaption></figure>
+
+<h2>Encoders and categories</h2>
+<p>The encoder map groups parameters into pages: Intensity; Focus (pan and tilt); Color (red, green, blue); Shutter (strobe); Image (gobo, gobo rotation, prism); and Form (zoom, iris, edge, frost). The <code>Tab 40</code> display shows the map. On the SD-X these pages drive the encoders. Even when a fixture has no separate strobe or iris channel, the desk can create them itself for fixtures with intensity or zoom, so a plain Fresnel can flash.</p>
+<p>Note that the word Focus in the category list means pan and tilt, as on Eos. The size of the beam is Zoom.</p>
+
+<h2>A check of positions, lamp by lamp</h2>
+<p>Positions are worth recording carefully. A good routine for focusing movers is:</p>
+<ol>
+<li><code>Group 2 Enter</code>, then <kbd>High</kbd>.</li>
+<li><kbd>Next</kbd> to step to the first lamp. The rest of the walk list stays at its normal or Lowlight level.</li>
+<li>Aim it in ML Controls, using Center for a fresh start and Flip if the head has to turn the long way round.</li>
+<li><kbd>Next</kbd> to the following lamp and repeat.</li>
+<li><kbd>High</kbd> off, then record the focus palette with all movers selected.</li>
+</ol>
+<p>Recording a palette when only some lamps have a value stores only those lamps. When you recall it on others, they are left alone, which is usually what you want.</p>
+
+<h2>Fans that make shapes</h2>
+<p>Fans spread a value from one end of a selection to the other. The order of the selection decides the shape, so it pays to choose it with Offset first.</p>
+<pre class="cmd">1 Thru 10 @ 10 Thru 100 Enter
+1 Thru 10 @ 10 Thru 100 Mirror Enter
+1 Thru 10 Offset Reverse Enter
+@ 0 Thru 80 Enter</pre>
+<p>The second line peaks in the middle of the row. In the third and fourth lines the selection runs backwards, so the brightest lamp is at the left. Fans also work on pan and tilt values when you apply them to a parameter.</p>
+
+<h2>From programmer to show data</h2>
+<p>It helps to think of the desk as having two layers. The programmer holds manual data, red in the tiles, which lives only until you record it or release it. The stored data is in cues, palettes, presets, subs and groups. Every command in this chapter either puts data into the programmer or moves it into a store. If you remember that distinction, most surprises explain themselves: a lamp that stays up after Go is probably still manual, and a lamp that will not stay up after Sneak was never recorded.</p>

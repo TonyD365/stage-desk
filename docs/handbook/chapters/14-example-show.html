@@ -1,0 +1,219 @@
+<h1>Example show: "Evening at the Theatre"</h1>
+<p>Here is a short show built from an empty desk to the final save. It has ten LED Fresnels as a front wash and two moving lights, five cues, two colour palettes, a focus palette, a submaster and an effect. Allow about half an hour. If you have skipped the earlier workflow chapters, you can still follow this one, step by step.</p>
+
+<h2>The brief</h2>
+<p>The stage is dark. A cool blue preset appears as the audience settles. The house dims and warm light reveals the scene. The movers dance in a circle while the wash softens, then everything fades to black.</p>
+<table>
+<tr><th>Cue</th><th>Name</th><th>What happens</th><th>Time</th></tr>
+<tr><td>1</td><td>Preset</td><td>dim blue wash</td><td>5 s</td></tr>
+<tr><td>2</td><td>Scene</td><td>full warm wash, movers on centre</td><td>3 s</td></tr>
+<tr><td>3</td><td>Dance</td><td>movers circle, wash at half</td><td>2 s</td></tr>
+<tr><td>4</td><td>Solo</td><td>one special on the centre mover</td><td>2 s</td></tr>
+<tr><td>5</td><td>Black</td><td>fade out</td><td>8 s</td></tr>
+</table>
+
+<h2>Step 1. Build the rig</h2>
+<ol>
+<li>Hang ten Theatrical LED Fresnels across the front and two Moving Lights overhead.</li>
+<li>Give them all the same DMX network, with start addresses 1, 5, 9, 13, 17, 21, 25, 29, 33, 37 for the Fresnels and 41 and 48 for the movers <span class="unv">(unverified)</span>.</li>
+<li>Place an SD-1 facing the stage, with 6 by 2 blocks free and 2 blocks of headroom.</li>
+<li>Right-click the network dropdown and choose that network. The bar reads <code>DMX: name</code>.</li>
+</ol>
+
+<h2>Step 2. Start a clean show</h2>
+<p>If the desk has been used before, open the Browser with <kbd>Displays</kbd>, then <code>File</code>, <code>New</code>. Save the old work if you are asked, then confirm with <code>OK</code>.</p>
+
+<h2>Step 3. Patch</h2>
+<ol>
+<li>Press <kbd>Address Patch</kbd>. The line reads <code>Patch Channel:</code>.</li>
+<li>Press <kbd>More SK</kbd> twice until {Type} shows.</li>
+<li><kbd>1</kbd> <kbd>Thru</kbd> <kbd>1</kbd> <kbd>0</kbd> {Type} <kbd>2</kbd> <kbd>Enter</kbd>: ten LED Fresnels.</li>
+<li><kbd>1</kbd> <kbd>1</kbd> <kbd>Thru</kbd> <kbd>1</kbd> <kbd>2</kbd> {Type} <kbd>4</kbd> <kbd>Enter</kbd>: two Moving Lights.</li>
+<li><kbd>1</kbd> <kbd>Thru</kbd> <kbd>1</kbd> <kbd>0</kbd> <kbd>At</kbd> <kbd>1</kbd> <kbd>Enter</kbd>.</li>
+<li><kbd>1</kbd> <kbd>1</kbd> <kbd>Thru</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>At</kbd> <kbd>4</kbd> <kbd>1</kbd> <kbd>Enter</kbd>.</li>
+<li>Check the Address column: channel 10 reads <code>1/37-40</code>, channel 11 reads <code>1/41-47</code>, channel 12 reads <code>1/48-54</code>.</li>
+<li>Press <kbd>Live</kbd>.</li>
+</ol>
+<h3>Test</h3>
+<p><code>1 Thru 12 @ Full Enter</code> lights everything. Then <code>Sneak Enter</code>. If a lamp stays dark, fix its address before you go on.</p>
+
+<h2>Step 4. Groups</h2>
+<ol>
+<li><code>1 Thru 10 Record Group 1 Enter</code>, then <code>Group 1 Label Enter</code> <em>Wash</em>.</li>
+<li><code>11 Thru 12 Record Group 2 Enter</code>, then <code>Group 2 Label Enter</code> <em>Movers</em>.</li>
+<li><code>11 Record Group 3 Enter</code>, labelled <em>Solo</em>.</li>
+</ol>
+<figure><img src="../../images/wiki/doc-cl-groups.jpg" alt=""><figcaption>Groups in the list.</figcaption></figure>
+
+<h2>Step 5. Palettes</h2>
+<h3>Colour</h3>
+<ol>
+<li><code>Group 1 Enter</code>.</li>
+<li><code>Tab 27 Enter</code> and tap a warm amber. The wash changes colour straight away, so turn it up with <code>@ 60 Enter</code> if you cannot see it.</li>
+<li><code>Record Color Palette 1 Enter</code>.</li>
+<li>Tap a deep blue and <code>Record Color Palette 2 Enter</code>.</li>
+<li>Label: <code>Color Palette 1 Label Enter</code> <em>Amber</em>, and the same for 2, <em>Blue</em>.</li>
+</ol>
+<h3>Focus</h3>
+<ol>
+<li><code>Group 2 @ Full Enter</code>, then open ML Controls with <code>Tab 5 Enter</code>.</li>
+<li>Use the Pan/Tilt grid to aim both heads at centre stage.</li>
+<li><code>Record Focus Palette 1 Enter</code>, label <em>Centre</em>.</li>
+<li>Aim them out towards the wings and <code>Record Focus Palette 2 Enter</code>, label <em>Wide</em>.</li>
+<li><code>Sneak Enter</code>.</li>
+</ol>
+
+<h2>Step 6. A houselight submaster</h2>
+<p>Give yourself a fader that lifts the whole wash for bows.</p>
+<ol>
+<li><code>Group 1 @ Full Enter</code>.</li>
+<li><code>Record Sub 1 Enter</code>, then <code>Sub 1 Label Enter</code> <em>Bows</em>.</li>
+<li><code>Sneak Enter</code> and leave the fader at the bottom.</li>
+</ol>
+
+<h2>Step 7. Record the cues</h2>
+<p>Record in order. Because the list tracks, each cue only needs the changes from the one before.</p>
+<h3>Cue 1: Preset</h3>
+<pre class="cmd">Group 1 @ 30 Enter
+Group 1 @ Color Palette 2 Enter
+Group 2 @ Out Enter
+Record Cue 1 Time 5 Enter
+Cue 1 Label Enter   (type Preset, Enter)</pre>
+<p>The PSD gains <code>1</code> with Int Up and Int Down of 5.</p>
+<h3>Cue 2: Scene</h3>
+<pre class="cmd">Group 1 @ Full Enter
+Group 1 @ Color Palette 1 Enter
+Group 2 @ 80 Enter
+Group 2 Focus Palette 1 Enter
+Record Cue 2 Time 3 Enter
+Cue 2 Label Enter   (Scene)</pre>
+<h3>Cue 3: Dance</h3>
+<pre class="cmd">Group 1 @ 50 Enter
+Group 2 Effect 2 Enter
+Record Cue 3 Time 2 Enter
+Cue 3 Label Enter   (Dance)</pre>
+<p>Effect 2 is the preset pan circle. You should see the heads circle as you press Enter. Recording the cue keeps a copy of the effect.</p>
+<h3>Cue 4: Solo</h3>
+<pre class="cmd">Effect 2 Out Enter
+Group 2 Focus Palette 1 Enter
+Group 3 @ Full Enter
+12 @ Out Enter
+Group 1 @ 10 Enter
+Record Cue 4 Time 2 Enter
+Cue 4 Label Enter   (Solo)</pre>
+<h3>Cue 5: Black</h3>
+<pre class="cmd">1 Thru 12 @ Out Enter
+Record Cue 5 Time 8 Enter
+Cue 5 Label Enter   (Black)</pre>
+
+<h2>Step 8. Timing polish</h2>
+<p>You want the dance to start by itself two seconds after the scene ends. Put a Hang on cue 2:</p>
+<pre class="cmd">Cue 2 Hang 2 Enter</pre>
+<p>The PSD shows <code>H2.0</code> in the Fw/Hg column. If the blackout feels abrupt, change it with <code>Cue 5 Time 10 Enter</code>. To move the lamps before they are seen, set <code>Cue 2 Mark Enter</code>.</p>
+
+<h2>Step 9. Rehearse</h2>
+<ol>
+<li><code>Sneak Enter</code>.</li>
+<li><code>Go To Cue Out Enter</code>. The stage is black.</li>
+<li>Press <strong>Go</strong>: cue 1. The wash fades up blue over 5 seconds.</li>
+<li>Press <strong>Go</strong>: cue 2. After it finishes and 2 seconds pass, cue 3 runs on its own and the heads circle.</li>
+<li>Press <strong>Go</strong>: cue 4, the solo.</li>
+<li>Press <strong>Go</strong>: cue 5, black.</li>
+</ol>
+<figure><img src="../../images/wiki/doc-psd-eos-live.jpg" alt=""><figcaption>The PSD during playback.</figcaption></figure>
+<p>Watch the current cue (green) and the next (yellow) in the PSD. Practise holding a fade with <strong>Stop/Back</strong> and resuming with <strong>Go</strong>.</p>
+
+<h2>Step 10. Fix a problem in Blind</h2>
+<p>Suppose channel 3 is too bright in cue 2. You want to change it without the audience seeing.</p>
+<pre class="cmd">Blind
+Cue 2 Enter
+3 @ 70 Enter
+Live</pre>
+<p>Because the list tracks, later cues that do not set channel 3 also use 70. Cue 3 sets the whole wash, so it is unaffected. Check with the Blind spreadsheet (<kbd>Format</kbd>) before you leave Blind.</p>
+
+<h2>Step 11. Add conveniences</h2>
+<ol>
+<li>Record a macro to reset the show: <code>Learn 1 Enter</code>, <code>Go To Cue Out Enter</code>, then <kbd>Learn</kbd>.</li>
+<li><code>Magic Sheet 2 Enter</code>, tap the title, place <code>Group 1</code>, <code>Group 2</code>, <code>Color Palette 1</code>, <code>Cue 1</code> and <code>Macro 1</code>, then tap the title to finish.</li>
+<li>Record a snapshot of your running layout: Snapshots (<code>Tab 19</code>), tap <code>+ New snapshot</code>.</li>
+</ol>
+
+<h2>Step 12. Save</h2>
+<ol>
+<li>Press <kbd>Displays</kbd>, open <code>File</code>, tap <code>Save As...</code>.</li>
+<li>Type <em>Evening</em> and press <kbd>Enter</kbd>.</li>
+<li>The show name appears at the top of each monitor with no asterisk.</li>
+</ol>
+<p>After any later change, <kbd>Shift</kbd> <kbd>Update</kbd> saves a new version. Your show runs even if you walk away, and any desk in the world can open it.</p>
+
+<h2>On the night</h2>
+<ul>
+<li>Open the show, check the network dropdown, then <code>Sneak Enter</code> and run Macro 1.</li>
+<li>Set the fader wheel to <em>Faders 1-40</em> and keep fader 1 down until the bows.</li>
+<li>Keep your eye on the PSD. Press <strong>Go</strong> only on your cue, never twice.</li>
+<li>If something goes wrong, stop, raise fader 1 for working light, and fix it in Blind.</li>
+</ul>
+
+<h2>Read the tracking</h2>
+<p>Before the first rehearsal, check what each cue actually contains. The table shows the values the wash and movers take. A value that was not set in a cue has tracked from the one before.</p>
+<table>
+<tr><th>Cue</th><th>Wash (1 to 10)</th><th>Wash colour</th><th>Mover 11</th><th>Mover 12</th></tr>
+<tr><td>1 Preset</td><td>30</td><td>Blue</td><td>out</td><td>out</td></tr>
+<tr><td>2 Scene</td><td>Full</td><td>Amber</td><td>80, Centre</td><td>80, Centre</td></tr>
+<tr><td>3 Dance</td><td>50</td><td>Amber (tracked)</td><td>80, circling</td><td>80, circling</td></tr>
+<tr><td>4 Solo</td><td>10</td><td>Amber (tracked)</td><td>Full, Centre</td><td>out</td></tr>
+<tr><td>5 Black</td><td>out</td><td>Amber (tracked)</td><td>out</td><td>out</td></tr>
+</table>
+<p>In the Live Table the tracked colour shows magenta and a changed value shows blue or green. To confirm, open Blind, press <kbd>Format</kbd> until you see the Spreadsheet, and compare the rows with the table above.</p>
+
+<h2>Variations to try</h2>
+<h3>Add a fanned entrance</h3>
+<p>Insert a cue between 1 and 2 that opens the wash from one side. Cue numbers can have decimals.</p>
+<pre class="cmd">Go To Cue 1 Enter
+1 Thru 10 @ 20 Thru 80 Enter
+Record Cue 1.5 Time 4 Enter
+Cue 1.5 Label Enter   (Entrance)</pre>
+<p>Run <code>Go To Cue Out Enter</code> and step through to see the new cue between preset and scene.</p>
+<h3>Chase for the applause</h3>
+<p>Give the wash a step effect for the bows. <code>Group 1 Effect 3 Enter</code> starts it and <code>Effect 3 Out Enter</code> ends it. If you record it in a cue, the cue stores its own copy.</p>
+<h3>Follow the soloist</h3>
+<p>Replace the Solo cue's focus palette with a Focus Point. Find the performer's number in Trackables (<code>Tab 44</code>), then:</p>
+<pre class="cmd">Focus Point 1 Track 2 Enter
+11 Focus Point 1 Enter
+Update Cue 4 Enter</pre>
+<p>Now the special follows the performer for as long as cue 4 runs, and cue 5, which does not include it, lets it go.</p>
+
+<h2>If it goes wrong</h2>
+<table>
+<tr><th>You see</th><th>Likely reason</th><th>Fix</th></tr>
+<tr><td>Wash stays amber in cue 1 after a rerun</td><td>manual colour left over</td><td><code>Sneak Enter</code>, then <code>Go To Cue 1 Enter</code></td></tr>
+<tr><td>Circle continues after cue 4</td><td>Effect 2 still in the manual data when you recorded</td><td><code>Effect 2 Out Enter</code>, then <code>Update Cue 4 Enter</code></td></tr>
+<tr><td>Cue 3 does not start on its own</td><td>Hang missing on cue 2</td><td><code>Cue 2 Hang 2 Enter</code></td></tr>
+<tr><td>Bow fader does nothing</td><td>fader wheel on channel positions</td><td>turn it to <em>Faders 1-40</em></td></tr>
+<tr><td>Heads swing wildly between cues</td><td>focus palette not applied</td><td>check the Focus column in the PSD and re-record</td></tr>
+</table>
+<p>You now have a complete show and, more importantly, a method: rig, patch, test, group, palette, cue, rehearse in Blind, save. Apply it to any production, large or small.</p>
+
+<h2>Plan a dress rehearsal</h2>
+<p>A first run with performers will find problems no amount of desk work can. Prepare for it so that fixes stay quick.</p>
+<ol>
+<li>Print or write a cue sheet with the number, name and trigger of each cue, matching the labels on the desk.</li>
+<li>Save a copy of the show under a new name, for instance <em>Evening dress</em>, using <code>Save As...</code>.</li>
+<li>Set the PSD on the monitor you can see from where you sit. A tap on its status panel turns the running cue's Dur into a countdown.</li>
+<li>Run the whole show once without stopping. Write notes rather than fixing as you go.</li>
+<li>Fix notes in Blind, then run the affected cues again from the one before.</li>
+<li>Save, and keep the Bows fader down until you need it.</li>
+</ol>
+<h3>Sample notes and their fixes</h3>
+<table>
+<tr><th>Note</th><th>Fix</th></tr>
+<tr><td>"The scene comes up too slowly."</td><td><code>Cue 2 Time 2 Enter</code></td></tr>
+<tr><td>"The blue preset is too bright."</td><td>in Blind: <code>Cue 1 Enter</code>, <code>Group 1 @ 20 Enter</code></td></tr>
+<tr><td>"The amber is too orange."</td><td>adjust, then <code>Record Color Palette 1 Enter Enter</code>; every cue follows</td></tr>
+<tr><td>"The solo is in the wrong place."</td><td>aim again and <code>Record Focus Palette 1 Enter Enter</code></td></tr>
+<tr><td>"Start the dance earlier."</td><td><code>Cue 2 Follow 4 Enter</code> instead of Hang</td></tr>
+</table>
+<p>Notice how much easier the last three are because you used palettes and timings. A show built from raw numbers would need editing cue by cue.</p>
+<h3>What you have learned</h3>
+<p>You have built a rig, patched it by type and address, grouped it, made reusable colours and positions, recorded five timed cues with a tracked list and an effect, fixed one in Blind and saved it. These are the same habits you would use on a real Eos console, with the same key order.</p>
+<p>As a final exercise, delete the show and build it again from memory, using this chapter only when you are stuck. The second time takes about half as long, and you will find that the order (patch, groups, palettes, cues) is the thing that sticks.</p>

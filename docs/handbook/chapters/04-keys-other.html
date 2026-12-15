@@ -1,0 +1,246 @@
+<h1>Other keys and the softkeys</h1>
+<p>This chapter covers the rest of the keypad: macros, help, effects, queries, information, the Live and Blind views, patch, the softkeys on both sides of <kbd>More SK</kbd>, and the display keys. A few keys are printed on the desk but not yet working; they are marked as such.</p>
+
+<h2>Automation and help</h2>
+<h3><kbd>Macro</kbd></h3>
+<p>Upper band, first of the function block. A macro is a recorded run of key presses.</p>
+<pre class="cmd">Macro 5 Enter            run macro 5 (Running Macro 5)
+Macro Macro              open the Macro List (Tab 18)
+Delete Macro 5 Enter Enter
+Macro 5 Label Enter
+Sub 3 Macro 5 Enter      the sub's button runs it
+Cue 8 Execute Macro 5 Enter   a cue runs it</pre>
+<p><kbd>Escape</kbd> stops a running macro (<code>Macro stopped</code>). <code>no macro 7</code> means the number is empty. In the Macro List, tap the right-hand contents column of a row to open the <b>Macro Editor</b> (<code>Macro Editor: keys go in at the cursor; Done to finish</code>). Keys you press are inserted at the cursor, a tap on a step moves the cursor, and the softkeys Done, Delete Step, Last, Next, Enter, Clear, Loop Begin, Loop End and Wait edit it. Loop Begin takes a count (0 for ever) and Wait takes seconds.</p>
+<figure class="small"><img src="../../images/wiki/doc-macro-edit.jpg" alt="The macro editor"><figcaption>The Macro Editor.</figcaption></figure>
+<p>A good macro is something you do often and always the same way, such as clearing to a working state: Go To Cue Out followed by a work light level. Macros store presses, not results, so a macro that says <code>Group 1 @ 50</code> uses whatever Group 1 contains on the day it runs. Label them, because a number alone says nothing three weeks later.</p>
+
+<h3><kbd>Learn</kbd></h3>
+<p>Records a macro from what you press.</p>
+<pre class="cmd">Learn 5 Enter            Learning Macro 5 (press Learn to end)
+1 Thru 5 @ 5 0 Enter
+Learn                    Macro 5 learned (n keys)</pre>
+<p>Softkeys pressed while learning are recorded too, but Select Last, Select Manual, Select Active, Escape, Macro, Learn and the page keys are not. Learn also ends an Effect Learn Time tap sequence. A common mistake is forgetting the second Learn, after which every press keeps being recorded.</p>
+<p>Before you learn a macro, clear the command line and decide where it should start. A macro that begins with a half-typed line behaves differently every time it runs. Include the final <kbd>Enter</kbd> in what you record, and select the channels or group inside the macro so that it does not depend on whatever happens to be selected. Test it in a state where a mistake is harmless, then label it with <code>Macro 5 Label Enter</code>. Learning onto a number you already use is a common way to lose a good macro, so look at Tab 18 first.</p>
+
+<h3><kbd>Help</kbd></h3>
+<p>Press <kbd>Help</kbd> (the message says <code>Help: press any key</code>), then the key you want to know about. The key is not run; its description and examples appear on the About display. Press <kbd>Help</kbd> twice to cancel.</p>
+<pre class="cmd">Help Record
+Help Sneak</pre>
+<figure class="small"><img src="../../images/wiki/doc-help-key.jpg" alt="Help text for a key"><figcaption>Help for a key.</figcaption></figure>
+<p>Help is the quickest answer at the desk when you remember a key's position but not its job. Because the key you press is only described and not run, it is safe to ask about <kbd>Delete</kbd>, <kbd>Park</kbd> or <kbd>Record</kbd> in the middle of a show file. The softkeys can be asked about in the same way.</p>
+
+<h2>Effects and searching</h2>
+<h3><kbd>Effect</kbd></h3>
+<p>Runs looping changes on channels. Built-in effects 1 to 6 are an intensity sine, a pan circle, a step chase, an absolute colour change, a ramp and a square.</p>
+<pre class="cmd">1 Thru 8 Effect 1 Enter      start on these channels
+1 Thru 4 Effect Enter        stop effects on them
+Effect Enter                 stop all
+Effect 1 Out Enter           stop effect 1
+Effect 3 Enter               (nothing selected) open the editor
+Effect 2 BPM 9 0 Enter       speed of a step or absolute effect
+Effect 3 Delay 2 Enter
+Effect 3 Learn Time          tap the tempo, Learn ends
+Effect Effect                open the Effect List (Tab 13)</pre>
+<p>Starting gives <code>Effect 1 (Relative) on 8 ch</code>. A new number creates an effect (<code>Effect 7 created (Relative, Intensity)</code>). Stopping all says <code>Effects stopped</code>. Running effects are recorded into cues. Deleting a built-in restores its original.</p>
+<p>Start effects on channels that already have a level: a sine on intensity, for example, moves around the present value. The order of your selection decides how the effect travels across the lamps, so select left to right for a wave that runs that way. In the Effect List you can see which effects exist and which are running. To get still light again, stop the effect; taking the level to 0 only hides it.</p>
+
+<h3><kbd>Query</kbd></h3>
+<p>Selects channels by what they hold.</p>
+<pre class="cmd">Query Full Enter              everything at full
+Query Out Enter
+Query Cue 5 Enter             channels in cue 5
+Query Group 2 Enter
+1 Thru 2 0 Query Full Enter   search only these
+Query Greater Than 5 0 Enter  50 % or more
+Query Is In Group 1 Or Sub 3 Enter
+Query Park Enter</pre>
+<p>Softkeys supply the conditions: Full, Out, Cue, Group, Sub, Park, Capture, Mark, Effect, Assert, Block, Part, Is In, Isn't In, Can Be, Can't Be, Or, Less Than, Greater Than, and Unpatched (for Patch). Less Than and Greater Than include the number itself. An incomplete line answers <code>query what?</code>.</p>
+<p>Query answers questions about the rig. Which lamps are on in cue 12 but should not be? Run <code>Query Cue 1 2 Enter</code> and look at the selection, or add conditions to narrow it. The result is an ordinary selection, so you can send it straight to a level, a group or a palette.</p>
+
+<h3><kbd>Fan</kbd></h3>
+<p>Spreads values across the selection; after <code>@</code> it works like <kbd>Thru</kbd>. Softkeys Mirror, Reverse and Random add a style.</p>
+<pre class="cmd">1 Thru 1 0 @ 0 Thru 1 0 0 Enter
+1 Thru 1 0 @ 0 Fan 1 0 0 Enter
+1 Thru 1 0 @ 0 Thru 1 0 0 Mirror Enter     full in the middle, 0 at both ends
+1 Thru 1 0 @ 0 Thru 1 0 0 Reverse Enter
+1 Thru 1 0 @ 0 Thru 1 0 0 Random Enter</pre>
+<p>The message is <code>Fan 0 to 100 Mirror over 10 ch</code>. The order of the fan is the order of the selection, so pick channels in the direction you want, or use Offset to reorder them first.</p>
+<p>Fanning is not limited to intensity. With a parameter named, the same syntax spreads pan, tilt or a colour component, for example to open a row of movers into a sunburst. Fanned values are ordinary manual values, one per channel; once recorded, the cue does not remember that they were made by a fan. To change the spread, type the fan again with new end values.</p>
+
+<h3><kbd>About</kbd></h3>
+<p>Third group, upper band. Shows information without changing anything.</p>
+<pre class="cmd">1 About                about channel 1 (on monitor 2)
+Group 5 About
+Color Palette 1 About
+Cue 3 About
+Sub 2 About
+Cue 2 / About          cue list properties
+About                  the console page; again closes it</pre>
+<p>About Channel has the sections Current Value, Background, Moves, Usage, Patch, Fixture Notes and Lamp Controls. While it is open, the keys Live, Address, Park, Part, Cue, Mark, Label, Time and Path show that kind of information for the channel: one press shows, a second latches (<code>About Cue (latched)</code>), a third releases. Next and Last change channel. <kbd>Shift</kbd> then <kbd>About</kbd> searches the command history: type words and press Enter.</p>
+<figure class="small"><img src="../../images/wiki/doc-about-ch.jpg" alt="About Channel display"><figcaption>About Channel.</figcaption></figure>
+<p>Reach for About when light does not behave as expected. The Current Value section shows what is deciding a channel's level, Moves lists where it changes through the cue list, and Usage shows the groups, palettes and submasters that contain it. That is usually faster than opening each of them in turn.</p>
+
+<h2>Views and patch</h2>
+<h3><kbd>Live</kbd></h3>
+<p>Returns to the Live view: leaves Blind, closes Patch, opens the Channels display on monitor 1 and switches Format off. Anything you type now affects the stage. If the command line says <code>BLIND:</code> or <code>Patch Channel:</code> unexpectedly, press Live.</p>
+<p>Live is also the safe way out when you are unsure where you are. It does not release manual data, stop effects or change the current cue; it only returns the screens and the command line to the stage. Related keys: <kbd>Blind</kbd>, <kbd>Address Patch</kbd> and <kbd>Format</kbd>.</p>
+
+<h3><kbd>Blind</kbd></h3>
+<p>Opens a cue, group, submaster or palette for editing without affecting the stage. It opens the selected, current or pending cue on monitor 1.</p>
+<pre class="cmd">Blind                  Blind: Cue 1/1
+Blind Cue 5 Enter
+Cue 3 Enter            (in Blind) edit cue 3
+Sub 2 Enter            (in Blind) edit sub 2
+Color Palette 4 Enter  (in Blind)
+1 Thru 4 @ 5 0 Enter   edits the target
+Next                   the next target</pre>
+<p>In Blind, the softkey <b>Release</b> takes the selected channels' data out of the target. Press <kbd>Live</kbd> to leave. Setup's Preserve Blind decides whether the desk returns to the last target.</p>
+<figure class="small"><img src="../../images/wiki/doc-blind-cue.jpg" alt="Blind view of a cue"><figcaption>Editing a cue in Blind.</figcaption></figure>
+<p>Blind is for working while the stage must stay as it is, for instance during an interval or while another scene is being rehearsed. Check the command line prefix before every command: a level typed while it reads <code>BLIND:</code> changes stored data and you will see nothing happen on stage.</p>
+
+<h3><kbd>Displays</kbd></h3>
+<p>Upper left. Opens the Browser (Tab 0) on monitor 1 for Record Target Lists, the file menu, Setup and Clear. If the browser is already showing as a small window, the key closes it. The empty-line softkey Browser does the same job.</p>
+
+<h3><kbd>Address Patch</kbd></h3>
+<p>Toggles Patch (Tab 12). The command line becomes <code>Patch Channel:</code>.</p>
+<pre class="cmd">1 @ 1 0 1 Enter                channel 1 at address 101
+1 Thru 4 @ 1 0 1 Enter         in a row
+1 @ 1 / 4 0 0 Enter            universe / address
+1 @ 6 1 3 Enter                the same, absolute address
+1 Thru 4 @ 1 0 1 Offset 4 Enter   spaced 4 apart
+1 Thru 4 @ Next Enter          first free range
+1 @ Enter                      unpatch (asks to confirm)
+1 Part 2 @ 1 0 1 Enter         a second address</pre>
+<p>Patching a channel that already has a different address adds a part. Overlapped channels are unpatched and the desk says how many. Errors include <code>address 1-512</code> and <code>universe 1-64</code>.</p>
+<p>Patch before you program. A channel with no address can be given levels and recorded into cues, but nothing comes out. To check the result, leave Patch, choose a network in the dropdown, bring the channel up and watch the lamp. If it stays dark, check the address on the fixture, the universe shown by the desk, the chosen network and the Grand Master.</p>
+
+<h3><kbd>ML Controls</kbd></h3>
+<p>This key answers <code>ML Controls: not in this version yet</code>. Its Help text says it opens the moving light controls; open those with <kbd>Tab</kbd> <kbd>5</kbd> instead.</p>
+
+<h2>Softkeys</h2>
+<p>The six keys S1 to S6 (and the tabs drawn on monitor 2, which you can tap) change with what you are doing. <b>More SK</b> turns to the next page of the current set (<code>Softkeys page 2</code>). Softkeys with an orange outline are switched on (Patch, High, Blind, Format).</p>
+
+<h3><kbd>S1</kbd> to <kbd>S6</kbd></h3>
+<p>Each presses the softkey in that position, numbered left to right. The Live pages are:</p>
+<table>
+<tr><th>Page</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>S5</th><th>S6</th></tr>
+<tr><td>1</td><td>Address Patch</td><td>High</td><td>Home</td><td>Select Manual</td><td>Select Active</td><td>Query</td></tr>
+<tr><td>2</td><td>Format</td><td>Blind</td><td>Live</td><td>Capture</td><td>Address</td><td>Recall From</td></tr>
+<tr><td>3</td><td>Odd</td><td>Even</td><td>Reverse</td><td>Offset</td><td>Rem Dim</td><td>Trace</td></tr>
+<tr><td>4</td><td>Make Manual</td><td>Make Absolute</td><td>Make Null</td><td>Chan Check</td><td>Park</td><td>Flash</td></tr>
+<tr><td>5</td><td>Intensity</td><td>Focus</td><td>Color</td><td>Beam</td><td>Q Only Track</td><td>Trace</td></tr>
+<tr><td>6</td><td>Focus Point</td><td>Track</td><td>Height</td><td>Fixed</td><td>Magic Sheet</td><td></td></tr>
+<tr><td>7</td><td>(</td><td>)</td><td>Icon</td><td></td><td></td><td></td></tr>
+</table>
+<h3><kbd>More SK</kbd></h3>
+<p>Steps through the pages above and wraps. Contexts with their own pages step through their own set.</p>
+
+<h3>What the Live softkeys do</h3>
+<ul>
+<li><b>Odd, Even, Reverse</b> thin or turn the selection. <b>Offset</b> opens the offset pages below.</li>
+<li><b>Make Manual</b> turns current values into manual data; <b>Make Absolute</b> replaces palette references with plain values; <b>Make Null</b> keeps the look on stage but makes Record ignore those channels (<code>Make Null: n ch</code>, again <code>Null removed</code>).</li>
+<li><b>Chan Check</b> with a selection, <code>1 @ 7 0 Chan Check Enter</code>, steps patched channels one by one with Next and Last (<code>Chan Check 1 (Next / Last to step)</code>); any other key ends it.</li>
+<li><b>Flash</b> holds the selection at full. <b>Park, Trace, Capture, Rem Dim, High, Home</b> match the keys of the same name.</li>
+<li><b>Intensity, Focus, Color, Beam</b> name a category for selective stores and recalls.</li>
+<li><b>Address</b> starts an address command (see below). <b>Format</b> changes the focused display.</li>
+<li><b>Focus Point, Track, Height, Fixed</b> aim moving lights at a place or a player: <code>Focus Point 1 Fixed 1 0 / 6 5 / - 3 Enter</code>, <code>Focus Point 1 Track 2 Enter</code>, <code>1 Thru 4 Focus Point 1 Enter</code>.</li>
+<li><b>Magic Sheet</b> opens or creates a sheet: <code>Magic Sheet 1 Enter</code>.</li>
+<li><b>( )</b> make a subgroup that effects treat as one element: <code>1 + ( 2 Thru 4 ) + 5 Record Group 3 Enter</code>.</li>
+<li><b>Icon</b> puts a symbol on a group: <code>Group 5 Icon 3 Enter</code>, Icon 0 removes it.</li>
+</ul>
+
+<h3>Blind and Patch pages</h3>
+<p>Blind page 1 is Release, Make Null, High, Home, Patch (Address Patch), Select Manual, followed by Live pages 2 to 5.</p>
+<table>
+<tr><th>Patch page</th><th colspan="6">Softkeys</th></tr>
+<tr><td>1</td><td>Proportion</td><td>Curve</td><td>GM Exempt</td><td>Invert Pan</td><td>Invert Tilt</td><td>Swap P/T</td></tr>
+<tr><td>2</td><td>LD Flags</td><td>Unpatch</td><td>Preheat</td><td>Part</td><td>Label</td><td>Offset</td></tr>
+<tr><td>3</td><td>Type</td><td>Path</td><td>Chan Check</td><td>Flash</td><td>Data</td><td>Format</td></tr>
+<tr><td>4</td><td>Text</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<p>Examples in Patch: <code>1 Proportion 1 2 5 Enter</code> (output scaled to 125 %, 0 to 200 allowed), <code>1 Curve 3 Enter</code>, <code>1 GM Exempt Enter</code>, <code>1 Invert Pan Enter</code>, <code>1 Preheat 2 0 Enter</code>, <code>1 Unpatch Enter Enter</code> (clears address, type and label), <code>Chan 5 Text 3</code> (ten free text fields, typed on the keyboard display). LD Flags stores the Live/Dark move flags.</p>
+
+<h3>Context pages</h3>
+<p>When the line or the screen is about a particular job, the softkeys change to it. The most specific context wins.</p>
+<table>
+<tr><th>When</th><th>Softkeys (More SK turns pages)</th></tr>
+<tr><td>Group List open</td><td>Insert Before, Insert After, Reorder, Reverse, Random, Format / Offset, Odd, Even, Mirror In, Chan Per Group, Inter Leave / (, ), Icon</td></tr>
+<tr><td>Macro Editor</td><td>Done, Delete Step, Last, Next, Enter, Clear / Loop Begin, Loop End, Wait, Delete Step, Done, Clear</td></tr>
+<tr><td>A palette number on the line, or a palette open in Blind</td><td>Absolute, Locked, By Type, Label, Update, Query / Discrete, Cleanup, Offset, Label, Update, Query</td></tr>
+<tr><td>Offset typed, before At</td><td>Odd, Even, Reverse, Random, Mirror In, Mirror Out / Chan Per Group, Num Groups, Inter Leave, Jump, Mirror In, Mirror Out</td></tr>
+<tr><td>After <code>@ ... Thru</code></td><td>Mirror, Reverse, Random, Fan, High, Sneak</td></tr>
+<tr><td>Undo waiting</td><td>Redo, Undo, Patch, High, Blind, Live</td></tr>
+<tr><td>Cue or Record Cue on the line</td><td>Link/Loop, Rate, Curve, AF/MF, Scene, Execute / Note, Manual, Time Disable, Scene End, Preheat, Stop FX</td></tr>
+<tr><td>Record Preset</td><td>All NPs, Label, Focus, Color, Beam, Intensity</td></tr>
+<tr><td>Update</td><td>Make Absolute, Ref Only, All, Last Ref, Q Only, Trace / Break Nested, Make Absolute, Last Ref</td></tr>
+<tr><td>Recall From</td><td>Cue, Sub, Park, Group, IP, FP / CP, BP, Preset, Only Levels, Only Active, HTP / Sneak, Intensity, Focus, Color, Beam, Make Absolute</td></tr>
+<tr><td>Go To Cue</td><td>Moves Only, Use Marks, Time, @, Out, Next</td></tr>
+<tr><td>Query</td><td>Full, Out, Cue, Group, Sub, Park / Capture, Mark, Effect, Assert, Block, Part / Is In, Isn't In, Can Be, Can't Be, Or, Less Than / Greater Than, Unpatched</td></tr>
+<tr><td>Address on the line</td><td>Check, Flash, Full, Out, Next, Last</td></tr>
+<tr><td>Highlight on, empty line, Live</td><td>High, Rem Dim, Make Manual, Make Null, Select Manual, Select Active</td></tr>
+<tr><td>Cue List Index showing, empty line</td><td>Partition, Autoblock Clean, Solo Mode, Execute, Properties, Edit</td></tr>
+<tr><td>Browser focused, empty line</td><td>Browser</td></tr>
+<tr><td>Snapshot on the line</td><td>Monitors, Faders, Encoders, Direct Selects, Label</td></tr>
+<tr><td>Focus Point on the line</td><td>Track, Height, Fixed, Label</td></tr>
+<tr><td>Curve editor</td><td>Draw, Form, Points, Stepped, Interpolated, Done</td></tr>
+<tr><td>Magic Sheet editor</td><td>Magic Sheet, Obj Size, Obj Shape, Obj Font, Obj Color, Quick Layout / Quick Target, Console Button, Softkey, Command, Fader, Pixel Map / Label, Snapshot, Group, Macro, Color Palette, Preset</td></tr>
+<tr><td>Effect editor, relative or linear effect</td><td>Form, Scale, Gamma, Size, Rotate, Smooth / Mirror, Subdivide, Draw, Variable, Type, Done</td></tr>
+<tr><td>Effect editor, step or absolute effect</td><td>Step, Param, Step Time, In Time, Dwell, Decay / On State, Off State, Level, Variable, Insert Before, Done / Action, Offset</td></tr>
+</table>
+<h3>Words in the context pages</h3>
+<ul>
+<li><b>Cue page:</b> see the chapter on recording. Autoblock Clean removes blocks that hold nothing new; Partition attaches a cue list to a channel partition; Solo Mode keeps a list out of Go To Cue Out; Properties and Edit open the list's settings or a Blind view.</li>
+<li><b>Palette page:</b> Discrete gives chosen channels their own copy of a By Type palette's leader data; Cleanup removes copies that equal the leader's.</li>
+<li><b>Offset page:</b> Chan Per Group and Num Groups split the selection, Inter Leave alternates channels between sets, Jump skips through it, Mirror In and Out order it from the ends or the middle.</li>
+<li><b>Address page:</b> <code>Address 5 @ 2 3 0 Enter</code> sends a DMX value from 0 to 255; <code>Address 2 / 1 @ Full Enter</code>; Check steps through addresses with Next and Last.</li>
+<li><b>Curve editor:</b> Draw and Form shape it, Points sets 2 to 100 points, Stepped holds each value, Interpolated joins them with lines.</li>
+<li><b>Effect chart:</b> Step or Action picks a row; Step Time, In Time, Dwell and Decay time it; On State, Off State and Level give values; Param picks the parameter.</li>
+<li><b>Effect graph:</b> Form 0 to 4 chooses sine, ramp, square, triangle or ramp down; Scale, Gamma, Size, Rotate, Smooth, Subdivide and Draw reshape it; Variable holds 0 to 100 values.</li>
+<li><b>Magic Sheet editor:</b> tap an object, then size, shape, font and colour; Quick Layout fills the sheet, Quick Target places a range, Console Button, Softkey, Command, Fader and Pixel Map add buttons.</li>
+</ul>
+
+<h2>Keys on the right</h2>
+<h3><kbd>Scroll Lock</kbd></h3>
+<p>Printed on the upper band beside Live and Blind. Not working: <code>Scroll Lock: not in this version yet</code>.</p>
+
+<h3><kbd>^</kbd></h3>
+<p>Scrolls the focused monitor up seven rows. Click a monitor first to give it focus.</p>
+
+<h3><kbd>&lt; Page</kbd>, <kbd>Page v</kbd>, <kbd>Page &gt;</kbd></h3>
+<p><b>Page v</b> scrolls the focused monitor down seven rows. <b>&lt; Page</b> and <b>Page &gt;</b> go to the previous or next tab on the focused monitor, wrapping at the ends. If the wrong screen scrolls, the focus is on the other monitor: use <code>Tab Enter</code>.</p>
+
+<h3><kbd>Select</kbd></h3>
+<p>In the fifth group beside Escape. Not working: <code>Select: not in this version yet</code>. It is unrelated to the fader Select buttons.</p>
+
+<h3>The blank key</h3>
+<p>The unlabelled key in the upper band has no function and answers with the same not-in-this-version message.</p>
+
+<h3><kbd>Tab</kbd></h3>
+<p>Opens displays by number on the focused monitor.</p>
+<pre class="cmd">Tab 2 Enter          Playback Status Display (Tab 2: ...)
+Tab 1 . 2 Enter      second Live display (instances 1 to 9)
+Tab Enter            move the focus to the next display
+Shift Tab            clear tabs (twice: all monitors)</pre>
+<p>A tab number opens as soon as it cannot be anything else; adding <code>.</code> afterwards brings back the instance. An empty-line Escape closes the focused tab.</p>
+<p>The numbers worth learning first are 1 for the Live Table, 2 for the Playback Status Display, 5 for the moving light controls, 12 for Patch, 13 for effects, 15 for submasters, 17 for groups and 18 for macros. A second instance of a display is useful when you want two views of the same data, for instance one filtered with Flexi and one showing everything.</p>
+
+<h3><kbd>Flexi</kbd></h3>
+<p>Steps the channel filter of the Live view: All, Patched, Manual, Show, Active, In Use, Selected, View Channels. The message is <code>Flexi: Patched (24)</code>. <kbd>Shift</kbd> then <kbd>Flexi</kbd> shows the selected channels as View Channels; with none selected: <code>select channels for View Chans</code>. If channels seem to be missing from the screen, check Flexi.</p>
+
+<h3><kbd>Format</kbd></h3>
+<p>Changes the layout of the focused display. PSD: Expanded Cue List, Split PSD, Fader Display (<code>Playback Status Display: Split PSD</code>). Patch: by Channel or by Address. Group List: ordered or numeric. Live: Summary or Table. Blind: Summary, Table or Spreadsheet.</p>
+
+<h3><kbd>Expand</kbd></h3>
+<p>Not working: <code>Expand: not in this version yet</code>.</p>
+
+<h3><kbd>Data</kbd></h3>
+<p>Shows the values behind palette references until the next key. Press twice to latch it (<code>Data Latched</code>), then once more to release. In Patch, it cycles the address view: as entered, absolute, or offset in the universe.</p>
+
+<h2>Try it</h2>
+<ol>
+<li>Press <kbd>Help</kbd> then <kbd>Query</kbd> and read the About display.</li>
+<li><code>Learn 1 Enter</code>, then <code>1 Thru 5 @ 5 0 Enter</code>, then <kbd>Learn</kbd>. Sneak everything and run <code>Macro 1 Enter</code>.</li>
+<li><code>1 Thru 5 Effect 1 Enter</code>, watch it, then <code>Effect Enter</code>.</li>
+<li>Press <kbd>More SK</kbd> until you return to page 1, noting where each softkey lives.</li>
+<li>Run <code>Query Out Enter</code> and then <code>About</code> on one of the channels.</li>
+</ol>

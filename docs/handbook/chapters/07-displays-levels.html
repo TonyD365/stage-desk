@@ -1,0 +1,270 @@
+<h1>Displays for Levels and Parameters</h1>
+<p>These are the displays you keep open while you light: the channel display, the cue list, the Magic Sheet, the Direct Selects and the controls for moving lights and colour.</p>
+
+<h2>Live and Blind channels (Tab 1)</h2>
+<p>Tab 1 is the channel display. It shows every one of the 512 channels, its level and, for fixtures with more than intensity, what its other parameters are doing. It is the first display on monitor 1. The <kbd>Live</kbd> key brings it up, <kbd>Blind</kbd> brings it up in Blind, and <code>Tab 1 Enter</code> opens it too. It cannot be closed. The tab is labelled with its mode and format, such as <code>Live Summary</code> or <code>Blind Table</code>.</p>
+<figure><img src="../../images/wiki/doc-tab1.jpg" alt=""><figcaption>Live Summary with the cue strip below the tiles.</figcaption></figure>
+
+<h3>The header line</h3>
+<p>At the top left you read <code>Tracking</code> or <code>Cue Only</code>, followed by a red <code>Manual Channels</code> while any channel holds manual data. In the middle, Blind shows the name of the target you are editing. A count such as <code>1-120 of 512</code> appears when the channels do not all fit, <code>Data Latched</code> appears while you have latched the data, and the right side names the view and the Flexi state.</p>
+
+<h3>Channel tiles</h3>
+<p>In the Summary format the tiles stand twenty to a row in groups of five. Each tile has the channel number in a grey strip, bright if the channel is patched and dim if not. A selected channel has a gold outline. The intensity is in the black band below, <code>FL</code> meaning full; if the level comes from a palette, the reference appears instead, such as <code>IP 1</code>. A dark channel shows nothing.</p>
+<p>A channel whose fixture has more than intensity gets three further rows, for Focus, Color and Beam. Each shows the value if the parameters in that category agree, <code>+</code> if they differ, or the palette reference, such as <code>FP 2</code>, <code>CP 3</code> or <code>BP 1</code>. Rows that hold only dimmers are drawn short. A vertical line marks a gap in the channel numbers.</p>
+<p>The colour of a value tells you where it comes from.</p>
+<table>
+<tr><th>Colour</th><th>Meaning</th></tr>
+<tr><td>Red</td><td>Manual value in the programmer.</td></tr>
+<tr><td>Yellow</td><td>A submaster is higher than the channel's own level.</td></tr>
+<tr><td>Magenta</td><td>Tracked from an earlier cue.</td></tr>
+<tr><td>Blue</td><td>Set by the current cue, moving up.</td></tr>
+<tr><td>Green</td><td>Lower than in the previous cue.</td></tr>
+<tr><td>Grey</td><td>Default value.</td></tr>
+</table>
+<p>Small marks add detail: <code>P</code> parked, yellow <code>C</code> captured, <code>R</code> a manual value over a palette reference, <code>I</code> held down by an inhibitive sub, <code>s</code> shielded by an Exclusive sub, <code>c</code> a color path (red if set by hand, blue if it is in the cue), <code>G</code> coloured from a gel, and <code>t</code>, <code>A</code> or <code>M</code> for discrete time, assert and mark. A value that is still fading is drawn in a lighter shade.</p>
+
+<h3>The cue strip</h3>
+<p>Below the tiles is the target status bar for the current cue. Its headings are Cue, Int Up, Int Down, Focus, Color, Beam, Dur, the flags M B A P Mv R, Fw/Hg, Link, Loop, Curve, Rate, Label and FX. The times show how the cue will fade, and the right side carries its label. You can hide the strip from the configuration menu to give the channels more room.</p>
+
+<h3>Selecting channels by touch</h3>
+<p>Tap a tile to select the channel. Tap more tiles and each is added to the selection; tap a selected channel to take it out, and a quick double tap keeps only that one. When a command is already under way, for example after <code>@</code> or <code>Record</code>, the tapped channel is added to the line as a channel number. Hold the right mouse button and sweep across tiles to select a range: the line becomes <code>Chan a Thru b</code>. With <kbd>Shift</kbd> held down first, taps add to or remove from the selection and Shift stays on until you press another key. The same rules apply wherever you tap channels, including the Magic Sheet and the Pixel Preview.</p>
+<figure><img src="../../images/wiki/doc-cl-select.jpg" alt=""><figcaption>Live Summary with a group selected.</figcaption></figure>
+
+<h3>Format: Summary, Table and Spreadsheet</h3>
+<p><kbd>Format</kbd> (the key or the softkey) changes the layout of the focused channel display. In Live it alternates between Summary and Table. In Blind it steps through Summary, Table and Spreadsheet.</p>
+<p>The <em>Table</em> keeps intensity-only channels as tiles, and gives every other fixture type its own table, in channel order. The type name heads each table, with columns <code>Ch</code>, <code>Intens</code>, then Focus, Color and Beam parameters such as Pan, Tilt, Red, Green, Blue, Zoom and Gobo. Tap a row to select the channel. The wheel scrolls.</p>
+<figure><img src="../../images/wiki/doc-tv-table.jpg" alt=""><figcaption>The Table format: tiles for dimmers, tables for the other types.</figcaption></figure>
+<p>The <em>Blind Spreadsheet</em> has one row per cue of the list and one column per channel, so you can see how levels travel through the show. Levels are coloured the same way as elsewhere, and the cue you are editing is framed in gold. Levels that do not change are tracked and appear only where they matter.</p>
+<figure><img src="../../images/wiki/doc-blind-sheet.jpg" alt=""><figcaption>The Blind Spreadsheet.</figcaption></figure>
+
+<h3>Blind</h3>
+<p>Press <kbd>Blind</kbd> to edit a record target without changing the stage. The desk opens the selected cue, or else the active one, and the top bar and command line turn blue. Levels, ML Controls and the encoders edit the target, and the tiles show the target's values rather than the output. Choose another target by typing it.</p>
+<pre class="cmd">Blind
+Cue 3 Enter
+CP 4 Enter
+Sub 2 Enter
+1 Thru 8 @ 50 Enter</pre>
+<p><kbd>Next</kbd> and <kbd>Last</kbd> on an empty line step through targets of the same kind. <kbd>Live</kbd> returns to the stage.</p>
+<figure><img src="../../images/wiki/doc-blind-cue.jpg" alt=""><figcaption>Blind editing cue 7/2.</figcaption></figure>
+
+<h3>Data, Flexi and About</h3>
+<p><kbd>Data</kbd> shows the values behind palette references: one press holds them until the next key, two presses in a row latch them. <kbd>Flexi</kbd> limits which channels are listed, stepping through All, Patched, Manual, Show, Active, In Use, Selected and View Channels. Selected channels always stay visible. <kbd>About</kbd> with a channel selected opens About Channel on monitor 2.</p>
+
+<h3>Live configuration</h3>
+<p>Open the tab tools menu on the Live tab and tap the last row to open the configuration submenu.</p>
+<ul>
+<li><code>Suppress Target Status Bar</code> hides the cue strip.</li>
+<li><code>MC Line Wrap</code>, <code>Suppress Target Labels</code> and <code>Show Reference Labels</code> control what text the tiles carry.</li>
+<li><code>Group Channels By 5</code> adds or removes the gaps between groups of five.</li>
+<li><code>High Contrast</code> brightens tracked values.</li>
+<li>The 100 Channel Display Mode offers off, 5x20 or 4x25.</li>
+<li><code>Reset to Default</code>, <code>Set Current as Default</code> and <code>Reset to Eos Default</code> manage these choices.</li>
+</ul>
+<figure><img src="../../images/wiki/doc-menu-live.jpg" alt=""><figcaption>The Live configuration submenu.</figcaption></figure>
+
+<h2>Playback Status Display (Tab 2)</h2>
+<p>The PSD is the cue list on the master playback, and monitor 2 shows it from the start. Open it with <code>Tab 2 Enter</code>. It cannot be closed. It shows up to eleven rows and follows the current cue, keeping it in view; the shorter monitor shows fewer and draws a scroll bar.</p>
+<figure><img src="../../images/wiki/doc-psd-eos.jpg" alt=""><figcaption>The expanded cue list on the PSD.</figcaption></figure>
+<h3>Header and columns</h3>
+<p>The header gives the list number, <code>Tracking</code> or <code>Cue Only</code>, and at the right the master fader type (<code>Proportional</code>, <code>Intensity Master</code> or <code>Manual Master</code>). The columns are Cue, Int Up, Int Down, Focus, Color, Beam, Dur, Flags, Fw/Hg, Link, Loop, Curve, Rate, Label, FX, Notes and Ext Links.</p>
+<table>
+<tr><th>Column</th><th>What you read</th></tr>
+<tr><td>Cue</td><td>The cue number; <code>&gt;</code> marks a cue that the one before it fires by follow or hang.</td></tr>
+<tr><td>Int Up, Int Down</td><td>Fade times. <code>+</code> means some channels have their own discrete time.</td></tr>
+<tr><td>Focus, Color, Beam</td><td>Category times; they follow the up time unless set.</td></tr>
+<tr><td>Dur</td><td>Total time of the cue. <code>Man</code> means the master faders run it, <code>TD</code> that timing is disabled.</td></tr>
+<tr><td>Flags</td><td><code>M</code> mark, <code>m</code> automark, <code>B</code> or <code>b</code> block, <code>I</code> intensity block, <code>A</code> or <code>a</code> assert, <code>*</code> all-fade, <code>P</code> preheat, and the move indicators. Capitals apply to the whole cue.</td></tr>
+<tr><td>Fw/Hg</td><td><code>F</code> follow or <code>H</code> hang time.</td></tr>
+<tr><td>Link, Loop, Curve, Rate</td><td>Where the cue links, how often it loops, its curve number and rate.</td></tr>
+<tr><td>Label, FX, Notes</td><td>The name, effects and note of the cue.</td></tr>
+<tr><td>Ext Links</td><td>Attached actions such as a macro, another cue, a snapshot, effect speed overrides, or the Show Control time.</td></tr>
+</table>
+<p>The current cue is highlighted in gold, and turns red while it is fading. With no cues, the display says <code>No cues. Record Cue 1 Enter</code>.</p>
+<h3>Tapping</h3>
+<p>Tap a row to put <code>Cue n</code> on the command line, then press <kbd>Enter</kbd> to go to it or continue typing, for example <code>Cue 3 Time 5 Enter</code>.</p>
+<h3>Formats</h3>
+<p>With the PSD focused, <kbd>Format</kbd> steps through three layouts.</p>
+<ul>
+<li><em>Expanded Cue List</em>, the full table.</li>
+<li><em>Split PSD</em>, which adds a panel above a shorter list. The left box is the Active Cue with its label, time, a progress bar and timing detail; the right box is the Pending Cue. Tap the panel to switch between counting up and counting down, the same as the Setup item <code>PSD Time Countdown</code>.</li>
+<li><em>Fader Display</em>, ten faders of one page with their label, content and level. The <code>&lt;</code> and <code>&gt;</code> areas at the sides change the page.</li>
+</ul>
+<figure class="small"><img src="../../images/wiki/doc-psd-split.jpg" alt=""><figcaption>Split PSD.</figcaption></figure>
+<figure class="small"><img src="../../images/wiki/doc-psd-faders.jpg" alt=""><figcaption>Fader Display.</figcaption></figure>
+
+<h2>Magic Sheets (Tab 3) and Magic Sheet List (Tab 14)</h2>
+<p>A Magic Sheet is a plan of the stage that you draw yourself. It can hold channels where the lamps hang, and buttons that select groups, apply palettes, fire macros or run cues. The desk keeps up to 99 sheets. Sheet 1 holds every channel from the start; a new sheet is empty.</p>
+<figure><img src="../../images/wiki/doc-magic-sheet.jpg" alt=""><figcaption>A Magic Sheet with objects and text.</figcaption></figure>
+<h3>Opening and managing sheets</h3>
+<pre class="cmd">Magic Sheet 2 Enter          open or create sheet 2
+Magic Sheet 2 Label Enter    name it
+Delete Magic Sheet 2 Enter Enter</pre>
+<p>Deleting the only sheet empties it instead. <code>Tab 3 Enter</code> opens the sheet in use, and the wand icon pops it up over any display. Tab 14 lists the sheets with their label, the number of objects and <code>open</code> beside the current one; tap a row to show that sheet on the same monitor.</p>
+<h3>Reading and using a sheet</h3>
+<p>The title gives the sheet number and name, and a row count such as <code>Rows 1-8 of 43</code>. Under the <code>Stage</code> line, the cells are laid out fifteen across, each row offset by half a cell. A channel is drawn as a lamp in the colour of its output, with a yellow outline when selected. Scroll the wheel to move down. Zoom In from the tab tools menu makes cells larger; the two arrows that then appear pan sideways.</p>
+<p>Out of edit mode, tapping a channel selects it, and tapping an object does what the object stands for: a group selects, a palette or preset applies, a macro or cue runs, a sub toggles its bump, a snapshot recalls, a Magic Sheet button opens that sheet, a fader object bumps the sub on that fader, a Pixel Map object opens the preview, a key or softkey object presses it and a command object types its words.</p>
+<h3>Edit mode</h3>
+<p>Tap the title to enter edit mode; the title turns gold and reads <code>[Edit]</code>, and the softkeys change to the editor's. Tap the title again to finish. To place an object, type what it is and tap a cell.</p>
+<pre class="cmd">Group 5           then tap a cell
+CP 3              then tap a cell
+Macro 1           then tap a cell
+Label             then tap a cell and type the text
+Delete            then tap a cell
+Quick Layout Enter
+Quick Target Group 1 Thru 5   then tap the first cell</pre>
+<p>The editor also offers softkeys to add a button for any console key, a softkey, a command, a fader or the pixel map. Tap an existing object to pick it up, then an empty cell to move it. A picked-up object can be resized (1 to 6 cells across and down), reshaped (rectangle, tab or inset), given one of three text sizes and one of eight colours; the desk refuses a size that does not fit. <code>Quick Layout</code> puts every group, palette, preset, macro, snapshot and sub that has content into free cells. Positions are saved with the desk, per sheet.</p>
+<div class="warn">Forgetting that the sheet is still in edit mode is the most common mistake: a tap then moves or places things instead of firing them. Check the title colour.</div>
+
+<h3>The Magic Sheet List at a glance</h3>
+<p>Use Tab 14 when you keep several plans, for instance one for the front of house, one for the cyclorama and one of nothing but buttons. The Objects column counts what you have placed on each sheet, so an empty or forgotten sheet is easy to spot. Tapping a row switches the desk to that sheet and opens it, which also changes what the wand icon shows when the pop-up is set to the sheet in use.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab14.jpg" alt=""><figcaption>Magic Sheet List.</figcaption></figure>
+<h2>Direct Selects (Tab 4)</h2>
+<p>Direct Selects give you a large button for every group, palette, preset and other object, so you never have to type its number. Open it from the browser or with <code>Tab 4 Enter</code>.</p>
+<figure><img src="../../images/wiki/doc-tab4.jpg" alt=""><figcaption>Three banks: Groups, Color Palettes and Presets.</figcaption></figure>
+<h3>Layout</h3>
+<p>Three banks stand side by side. Each has a type button at the top, a grid three columns wide, and a pager with <code>&lt;</code>, <code>Page n of m</code> and <code>&gt;</code>. To start with, the banks show Groups, Color Palettes and Presets. Tap a type button to step through Groups, Color Palettes, Presets, Intensity Palettes, Focus Palettes, Beam Palettes, Channels, Macros, Effects, Submasters, Snapshots, Magic Sheets and Custom. Buttons are in number order and show the label or icon when there is one.</p>
+<h3>Using the buttons</h3>
+<p>A tap types and runs the object's command: a group is selected, a palette or preset is applied to the selection, a channel, macro, effect or snapshot is entered, a submaster's channels are selected and a sheet opens. A gold outline means the target is on the command line; a solid grey button means it holds all the selected channels, as in the picture below. A group tapped while the line ends in <code>+</code>, <code>-</code>, <code>Thru</code> or <code>@</code> goes onto the line without Enter, so you can keep building:</p>
+<pre class="cmd">Group 1 +   then tap Group 2, then Enter</pre>
+<p>With <code>Record</code> on the line, tapping a group, palette or snapshot button records to it. The <em>Custom</em> bank holds whatever you put there. Put a target on the line, press <kbd>Record</kbd> and tap an empty button, for example <code>Group 5 Record</code> followed by a tap. Groups, palettes, presets, subs, macros, snapshots, sheets, cues and effects can be stored, and one empty button always follows the last. While you are building a temporary fader list, a tap on a palette or preset button adds it to the list instead of recalling it.</p>
+<figure><img src="../../images/wiki/doc-ds-gold.jpg" alt=""><figcaption>A lit button shows a target that is active.</figcaption></figure>
+
+<h2>Custom Direct Select (Tab 39)</h2>
+<p>Tab 39 is a single large grid of the same custom buttons, eight across, one hundred in all, with a scroll bar. Empty buttons read <code>(empty)</code>. Record onto a button as above and tap it to run the command; the Custom bank of Tab 4 and this grid share the same buttons, so a command stored in one appears in both (Tab 4 shows the first sixty).</p>
+<figure class="small"><img src="../../images/wiki/doc-tab39.jpg" alt=""><figcaption>Custom Direct Select.</figcaption></figure>
+
+<h2>ML Controls (Tab 5)</h2>
+<p>ML Controls gives you every parameter of the selected channels as sliders and pickers: position, colour, beam shape, gobos and more. Open it from the browser, with <code>Tab 5 Enter</code>, with the beams icon or from the screen view. Its tab is magenta.</p>
+<figure><img src="../../images/wiki/doc-ml-spot.jpg" alt=""><figcaption>ML Controls for a selected spot.</figcaption></figure>
+<p>The title bar names the first selected channel and its fixture type, with <code>+ n</code> if more are selected. With nothing selected the display asks you to select channels, or use <code>AllNPs</code>.</p>
+<h3>The category rail</h3>
+<p>Down the left are <code>Intens</code>, <code>Focus</code>, <code>Color</code>, <code>Form</code>, <code>Image</code> and <code>Shutter</code>, grey when the selection has no parameter in them. Tap one to start the view at that category (useful when not every block fits) and to put its page on the encoders. Below are a house icon that homes every parameter of the selected channels and takes their intensity out, and <code>AllNPs</code>, which shows every category and parameter whatever is selected.</p>
+<h3>Category blocks</h3>
+<p>Each category is a block with a header column, a tool if it has one, and one strip per parameter. The blocks flow over two rows, and the wheel moves the first block if they do not all fit, with a scroll bar at the right.</p>
+<table>
+<tr><th>Category</th><th>Parameters</th><th>Tool</th><th>Extra buttons</th></tr>
+<tr><td>Intensity</td><td>Intensity</td><td>none</td><td>none</td></tr>
+<tr><td>Focus</td><td>Pan, Tilt</td><td>Pan/Tilt pad</td><td>Invert Pan, Invert Tilt, Center</td></tr>
+<tr><td>Color</td><td>Red, Green, Blue</td><td>Color picker</td><td>Open White, Gel</td></tr>
+<tr><td>Form</td><td>Zoom, Iris, Edge, Frost</td><td>none</td><td>none</td></tr>
+<tr><td>Image</td><td>Gobo, Gobo Rot, Prism</td><td>Gobo select</td><td>none</td></tr>
+<tr><td>Shutter</td><td>Strobe</td><td>none</td><td>none</td></tr>
+</table>
+<p>Each header also has a house icon, which homes that category (Intensity goes out), and <code>Fold</code>, which collapses the block to its header to save room; tap the same place to open it again.</p>
+<figure class="small"><img src="../../images/wiki/doc-ml-fold.jpg" alt=""><figcaption>Blocks with their Fold buttons.</figcaption></figure>
+<h3>Strips</h3>
+<p>A strip shows the parameter name and value (red when it is a manual value), then the house icon, <code>Max</code>, the fader and <code>Min</code>. Tap the fader where you want the value, or drag it in screen view.</p>
+<h3>Pan/Tilt pad</h3>
+<p>Each selected fixture appears as a cross, the first one orange. Tap the pad to set Pan across and Tilt up. Below it, the house icon homes Focus, <code>Flip</code> turns the fixture half a turn and mirrors the tilt, and <code>V.Enc</code> turns the pad into a virtual encoder: drag to move Pan and Tilt by the distance you drag, instead of jumping to the point you touch.</p>
+<h3>Color picker and gobos</h3>
+<p>In the Color picker, hue runs across and saturation up; a white crosshair marks the first channel's colour. <code>Open White</code> gives full white, and <code>Gel</code> opens the Gel Picker window. In Gobo Select, tap <code>open</code> or one of gobos 1 to 7.</p>
+<h3>Fixtures without a channel for a parameter</h3>
+<p>Every fixture with intensity offers Strobe, and every fixture with a zoom offers Iris. Where the light has no DMX channel for it, the desk creates the effect itself: Strobe flashes the intensity and Iris narrows the zoom. <em>Focus</em> here means pan and tilt, as on the original console; beam size is <em>Zoom</em>.</p>
+<figure class="small"><img src="../../images/wiki/doc-ml-led.jpg" alt=""><figcaption>An LED fixture: colour blocks only.</figcaption></figure>
+<figure class="small"><img src="../../images/wiki/doc-ml-allnps.jpg" alt=""><figcaption>AllNPs with nothing selected.</figcaption></figure>
+
+<h2>Encoder Mapping (Tab 40)</h2>
+<p>This short reference lists which parameters live on each encoder page, in two columns, <code>Page</code> and <code>Encoders</code>: Intensity has Intensity; Focus has Pan and Tilt; Color has Red, Green and Blue; Shutter has Strobe; Image has Gobo, Gobo Rot and Prism; Form has Zoom, Iris, Edge and Frost. It is the same map ML Controls uses. Nothing on it is tappable. Open it with <code>Tab 40 Enter</code> when you cannot remember where a parameter is.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab40.jpg" alt=""><figcaption>Encoder Mapping.</figcaption></figure>
+
+<h2>Color Picker (Tab 27)</h2>
+<p>The Color Picker sets colour by eye or by number, and applies gels and your own colour palettes. It works on the selected colour-capable channels. Open it from the browser, with <code>Tab 27 Enter</code> or with <code>Gel</code> on ML Controls.</p>
+<figure><img src="../../images/wiki/doc-tab27.jpg" alt=""><figcaption>The Color Picker.</figcaption></figure>
+<h3>The chart and colour spaces</h3>
+<p>The large area on the left is the colour chart, with a crosshair on the first selected colour channel's colour, or the last colour picked. Tap or drag on it to apply that colour. A press just outside is pulled to the edge. If no colour fixture is selected, the message asks you to select one. The buttons under the chart change what it shows.</p>
+<table>
+<tr><th>Button</th><th>Chart</th></tr>
+<tr><td><code>xy</code></td><td>The CIE 1931 chart.</td></tr>
+<tr><td><code>u'v'</code></td><td>The CIE 1976 chart.</td></tr>
+<tr><td><code>HS</code></td><td>A hue and saturation wheel.</td></tr>
+<tr><td><code>HSB</code>, <code>RGB</code>, <code>CMY</code></td><td>Three vertical sliders; tap or drag a bar.</td></tr>
+<tr><td><code>Tint</code></td><td>Four rows of minus and plus buttons for small adjustments.</td></tr>
+<tr><td><code>Spectrum</code></td><td>Sliders for the red, green and blue emitters across a spectrum, with <code>Hold Color Point</code> below.</td></tr>
+</table>
+<figure class="small"><img src="../../images/wiki/doc-color-spaces.jpg" alt=""><figcaption>The HS wheel view.</figcaption></figure>
+<h3>Brightness and gamuts</h3>
+<p>The vertical bar beside the chart sets brightness from 0 to 100 and re-applies the colour; a white swatch heads it. Under it, three small buttons labelled <code>2020</code>, <code>709</code> and <code>ProP</code> draw that gamut's triangle on the chart. Tap again to hide it. With a triangle shown, a press outside it lands on the nearest edge.</p>
+<h3>Tool buttons</h3>
+<table>
+<tr><th>Button</th><th>Result</th></tr>
+<tr><td><code>Brightest</code></td><td>Brightness back to 100.</td></tr>
+<tr><td><code>Sort Hue</code>, <code>Similar</code>, <code>Sort No.</code></td><td>Order the swatches by hue, by closeness to the current colour, or by number. Tap again to undo.</td></tr>
+<tr><td><code>Cone</code></td><td>Keeps only swatches close to the current colour.</td></tr>
+<tr><td><code>Show</code></td><td>Shows your own colour palettes as swatches. Tap again to hide.</td></tr>
+<tr><td><code>Match</code></td><td>Steps through Brightest, Spectral and Hybrid gel matching.</td></tr>
+<tr><td><code>Gels</code></td><td>Opens the Gel Picker window.</td></tr>
+</table>
+<h3>Libraries, swatches and fields</h3>
+<p>Below the tools is a scrolling list of libraries: Rosco Roscolux, E-Colour+, Roscolene and Cinegel, Lee, GAM, Apollo and Standard Colors. Tap one to show its gels, tap it again to hide them. The swatches to the right are named and coloured; tap one to apply it, and the message reads <code>Gel</code> followed by its name. At the bottom left are three fields, <code>Brightness</code>, <code>x</code> and <code>y</code>, each a bar you tap to set.</p>
+
+<h2>The Gel Picker window</h2>
+<p>The Gel Picker is a window inside the Color Picker tab. Open it with <code>Gel</code> on ML Controls or <code>Gels</code> on the Color Picker.</p>
+<figure><img src="../../images/wiki/doc-gel-picker.jpg" alt=""><figcaption>The Gel Picker.</figcaption></figure>
+<ol>
+<li>Select colour channels, for example <code>Chan 101 Enter</code>.</li>
+<li>Tap a library button at the top.</li>
+<li>Scroll the grid with the wheel; gels are shown six across with number and name.</li>
+<li>Tap a gel to apply it. The channel shows <code>G</code> until its colour changes.</li>
+</ol>
+<p>To find a gel by number, type the digits on the keypad and then tap <code>Find</code>; tap Find with an empty line to clear the search. <code>Match</code> chooses how the gel's colour is turned into levels: <em>Brightest</em> uses full brightness, <em>Spectral</em> is as dim as the real gel, and <em>Hybrid</em> sits between. <code>Close</code> returns to the Color Picker.</p>
+<div class="note">The gel colours come from a public data set. The catalogue is not complete, and the swatches are screen colours, not measured spectra.</div>
+
+<h2>Color Path (Tab 33)</h2>
+<p>A colour path says how a colour travels during a fade. Tab 33 shows each path as a gradient, drawn from the first selected channel's present colour to the colour set by hand (red to blue when there is none).</p>
+<figure><img src="../../images/wiki/doc-tab33.jpg" alt=""><figcaption>Color Path with fade previews.</figcaption></figure>
+<p>The rows include <em>Linear</em>, <em>Hue</em>, a user path through a colour of your choice, the other way round the hue circle, and paths through white, black, grey and saturation, followed by any further user paths. Tap a row to pick it, which also puts <code>Path n</code> on the command line. Then:</p>
+<ul>
+<li>the <code>Scrub</code> row moves a marker along the fade; tap anywhere on its bar;</li>
+<li><code>Replay</code> plays the fade from the start;</li>
+<li>on the user path (row 2), a tap to the right of its name sets the via colour from the Color Picker.</li>
+</ul>
+<pre class="cmd">Cue 5 Path 2 Enter
+1 Thru 4 Cue 5 Path 3 Enter
+1 Thru 4 Path 2 Enter</pre>
+<p>The first gives cue 5 a path, the second gives four channels their own path in that cue (<code>Path 0</code> removes it), and the third sets it by hand, to be recorded with the next <code>Record</code> or <code>Update</code>. In Live a red <code>c</code> marks a hand setting and a blue one a path in the playing cue.</p>
+
+<h2>Working from the level displays</h2>
+<p>The following short exercises show how these displays fit together in ordinary work.</p>
+
+<h3>Checking a look on the channel display</h3>
+<ol>
+<li>Bring up Tab 1 with <kbd>Live</kbd>.</li>
+<li>Look for red values. They are manual and will be lost or kept depending on what you do next, so record them or release them before moving on.</li>
+<li>Magenta values come from an earlier cue. If a light is on and you did not expect it, this is usually why: find the cue that set it with About Channel.</li>
+<li>Yellow values come from a submaster that is up. Lower the sub if the level surprises you.</li>
+<li>Press <kbd>Flexi</kbd> until you reach Active or In Use so that only the working channels are listed. Press it until All returns.</li>
+</ol>
+
+<h3>Watching the show on the PSD</h3>
+<p>During a rehearsal, leave monitor 2 on the PSD. The gold row is where you are; it turns red while the fade runs. Int Up shows how long the fade lasts, Fw/Hg tells you whether the next cue will fire on its own, and the label reminds you what the cue is for. If you want the running time counted downwards, switch to Split PSD and tap the panel.</p>
+<pre class="cmd">Go
+Stop/Back
+Cue 4 Enter            after tapping or typing the cue
+Cue 4 Time 7 Enter     change its time</pre>
+
+<h3>Building a first Magic Sheet</h3>
+<ol>
+<li>Type <code>Magic Sheet 2 Enter</code> to open a new, empty sheet and <code>Magic Sheet 2 Label Enter</code> to name it, for example Front of House.</li>
+<li>Tap the title to enter edit mode.</li>
+<li>Type <code>Quick Layout Enter</code> to drop every existing group and palette into free cells.</li>
+<li>Tap an object to pick it up and tap an empty cell to place it where it makes sense on your plan.</li>
+<li>Make the most important buttons larger: pick one up and set its size to 2 by 2 with the size softkey.</li>
+<li>Type <code>Label</code>, tap a cell and write headings such as Front, Back and Sides.</li>
+<li>Tap the title to leave edit mode, then try a group button: the channels should be selected.</li>
+</ol>
+
+<h3>Focusing a moving light from ML Controls</h3>
+<ol>
+<li>Select the light, for example <code>Chan 101 At Full Enter</code>.</li>
+<li>Open Tab 5. Tap the Pan/Tilt pad to move roughly to the area you want, then use <code>V.Enc</code> for fine moves, or the Pan and Tilt encoders on monitor 2.</li>
+<li>Choose a colour on the Color picker or tap <code>Gel</code> for a real gel number.</li>
+<li>Tap a gobo, then adjust Zoom and Edge on the Form strips until the image is sharp.</li>
+<li>Record what you made: <code>Record Focus Palette 1 Enter</code> for the position, <code>Record Color Palette 2 Enter</code> for the colour.</li>
+</ol>
+<p>If you want to start again, tap the house icon on the rail; it homes every parameter of the selected light and takes its intensity out.</p>
+
+<h3>Choosing the right colour control</h3>
+<p>There are several ways to reach a colour, and each suits a different job. The ML Controls picker is quickest when you know roughly what you want. The Color Picker's xy or u'v' charts are best when you are matching an existing chromaticity, and its Tint view makes small corrections without disturbing the rest. The HSB, RGB and CMY sliders suit anyone who thinks in those terms. The Gel Picker is for reproducing a named filter. Once you have a colour you like, record it as a Color Palette so it appears under <code>Show</code> and on the Direct Selects.</p>
+
+<h3>Choosing between Direct Selects, Magic Sheets and typing</h3>
+<p>Typing is fastest once you know the numbers. Direct Selects are best when you have many groups and palettes and want their names in front of you. A Magic Sheet is best when position matters, because you can put a button where the lamps actually hang. Many operators use all three: a sheet on monitor 1, Direct Selects in a second tab, and the keypad for levels.</p>

@@ -1,0 +1,207 @@
+<h1>Complete workflow: refining, safety and moving targets</h1>
+<p>These tools help once a show exists: fix cues without disturbing the audience, find and copy data, save safely, run the desk from a browser and let lights follow players.</p>
+
+<h2>Blind and the spreadsheet</h2>
+<p>Blind edits data without touching the stage.</p>
+<ol>
+<li>Press <kbd>Blind</kbd>. The top bar and command line turn blue and the title reads something like <code>BLIND: Cue 1/2</code>.</li>
+<li><code>Cue 3 Enter</code> picks the cue to edit. <code>Color Palette 4 Enter</code> or <code>Sub 2 Enter</code> pick other targets.</li>
+<li>Edit: <code>1 @ 80 Enter</code>. The message confirms the change and the stage does not move.</li>
+<li><kbd>Format</kbd> steps to Table and Spreadsheet. The spreadsheet lists one row per cue with channels across, so you can see how a channel tracks through the show.</li>
+<li><kbd>Next</kbd> and <kbd>Last</kbd> on an empty line step through targets of the same kind.</li>
+<li><kbd>Live</kbd> returns.</li>
+</ol>
+<figure><img src="../../images/wiki/doc-blind-sheet.jpg" alt=""><figcaption>The Blind spreadsheet.</figcaption></figure>
+<p>In Blind, <code>1 @ Enter</code> removes the channel's data from the target, and the {Release} softkey takes selected channels out of it. Release exists only in Blind.</p>
+
+<h2>Flexi: see only what matters</h2>
+<p>A desk with 512 channels is mostly empty. Each press of <kbd>Flexi</kbd> steps through All, Patched, Manual, Show, Active, In Use, Selected and View channels. The selected channels always stay visible. For your own view, select channels in the order you want and press <kbd>Shift</kbd> <kbd>Flexi</kbd>:</p>
+<pre class="cmd">9 + 2 + 7 Enter
+Shift Flexi</pre>
+<p>Live now shows only channels 9, 2 and 7, in that order. Press <kbd>Flexi</kbd> again to move on; the top right names the state.</p>
+
+<h2>Query: find channels by what they hold</h2>
+<table>
+<tr><th>Command</th><th>Selects</th></tr>
+<tr><td><code>Query Full Enter</code></td><td>channels at full</td></tr>
+<tr><td><code>Query Cue 5 Enter</code></td><td>channels in cue 5</td></tr>
+<tr><td><code>Query {Is In} Group 1 Enter</code></td><td>members of group 1</td></tr>
+<tr><td><code>Query {Isn't In} Cue 5 Enter</code></td><td>channels not in cue 5</td></tr>
+<tr><td><code>Query {Greater Than} 50 Enter</code></td><td>output of 50 or more</td></tr>
+<tr><td><code>1 Thru 10 Query {Less Than} 30 Enter</code></td><td>within 1 to 10, output 30 or less</td></tr>
+</table>
+<p>Less Than and Greater Than include the number itself. Join clauses to narrow, use {Or} to widen, and {Can Be} or {Can't Be} to ask what a fixture is able to do. The result can be stepped with <kbd>Next</kbd>. If nothing fits the message is <code>Query: no channels match</code>. In Patch, <code>Query Unpatched Delete Enter Enter</code> removes channels that have no address.</p>
+
+<h2>Recall From and Copy To</h2>
+<p><kbd>Recall From</kbd> copies values from a source into the programmer for your selection, as manual data.</p>
+<pre class="cmd">1 Thru 5 Recall From Cue 3 Enter
+Recall From Preset 2 Enter
+1 Thru 5 Recall From Group 1 Enter</pre>
+<p>With no channels, the source's own channels are used. Pressing the key twice writes <code>Recall From Cue</code>. The message reads for instance <code>Recalled 5 ch from Cue 1/3</code>. You can then adjust and record into another cue.</p>
+<p><kbd>Copy To</kbd> duplicates things: <code>Cue 2 Copy To Cue 3 Enter</code>, <code>Group 1 Copy To 2 Enter</code>, <code>Group 3 Copy To Preset 6 Enter</code>. Pressed twice it becomes Move To, which renumbers.</p>
+
+<h2>Offset: pick every nth channel</h2>
+<p>Offset thins or reorders a selection, which is the quickest route to chases and fans.</p>
+<table>
+<tr><th>Command</th><th>Result on 1 to 10</th></tr>
+<tr><td><code>1 Thru 10 Offset Odd Enter</code></td><td>1 3 5 7 9</td></tr>
+<tr><td><code>1 Thru 10 Offset Even Enter</code></td><td>2 4 6 8 10</td></tr>
+<tr><td><code>1 Thru 10 Offset Reverse Enter</code></td><td>10 down to 1</td></tr>
+<tr><td><code>1 Thru 10 Offset Random Enter</code></td><td>the same channels, shuffled</td></tr>
+<tr><td><code>1 Thru 10 Offset 3 Enter</code></td><td>every third channel</td></tr>
+<tr><td><code>1 Thru 10 Offset Mirror Out Enter</code></td><td>ordered from the middle outward</td></tr>
+</table>
+<p>After selecting with Offset, apply levels or a fan and the order you chose is the order used. The {Odd}, {Even}, {Reverse} and {Offset} softkeys are on the third softkey page.</p>
+
+<h2>Highlight while you focus</h2>
+<p>Highlight shows the selected lamp at full (or another level) so you can see it, without changing your data.</p>
+<ol>
+<li>Select the movers: <code>Group 2 Enter</code>.</li>
+<li>Press <kbd>High</kbd>. The key's text lights yellow and the message reads <code>Highlight</code>.</li>
+<li>Step with <kbd>Next</kbd>, aim each lamp in ML Controls.</li>
+<li>Press <kbd>High</kbd> again. The message reads <code>Highlight off</code>.</li>
+</ol>
+<p><code>Highlight @ 50 Enter</code> sets a temporary level. In Setup, a Highlight Preset and Lowlight Preset can replace the levels and add colour, and <code>Rem Dim</code> dims everything else (<code>1 Thru 5 Rem Dim Enter</code>; press again to restore).</p>
+
+<h2>Show files</h2>
+<p>Shows are stored in the world's Show File Archive, so any desk in the world can open them. Each save keeps a new dated version.</p>
+<ol>
+<li>Press <kbd>Displays</kbd>. The Browser covers monitor 2.</li>
+<li>Open <code>File</code>, then <code>Save</code> or <code>Save As...</code>, type a name, <kbd>Enter</kbd>.</li>
+<li>To load, choose <code>Open</code>, then <code>Show File Archive</code>, the show, and on the next screen tap any part you want to leave out, then <code>OK</code>.</li>
+</ol>
+<figure><img src="../../images/wiki/doc-file-parts.jpg" alt=""><figcaption>Choosing which parts to open.</figcaption></figure>
+<div class="warn">Parts left out of an Open are cleared from the desk. To bring one thing in without losing the rest, use <code>Merge</code>, which imports only the parts you choose.</div>
+<p>A show name with an asterisk at the top of the monitor has unsaved changes. <kbd>Shift</kbd> <kbd>Update</kbd> saves quickly from anywhere. To undo a mistake, press <kbd>Undo</kbd> on an empty line: the Command History opens and marks the last command; press <kbd>Undo</kbd> again for more, then <kbd>Enter</kbd> (and <kbd>Enter</kbd> once more for several). <kbd>Shift</kbd> <kbd>Undo</kbd> redoes.</p>
+
+<h2>Web mirror</h2>
+<p>The web mirror shows your desk in a browser on your own computer.</p>
+<ol>
+<li>Join the world. The chat prints a link such as <code>http://127.0.0.1:7711/?t=...</code>.</li>
+<li>Click it.</li>
+<li>In game, right-click a key or monitor on the desk within 8 blocks. The page now shows that desk.</li>
+</ol>
+<p>Left-click presses keys, dragging moves faders and the wheel scrolls. Once bound there is no distance limit, though the desk's chunk must stay loaded on your client. The address changes each time you start the game and only listens on your own machine. Pop out gives a separate window for one monitor (<code>/monitor/1</code>) or the deck (<code>/surface</code>), useful on a second screen. Set <code>port=</code> in <code>config/stagedesk-web.properties</code> to change the port.</p>
+
+<h2>Player tracking</h2>
+<p>A moving light can follow a player. Each player who has been in the world with the desk becomes a <em>trackable</em>, and a <em>Focus Point</em> is the place the lights look at.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab44.jpg" alt=""><figcaption>Trackables list the players.</figcaption></figure>
+<ol>
+<li>Open Trackables (<code>Tab 44</code>) and note the number beside the performer.</li>
+<li><code>Focus Point 1 Enter</code>. The key is the {Focus Point} softkey on the sixth softkey page, or type the words on your keyboard.</li>
+<li><code>Focus Point 1 Track 2 Enter</code> links it to trackable 2.</li>
+<li><code>Group 2 Focus Point 1 Enter</code>. The movers turn to the player and keep following.</li>
+<li>Give the lamps a level, then record a cue. Go on that cue starts following; a later cue without it stops it.</li>
+</ol>
+<figure class="small"><img src="../../images/wiki/doc-tab43.jpg" alt=""><figcaption>Focus Points.</figcaption></figure>
+<p><code>Focus Point 1 Height 1.6 Enter</code> aims higher than the default 1.2 blocks above the feet. <code>Focus Point 1 Track Enter</code> makes it fixed again. <code>Record Focus Point 3 Enter</code> stores where the operator stands. <code>Delete Focus Point 3 Enter</code> removes it at once, without a second confirm. A player who leaves or goes out of range leaves the lamp where it last pointed.</p>
+<div class="note">Pan 0 is the direction the fixture block faces and tilt positive points down. This convention is the desk's own and has not been checked against every Theatrical fixture, so test one lamp first.</div>
+
+<h2>Troubleshooting</h2>
+<table>
+<tr><th>Symptom</th><th>Cause and cure</th></tr>
+<tr><td>Cannot click the desk</td><td>Stand within 8 blocks with a clear line of sight; aim until the readout names the control.</td></tr>
+<tr><td>Dropdown empty</td><td>You have no network you may send on. Make a public one or get the send role.</td></tr>
+<tr><td>No light</td><td>Network, addresses, Grand Master, blackout, parked channels, then the Output Viewer.</td></tr>
+<tr><td>Clear does not remove levels</td><td>Use <code>Sneak Enter</code>. Captured channels keep values until you press <kbd>Capture</kbd> again with them selected.</td></tr>
+<tr><td>A channel will not move</td><td>It may be parked. Open Park (<code>Tab 20</code>) and tap its row, or <code>1 Park Enter</code>.</td></tr>
+<tr><td>A change leaked into later cues</td><td>Tracking. Undo, then use <code>Update Q Only</code> or Block the later cue.</td></tr>
+<tr><td>Error message on the line</td><td>The line is cleared and the message says what was expected. Retype it.</td></tr>
+<tr><td>"Do you mean" message</td><td>A typed word was not a key; type the suggestion.</td></tr>
+<tr><td>A key says not in this version</td><td>Select, Scroll Lock, Expand, ML Controls and the blank key are not wired on the deck. Use <code>Tab 5</code> for ML Controls.</td></tr>
+<tr><td>Screens in a muddle</td><td>Browser, Home, Layout Options, Reset This Workspace.</td></tr>
+</table>
+<h3>Park for safety</h3>
+<p><code>1 @ 50 Park Enter</code> holds channel 1 at 50 % whatever playback does; parked values override everything and show a red <code>P</code>. Repeat <code>1 Park Enter</code> to release. A DMX address can be parked too, as in <code>Address 5 @ 255 Park Enter</code>, with DMX values from 0 to 255.</p>
+
+<h2>Choose the right kind of Update</h2>
+<p><kbd>Update</kbd> writes manual data back to where it came from. The variant you choose decides how far the change travels, which matters late in a production when you must not break earlier work.</p>
+<table>
+<tr><th>Command</th><th>Effect</th></tr>
+<tr><td><code>Update Enter</code></td><td>writes into the current cue; tracks forward</td></tr>
+<tr><td><code>Update Cue 5 Enter</code></td><td>writes into cue 5</td></tr>
+<tr><td><code>Update Q Only Enter</code></td><td>this cue only; the next keeps its old value</td></tr>
+<tr><td><code>Update Trace Enter</code></td><td>sends the change back to the cue it tracked from</td></tr>
+<tr><td><code>Update Ref Only Enter</code></td><td>changes the referenced palettes and presets, not the cue</td></tr>
+<tr><td><code>Update All Enter</code></td><td>changes the cue and the references</td></tr>
+<tr><td><code>Update Last Ref Enter</code></td><td>writes into the last palette or preset the value was recalled from</td></tr>
+</table>
+<p>Imagine your amber is slightly too orange everywhere. Change one lamp that uses it, then <code>Update Ref Only Enter</code>: the palette changes and every cue that refers to it follows. Imagine instead that only cue 4 should differ. Change it and use <code>Update Q Only Enter</code>. Picking the wrong one is the most common cause of a show that "changed by itself".</p>
+
+<h2>Record Only and selective recording</h2>
+<p><code>Record Only Cue 5 Enter</code> (or pressing <kbd>Record</kbd> twice) stores just the manual values and adds them to what the cue holds. It lets you add a follow-spot special to a cue without recording everything else you were experimenting with.</p>
+
+<h2>About: ask the desk what it knows</h2>
+<p><code>Chan 3 About Enter</code>, or <kbd>About</kbd> with a channel selected, shows its type, address, level, the source of each value and its parameters. <code>Cue 5 About</code>, <code>Group 1 About</code> and <code>Color Palette 1 About</code> show what a target holds and where it is used. Use this before deleting anything, to see what would be affected.</p>
+<figure><img src="../../images/wiki/doc-about-ch.jpg" alt=""><figcaption>About Channel.</figcaption></figure>
+
+<h2>Command History and Undo</h2>
+<p>The Command History (<code>Tab 30</code>) lists the last executed commands, newest first. Tapping a row shows the line; it does not run it again. Pressing <kbd>Undo</kbd> on an empty line opens it and highlights the commands that will be removed; each further press takes one more. Press <kbd>Enter</kbd> to confirm. If something is already on the command line, <kbd>Undo</kbd> only clears the line. Removed commands stay listed in grey and a Redo row brings them back.</p>
+<figure class="small"><img src="../../images/wiki/doc-history-redo.jpg" alt=""><figcaption>Command History with a Redo row.</figcaption></figure>
+
+<h2>Merge one show into another</h2>
+<p>You built palettes for last year's production and want them in this one. Open the Browser, choose <code>File</code>, then <code>Merge</code> and <code>Show File Archive</code>, and pick the old show. Nothing is chosen at first; tap the parts you want, for instance Color Palettes and Focus Palettes, and <code>OK</code>. Everything else stays as it was.</p>
+<p>The Advanced fields <code>Start</code>, <code>End</code> and <code>Lists</code> narrow what comes in, such as cues 10 to 20 only. Two switches help with combined rigs: <code>Merge Channels</code> adds an incoming cue's moves to your cue of the same number instead of replacing it, and <code>Merge Patch</code> takes only channels that are patched in the file.</p>
+<p>Palettes that point at channel numbers you no longer use will not help much, so check them after a merge. A short visit to each palette list with the lamps up is enough.</p>
+
+<h2>A safe working routine</h2>
+<ol>
+<li>Save under a new name at the start of each rehearsal day; old versions remain in the archive.</li>
+<li>Press <kbd>Shift</kbd> <kbd>Update</kbd> after every block of work.</li>
+<li>Edit in Blind when others are watching the stage.</li>
+<li>Do not break the desk to move it without saving first.</li>
+</ol>
+
+<h2>Looking under the hood</h2>
+<p>Diagnostics (<code>Tab 99</code>) lists the DMX network, universe, fixtures on the universe, channels patched, cue counts, running effects and the Grand Master. It is the quickest summary when something is wrong and you are not sure where to begin. The Output Viewer shows the actual slot values. The 3D View (<code>Tab 38</code>) plots fixtures around the desk in their colours, shows players as orange squares and Focus Points as green crosshairs, which helps when you set up tracking.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab99.jpg" alt=""><figcaption>Diagnostics.</figcaption></figure>
+<figure class="small"><img src="../../images/wiki/doc-tab38.jpg" alt=""><figcaption>The 3D View.</figcaption></figure>
+
+<h2>Effects that will not stop</h2>
+<p>An effect with Continuous Run stays on through cues that do not mention it. Open Effect Status (<code>Tab 6</code>) and tap the row, or type <code>Effect 3 Out Enter</code>. Lights following a Focus Point are driven by hidden effects and stop when a cue without them plays, or with <code>Chan 11 Effect Enter</code>.</p>
+
+<h2>Practice exercises</h2>
+<ol>
+<li>Record three cues with different levels, then use the Blind spreadsheet to lower one channel in cue 2 only, and check cues 1 and 3 are unchanged.</li>
+<li>Use Query to select every channel above 70 % and fan them down to 20 %.</li>
+<li>Set up a Focus Point on yourself, record a cue, walk across the stage and watch the mover, then stop it with a later cue.</li>
+<li>Save, open a different show, then merge back only its groups.</li>
+</ol>
+
+<h2>Blind habits that prevent accidents</h2>
+<p>Blind looks almost like Live, so check the colour of the command line before you type: blue means the stage is safe. When you finish, press <kbd>Live</kbd>. In a Blind cue, numbers are coloured by their role: moves in blue or green, tracked values in magenta and blocked values in white. Use these colours to see whether a change you are about to make will carry into later cues. For a permanent change that should stay local, combine Blind with a Block on the following cue.</p>
+<figure><img src="../../images/wiki/doc-blind-cue.jpg" alt=""><figcaption>Editing a cue in Blind.</figcaption></figure>
+
+<h2>A worked repair</h2>
+<p>A director says, "In the dance, the left chair is too dark, but keep the rest of the show the same." Here is a safe way to do it.</p>
+<ol>
+<li>Press <kbd>Blind</kbd> and type <code>Cue 3 Enter</code>.</li>
+<li>Select the lamp: <code>3 @ 80 Enter</code>. Only cue 3 data changes.</li>
+<li>Press <kbd>Format</kbd> to the spreadsheet and check channel 3 down the column. If cue 4 now tracks 80 and should not, edit cue 4 too: <code>Cue 4 Enter</code>, then <code>3 @ 10 Enter</code>.</li>
+<li>Return with <kbd>Live</kbd>.</li>
+<li>Rehearse from a cue before: <code>Go To Cue 2 Enter</code>, then <strong>Go</strong>.</li>
+</ol>
+<p>The spreadsheet is the proof that you changed what you meant to and nothing else.</p>
+
+<h2>Combine Query and Offset</h2>
+<p>These two together answer awkward requests quickly. To make every other lamp that is currently on go dark:</p>
+<pre class="cmd">Query {Greater Than} 1 Enter
+Offset Odd Enter
+@ Out Enter</pre>
+<p>To recolour every lamp that can take colour and belongs to the wash:</p>
+<pre class="cmd">Group 1 Query {Can Be} Color Enter
+@ Color Palette 2 Enter</pre>
+<p>Query results are the selection, so any command that follows uses them <span class="unv">(unverified: the exact order of softkey words may differ)</span>.</p>
+
+<h2>More troubleshooting</h2>
+<table>
+<tr><th>Symptom</th><th>Cause and cure</th></tr>
+<tr><td>Cue looks different when replayed</td><td>Manual data or a raised sub is on top. <code>Sneak Enter</code> and lower the faders.</td></tr>
+<tr><td>Channel added a second address</td><td>Patching over an existing address creates a part. Unpatch, then patch again.</td></tr>
+<tr><td>Show opened with no patch</td><td>Patch was left out of the partial open. Open again with it included.</td></tr>
+<tr><td>Movers ignore a focus palette</td><td>The lamps have no data in the palette. Record it again with them selected.</td></tr>
+<tr><td>Web page says to click a desk</td><td>Right-click a key or monitor in game within 8 blocks.</td></tr>
+<tr><td>Show Control fired unexpectedly</td><td>A cue has a time-of-day trigger. Tap its row in <code>Tab 11</code> until it reads off.</td></tr>
+<tr><td>Fade is very slow or stopped</td><td>A Rate Master sub is low. Raise it to 50 %.</td></tr>
+</table>
+<p>When you cannot find the cause, work from the output back: does the Output Viewer show the value; does the Live tile show the colour of a source you expect; does About on the channel name it?</p>
