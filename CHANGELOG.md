@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.1 (2026-12-15)
+
+A small update: two fixes for the desk, a smoother web mirror, and a picker in Patch.
+
+### Fixes
+- **Live table:** tapping channels picks single channels (a tap adds one, a tap on a selected channel takes it out, a double tap keeps only that one). Two taps no longer turn into a `Thru` range; for a range drag across the table, or hold Shift and tap.
+- **Patch:** changing a channel's type never unpatches other channels any more. Before, going through a wide fixture type with the Type cell left the channels after it without an address, and going back to Dimmer did not restore them. Overlaps are reported in the message and marked with `!` in the Output column.
+
+### New
+- **Patch fixture picker:** tap a channel's Type cell to open a list and pick the fixture type, instead of cycling through every type.
+- **Web mirror:** faders, master and rate follow the pointer at once while you drag them, drags send one request at a time, and the page is refreshed faster after a click.
+- **Handbook:** the Theatrical: StageDesk Handbook (167 pages, PDF) is on the website and its source is in `docs/handbook`.
+
 ## Unreleased
 
 - Patch: tapping a channel's Type cell opens a fixture type picker (a scrolling list of the whole library, current type highlighted) instead of cycling to the next type.
