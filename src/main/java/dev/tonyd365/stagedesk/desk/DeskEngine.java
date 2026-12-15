@@ -107,7 +107,9 @@ public final class DeskEngine {
         fx("Elation", "Platinum Spot 5R Pro", "Mode 1", new int[] {PAN, TILT, INT, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, FROST}, rg(FOCUS, 3, 20)),
         fx("Clay Paky", "Sharpy", "Standard", new int[] {PAN, TILT, INT, STROBE, GOBO, GOBOROT, PRISM, FOCUS, FROST}, rg(FOCUS, 0.3, 3)),
         fx("Vari-Lite", "VL2600 Wash", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, FOCUS}, rg(FOCUS, 14, 65)),
-        fx("Vari-Lite", "VL3500 Spot", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}, rg(FOCUS, 14, 42)));
+        fx("Vari-Lite", "VL3500 Spot", "Mode 1", new int[] {PAN, TILT, INT, RED, GREEN, BLUE, STROBE, GOBO, GOBOROT, PRISM, FOCUS, IRIS, EDGE, FROST}, rg(FOCUS, 14, 42)),
+        // Theatrical: Extra Lights, Mac VIP 10ch - Extended: the mod's own slot order (the last three are spare focus slots)
+        fx("Theatrical Extra Lights", "Mac VIP", "10ch Extended", new int[] {INT, RED, GREEN, BLUE, FOCUS, PAN, TILT, FOCUS, FOCUS, FOCUS}, null));
 
     private static double[][] rg(int q, double min, double max) {
         double[][] r = new double[NP][];
