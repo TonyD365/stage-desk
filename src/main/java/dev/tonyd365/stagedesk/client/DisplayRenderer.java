@@ -1144,8 +1144,7 @@ final class DisplayRenderer {
             int ch = e.aboutCh, i = (Integer) b.data;
             var ft = e.fixture(ch);
             String l = switch (i) {
-                case 0 -> "Type: " + ft.name() + "    Address: " + (e.patch[ch] > 0 ? DeskEngine.addrStr(e.patch[ch]) : "unpatched")
-                        + "    Footprint: " + ft.slots().length;
+                case 0 -> "Type: " + ft.name() + "    Address: " + (e.patch[ch] > 0 ? DeskEngine.addrStr(e.patch[ch]) : "unpatched");
                 case 1 -> "Intensity: " + Math.round(e.output(ch)) + "%    Source: " + e.sourceOf(ch);
                 default -> (e.parked[ch] >= 0 || e.parkP[ch] != 0 ? "Parked  " : "") + (e.anyCaptured(ch) ? "Captured  " : "") + (e.anyNulled(ch) ? "Null  " : "")
                         + (e.highlight && java.util.Arrays.stream(e.selection).anyMatch(x -> x == ch) ? "Highlight" : "");
