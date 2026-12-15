@@ -54,12 +54,12 @@ dependencies {
     modImplementation("maven.modrinth:architectury-api:${prop("architectury_version")}")
     // Theatrical's own libraries (nested in its jar, which the dev run does not unpack)
     if (fabric) {
-        "localRuntime"("org.yaml:snakeyaml:2.2")
+        "localRuntime"("org.yaml:snakeyaml:2.7")
         "localRuntime"("ch.bildspur:artnet4j:0.6.3")
     } else {
         // Forge's dev run loads plain libraries only from this configuration
         // (without their own dependencies: artnet4j's JAXB would make the module layer fail)
-        "forgeRuntimeLibrary"("org.yaml:snakeyaml:2.2") { isTransitive = false }
+        "forgeRuntimeLibrary"("org.yaml:snakeyaml:2.7") { isTransitive = false }
         "forgeRuntimeLibrary"("ch.bildspur:artnet4j:0.6.3") { isTransitive = false }
     }
     // Sodium's vertex API (Embeddium on Forge carries the same), for the desk's cached drawing to accept
@@ -69,8 +69,8 @@ dependencies {
     } else {
         modImplementation("maven.modrinth:sodium:mc1.20.1-0.5.13-fabric")
         modLocalRuntime("maven.modrinth:iris:1.7.6+1.20.1")
-        "localRuntime"("org.antlr:antlr4-runtime:4.13.1")
-        "localRuntime"("io.github.douira:glsl-transformer:2.0.1")
+        "localRuntime"("org.antlr:antlr4-runtime:4.13.2")
+        "localRuntime"("io.github.douira:glsl-transformer:2.0.2")
         "localRuntime"("org.anarres:jcpp:1.4.14")
     }
 }
@@ -126,6 +126,8 @@ loom {
             vmArg("-Dstagedesk.nobake=" + (findProperty("nobake") ?: "false"))
             vmArg("-Dstagedesk.selftest=" + (findProperty("selftest") ?: "false"))
             vmArg("-Dstagedesk.docshots=" + (findProperty("docshots") ?: "false"))
+            // the self-test window never shows on the screen (-Phidden=false to see it)
+            vmArg("-Dstagedesk.hidden=" + (findProperty("hidden") ?: findProperty("selftest") ?: "false"))
             programArgs("--username", "SelfTest")
         }
         named("server") {
@@ -138,5 +140,24 @@ loom {
 if (findProperty("sodium") == "true") {
     configurations.configureEach {
         resolutionStrategy.eachDependency { if (requested.group == "org.lwjgl") useVersion("3.3.1") }
+    }
+}
+
+// Dev runs: no first-run accessibility screen (it stops the self-test) and no sound, in the run folder's options.
+tasks.matching { it.name == "runClient" }.configureEach {
+    doFirst {
+        val dir = rootProject.file("run/" + (if (fabric) mc else "$mc-$loader"))
+        dir.mkdirs()
+        val f = dir.resolve("options.txt")
+        val set = mapOf("onboardAccessibility" to "false", "soundCategory_master" to "0.0")
+        val lines = if (f.exists()) f.readLines().filterNot { l -> set.keys.any { l.startsWith("$it:") } } else emptyList()
+        f.writeText((lines + set.map { "${it.key}:${it.value}" }).joinToString("\n") + "\n")
+        if (!fabric) {
+            // Forge opens its own loading window before the game's (which the self-test creates invisible): off
+            val fml = dir.resolve("config/fml.toml")
+            fml.parentFile.mkdirs()
+            val keep = if (fml.exists()) fml.readLines().filterNot { it.trim().startsWith("earlyWindowControl") } else emptyList()
+            fml.writeText((keep + "earlyWindowControl = false").joinToString("\n") + "\n")
+        }
     }
 }

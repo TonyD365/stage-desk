@@ -46,9 +46,6 @@ then outputs its universe there from the server, even when nobody is online.
 
 Open the **Patch** display (the `Patch` key or `Tab 12`). Then patch in either way:
 
-- **Auto Patch** (button on the Patch display): every Theatrical fixture on the output universe is
-  patched to a channel with the matching type, and channels inside a fixture's footprint are
-  unpatched.
 - **By hand:** with Patch showing, the command line is in patch mode. Type
   `1 @ 101 Enter` to put channel 1 at DMX address 101, or `1 @ Out Enter` to unpatch it. Tap the
   **Type** column to change a channel's fixture type.

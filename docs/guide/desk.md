@@ -29,11 +29,13 @@ Everything is operated with **right-click** while aiming at the control.
   | Control | While right-click is held |
   | --- | --- |
   | Faders (deck and Faders display), Master A and B, level wheel, encoders | Every repeat is applied, so you can hold and sweep the crosshair along the fader to drag it. On the level wheel and the encoders a repeat steps again each time. |
+  | Pan/Tilt pad, colour chart and ML sliders (in the Shift + right-click screen view) | Drag: hold right-click and move across the control; its value follows the pointer. |
   | Keys, Select, Bump, Go, Stop/Back, fader selection wheel, network dropdown, tabs, list rows, softkeys | Not repeated. A repeat on the same control within 6 ticks (0.3 s at 20 ticks per second) of the previous try is ignored, so holding the button presses once. Press again after releasing, or move to another control. |
   | Channel tiles (Live Table, Pixel Map Preview, Layout Sheet) | If you hold right-click and move across tiles (each repeat within 6 ticks of the last), the tiles from where you started to where you are form a range: the command line becomes `Chan a Thru b`. |
 
 - **Mouse wheel.** Scrolling while aiming at certain controls changes them (see each control below).
-  Only the controls named below react to the wheel.
+  Only the controls named below react to the wheel. Lists on the monitors scroll with the wheel too
+  (see [The displays](displays.md)).
 - **Zoom.** Hold the middle mouse button while looking at the desk to zoom the view in; it eases back
   when you release.
 - **Click sound.** Each accepted press plays a soft button click.
@@ -62,7 +64,7 @@ and above it **Select**. What a fader controls is chosen by the
 | Right-click | Sets the level to the point of the track you aim at (clamped to 0-100, with a little room beyond both ends). Hold and sweep to drag. |
 | Scroll | 5 % per notch. |
 | Channel positions | The fader is a direct manual level for one channel (see the table below). It is combined with the channel's other levels by taking the highest. |
-| Faders positions | The fader is submaster `n`. Submasters are additive by default; Fader Config can make one inhibitive, which limits its channels to the fader level. |
+| Faders positions | The fader is submaster `n`. Submasters are additive by default; Fader Config can make one inhibitive, which limits its channels to the fader level. In the Sub List a sub can also be given a fader type: Effect Rate, Effect Size, Rate Master (50 % = the cues' own times, 100 % twice as fast, 0 % stopped; for every cue list) or Effect Master (rate and size together). A sub whose level was set by a command, a macro or a Sneak (not by hand) blinks its bump LED until its fader is moved (S9). |
 | Readout | Channel positions: `Fader 3 (Chan 43): 75%`. Faders positions: `Fader 3: 75%` (the number is the submaster number). |
 | Visual | The cap's position is the level. While the fader's bump is on, the cap sits at 100. |
 
@@ -230,7 +232,7 @@ Five groups, each with two rows (top row first):
 | `Delete` | Deletes a cue, group, sub or palette (type what, then `Enter`). |
 | `Path` | `Cue n Path 0` (straight through RGB) or `Path 1` (around the hue circle). |
 | `Effect` | `Effect n Enter` runs effect `n` on the selection; `Effect n Out Enter` stops it. |
-| `Query` | `Query ... Enter` selects channels by what they hold (for example `Query Full`). |
+| `Query` | `Query ... Enter` selects channels by what they hold (for example `Query Full`). `Less Than` / `Greater Than` include equal to. In Patch, `Query Unpatched` selects channels without an address (`Query Unpatched Delete Enter Enter` deletes them). |
 | `Copy To` | Copies channels, cues, groups or palettes. |
 | `Recall From` | `Recall From Cue 5 Enter` loads a cue's levels into the programmer for the selection. |
 | `Go To Cue` | Starts `Cue` on the command line (the same as `Cue`). |
@@ -261,26 +263,30 @@ Six short keys sit above the level wheel; their names are printed on the plate a
 | `Tab` | `Tab n Enter` opens display `n` on monitor 1. |
 | `Time` | The same as the lower band's `Time`. |
 | `Format` | Switches the Channels display between tiles and a spreadsheet (`Spreadsheet` / `Table`). |
-| `Flexi` | Flexichannel: which channels the Live table shows. `Flexi` steps Patched, Selected and All channels; `Shift` `Flexi` steps through every state (All, Patched, Selected, Active, Manual, Show, In Use, View Channels). Stepping onto View Channels with channels selected makes them the view, in the order you typed them (`9 + 2 + 7` shows 9, 2, 7), and it stays until you set it again. The state shows at the top of the table. |
+| `Flexi` | Flexichannel, in Eos order: each press steps All, Patched, Manual, Show, Active, In Use, Selected and View Channels (View only once defined). Selected channels always stay in view. `Shift` `Flexi` is Eos's [Flexi] & {View Chans}: the selected channels (e.g. `Group 9` `Enter`) become the View Channels state, in the order you typed them (`9 + 2 + 7` shows 9, 2, 7), and Live switches to it. The state shows at the top right of Live. |
 | `Expand`, `Data` | Not in this version yet. |
 
 ### Softkeys and pages
 
 `S1` - `S6` press the softkey in that position on the **current page**. The row is on monitor 2 under
-its command line, and its right-hand cell is `More SK`. Tapping a softkey on the monitor does the
+its command line; the six cells span the full width (`More SK` is only the deck key). Tapping a softkey on the monitor does the
 same as the deck key.
 
 | Page | S1 | S2 | S3 | S4 | S5 | S6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Patch | High | Lowlight | Release | Univ- | Univ+ |
+| 1 | Patch | High | Home | Select Manual | Univ- | Univ+ |
+| 1 (Blind) | Patch | High | Release | Home | Univ- | Univ+ |
+| Patch | Proportion | Curve | GM Exempt | Invert Pan | Invert Tilt | Swap P/T |
+| Patch, 2 | LD Flags | Unpatch | Preheat | Part | Label | Offset |
 | 2 | Format | Blind | Live | Stop FX | B.O. | Capture |
 | 3 | Odd | Even | Reverse | Offset | Rem Dim | Trace |
 
 | Softkey | Does |
 | --- | --- |
 | Patch | Same as the `Address Patch` key. |
-| High, Lowlight | Toggle Highlight (selection at full) and Lowlight (with Highlight on, channels outside the selection drop to 15 % of their level). |
-| Release | Releases the programmer's levels and parameters (`Programmer released`). |
+| High | Toggles Highlight (selection at the Highlight level, Setup 100 %; the rest of a Next / Last list at the Lowlight preset, Setup, none by default; Setup also has Highlight Rem Dim for the channels not selected). Pressing it again leaves Highlight with no Enter. |
+| Release | Blind only: takes the selected channels' data out of the Blind cue or target (in Live: `Error: Release is a Blind function`). |
+| Home | `1 Home Enter` takes parameters to home (never the intensity). |
 | Univ-, Univ+ | Choose the DMX universe (1-64). The Patch and Output Viewer displays follow it. |
 | Format, Blind, Live | As the deck keys of the same names. |
 | Stop FX | Stops every running effect. |
@@ -291,7 +297,7 @@ same as the deck key.
 | Trace | Used with Record and Update (`Update Trace`). |
 
 Softkeys that are switched on are outlined in orange on the monitor: Patch (while Patch shows),
-High, Lowlight, Blind and Format.
+High, Blind and Format.
 
 ### Lower band
 
@@ -368,8 +374,7 @@ Watch the readout and the Live Table change.
 
 ## Grand Master and Blackout
 
-These are not on the deck itself. Blackout is the softkey on page 2 (printed `B.O.`) and the `BO` key
-of the Virtual Keyboard; the Grand Master has `GM +` and `GM -` on the Virtual Keyboard.
+These are not on the deck itself. Blackout is the softkey on page 2 (printed `B.O.`) (the Virtual Keyboard copies the Eos one and has no `BO` key); the Grand Master is the fader on the deck.
 
 | Control | Does |
 | --- | --- |
@@ -406,11 +411,10 @@ See [Getting started](getting-started.md#pick-a-network).
 | Network bar, a network row | `DMX network: <name>`, `Use network: <name>` |
 | A Channels tile | `Chan 3: 75` (output level) |
 | A PSD cue row | `Cue 2` (its number) |
-| Tab, its close mark, the `+` | `Tab: <name>`, `Close tab`, `Displays / Controls` |
+| Tab, its close mark, the `+` | `Tab: <name>`, `Close tab`, `Home: Workspace Layout Menu` |
 | A softkey | `Softkey: <name>` |
 | A Displays browser entry | `Patch [Tab 12]` and so on |
 | ML Controls page button, encoder | `Encoder page: Color`, `Red: 100%` |
-| Auto Patch button | `Auto Patch from the DMX network` |
 | A list row or empty list | `List (scroll to move)` |
 
 The readout is hidden when the HUD is hidden (F1).

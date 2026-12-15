@@ -69,13 +69,11 @@ Right-click any key, fader or screen; the mouse wheel turns faders, encoders and
 
 See the [changelog](CHANGELOG.md) for the full list.
 
-## Coming next
+## Also built
 
-Planned, **not available yet**:
-
-- **Browser console mirror** on localhost. Click a desk in game to bind it; the browser then shows both monitors and the key surface, with pop-out windows for extra screens. Once bound, you can control the desk from anywhere, for example from the audience.
+- **Web mirror:** both monitors and the key surface in a browser on your computer, with pop-out windows; click a desk in game to bind it. See the [web mirror guide](docs/guide/web.md).
 - **Moving lights that follow players**, with Focus Points and Trackables.
-- **A new display layout system.**
+- **Eos-style display layout:** the CIA browser, Home, Quick Access and scrolling lists.
 
 ## Install
 
