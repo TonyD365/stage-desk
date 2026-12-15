@@ -1,0 +1,121 @@
+<h1>The SD-X console</h1>
+<p>The SD-X is the larger StageDesk. It runs the same software and show data as the SD-1, so everything about commands, cues and palettes applies. What differs is the surface: it has target keys that fill themselves, paged motorised faders, a row of encoders and two extra touchscreens.</p>
+<figure><img src="../../images/sdx.png" alt="The SD-X console"><figcaption>The SD-X.</figcaption></figure>
+
+<h2>Placing and layout</h2>
+<p>Get it from the creative tab or with <code>/give @s stagedesk:sdx</code>. It is 8 blocks wide, 2 deep with one more row for the display panel, and needs 3 blocks of height at the back. It is operated in the same way as the SD-1, with right-click, scroll and hold.</p>
+<p>From left to right you find: target column 1 (red), two playback modules of five faders, the main playback column, target column 2 (blue), the keypad, target column 3 (purple), eight mini encoders with the Nav encoder, and the encoder screen with its keys and six large encoders. The display panel holds two touchscreens with a fourth target column (red) on its right edge. The network dropdown is at the front left of the palm rest and works as on the SD-1.</p>
+<p>Plan the space first: the SD-X is two blocks wider than the SD-1 and taller at the back. Stand with room behind the block you place, so that the display panel is not buried in a wall. Breaking any part removes the whole console, with the same warning click as the SD-1, so save the show before moving it. Because both models use the same show data format, a show saved on an SD-1 can be opened on an SD-X.</p>
+
+<h2>Target columns</h2>
+<p>Each column is twelve cells: an up arrow, ten keys and a down arrow. The arrows move that column ten items up or down (<code>Target bank 1: items 11-20</code>); it cannot go below the first page. The key selects or runs the item: it is a shortcut for tapping a Direct Select button.</p>
+<p>Columns 1 to 3 each follow one of the three Direct Selects banks, set on the Direct Selects display (Tab 4) with its type button: Groups, Color Palettes, Presets, Intensity Palettes, Focus Palettes, Beam Palettes, Channels, Macros, Effects, Submasters, Snapshots, Magic Sheets or Custom. At start they are Groups, Color Palettes and Presets. A key is lit when its item has content and dim when empty.</p>
+<h3>Red column (left edge)</h3>
+<p>Bank 1, groups by default. A press is like <code>Group n Enter</code>.</p>
+<h3>Blue column</h3>
+<p>Bank 2, colour palettes by default. It applies the palette to the selected channels, so select first: with nothing selected the desk says there are no channels.</p>
+<h3>Purple column</h3>
+<p>Bank 3, presets by default.</p>
+<h3>Panel column (red, right of the screens)</h3>
+<p>A second page of bank 1: it shows the same bank as the left column but has its own up and down arrows, so you can keep groups 1-10 under one hand and 11-20 on the panel.</p>
+<p>Behaviour by type: a Channels key adds or removes that channel, and two presses within half a second select only that one; a Sub key selects the sub's channels; a Custom key runs its stored command. To fill an empty custom button, type the command words, press <kbd>Record</kbd> and then the button (<code>Custom button n: ...</code>).</p>
+<div class="warn">If a column seems blank or shows the wrong items, it is on a later page. Press the up arrow.</div>
+<p>A short routine shows their value. Press a group on the red column to select the movers, press a colour on the blue column to colour them, then a preset on the purple column to place them. Three touches have replaced three typed commands. Empty keys do nothing useful, so record your groups and palettes with low, consecutive numbers: items 1 to 10 are the ones visible without paging.</p>
+
+<h2>Playback modules</h2>
+<p>There are two modules of five motorised faders, ten in total. The fader display shows <code>Ch</code> and a number for a channel, <code>S</code> and a number for a submaster, or <code>-</code> when empty, with the level and a bar. The first module's header shows <code>Page n</code> and the second the fader mode.</p>
+<h3>Module wheels</h3>
+<p>The lit wheel at the top of each module (orange for module 1, green for module 2) nudges the level: click the far half for +5, the near half for -5, or scroll in steps of 5.</p>
+<h3>Faders</h3>
+<p>Click or drag like the SD-1 faders. Four pages of ten cover the forty faders of the current fader mode: page 1 is faders 1-10, page 4 is faders 31-40.</p>
+<h3>Select keys</h3>
+<p>Above each fader, with the same jobs as on the SD-1: select the channel or sub, complete <code>Record</code>, load a palette or cue list typed first.</p>
+<h3>Bump keys</h3>
+<p>Below each fader, as on the SD-1: flash a channel, bump a sub, or press button A of a cue list.</p>
+<h3>Off keys</h3>
+<p>Under the bump key. Sets that fader to 0. Scrolling over it scrolls the fader instead. Use it to drop one look without touching the track.</p>
+<p>Because the faders are motorised, they move to show the true level when you change page or fader mode. You never need to "pick up" a level by matching a handle. The page is a property of each desk block, while the fader contents belong to the show, so an SD-1 standing on the same show is not paged along with it.</p>
+
+<h2>Main playback column</h2>
+<h3><kbd>Page Up</kbd></h3>
+<p>Next fader page, wrapping after the fourth (<code>Fader page 2: faders 11-20</code>).</p>
+<h3><kbd>Page Down</kbd></h3>
+<p>Previous fader page, wrapping from 1 to 4.</p>
+<h3><kbd>Fader Mode</kbd></h3>
+<p>The SD-1 fader selection wheel as a key: each click steps to the next of Channels 1-40, 41-80, 81-120, Faders 1-40, 41-80; scrolling goes either way. The message is <code>Faders: ...</code>.</p>
+<h3><kbd>Master button</kbd></h3>
+<p>The key beside Fader Mode, printed MASTERBTN on this model, is the Load key of the master playback: <code>Cue 5</code> then this key makes cue 5 pending. The small display beside it shows the current cue.</p>
+<h3><kbd>Sneak</kbd></h3>
+<p>The same as the keypad <kbd>Sneak</kbd>, placed next to the faders.</p>
+<h3><kbd>High</kbd></h3>
+<p>Toggles Highlight, as on the keypad.</p>
+<h3><kbd>Block</kbd></h3>
+<p>Blocks the cue or channels named on the command line.</p>
+<h3><kbd>Assert</kbd></h3>
+<p>Asserts the cue or channels named.</p>
+<h3>Master fader pair</h3>
+<p>Two handles that work exactly as the SD-1's A and B masters, for manual crossfades. The readouts are <code>Master A (up)</code> and <code>Master B (down)</code>.</p>
+<h3><kbd>Stop/Back</kbd> and <kbd>Go</kbd></h3>
+<p>Below the pair, with the same behaviour as on the SD-1. Go is green while a fade runs.</p>
+
+<h2>Keypad and keypad touchscreen</h2>
+<p>The keys are those of the SD-1 with one difference: S1 to S6 and More SK are not physical keys. They sit on a small softkey touchscreen with six softkeys and a <b>More</b> cell. Touch a cell to press it; the pages are the same. The level wheel sits in a well by the wrist rest and works as before. No Grand Master control was found on the SD-X surface (<span class="unv">unverified</span>); type <code>gm-</code>, <code>gm+</code> or <code>bo</code> on the computer keyboard.</p>
+<p>Where the rest of this book says to press <kbd>S1</kbd> to <kbd>S6</kbd>, touch the cell in the same position on the softkey screen. The words on the cells change with context exactly as described in the chapter on other keys, so you read the job directly from the glass. If you do not see the softkey you expect, touch <b>More</b>.</p>
+
+<h2>Encoders</h2>
+<h3>Large encoders 1 to 6</h3>
+<p>Four run down the right side and two sit below the screen. Each drives the parameter shown beside it on the encoder screen, for the selected channels. Click the upper or right part for +2, elsewhere for -2; scrolling gives 2 % per notch, or 1 % in fine Encoder Controls Mode. The intensity encoder behaves like the level wheel. In Blind they edit the target (<code>Blind: Pan</code>).</p>
+<h3>Encoder pages</h3>
+<table>
+<tr><th>Page</th><th>Parameters</th></tr>
+<tr><td>Intensity</td><td>Intensity</td></tr>
+<tr><td>Focus</td><td>Pan, Tilt</td></tr>
+<tr><td>Color</td><td>Red, Green, Blue</td></tr>
+<tr><td>Shutter</td><td>Strobe</td></tr>
+<tr><td>Image</td><td>Gobo, Gobo Rot, Prism</td></tr>
+<tr><td>Form</td><td>Zoom, Iris, Edge, Frost</td></tr>
+</table>
+<p>Only parameters that the first selected fixture has are shown.</p>
+<h3>Mini encoders 1 to 6</h3>
+<p>Each nudges the matching large encoder by 1: left half down, right half up; scrolling gives 2.</p>
+<h3>Mini encoder 7 (previous page)</h3>
+<p>Click to show the previous encoder page, wrapping.</p>
+<h3>Mini encoder 8 (next page)</h3>
+<p>Click to show the next page. Encoders 7 and 8 respond to clicks, not to scrolling.</p>
+<h3>Nav encoder</h3>
+<p>Acts as a second level wheel: right half +1, left -1, scrolling 2.</p>
+<p>To point a moving light: select it, turn to the Focus page with mini encoder 7 or 8, then use the Pan and Tilt encoders for the coarse movement and the matching mini encoders for single steps. Go to the Color page for red, green and blue. Encoder changes are manual data like any typed value, so finish with <code>Record</code> or <code>Update</code>, or release them with <code>Sneak</code>.</p>
+
+<h2>Encoder screen and keys</h2>
+<p>The screen shows the page name, the parameter names and their values; the readout reads for instance <code>Pan: 55%</code> or <code>no channels selected</code>. Above it are four keys, <b>Home</b>, <b>Center</b>, <b>White</b> and <b>Flip</b>.</p>
+<p>In the source version checked for this book, clicks on these four keys do not appear to be connected (<span class="unv">unverified</span>). Their intended jobs, which you can reach from the ML Controls display (<code>Tab 5 Enter</code>), are:</p>
+<h3><kbd>Home</kbd></h3>
+<p>All parameters of the selection to their home values, not intensity. The keypad <kbd>Home</kbd> always works.</p>
+<h3><kbd>Center</kbd></h3>
+<p>Pan and tilt to 50 %.</p>
+<h3><kbd>White</kbd></h3>
+<p>Red, green and blue to full and the gobo open.</p>
+<h3><kbd>Flip</kbd></h3>
+<p>Turns the head the other way round: pan by half its range, tilt mirrored, so the beam stays in the same place while avoiding an end stop.</p>
+
+<h2>Screens</h2>
+<p>The two touchscreens on the display panel are monitors 1 and 2 of the SD-1: tap tiles, tabs and softkeys, use <kbd>Shift</kbd> plus right-click for the screen view, and click the command line to type.</p>
+
+<h2>Moving from the SD-1</h2>
+<table>
+<tr><th>On the SD-1</th><th>On the SD-X</th></tr>
+<tr><td>40 manual faders with Select and Bump</td><td>10 motorised faders in pages, with Select, Bump and Off</td></tr>
+<tr><td>Fader selection wheel</td><td>Fader Mode key, plus Page Up and Page Down</td></tr>
+<tr><td>Master button, A/B pair, Stop/Back, Go</td><td>The same, in the main playback column</td></tr>
+<tr><td>S1-S6 and More SK keys</td><td>Softkey touchscreen with a More cell</td></tr>
+<tr><td>Level wheel only</td><td>Level wheel, Nav encoder, six large and six mini parameter encoders</td></tr>
+<tr><td>Direct Selects on screen</td><td>Also on four physical target columns</td></tr>
+</table>
+<h2>Try it</h2>
+<ol>
+<li>Record three groups and two colour palettes with numbers 1 to 3.</li>
+<li>Select with the red column and colour with the blue column.</li>
+<li>Store the look on a submaster with <code>Record</code> and a module Select key, run <code>Sneak Enter</code>, then raise that fader.</li>
+<li>Press Page Up and Page Down and watch the faders move to their stored levels.</li>
+<li>Choose the Focus encoder page and aim a moving light, then drop it with <code>Sneak Enter</code>.</li>
+</ol>

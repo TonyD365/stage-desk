@@ -1,0 +1,301 @@
+<h1>Keys for selecting and setting levels</h1>
+<p>This chapter covers the keys you use all day: numbers, the words that join them, level keys, the keys that run or edit the command line, the selection keys and the manual-control keys. Each command ends with <kbd>Enter</kbd> unless the text says that a key ends the line itself. In the examples <code>@</code> is what the screen shows when you press <kbd>At</kbd>.</p>
+<figure><img src="../../images/wiki/doc-deck-keypad.jpg" alt="The SD-1 keypad"><figcaption>The keypad. The numeric block and Enter are in the lower band.</figcaption></figure>
+
+<h2>The command line</h2>
+<p>The command line sits at the bottom of both monitors and begins with <code>LIVE:</code>, <code>BLIND:</code> or <code>Patch Channel:</code>. Results and errors appear at its right end. When a command cannot run, the line is cleared and a message starting <code>Error:</code> says why, so you type it again. A selection stays active after its command has run, so the next level key or wheel turn acts on the same channels.</p>
+<p>A command has the same shape almost everywhere: first <em>what</em> (channels, a group, a cue), then <em>to what</em> or <em>what to do</em> (a level, a time, a label), then <kbd>Enter</kbd>. When you omit the first part, the desk uses the current selection. The line holds at most 24 words and numbers, which is more than any sensible command needs.</p>
+
+<h2>Numbers</h2>
+<h3><kbd>0</kbd> to <kbd>9</kbd></h3>
+<p>The dark keys in the centre of the lower band. They build a number: channel, cue, group, level, time, address or display.</p>
+<ul>
+<li>A digit pressed on an empty line posts <code>Chan</code> first, so <kbd>1</kbd> <kbd>2</kbd> shows <code>Chan 12</code>. In Patch nothing is added.</li>
+<li>Successive digits join into one number of up to five characters, or nine when it has a decimal point.</li>
+<li>After <code>@</code>, a single digit means tens: <kbd>At</kbd> <kbd>5</kbd> is 50 %. Type <kbd>0</kbd> <kbd>5</kbd> for 5 %.</li>
+</ul>
+<pre class="cmd">1 @ 5 Enter          channel 1 at 50 %
+1 @ 0 5 Enter        channel 1 at 5 %
+1 0 1 @ 7 5 Enter    channel 101 at 75 %</pre>
+<p>The system has 512 channels. A number outside the range for its job produces an error.</p>
+<div class="warn">The commonest beginner mistake is <code>1 @ 5</code> when you mean five per cent. It gives 50 %.</div>
+<p>Digits are also how you address things after a target key: in <code>Group 12</code> the number belongs to the group, so no <code>Chan</code> appears. If you press a digit by mistake in the middle of a number, <kbd>Clear</kbd> removes just that digit. Related keys: <kbd>.</kbd>, <kbd>Thru</kbd>, <kbd>Clear</kbd>, and <kbd>At</kbd>, which changes how the following number is read.</p>
+
+<h3><kbd>.</kbd> (decimal point)</h3>
+<p>Right of <kbd>0</kbd>. Cue numbers go from 0.001 to 9999.999, and groups and palettes may be decimal too, so you can insert <code>Cue 5.5</code> between 5 and 6. Only one point fits in a number.</p>
+<pre class="cmd">Record Cue 5 . 5 Enter
+Group 1 . 5 Enter
+Tab 1 . 2 Enter            a second Live display</pre>
+<p>A cue number that starts with the point in a Record command continues the current cue: while you are on cue 5, <code>Record . 5</code> records 5.5. To put a time below a second, write <code>Time . 5</code>.</p>
+
+<h2>Joining words</h2>
+<h3><kbd>Thru</kbd></h3>
+<p>Makes a range. It works for channels, groups, cues, palettes and delete targets.</p>
+<pre class="cmd">1 Thru 10 Enter                 select channels 1 to 10
+Group 2 Thru 4 @ 50 Enter       groups 2 to 4 to 50 %
+Cue 1 Thru 5 Time 3 Enter       retime several cues
+Delete Color Palette 1 Thru 4 Enter Enter</pre>
+<p>After <code>@</code>, Thru spreads levels from the first value to the second across the selection, in the order you selected it:</p>
+<pre class="cmd">1 Thru 10 @ 0 Thru 100 Enter</pre>
+<p>The message is <code>Fan 0 to 100 over 10 ch</code>. For the fan styles, see <kbd>Fan</kbd> in the chapter on other keys. A range for cues only picks up cues that exist.</p>
+<p>You can combine a range with additions and removals in one line, such as <code>1 Thru 2 0 - 5 Thru 7 + 3 0</code>. The usual mistake is pressing <kbd>Thru</kbd> with nothing after it; finish the range before <kbd>Enter</kbd> or take the word back with <kbd>Clear</kbd>.</p>
+
+<h3><kbd>+</kbd></h3>
+<p>Adds to a selection, or raises a level.</p>
+<pre class="cmd">1 + 3 + 5 @ Full Enter
+1 Thru 5 + 8 @ 60 Enter
++ 12 Enter                 add channel 12 to what is selected
+@ + 1 0 Enter              selected channels up by 10
+Group 1 + Group 2 Enter</pre>
+<p>A line that starts with <kbd>+</kbd> edits the current selection; the message tells you how many channels are now selected. Do not confuse <code>@ + 10</code> (ten points up) with <code>@ 10</code> (set to 10 %).</p>
+
+<h3><kbd>-</kbd></h3>
+<p>Removes from a selection, or lowers a level.</p>
+<pre class="cmd">1 Thru 10 - 5 @ 50 Enter   all of 1 to 10 except 5
+- 3 Thru 4 Enter           drop channels 3 and 4
+@ - 4 Enter                down by 4
+- Color Record Cue 4 Enter record everything but colour</pre>
+<p>The last form is a negative store, explained with <kbd>Record</kbd>. A leading minus before <kbd>Select Manual</kbd> also takes those channels out of the selection.</p>
+
+<h2>Level keys</h2>
+<h3><kbd>At</kbd></h3>
+<p>Sets a level or value. The command line shows <code>@</code>. With channels typed it sets those; on an empty line it acts on the selection you already have.</p>
+<pre class="cmd">1 Thru 5 @ 6 5 Enter      five channels at 65 %
+@ Full Enter              current selection at full
+1 @ Enter                 remove the manual level of channel 1
+1 @ / 5 0 Enter           half of its present level
+1 @ / / 1 2 8 Enter       DMX value 128 (0 to 255)
+1 Thru 5 @ Color Palette 2 Enter</pre>
+<ul>
+<li><code>@ Enter</code> with nothing after it removes manual data (<code>Removed manual level of 1 ch</code>). If a cue is current, a following <kbd>Update</kbd> takes those channels' moves out of the cue.</li>
+<li><kbd>At</kbd> pressed twice after a selection is the <kbd>Level</kbd> key, 80 % by default.</li>
+<li>With a parameter first, <code>@</code> sets that parameter; pan is entered in degrees from -270 to 270, tilt from -135 to 135, colour and gobo in per cent. Parameter words come from the parameter tiles on monitor 2.</li>
+<li>In Blind, <code>@</code> edits the target you are viewing and leaves the stage alone.</li>
+<li>In Patch, <code>@</code> assigns an address: <code>1 @ 101 Enter</code>.</li>
+<li><kbd>Shift</kbd> then <kbd>At</kbd> types your last channels and <code>@</code>, ready for a level. Press again for the set before (up to five).</li>
+</ul>
+<p>Levels set with At are manual data. They stay on stage, override the playing cue, and are shown in red in the Live view until you record them or release them with <kbd>Sneak</kbd>. This is the point of most confusion for new programmers: the next Go does not necessarily take back a channel you are holding by hand. Related keys: <kbd>Full</kbd>, <kbd>Out</kbd>, <kbd>Level</kbd>, <kbd>+%</kbd>, <kbd>-%</kbd> and the level wheel.</p>
+
+<h3><kbd>Full</kbd></h3>
+<p>Level 100 %. After a selection, or on an empty line, it adds <code>@ Full</code>; <kbd>Enter</kbd> runs it. Pressed twice it ends the command by itself.</p>
+<pre class="cmd">1 Thru 10 Full Enter
+1 Full Full                      same, without Enter
+1 Thru 10 @ 0 Thru Full Enter</pre>
+<p><kbd>Shift</kbd> then <kbd>Full</kbd> puts the typed or selected channels to full immediately (message <code>Flash</code>). It is a manual value, not a momentary flash, so release it with <kbd>Sneak</kbd>.</p>
+
+<h3><kbd>Out</kbd></h3>
+<p>Level 0. After a channel selection it runs at once, with no Enter.</p>
+<pre class="cmd">1 Thru 5 Out
+Group 3 @ Out Enter
+Effect 3 Out Enter        stop effect 3
+Go To Cue Out Enter       fade every list out</pre>
+<p>Zero is a manual level and overrides the cue until you release it. To hand the channel back to the cue instead, use <kbd>Sneak</kbd> or <code>@ Enter</code>.</p>
+
+<h3><kbd>Level</kbd></h3>
+<p>Sets the selection to the Level value from Setup, 80 % by default. Like <kbd>Out</kbd> it ends the command itself after a selection.</p>
+<pre class="cmd">1 Thru 5 Level
+Group 1 Level</pre>
+<p>Change the value in Setup if your show has a different working level.</p>
+
+<h3><kbd>+%</kbd></h3>
+<p>Raises the selected channels by the Plus % step (10 by default, set in Setup). Channels typed on the line are selected first, then raised, and the line ends on the key.</p>
+<pre class="cmd">1 Thru 5 +%
++%            again: another step on the same channels</pre>
+<p>The result is capped at 100. The message is the wheel message, <code>Wheel: 5 ch @ 60</code>.</p>
+
+<h3><kbd>-%</kbd></h3>
+<p>The same downwards, by the Minus % step, stopping at 0.</p>
+<pre class="cmd">Group 2 -%</pre>
+<p>Both keys work on the selection and do nothing without one.</p>
+
+<h3><kbd>/</kbd></h3>
+<p>A separator whose meaning depends on where it sits.</p>
+<pre class="cmd">Record Cue 2 / 5 Enter           cue list 2, cue 5
+Cue 2 / Enter                    choose cue list 2
+Cue 5 Time 3 / 5 Enter           up 3 s, down 5 s
+Address 2 / 1 @ 2 5 5 Enter      universe 2, address 1
+1 @ 2 / 1 5 Enter                (Patch) universe 2, address 15
+1 @ / 5 0 Enter                  scale to half</pre>
+<p>There is no Shift combination for parentheses on this key; the <code>(</code> and <code>)</code> softkeys make subgroups.</p>
+
+<h2>Running and editing the line</h2>
+<h3><kbd>Enter</kbd></h3>
+<p>The wide key at the foot of the numeric block. It runs the line.</p>
+<ul>
+<li>Some commands ask for a second Enter: overwriting a cue or group, deleting, unpatching, unparking everything. The message says what is waiting, for example <code>Cue 1/5 exists: [Enter] to replace</code>. Any other key cancels the question.</li>
+<li>An Enter on an empty line does nothing, except that it confirms a pending question, an Undo, a File delete or a Learn Time tap.</li>
+<li><kbd>Shift</kbd> then <kbd>Enter</kbd> brings back the last command line without running it. Press again for older ones (five are kept).</li>
+</ul>
+<pre class="cmd">1 Thru 10 @ Full Enter
+Shift Enter                recall that line, edit it, then Enter</pre>
+<p>Think of Enter as the signature on the command: until you press it, you can still change your mind with <kbd>Clear</kbd> or <kbd>Escape</kbd> and nothing has happened. Keys that complete a line by themselves (<kbd>Out</kbd>, <kbd>Level</kbd> after a selection, <kbd>+%</kbd>, <kbd>-%</kbd>, the second <kbd>Full</kbd>) are the exceptions to remember, because there is no moment to reconsider. <kbd>Undo</kbd> is then your way back.</p>
+
+<h3><kbd>Clear</kbd></h3>
+<p>Below <kbd>1</kbd>. It only edits the command line and never changes the stage.</p>
+<ul>
+<li>With something typed, it takes back the last key, or the last digit of a multi-digit number.</li>
+<li>With the line empty, it clears the message and deselects the channels.</li>
+</ul>
+<pre class="cmd">1 Thru 1 2   Clear   ->  Chan 1 Thru 1
+1 Thru 1 2   Clear Clear  ->  Chan 1 Thru</pre>
+<div class="warn">Clear does not remove levels. To give levels back to the cues use <kbd>Sneak</kbd> <kbd>Enter</kbd>.</div>
+<p>Use Clear for small slips and <kbd>Escape</kbd> to start again. After a finished command, one press of Clear ends the selection, which is a good habit before you turn the level wheel on something new.</p>
+
+<h3><kbd>Escape</kbd></h3>
+<p>In the upper band, first of the fifth group. It wipes the whole line and the message at once. <kbd>Shift</kbd> then <kbd>Clear</kbd> does the same. On an already empty line it closes the focused tab, except Tab 1 (Live) and Tab 2 (PSD), and says <code>Closed Tab n</code>. It also stops a running macro, ends a temporary fader Load and ends command-line search.</p>
+
+<h3><kbd>Shift</kbd></h3>
+<p>Bottom left of the lower band. It changes only the next key and is then spent. Keys without a second function behave as usual.</p>
+<table>
+<tr><th>Shift then</th><th>Does</th></tr>
+<tr><td>Clear</td><td>Escape</td></tr>
+<tr><td>Undo</td><td>Redo</td></tr>
+<tr><td>Enter</td><td>Recall the last command line</td></tr>
+<tr><td>At</td><td>Last channels with <code>@</code></td></tr>
+<tr><td>Full</td><td>Selection to full at once</td></tr>
+<tr><td>Next / Last</td><td>Go / Stop-Back</td></tr>
+<tr><td>Go / Stop-Back</td><td>Cut to next / previous cue</td></tr>
+<tr><td>High</td><td>Highlight on the selection, no Enter</td></tr>
+<tr><td>Sneak</td><td>Make Unmanual</td></tr>
+<tr><td>Block</td><td>Intensity Block</td></tr>
+<tr><td>Delay</td><td>Follow (twice: Hang)</td></tr>
+<tr><td>Label</td><td>Cue note</td></tr>
+<tr><td>Update</td><td>Quick save</td></tr>
+<tr><td>Select Active</td><td>Select Non-Sub</td></tr>
+<tr><td>About</td><td>Search the command history</td></tr>
+<tr><td>Tab</td><td>Clear tabs</td></tr>
+<tr><td>Flexi</td><td>View Channels</td></tr>
+</table>
+<p>While Shift is armed you may also tap channel tiles on a monitor to add or remove them; Shift stays on for further taps until you press another key.</p>
+
+<h3><kbd>Undo</kbd></h3>
+<p>Third group, bottom row. It takes back recorded and manual changes, not just typing.</p>
+<ul>
+<li>With something on the line, Undo only clears it (<code>Command line cleared</code>).</li>
+<li>On an empty line it opens the Command History on monitor 2 and marks the last command (<code>Undo 1 command [Enter] to undo</code>). Each further press marks one more.</li>
+<li><kbd>Enter</kbd> performs it. More than one command asks for a second Enter. Any other key cancels.</li>
+<li><kbd>Shift</kbd> then <kbd>Undo</kbd> redoes what was undone (<code>Redone</code> or <code>Nothing to redo</code>).</li>
+</ul>
+<pre class="cmd">Undo Enter               take back the last command
+Undo Undo Undo Enter Enter   take back three
+Shift Undo               redo</pre>
+<p>Only commands that changed something are listed; a plain selection is not. <code>Nothing to undo</code> means the history is empty.</p>
+<p>Undo is for commands you regret: a delete, a record over the wrong cue, a level on the wrong channels. The desk keeps the last hundred undo steps and the history of the last forty command lines. Because it can undo several commands at once, read the marked lines on monitor 2 before confirming, so that you do not take back good work along with the mistake.</p>
+
+<h2>Stepping and selecting</h2>
+<h3><kbd>Last</kbd></h3>
+<p>Fourth key of the column at the right of the numeric area. Selects the channel before the selected one and shows <code>Chan n</code>.</p>
+<ul>
+<li>With several channels selected, the first press takes the last channel of the list and keeps the list, so further presses walk through it. <kbd>Select Last</kbd> brings the whole list back.</li>
+<li>With one channel, it steps through the channels in the current Flexi view, wrapping.</li>
+<li>With subgroups, a whole bracketed element is one step.</li>
+<li>On an empty line in Blind it steps to the previous target instead. In About Channel it shows the previous channel. In Chan Check it moves the check.</li>
+</ul>
+<p><kbd>Shift</kbd> then <kbd>Last</kbd> is Stop/Back.</p>
+
+<h3><kbd>Next</kbd></h3>
+<p>Below <kbd>Last</kbd>. The same forwards: from a list it starts at the first channel.</p>
+<ul>
+<li>After <kbd>Record</kbd> it means the next cue number: <code>Record Next Enter</code>.</li>
+<li>In Patch after <code>@</code> it means the first free address range: <code>1 Thru 4 @ Next Enter</code>.</li>
+</ul>
+<pre class="cmd">1 Thru 1 0 Enter   Next   Next   Next    check channels one by one
+Record Next Enter</pre>
+<p><kbd>Shift</kbd> then <kbd>Next</kbd> is Go.</p>
+<p>A typical lamp check: select the whole rig with <code>1 Thru 2 4</code>, press <kbd>Next</kbd> to take the first channel, turn it up with <kbd>Full</kbd> <kbd>Enter</kbd>, and then work through with Next. Each step selects one channel only; the levels you set stay until you release them. With <kbd>High</kbd> on, you need not set any level at all, because the highlight follows the step.</p>
+
+<h3><kbd>Select Last</kbd></h3>
+<p>Top of the selection column. Brings back earlier selections: each press goes one further back through the last five, then round again. After stepping with Next or Last, it restores the whole list you were stepping through. The line is posted without running, so you can add <code>@ 50</code> to it. If there is no history you get <code>No last selection</code>.</p>
+<pre class="cmd">1 Thru 6 Enter
+2 0 Thru 2 5 Enter
+Select Last  @ Full Enter     channels 1 to 6 again, at full</pre>
+
+<h3><kbd>Select Manual</kbd></h3>
+<p>Selects every channel that has manual data, whether intensity or a parameter. The message is <code>Select Manual: n ch</code>. It acts at once.</p>
+<ul>
+<li>Channels first limit the search: <code>1 Thru 100 Select Manual</code>.</li>
+<li>A palette category key first limits it to that kind of parameter: <code>Color Palette Select Manual</code> selects only channels with manual colour.</li>
+<li><code>- 3 Thru 4 Select Manual</code> takes matching channels out of the selection.</li>
+</ul>
+<p>Use it before <kbd>Sneak</kbd>, <kbd>Record</kbd> or <kbd>Update</kbd> to see exactly what you have touched.</p>
+
+<h3><kbd>Select Active</kbd></h3>
+<p>Selects every channel whose output is above 0 (<code>Select Active: n ch</code>). Channels first narrow the search, as for Select Manual. Pressing it twice leaves out channels that a submaster is lighting; <kbd>Shift</kbd> then <kbd>Select Active</kbd> does the same in one go. This is handy for finding what a cue, rather than a sub, is holding on stage.</p>
+<pre class="cmd">Select Active  @ - 1 0 Enter    everything lit, down 10</pre>
+
+<h2>Manual control keys</h2>
+<h3><kbd>Home</kbd></h3>
+<p>Third group, second row. Takes parameters (pan, tilt, colour, beam) to their home values. It never touches intensity. With channels typed or selected:</p>
+<pre class="cmd">1 Home Enter
+1 Thru 5 Color Palette Home Enter    colour only
+Group 1 Focus Palette Home Enter     pan and tilt only
+Home Enter                           home the selection</pre>
+<p>The message is <code>Home: n ch</code>. A palette category key (Focus, Color, Beam) limits it to that category. The softkey <b>Home</b> on page 1 is the same key.</p>
+
+<h3><kbd>Sneak</kbd></h3>
+<p>Third group, first row. Returns manual values to what the playback would give, fading over the sneak time (5 seconds by default).</p>
+<pre class="cmd">Sneak Enter                release all manual data
+3 Sneak Enter              release channel 3 only
+1 Thru 5 @ 3 0 Sneak Enter fade them to 30 over the sneak time
+Sneak 1 0 Enter            release in 10 s
+1 Sneak Time 2 Enter
+Sneak Sneak                release parameters only, keep intensity
+Color Palette 3 Sneak Enter    fade parameters to a palette
+Sub 3 @ 0 Sneak Enter      fade a submaster level</pre>
+<p><code>Sneak Sneak</code> ends itself. The message reads for example <code>Sneak: 3 ch in 5.0 s</code>. Captured channels are not released. <kbd>Shift</kbd> then <kbd>Sneak</kbd> is Make Unmanual: the values stay on stage but are no longer manual, so playback now owns them (<code>Make Unmanual: n ch</code>).</p>
+<div class="note">Sneak is the safe way to "let go": it releases to the running cue, not to black.</div>
+<p>If a channel is not in the running cue, sneaking it takes it to 0. If it is, it returns to the cue's level. Sneak therefore answers the question "what should this light be doing?" rather than "switch this off". Compare it with <kbd>Out</kbd>, which holds the channel at zero by hand, and with <code>@ Enter</code>, which drops the manual value without a timed fade command. Related: <kbd>Time</kbd>, <kbd>Capture</kbd>, <kbd>Select Manual</kbd>.</p>
+
+<h3><kbd>Rem Dim</kbd></h3>
+<p>Third group, second row. "Remainder dim": every lit channel that is <b>not</b> selected is taken down, by default to 0.</p>
+<pre class="cmd">1 Thru 5 Rem Dim Enter        others to the Rem Dim level
+Group 1 @ 8 0 Rem Dim Enter   set the group, dim the rest
+Rem Dim 1 0 Enter             others to 10
+Rem Dim / 5 0 Enter           others to half of their level</pre>
+<p>It only lowers levels, and leaves parked channels and channels held by a sub alone. The message is <code>Rem Dim: n ch</code>. Press <kbd>Rem Dim</kbd> again straight away to put the stage back (<code>Rem Dim off</code>). While the mode is live, Next and Last keep it: the channel you leave drops and the new one comes up. Any other key ends the mode and keeps the levels. <code>Record Cue 4 Rem Dim</code> style lines store the selected channels and set the others to 0.</p>
+
+<h3><kbd>High</kbd></h3>
+<p>Highlight puts the selected channels at the highlight level (100 % by default) so you can find them, and leaves their stored data alone. The key text lights yellow while it is on.</p>
+<pre class="cmd">High Enter                 toggle on the current selection
+1 Thru 5 High Enter        select these and highlight them
+High @ 5 0 Enter           temporary level of 50
+1 Thru 5 High Rem Dim Enter   with its own remainder level</pre>
+<ul>
+<li>While it is on, pressing High on an empty line turns it off without Enter (<code>Highlight off</code>).</li>
+<li><kbd>Shift</kbd> then High turns it on with no Enter.</li>
+<li>Use Next and Last to move the highlight along your list.</li>
+<li>With Highlight on and an empty line, the softkeys offer High, Rem Dim, Make Manual, Make Null, Select Manual and Select Active.</li>
+<li>Setup can give a Highlight preset, a Lowlight level or preset for the rest of the list, and a rem dim for unselected channels.</li>
+</ul>
+<div class="warn">Highlight left on makes a selected channel look brighter than it is recorded. Turn it off before judging levels.</div>
+
+<h3><kbd>Capture</kbd></h3>
+<p>Fourth group, lower key. Captured channels keep their manual values through Clear, Sneak and Record, so playback cannot move them. It takes effect immediately, without Enter.</p>
+<pre class="cmd">1 Thru 5 Capture            capture (or release) channels 1 to 5
+Capture                     capture or release the selection
+1 Focus Palette Capture Enter   capture one category only
+Capture Capture Enter       Capture Enable: later manual changes are captured</pre>
+<p>Messages: <code>Captured 5 ch</code>, <code>Released capture of 5 ch</code>, <code>Capture Enable</code> and <code>Capture Disable</code>. With a mixed selection the first press releases all of them. The double press for Capture Enable works only with nothing selected and an empty line. Captured channels show a yellow <code>C</code> in the Live Table.</p>
+
+<h3><kbd>Park</kbd></h3>
+<p>Fourth group, upper key. Parks channels or addresses: they hold the parked level whatever cues, subs or manual control do, until you unpark them.</p>
+<pre class="cmd">1 Park Enter                park channel 1 at its present output
+1 @ 5 0 Park Enter          park at 50
+1 @ / 8 0 Park Enter        park at 80 % of the live level
+1 Park Enter                again: unpark
+Park Enter                  unpark every channel (asks for a second Enter)
+Park Park                   open the Park display (Tab 20)
+Address 5 @ 2 0 Park Enter  park DMX address 5
+Address Park Enter          unpark all addresses</pre>
+<p>Messages include <code>Park: 1 ch</code> and <code>Unparked 2 ch</code>. A parameter word before Park parks only that parameter. The Live Table marks parked channels with a red <code>P</code>. A plain <code>Park</code> over a mixed list unparks all of them rather than swapping each.</p>
+<div class="warn">A fixture that refuses to go out after a rehearsal is very often parked. Open Tab 20.</div>
+<p>Park is meant for situations outside the story of the show: a work light that must stay on during rehearsal, or a broken fixture that must stay dark. Unpark before the performance. Parking is stored per channel or address, not per cue, so no amount of editing cues will move a parked lamp.</p>
+
+<h2>Try it</h2>
+<ol>
+<li>Select <code>1 Thru 10 Enter</code>, then <code>@ 0 Thru 100 Enter</code> and watch the fan.</li>
+<li>Press <kbd>-%</kbd> twice, then <code>Select Active</code> and <kbd>High</kbd>.</li>
+<li>Walk the channels with <kbd>Next</kbd>, then <kbd>Select Last</kbd> to get the list back.</li>
+<li>Capture channel 3, run <code>Sneak Enter</code> and see that it stays.</li>
+<li>Release it with <code>3 Capture</code>, then <code>Sneak Enter</code>.</li>
+</ol>

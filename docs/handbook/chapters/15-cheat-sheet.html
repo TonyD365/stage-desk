@@ -1,0 +1,150 @@
+<h1>Command syntax cheat sheet</h1>
+<p>Every line ends with <kbd>Enter</kbd> unless noted. <code>@</code> is the <kbd>At</kbd> key; braces mark a softkey.</p>
+<h2>Selection</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>5</code></td><td>channel 5</td></tr>
+<tr><td><code>1 Thru 10</code></td><td>range</td></tr>
+<tr><td><code>1 Thru 10 - 5 + 12</code></td><td>remove and add</td></tr>
+<tr><td><code>Group 1</code></td><td>group</td></tr>
+<tr><td><code>1 Thru 10 Odd</code> / <code>Even</code> / <code>Reverse</code></td><td>thin or reorder</td></tr>
+<tr><td><code>1 Thru 10 Offset 3</code></td><td>every third</td></tr>
+<tr><td><code>Query Full</code></td><td>by content</td></tr>
+<tr><td><kbd>Next</kbd> <kbd>Last</kbd> <kbd>Select Last</kbd> <kbd>Select Manual</kbd> <kbd>Select Active</kbd></td><td>step and recall selections (no Enter)</td></tr>
+</table>
+<h2>Levels and parameters</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>1 @ 5</code> / <code>@ 05</code></td><td>50 % / 5 %</td></tr>
+<tr><td><code>@ Full</code> / <code>@ Out</code></td><td>100 / 0</td></tr>
+<tr><td><code>@ + 10</code> / <code>@ - 10</code></td><td>relative change</td></tr>
+<tr><td><code>1 Thru 10 @ 0 Thru 100</code></td><td>fan</td></tr>
+<tr><td><kbd>+%</kbd> <kbd>-%</kbd> <kbd>Level</kbd></td><td>step, preset level</td></tr>
+<tr><td><code>1 @ Enter</code></td><td>remove manual level</td></tr>
+<tr><td><code>Sneak</code> / <code>3 Sneak</code> / <code>Sneak Time 2</code></td><td>release to playback</td></tr>
+<tr><td><code>1 Home</code> / <code>1 Color Home</code></td><td>parameters home</td></tr>
+<tr><td><code>Highlight</code> / <code>Highlight @ 50</code></td><td>highlight</td></tr>
+<tr><td><code>1 Rem Dim</code></td><td>dim the others</td></tr>
+<tr><td><code>1 @ 50 Park</code> / <code>1 Park</code></td><td>park / unpark</td></tr>
+<tr><td><code>Address 5 @ 255</code></td><td>DMX address value</td></tr>
+<tr><td><code>Capture</code></td><td>toggle capture on selection</td></tr>
+</table>
+<h2>Cues and playback</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>Record Cue 5</code></td><td>record (second Enter to replace)</td></tr>
+<tr><td><code>Record Cue 5 Time 3 / 6</code></td><td>up and down times</td></tr>
+<tr><td><code>Record Only Cue 5</code></td><td>manual data only</td></tr>
+<tr><td><code>Cue 5 Time 8</code>, <code>Cue 5 Delay 2</code></td><td>edit timing</td></tr>
+<tr><td><code>Cue 5 Follow 2</code> / <code>Hang 2</code></td><td>auto-run next cue</td></tr>
+<tr><td><code>Cue 5 Block</code> / <code>Assert</code> / <code>Mark</code></td><td>cue flags</td></tr>
+<tr><td><code>Cue 5 Label</code></td><td>name</td></tr>
+<tr><td><code>Cue 5 Curve 3</code>, <code>Cue 5 Path 1</code></td><td>fade curve, colour path</td></tr>
+<tr><td><code>Cue 5 Execute Macro 1</code></td><td>run macro with cue</td></tr>
+<tr><td><code>Update</code> / <code>Update Q Only</code> / <code>Update Trace</code></td><td>write changes</td></tr>
+<tr><td><code>Go To Cue 5</code> / <code>Go To Cue Out</code></td><td>play or clear</td></tr>
+<tr><td><code>Go To Cue 2 / 5</code></td><td>cue of list 2</td></tr>
+<tr><td><code>Delete Cue 5 Enter Enter</code></td><td>delete</td></tr>
+<tr><td><strong>Go</strong>, <strong>Stop/Back</strong>, <kbd>Shift</kbd> + either</td><td>run, hold or back, cut</td></tr>
+</table>
+<h2>Targets</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>1 Thru 5 Record Group 1</code></td><td>group</td></tr>
+<tr><td><code>Record Color Palette 1</code> (also Intensity, Focus, Beam)</td><td>palette</td></tr>
+<tr><td><code>@ Color Palette 1</code></td><td>apply</td></tr>
+<tr><td><code>Record Preset 2</code> / <code>1 Preset 2</code></td><td>preset</td></tr>
+<tr><td><code>Color Palette 1 About</code></td><td>contents and users</td></tr>
+<tr><td><code>1 Thru 5 Recall From Cue 3</code></td><td>load values</td></tr>
+<tr><td><code>Cue 2 Copy To Cue 3</code></td><td>copy (twice: Move To)</td></tr>
+<tr><td><code>Delete Group 3 Enter Enter</code></td><td>delete</td></tr>
+<tr><td><code>Record Sub 3</code>, <code>Sub 3 @ 50</code>, <code>Sub 3 Label</code></td><td>submasters</td></tr>
+<tr><td><code>Effect 2</code> / <code>Effect 2 Out</code></td><td>start / stop effect</td></tr>
+<tr><td><code>Effect 7</code> (nothing selected)</td><td>effect editor</td></tr>
+<tr><td><code>Learn 5</code> ... <kbd>Learn</kbd>, <code>Macro 5</code></td><td>record, play macro</td></tr>
+<tr><td><code>Magic Sheet 2</code></td><td>open sheet</td></tr>
+<tr><td><code>Record Snapshot 2</code></td><td>snapshot</td></tr>
+<tr><td><code>Focus Point 1 Track 2</code>, <code>1 Focus Point 1</code></td><td>follow a player</td></tr>
+</table>
+<h2>Patch (in Patch mode)</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>1 Thru 10 {Type} 2</code></td><td>fixture type</td></tr>
+<tr><td><code>1 @ 101</code>, <code>1 @ 2 / 1</code></td><td>address</td></tr>
+<tr><td><code>1 Thru 10 @ 101 {Offset} 8</code></td><td>spaced starts</td></tr>
+<tr><td><code>1 @ Next</code></td><td>next free</td></tr>
+<tr><td><code>1 Part 2 @ 201</code></td><td>second address</td></tr>
+<tr><td><code>1 @ Enter Enter</code></td><td>unpatch</td></tr>
+<tr><td><code>1 {Unpatch} Enter Enter</code></td><td>reset channel</td></tr>
+<tr><td><code>1 Label</code></td><td>name</td></tr>
+<tr><td><code>1 {Proportion} 125</code>, <code>{Invert Pan}</code>, <code>{Curve} 3</code></td><td>attributes</td></tr>
+<tr><td><code>Query Unpatched Delete Enter Enter</code></td><td>remove unpatched</td></tr>
+</table>
+<h2>Screens and system</h2>
+<table>
+<tr><th>Keys</th><th>Does</th></tr>
+<tr><td><code>Tab 27</code></td><td>open display 27</td></tr>
+<tr><td><code>Tab 1 . 2</code></td><td>second instance</td></tr>
+<tr><td><kbd>Live</kbd>, <kbd>Blind</kbd>, <kbd>Address Patch</kbd></td><td>modes (no Enter)</td></tr>
+<tr><td><kbd>Displays</kbd></td><td>Browser (files, setup)</td></tr>
+<tr><td><kbd>Format</kbd>, <kbd>Flexi</kbd>, <kbd>Data</kbd></td><td>view, filter, show data</td></tr>
+<tr><td><kbd>Help</kbd> + key</td><td>explain a key</td></tr>
+<tr><td><kbd>Clear</kbd> / <kbd>Shift</kbd> <kbd>Clear</kbd></td><td>delete last key / wipe line</td></tr>
+<tr><td><kbd>Undo</kbd> <kbd>Enter</kbd> / <kbd>Shift</kbd> <kbd>Undo</kbd></td><td>undo / redo</td></tr>
+<tr><td><kbd>Shift</kbd> <kbd>Update</kbd></td><td>quick save</td></tr>
+<tr><td><kbd>Shift</kbd> <kbd>Enter</kbd></td><td>repeat last command</td></tr>
+</table>
+<h2>Display numbers</h2>
+<table>
+<tr><th>Tab</th><th>Display</th><th>Tab</th><th>Display</th></tr>
+<tr><td>1</td><td>Channels</td><td>16</td><td>Cues</td></tr>
+<tr><td>2</td><td>PSD</td><td>17</td><td>Groups</td></tr>
+<tr><td>4</td><td>Direct Selects</td><td>18</td><td>Macros</td></tr>
+<tr><td>5</td><td>ML Controls</td><td>19</td><td>Snapshots</td></tr>
+<tr><td>6</td><td>Effect Status</td><td>20</td><td>Park</td></tr>
+<tr><td>11</td><td>Show Control</td><td>27</td><td>Color Picker</td></tr>
+<tr><td>12</td><td>Patch</td><td>36</td><td>Fader Config</td></tr>
+<tr><td>13</td><td>Effects</td><td>37</td><td>Output Viewer</td></tr>
+<tr><td>15</td><td>Submasters</td><td>43, 44</td><td>Focus Points, Trackables</td></tr>
+</table>
+<h2>Live tile colours and markers</h2>
+<table>
+<tr><th>Mark</th><th>Meaning</th></tr>
+<tr><td>red / blue / green</td><td>manual / raised by cue / lowered by cue</td></tr>
+<tr><td>magenta / yellow / grey</td><td>tracked / submaster / default</td></tr>
+<tr><td><code>P</code> / <code>C</code></td><td>parked / captured</td></tr>
+<tr><td><code>R</code></td><td>manual value over a palette reference</td></tr>
+<tr><td><code>I</code> / <code>s</code></td><td>held by inhibitive sub / shielded by exclusive sub</td></tr>
+<tr><td><code>G</code></td><td>colour from a gel</td></tr>
+</table>
+<h2>Softkey pages (Live, <kbd>More SK</kbd>)</h2>
+<table>
+<tr><th>Page</th><th>Softkeys</th></tr>
+<tr><td>1</td><td>Patch, High, Home, Select Manual, Select Active, Query</td></tr>
+<tr><td>2</td><td>Format, Blind, Live, Capture, Address, Recall From</td></tr>
+<tr><td>3</td><td>Odd, Even, Reverse, Offset, Rem Dim, Trace</td></tr>
+<tr><td>4</td><td>Make Manual, Make Absolute, Make Null, Channel Check, Park, Flash (labels as shown on screen)</td></tr>
+<tr><td>5</td><td>Intensity, Focus, Color, Beam, Q Only, Trace</td></tr>
+<tr><td>6</td><td>Focus Point, Track, Height, Fixed, Magic Sheet</td></tr>
+<tr><td>7</td><td>( ) and Icon (for groups)</td></tr>
+</table>
+<p>Pages change while a command calls for other words, and in Blind and Patch.</p>
+<h2>Effects and timing extras</h2>
+<table>
+<tr><th>Command</th><th>Does</th></tr>
+<tr><td><code>Effect 3 BPM 120</code></td><td>speed (step and absolute effects)</td></tr>
+<tr><td><code>Effect 3 Delay 2</code></td><td>delay before start</td></tr>
+<tr><td><code>Cue 5 Rate 200</code></td><td>scale cue times</td></tr>
+<tr><td><code>Cue 5 Time Manual</code> / <code>Time Disable</code></td><td>by hand / cut</td></tr>
+<tr><td><code>Cue 5 Link 8</code></td><td>jump after cue 5</td></tr>
+<tr><td><code>Cue 5 Part 1 Time 8</code></td><td>part timing</td></tr>
+<tr><td><code>Sneak Time 2</code></td><td>release in 2 s</td></tr>
+</table>
+<h2>Default times</h2>
+<table>
+<tr><th>Action</th><th>Seconds</th></tr>
+<tr><td>Cue fade</td><td>3</td></tr>
+<tr><td>Back</td><td>1</td></tr>
+<tr><td>Go To Cue</td><td>5</td></tr>
+<tr><td>Sneak</td><td>5</td></tr>
+</table>

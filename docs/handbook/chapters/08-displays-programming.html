@@ -1,0 +1,262 @@
+<h1>Displays for Programming</h1>
+<p>These displays list what you have patched and recorded: channels, effects, submasters, cues, groups, macros, palettes and the rest. Several of them have a blue header, which marks them as record target lists. You can open each one from the Displays browser, with its tab number, or from <code>Record Target Lists</code> in the Browser.</p>
+
+<h2>Patch (Tab 12)</h2>
+<p>The Patch display says which DMX addresses each channel drives and which kind of fixture it is. Open it with <kbd>Address Patch</kbd> (press again to close), the <code>Address Patch</code> softkey, <code>Tab 12 Enter</code> or the browser. While it is showing, the desk is in patch mode: the top bar and command line turn blue, the line reads <code>Patch Channel:</code>, and a typed command patches. <kbd>Live</kbd> leaves patch mode and closes the display.</p>
+<figure><img src="../../images/wiki/doc-patch-chan.jpg" alt=""><figcaption>Patch by Channel.</figcaption></figure>
+<h3>Columns</h3>
+<table>
+<tr><th>Column</th><th>Contents</th></tr>
+<tr><td>Chan</td><td>Channel number; <code>!</code> in front when its addresses overlap another channel.</td></tr>
+<tr><td>Address</td><td>Universe and start-end, such as <code>1/101-104</code>, or <code>-</code> if unpatched. Extra parts follow as <code>+ P2 ...</code>.</td></tr>
+<tr><td>Type</td><td>The fixture type. Tap it to change.</td></tr>
+<tr><td>Label</td><td>The channel's name.</td></tr>
+<tr><td>Output</td><td>The DMX values now being sent.</td></tr>
+<tr><td>Attributes</td><td>Tags for channel settings such as preheat.</td></tr>
+<tr><td>Text</td><td>The first filled text field, such as <code>3: Rack A +1</code>.</td></tr>
+</table>
+<h3>Patching</h3>
+<pre class="cmd">1 @ 101 Enter          channel 1 at address 101
+1 Thru 4 @ 101 Enter   consecutive addresses from 101
+1 @ Out Enter          unpatch
+Chan 5 Text 3 Enter    type text field 3</pre>
+<p><kbd>Univ+</kbd> and <kbd>Univ-</kbd> choose the universe. <kbd>Data</kbd> changes how addresses are written: as entered, as absolute output numbers, or as the offset within the universe.</p>
+<h3>Tapping</h3>
+<p>Tap a row's Type cell to step the channel to the next fixture type in the library; if the new type overlaps a neighbour, the desk unpatches the overlap and says so. Tap anywhere else on a patched row to select the channel and add it to the command line.</p>
+<h3>Patch by Address and softkeys</h3>
+<p><kbd>Format</kbd> switches to <em>Patch by Address</em>, which lists all 512 addresses of the universe with the channel patched there (and which parameter, for multi-address fixtures), type, label and output.</p>
+<figure><img src="../../images/wiki/doc-patch-addr.jpg" alt=""><figcaption>Patch by Address.</figcaption></figure>
+<p>In patch mode the softkeys hold the channel attributes: Proportion, Curve, GM Exempt, Invert Pan, Invert Tilt, Swap P/T; on the next page LD Flags, Unpatch, Preheat, Part, Label and Offset; then Type, Path, Chan Check, Flash, Data and Format; and finally Text.</p>
+<div class="warn">Typing a level while the Patch display is up does not light anything: the line is patching. Press <kbd>Live</kbd> first.</div>
+
+<figure class="small"><img src="../../images/wiki/doc-tab12.jpg" alt=""><figcaption>The Patch display in patch mode.</figcaption></figure>
+<h2>Effects (Tab 13)</h2>
+<p>Tab 13 is the Effect List. Each effect has a number; several come ready made, including a set numbered from 901 for colour, movement and intensity.</p>
+<figure><img src="../../images/wiki/doc-tab13.jpg" alt=""><figcaption>The Effect List.</figcaption></figure>
+<p>The columns are Fx, Label, Type, Pattern, Param, Scale, Cycle, Entry, Exit, Grp, Trail, Attributes and Dur. A tap on a field changes it, so you can shape an effect without opening the editor.</p>
+<table>
+<tr><th>Tap on</th><th>Result</th></tr>
+<tr><td>Fx</td><td>Puts <code>Effect n</code> on the line; <kbd>Enter</kbd> runs it on the selection.</td></tr>
+<tr><td>Label</td><td>Opens the label keyboard.</td></tr>
+<tr><td>Type</td><td>Next effect type (step, absolute, relative and its variants).</td></tr>
+<tr><td>Pattern</td><td>Next pattern for a relative effect; for the others, the number of steps (2 to 8).</td></tr>
+<tr><td>Param</td><td>Next parameter.</td></tr>
+<tr><td>Scale</td><td>Adds 25 percent, up to 200, then back to 25.</td></tr>
+<tr><td>Cycle</td><td>Doubles the cycle time, then returns to 0.5 s. This removes any BPM.</td></tr>
+<tr><td>Entry, Exit</td><td>Next way of starting and stopping.</td></tr>
+<tr><td>Grp</td><td>Next grouping.</td></tr>
+<tr><td>Trail</td><td>Steps the trail value by 50, then off.</td></tr>
+<tr><td>Attributes</td><td>Next attribute or combination.</td></tr>
+<tr><td>Dur</td><td>Number of cycles; 0 runs until stopped.</td></tr>
+</table>
+<h3>The effect editor</h3>
+<p>With no channels selected, <code>Effect n Enter</code> opens the editor on effect n, creating it if new; the display shows <code>Effect Editor: Effect n</code> with the type, and the softkeys change. Relative effects get pattern graph tools (Form, Scale, Gamma, Size, Rotate, Smooth, Mirror, Subdivide, Draw). Step and absolute effects show a chart, one row per step, with softkeys for Step, Param, Step Time, In Time, Dwell, Decay, On State, Off State, Level and Variable. Tap a cell of the chart to step through common values. <code>Done</code> closes the editor. Running and stopping effects is:</p>
+<pre class="cmd">1 Thru 8 Effect 3 Enter
+Effect 3 Out Enter
+Step 2 Chan 1 Thru 3 Step Time 2 In Time 0.5 Enter   (in the editor)</pre>
+<p>Cues, subs and presets that record an effect keep their own copy of its settings, so changing the list later does not alter them. <code>Stop FX</code> stops everything, and Tab 6 shows what is running.</p>
+
+<h3>Shaping an effect from the list</h3>
+<p>Suppose a sine wave on intensity is too slow and too deep. Run it on the lights with <code>1 Thru 12 Effect 1 Enter</code>, open the list and watch the stage while you tap. Each tap on Cycle doubles the time and wraps to the shortest value; each tap on Scale adds a quarter. Changing Pattern from Sine to Square turns a gentle pulse into a hard chase, and Grp changes how the channels are grouped across the pattern. Because a cue keeps its own copy of an effect once recorded, experiment before you record, or record again afterwards.</p>
+<h2>Effect Status (Tab 6)</h2>
+<p>Effect Status lists every effect that is running, with columns Effect, Type, Source (what started it), Chans, Rate, Size, Shape and Running (seconds). A delayed effect shows its remaining delay there, and a <code>+</code> in the Rate column marks a changed speed for some channels. Tap a row to stop that run; the message reads <code>Effect n stopped</code>.</p>
+<figure><img src="../../images/wiki/doc-tab6.jpg" alt=""><figcaption>Effect Status.</figcaption></figure>
+
+<h2>Effect Channels (Tab 8)</h2>
+<p>The same information turned around: one row per channel that an effect runs on, with columns Chan, Effect, Type, Param and Now (the live value). Tap a row to stop the effect on that channel only; it carries on for the others. Use this when one light in a chase misbehaves.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab8.jpg" alt=""><figcaption>Effect Channels.</figcaption></figure>
+
+<h2>Pixel Maps (Tab 9) and Pixel Preview (Tab 10)</h2>
+<p>A pixel map arranges channels on a grid. The desk has one, called <code>Desk map</code>, covering channels 1 to 512. Tab 9 lists it with the columns <code>#</code>, Map, Channels and Size (15 by 35). Tap the row to open the preview on the same monitor.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab9.jpg" alt=""><figcaption>Pixel Maps.</figcaption></figure>
+<p>The <em>Pixel Preview</em> shows one cell per channel, fifteen across and eight rows at a time, each in the channel's live colour (or white) scaled by its level. The wheel scrolls; the header counts the rows. Tap a cell to select the channel, or hold and sweep for a range.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab10.jpg" alt=""><figcaption>Pixel Preview.</figcaption></figure>
+<p>Tap the header to switch edit mode. Then select a channel and tap a cell to move it there; a channel already in that cell changes places with it. Tap the header again to finish.</p>
+
+<h2>Submaster List (Tab 15)</h2>
+<p>Tab 15 lists up to 999 submasters. Its columns are Sub, Label, Level, Mode, Chans, Button, Up, Dwell, Down, Pri, HTP, Ex, NoRec and NoGM.</p>
+<figure><img src="../../images/wiki/doc-tab15.jpg" alt=""><figcaption>The Submaster List.</figcaption></figure>
+<table>
+<tr><th>Tap on</th><th>Result</th></tr>
+<tr><td>Mode</td><td>Steps Additive, Inhibitive, Effect Rate, Effect Size, Rate Master, Effect Master.</td></tr>
+<tr><td>Pri</td><td>Changes the priority.</td></tr>
+<tr><td>HTP</td><td>Switches between HTP and LTP.</td></tr>
+<tr><td>Ex</td><td>Exclusive on or off.</td></tr>
+<tr><td>NoRec</td><td>Exclude From Record: the sub's output is not recorded into cues.</td></tr>
+<tr><td>NoGM</td><td>Exclude From Grandmaster.</td></tr>
+<tr><td>Anywhere else</td><td>Selects the sub: its channels are selected and <code>Sub n</code> is on the line.</td></tr>
+</table>
+<p>The Button column shows what the bump button does (with <code>*</code> while bumped). You set it, and assign contents, in Fader Configuration (Tab 36). Up, Dwell and Down appear only for subs with bump timing; <code>Hold</code> means the sub stays up while you hold the button.</p>
+<pre class="cmd">1 Thru 6 @ 80 Record Sub 3 Enter
+Sub 3 Label Enter
+Sub 1 Copy To Sub 2 Enter</pre>
+<p>To put a high-numbered sub on a fader, type <code>Sub 500</code> and press a fader's Load button. <kbd>Shift</kbd> and Load return the fader to its own sub.</p>
+
+<h2>Cue List Index (Tab 16)</h2>
+<p>Tab 16 (Cue List in the browser) has two halves. The upper rows list every cue list; below a line reading <code>Cues of list n</code> are the cues of the working list, with the same columns as the PSD. Open it with <code>Tab 16 Enter</code> or <kbd>Cue</kbd> <kbd>Cue</kbd>.</p>
+<figure><img src="../../images/wiki/doc-cue-partition.jpg" alt=""><figcaption>The Cue List Index, with solo and partition columns.</figcaption></figure>
+<h3>List columns</h3>
+<table>
+<tr><th>Column</th><th>Meaning</th></tr>
+<tr><td>List, Cues</td><td>Number of the list and how many cues it holds.</td></tr>
+<tr><td>Playback</td><td><code>Master</code>, <code>Background</code> or the fader it is on.</td></tr>
+<tr><td>Current, Pending</td><td>The active cue and the next one.</td></tr>
+<tr><td>Pri, Bkg, Asrt</td><td>Priority, background and assert.</td></tr>
+<tr><td>Mode</td><td>HTP or LTP.</td></tr>
+<tr><td>Back 1st, Go Last</td><td>What Back on the first cue and Go on the last do: Do Nothing, Cue Out, Wrap or Restore Background.</td></tr>
+<tr><td>Stomp</td><td>Disabled, Off or Release once other lists have taken over every channel.</td></tr>
+<tr><td>Master</td><td>Proportional, Intensity or Manual master.</td></tr>
+<tr><td>Solo, Partition</td><td>Solo list and partition.</td></tr>
+</table>
+<h3>Tapping</h3>
+<p>A tap on one of the property columns, from Pri to Partition, steps that property. A tap on the left part of a list row puts <code>Cue n /</code> on the line, ready for a fader's Load button or a cue number. A tap on a cue row adds that cue. The softkeys here are Partition, Autoblock Clean, Solo Mode, Execute, Properties and Edit.</p>
+<figure class="small"><img src="../../images/wiki/doc-list-props.jpg" alt=""><figcaption>Cue list properties.</figcaption></figure>
+<h3>Partitions and Solo Mode</h3>
+<p>A partition restricts a list to some channels. Select channels and record it, then give a list the partition.</p>
+<pre class="cmd">1 Thru 20 Record Partition 1 Enter
+Cue 2 / Partition 1 Enter
+Delete Partition 1 Enter
+Cue 2 / Solo Mode Enter</pre>
+<p>A list in a partition records and plays only those channels. A solo list is left playing by Go To Cue Out. <code>About</code> on a list (<code>Cue 2 / About</code>) opens its properties, where a row can be tapped to change it.</p>
+
+<figure class="small"><img src="../../images/wiki/doc-tab16.jpg" alt=""><figcaption>The Cue List Index with its list rows and cue rows.</figcaption></figure>
+<h2>Groups (Tab 17)</h2>
+<p>The Group List is both a list and a small editor. Opening it puts the command line in <code>BLIND: Group n</code>, in blue, and nothing you do there reaches the stage.</p>
+<figure><img src="../../images/wiki/doc-gl-filled.jpg" alt=""><figcaption>A group being edited, framed in gold.</figcaption></figure>
+<p>The columns are Group (with its icon), Label, Count and Channels. Runs are written as <code>1 Thru 4</code>. The header says <code>Ordered</code> or <code>Numeric</code>.</p>
+<pre class="cmd">Group 4 Enter                pick or start group 4
+7 1 Thru 8 2 Enter           put these channels in, in this order
++ 39 Enter                   add 39 at the end
+- 39 Enter                   remove it
+11 Insert Before 7 Enter     move 11 in front of 7
+7 Delete Enter               take 7 out
+Reorder Enter, Reverse Enter, Random Enter</pre>
+<p>The softkeys carry Insert Before, Insert After, Reorder, Reverse, Random and Format, with further pages for Offset words and parentheses. <kbd>Format</kbd> switches between stored and numeric order. <kbd>Label</kbd> names the group. Tapping a row runs <code>Group n Enter</code>.</p>
+<figure class="small"><img src="../../images/wiki/doc-gl-new.jpg" alt=""><figcaption>A new, empty group.</figcaption></figure>
+<figure class="small"><img src="../../images/wiki/doc-gl-numeric.jpg" alt=""><figcaption>Numeric order.</figcaption></figure>
+<h3>Subgroups and icons</h3>
+<p>Parentheses make a subgroup that an effect treats as one channel: <code>1 + ( 2 Thru 4 ) + 5 Record Group 3 Enter</code>. The list writes it <code>1, (2 3 4), 5</code>. <code>Group 3 Icon 5 Enter</code> puts a small symbol (1 to 12; 0 removes it) after the group's number here and on its Direct Select button.</p>
+
+<figure class="small"><img src="../../images/wiki/doc-tab17.jpg" alt=""><figcaption>The Group List.</figcaption></figure>
+<h2>Macros (Tab 18)</h2>
+<p>Tab 18 lists macros with their label and recorded keys under Macro, Label and Contents.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab18.jpg" alt=""><figcaption>The Macro List.</figcaption></figure>
+<p>Tap the left part of a row to play the macro. Tap its Contents to open the <em>Macro Editor</em>, which lists one key per row with a gold cursor. Keys you press go in at the cursor; tap a row to move it, or the <code>(end)</code> row to add at the end. The softkeys are Done, Delete Step, Last, Next, Enter and Clear, with a second page for Loop Begin, Loop End and Wait.</p>
+<figure><img src="../../images/wiki/doc-macro-edit.jpg" alt=""><figcaption>The Macro Editor.</figcaption></figure>
+<p>You record a new macro with the <kbd>Learn</kbd> key: <code>Learn Macro 1 Enter</code>, press the keys, then <code>Learn</code>.</p>
+
+<h2>Snapshots (Tab 19)</h2>
+<p>A snapshot remembers how your screens and controls were arranged. The list shows <code>#</code>, Label, Faders, Encoders, Direct Selects and Monitors. The first three rows are buttons:</p>
+<ul>
+<li><code>+ New snapshot of both monitors</code></li>
+<li><code>+ New snapshot of monitor 1 only</code></li>
+<li><code>+ New snapshot of monitor 2 only</code></li>
+</ul>
+<figure><img src="../../images/wiki/doc-tab19.jpg" alt=""><figcaption>Snapshots.</figcaption></figure>
+<p>Tapping a button records the next number. Tapping the number or label of a snapshot recalls it. Tapping its Faders, Encoders, Direct Selects or Monitors cell adds that element to the snapshot, using the desk's present state, or removes it. Recall restores only the elements a snapshot holds.</p>
+<pre class="cmd">Record Snapshot 2 Enter
+Record Snapshot 2 Faders Encoders Direct Selects Enter
+Snapshot 2 Enter
+Snapshot 2 Label Enter</pre>
+<p>The camera icon at the top of a monitor pops this list up.</p>
+
+<h3>What to put in a snapshot</h3>
+<p>Record monitors alone for a simple change of view. Add Faders when a layout depends on particular subs or lists being loaded on the faders, Encoders when you always want to start on a certain encoder page, and Direct Selects when a layout expects particular banks. A snapshot with all four is a complete desk setup for one job, for instance a focus session or the performance itself.</p>
+<h2>Park (Tab 20)</h2>
+<p>Parked values override everything, including cues and subs. Tab 20 has two parts: parked channels, with Channel, Parked at, Scaled and Parameters, and below a band reading <code>Addresses</code>, the parked DMX addresses with what each affects.</p>
+<figure><img src="../../images/wiki/doc-park-eos.jpg" alt=""><figcaption>Parked channels and addresses.</figcaption></figure>
+<p>Tap a row to unpark it; the message says which one was released. Parked channels also show <code>P</code> in Live.</p>
+<pre class="cmd">1 Park Enter            park at the current output
+1 @ 50 Park Enter       park at 50
+1 Park Enter            again to unpark
+Address 5 @ 50 Park Enter
+1 @ / 125 Park Enter    scale the live level by 125%</pre>
+
+<h2>Curves (Tab 21)</h2>
+<p>A curve shapes how a channel's level becomes its DMX intensity. Tab 21 lists seven built-in curves, numbered 901 to 907 (Linear, Square, Inverse Square, Preheat 10%, Slow Top, Switch at 50% and User), followed by the curves of your show (1 to 899). Columns are <code>#</code>, Curve, Shape (a small text drawing) and Chans.</p>
+<figure><img src="../../images/wiki/doc-tab21.jpg" alt=""><figcaption>The Curves list.</figcaption></figure>
+<ul>
+<li>Tap a built-in row with channels selected to give them that curve.</li>
+<li>On the User row, the Shape column shows its five points (at 0, 25, 50, 75 and 100 percent); tap one to raise it by 10, wrapping from 100 to 0.</li>
+<li>Tap a show curve with channels selected to apply it, or with none selected to edit it.</li>
+</ul>
+<h3>Curve editor</h3>
+<p><code>Curve n Enter</code> creates curve n if new (a straight line) and opens the editor: a table of Point, In and Out beside a graph. Tapping a point raises it by 10. The softkeys give:</p>
+<pre class="cmd">Draw 3 At 80 Enter     set point 3 to 80%
+Form 3 Enter           0 linear, 1 square, 2 inverse, 3 S, 4 switch
+Points 10 Enter        resample to 2 to 100 points
+Stepped / Interpolated
+Done</pre>
+<p><code>Cue 5 Curve 3 Enter</code> gives a cue a curve, and in Patch <code>Chan 1 Curve 905 Enter</code> sets a channel's intensity curve. <code>Delete Curve n Enter Enter</code> removes one; users of it fall back to Linear.</p>
+
+<h2>Palettes and Presets (Tabs 22 to 26)</h2>
+<p>Palettes store one kind of information so that many cues can share it: intensity (22), focus (23), colour (24) and beam (25). Presets (26) store everything. A cue that uses a palette keeps a reference, so updating the palette updates every cue. Double-pressing the palette or preset key opens the list.</p>
+<figure><img src="../../images/wiki/doc-pal-opts.jpg" alt=""><figcaption>Color Palettes with option letters.</figcaption></figure>
+<p>All five lists share one layout: <code>#</code>, Chans (channels with values), Abs, Lock, Type and Label / Values. The last column shows the label, then the first channel's values such as <code>Ch1: R0 G0 B100</code>.</p>
+<h3>Tapping</h3>
+<ul>
+<li>Tap Abs, Lock or Type to switch that option. <em>Abs</em> (A) makes the palette hold plain values; <em>Lock</em> (L) protects it from being changed by Update; <em>Type</em> (T) makes it a By Type palette.</li>
+<li>Tap elsewhere on the row to put <code>CP 3</code> (or its kind) on the line. If channels were selected and the line was empty, the desk presses Enter for you and applies it at once. Otherwise add <code>@</code> or <code>Record</code>.</li>
+<li>Tapping a second row makes a range.</li>
+</ul>
+<h3>The five lists</h3>
+<table><tr><th>Tab</th><th>List</th><th>Key</th><th>Stores</th></tr>
+<tr><td>22</td><td>Intensity Palettes</td><td><kbd>Intensity Palette</kbd></td><td>Levels</td></tr>
+<tr><td>23</td><td>Focus Palettes</td><td><kbd>Focus Palette</kbd></td><td>Pan and Tilt</td></tr>
+<tr><td>24</td><td>Color Palettes</td><td><kbd>Color Palette</kbd></td><td>Red, Green, Blue</td></tr>
+<tr><td>25</td><td>Beam Palettes</td><td><kbd>Beam Palette</kbd></td><td>Gobo, prism, zoom and the other beam parameters</td></tr>
+<tr><td>26</td><td>Presets</td><td><kbd>Preset</kbd></td><td>Everything recorded</td></tr></table>
+<figure class="small"><img src="../../images/wiki/doc-tab22.jpg" alt=""><figcaption>Intensity Palettes.</figcaption></figure>
+<figure class="small"><img src="../../images/wiki/doc-tab23.jpg" alt=""><figcaption>Focus Palettes.</figcaption></figure>
+<figure class="small"><img src="../../images/wiki/doc-tab24.jpg" alt=""><figcaption>Color Palettes.</figcaption></figure>
+<figure class="small"><img src="../../images/wiki/doc-tab25.jpg" alt=""><figcaption>Beam Palettes.</figcaption></figure>
+<h3>Recording and using</h3>
+<pre class="cmd">Record Color Palette 3 Enter
+1 Thru 4 Color Palette 3 Enter
+1 Thru 4 Focus Record Preset 3 Enter    only Pan and Tilt
+Record Only Preset Next Enter</pre>
+<p>With the palette on the line the softkeys offer Absolute, Locked, By Type, Label, Update and Query, and a second page with Discrete and Cleanup for By Type palettes. In a By Type palette the first channel of each fixture type with data is the leader; in Blind its data is blue, a channel's own data white and followers magenta.</p>
+<h3>Putting a palette on a fader</h3>
+<p>Type <code>CP 3</code> and press a fader's Load button: the palette sits there as its own submaster and follows later edits. <kbd>Shift</kbd> and Load remove it. To build a small sequence on one fader, press <kbd>Load</kbd> then the button of an empty fader, tap palettes and presets on the Direct Selects or type them, and press <kbd>Enter</kbd>.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab26.jpg" alt=""><figcaption>Presets.</figcaption></figure>
+<figure class="small"><img src="../../images/wiki/doc-about-target.jpg" alt=""><figcaption>About on a palette.</figcaption></figure>
+<p><code>CP 3 About</code> opens About for the palette, listing its channels, options and the cues and presets that use it.</p>
+
+<h2>Working from the list displays</h2>
+<p>These routines show the list displays in use.</p>
+
+<h3>Patching a small rig</h3>
+<ol>
+<li>Press <kbd>Address Patch</kbd>. The line reads <code>Patch Channel:</code>.</li>
+<li>Type <code>1 Thru 4 @ 101 Enter</code> for four dimmers.</li>
+<li>For a fixture that is not a dimmer, tap its Type cell until the right name appears, then give it an address. Choose the type first: a type that needs more addresses can unpatch a neighbour.</li>
+<li>Press <kbd>Format</kbd> and check Patch by Address for gaps and overlaps. A <code>!</code> in the channel list marks an overlap.</li>
+<li>Press <kbd>Live</kbd>, bring a channel to full and confirm on the Output Viewer that its addresses carry values.</li>
+</ol>
+
+<h3>Making and checking groups</h3>
+<ol>
+<li>Press <kbd>Group</kbd> <kbd>Group</kbd> to open the list.</li>
+<li>Type <code>Group 1 Enter</code>, then <code>1 Thru 6 Enter</code>, and <code>Label</code> to name it Front.</li>
+<li>Repeat for each area. Put the channels in the order you want an effect to run; the list keeps that order.</li>
+<li>Press <kbd>Format</kbd> to see the same groups sorted by number when you are checking membership.</li>
+<li>Press <kbd>Live</kbd>. Tap a group row or its Direct Select button to prove it selects what you expect.</li>
+</ol>
+
+<h3>Changing a colour everywhere</h3>
+<p>Because cues hold references to palettes, you can repaint a whole show from one place. Apply <code>Color Palette 3</code> to its channels, adjust them on the Color Picker, and record over the palette with <code>Record Color Palette 3 Enter</code> or use <code>Update</code>. Every cue using Color Palette 3 now shows the new colour. Open the Color Palettes list and check the Lock column: a locked palette is protected from Update. If you wanted one cue to keep the old colour, store plain values in it instead of a reference.</p>
+
+<h3>Setting up submasters</h3>
+<ol>
+<li>Set levels in Live and type <code>Record Sub 1 Enter</code>.</li>
+<li>Open Tab 15 and name it with <code>Sub 1 Label Enter</code>.</li>
+<li>Tap Mode if it should be inhibitive, so that pulling it down reduces the channels instead of adding them.</li>
+<li>Tap Ex for a sub that must win over cues and other subs while it is up.</li>
+<li>Open Tab 36 to choose what the bump button does, for example Solo for a sub used as a special.</li>
+</ol>
+
+<h3>Reading the Cue List Index</h3>
+<p>Use the Index when a show has more than one list. The Playback column shows where each list is running, and Current and Pending show what a Go would do on each. If a list behaves oddly, check Mode (HTP lets the higher value win), Stomp and Priority before suspecting the cues. A tap on a property steps it, so tap with care during a performance.</p>
+
+<h3>Finding out where something is used</h3>
+<p>Before you delete or change a palette, group or effect, type it and press <kbd>About</kbd>. The display lists the cues and presets that refer to it. For a channel, open About Channel and choose Usage to see where it is recorded, and Moves to see how it changes from cue to cue.</p>

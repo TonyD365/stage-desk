@@ -1,0 +1,52 @@
+<h1>Getting started</h1>
+<p>This chapter takes you from an empty <code>mods</code> folder to a desk that is placed and connected to a DMX network. StageDesk runs on both Fabric and Forge; pick one loader and use the matching files throughout.</p>
+
+<h2>Install the mods</h2>
+<p>StageDesk is a mod for Minecraft 1.20.1. It drives lights through the Theatrical mod, so you need both, plus the libraries they rely on.</p>
+<table>
+<tr><th>You need</th><th>Fabric</th><th>Forge</th></tr>
+<tr><td>Minecraft</td><td>1.20.1</td><td>1.20.1</td></tr>
+<tr><td>Loader</td><td>Fabric Loader 0.15 or newer</td><td>Forge 47 or newer</td></tr>
+<tr><td>Fabric API</td><td>for 1.20.1</td><td>not needed</td></tr>
+<tr><td>Theatrical</td><td>for 1.20.1 (Fabric)</td><td>for 1.20.1 (Forge)</td></tr>
+<tr><td>Architectury API (needed by Theatrical)</td><td>for 1.20.1 (Fabric)</td><td>for 1.20.1 (Forge)</td></tr>
+<tr><td>StageDesk jar</td><td><code>theatrical-stagedesk-fabric-&lt;version&gt;+mc1.20.1.jar</code></td><td><code>theatrical-stagedesk-forge-&lt;version&gt;+mc1.20.1.jar</code></td></tr>
+</table>
+<ol>
+<li>Install Fabric Loader or Forge for Minecraft 1.20.1.</li>
+<li>Download the StageDesk jar for your loader from the latest release at <a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest">github.com/TonyD365/theatrical-stagedesk/releases/latest</a>.</li>
+<li>Put it in your <code>mods</code> folder with Theatrical and Architectury API built for the same loader. On Fabric, add Fabric API too.</li>
+<li>Start the game. The creative inventory now has a tab called <em>Theatrical: StageDesk</em>.</li>
+</ol>
+<div class="warn">A Fabric jar does not load on Forge, and a Forge jar does not load on Fabric. Check that every mod in the folder is the build for your loader.</div>
+<div class="note">On a server, the server and every player need the same mods. The desk itself runs on the server, so a show keeps playing when nobody is standing at it.</div>
+
+<h2>Choose and place a desk</h2>
+<p>There are two desks and they run the same software. Pick by the space you have and by how you like to work.</p>
+<table>
+<tr><th></th><th>SD-1</th><th>SD-X</th></tr>
+<tr><td>Command</td><td><code>/give @s stagedesk:sd1</code></td><td><code>/give @s stagedesk:sdx</code></td></tr>
+<tr><td>Width</td><td>6 blocks</td><td>8 blocks</td></tr>
+<tr><td>Depth</td><td>2, plus a row for the monitors</td><td>2, plus a row for the display panel</td></tr>
+<tr><td>Headroom</td><td>2 blocks</td><td>3 blocks</td></tr>
+<tr><td>Faders</td><td>40 on two rows</td><td>10 motorised, paged</td></tr>
+</table>
+<p>Neither desk has a crafting recipe. Take one from the creative tab or use the command above.</p>
+<ol>
+<li>Clear a flat area with the full footprint and the headroom free.</li>
+<li>Stand where the front-left corner of the desk should be, facing the direction you want to face while operating.</li>
+<li>Place the block. The desk grows to the right and back from that block.</li>
+</ol>
+<figure class="small"><img src="../../images/wiki/doc-deck-whole.jpg" alt=""><figcaption>The SD-1 deck from above.</figcaption></figure>
+<div class="warn">Breaking any part removes the whole desk and the show stored in it. Save to a show file before you move a desk. A first left click on the deck only warns you; a second one within a second breaks it.</div>
+
+<h2>Choose the DMX network</h2>
+<p>The desk sends on one Theatrical DMX network. You pick it on the dropdown at the bottom right of the palm rest.</p>
+<ol>
+<li>Right-click the dark bar that reads <code>DMX: none</code>. The list opens upward and the message says <code>Pick a DMX network</code>.</li>
+<li>Right-click the network your fixtures use. The message reads <code>Output network: name</code> and the bar shows it in orange.</li>
+</ol>
+<p>Only networks you may send on are listed: public networks and those on which you hold the send role. If you see <code>No DMX network you can send on</code>, create a public network in Theatrical or ask its owner for the role.</p>
+<p>A show can use universes 1 to 64, and the desk sends each universe it has channels patched in. Write an address as <code>universe/address</code>, for example <code>2/1</code>. A plain number above 512 is read as absolute, so 513 means 2/1. This book stays in universe 1.</p>
+
+<p>Next, patch your fixtures: see the workflow chapters in Part 3.</p>

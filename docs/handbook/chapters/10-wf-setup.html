@@ -1,0 +1,165 @@
+<h1>Complete workflow: setting up the rig</h1>
+<p>This chapter and the three after it take you through a production in the order you would really do it: build the rig, program looks, play them back, then refine. Each step gives the keys to press and what you should see. Work through this chapter once with an empty world and you will finish with a lamp that obeys the desk.</p>
+<p>Keys are printed like <kbd>Enter</kbd>. A softkey (one of the six buttons under the command line on monitor 2) is written in braces, for example {Type}. A line you can read off the command line looks like this:</p>
+<pre class="cmd">Chan 1 Thru 10 @ Full</pre>
+<p>The desk shows <code>@</code> where you press <kbd>At</kbd>.</p>
+
+<div class="note">Before you start, install the mods, place a desk and choose its DMX network as described in the <a href="#h-start">Getting started</a> chapter at the front of this book.</div>
+
+<h2>Learn to touch the desk</h2>
+<p>Spend two minutes on the controls before you patch anything.</p>
+<ol>
+<li>Aim at a key. A gold readout under the crosshair names it, for example <code>Key: Record</code>. If nothing shows, you are out of reach (8 blocks) or something is in the way.</li>
+<li>Right-click to press. A key presses once per click.</li>
+<li>Aim at the level wheel or a fader and turn the mouse wheel. Faders move 5 % per notch.</li>
+<li>Hold the middle mouse button to zoom in on the deck, and release to zoom out.</li>
+<li><kbd>Shift</kbd> + right-click a monitor (your computer's Shift key) to open the screen view with a free pointer. Press Esc to leave it.</li>
+</ol>
+<p>Ask the desk itself when you are unsure what a key does. Press <kbd>Help</kbd>, then the key. The key does not run; you get a description and example syntax.</p>
+<figure class="small"><img src="../../images/wiki/doc-help-key.jpg" alt=""><figcaption>Help describes the next key you press.</figcaption></figure>
+
+<h2>Plan and wire the lights</h2>
+<p>A lighting rig in Theatrical has three things to settle for every fixture: where it hangs, which DMX network it listens to, and at which DMX address. Write a short plan before you place anything. This book uses the following rig.</p>
+<table>
+<tr><th>Channels</th><th>Fixture</th><th>Slots each</th><th>Addresses</th></tr>
+<tr><td>1 to 10</td><td>LED Fresnel</td><td>4 (intensity, red, green, blue)</td><td>1, 5, 9 and so on up to 37 (uses 1 to 40)</td></tr>
+<tr><td>11 and 12</td><td>Moving Light</td><td>7 (intensity, red, green, blue, focus, pan, tilt)</td><td>41 and 48 (uses 41 to 54)</td></tr>
+</table>
+<div class="warn">An address is not a lamp number. A fixture with four slots takes four addresses, so the second Fresnel starts at 5, not 2. If two fixtures share addresses they follow each other's values.</div>
+<ol>
+<li>Hang the fixtures in Theatrical the way you want them aimed.</li>
+<li>In each fixture's Theatrical settings, set the DMX network and the start address from your plan <span class="unv">(unverified)</span>.</li>
+<li>Note the direction the body of each moving light faces. Focus Points use it later.</li>
+</ol>
+
+<h2>Patch the fixtures</h2>
+<p>Patching tells the desk which channel controls which address and what kind of fixture sits there. Set the type first, then the address, so the desk can space the fixtures by their real footprint.</p>
+<h3>Open Patch</h3>
+<p>Press <kbd>Address Patch</kbd>. The top bar and command line turn blue, the command line reads <code>Patch Channel:</code> and the softkeys change to patch attributes. <code>Tab 12</code> followed by <kbd>Enter</kbd> opens the same display.</p>
+<figure><img src="../../images/wiki/doc-patch-chan.jpg" alt=""><figcaption>Patch by Channel.</figcaption></figure>
+<h3>Set the fixture types</h3>
+<p>The {Type} softkey is on the third patch page, so press <kbd>More SK</kbd> twice.</p>
+<pre class="cmd">1 Thru 10 {Type} 2 Enter
+11 Thru 12 {Type} 4 Enter</pre>
+<p>Type 2 is LED Fresnel and type 4 is Moving Light. The message confirms the type and channels, for example <code>Type 2: LED Fresnel</code>. The first entries in the library are: 1 Dimmer, 2 LED Fresnel, 3 LED Panel, 4 Moving Light, 5 Moving Wash, 6 Spot 8ch, 7 RGB 3ch, 8 Dimmer + RGB 4ch, 9 RGB + Dimmer 4ch, 10 Moving Head 5ch, 11 Spot 14ch, 12 Wash 9ch. Real maker fixtures follow them. Pressing {Type} without a number steps the channel to the next type, and tapping the Type column of a row does the same.</p>
+<h3>Give the addresses</h3>
+<pre class="cmd">1 Thru 10 @ 1 Enter
+11 Thru 12 @ 41 Enter</pre>
+<p>Each channel in a range starts straight after the previous fixture, so channel 2 lands on 5 and channel 12 on 48. The Address column reads, for instance, <code>1/1-4</code> for channel 1.</p>
+<p>Other forms you will use:</p>
+<table>
+<tr><th>Keys</th><th>Result</th></tr>
+<tr><td><code>1 @ 1 / 400 Enter</code></td><td>universe 1, address 400</td></tr>
+<tr><td><code>1 Thru 10 @ 101 {Offset} 8 Enter</code></td><td>starts 8 addresses apart, leaving gaps</td></tr>
+<tr><td><code>1 @ Next Enter</code></td><td>the first free range that fits</td></tr>
+<tr><td><code>1 @ Enter Enter</code></td><td>unpatch, after a confirm; type and label stay</td></tr>
+<tr><td><code>1 {Unpatch} Enter Enter</code></td><td>reset address, type and label</td></tr>
+</table>
+<div class="warn">Patching a single channel that already has an address does not move it: it adds a second address, shown as part 2. To move a channel, unpatch it first with <code>@ Enter Enter</code>, then give the new address. If a new patch overlaps other channels, the desk unpatches those and says how many.</div>
+<h3>Name channels and add attributes</h3>
+<p>Type <code>1 Label</code> and press <kbd>Enter</kbd>. A keyboard appears on monitor 1. Type a name such as <em>FOH L</em> and press <kbd>Enter</kbd>. Names hold up to 24 characters. The first patch softkey page also offers {Proportion}, {Curve}, {GM Exempt}, {Invert Pan}, {Invert Tilt} and {Swap P/T}. For example <code>11 {Invert Pan} Enter</code> flips the pan of one mover whose rigging runs the wrong way.</p>
+<p>Press <kbd>Format</kbd> to see Patch by Address, which lists every address and what sits on it. It is the fastest way to find a clash.</p>
+<figure class="small"><img src="../../images/wiki/doc-patch-addr.jpg" alt=""><figcaption>Patch by Address.</figcaption></figure>
+<p>Press <kbd>Live</kbd> to leave Patch.</p>
+
+<h2>First light</h2>
+<ol>
+<li>Press <kbd>1</kbd> <kbd>Thru</kbd> <kbd>1</kbd> <kbd>0</kbd> <kbd>At</kbd> <kbd>Full</kbd> <kbd>Enter</kbd>. The command line reads <code>Chan 1 Thru 10 @ Full</code>. Tiles 1 to 10 show <code>FL</code> in red and the Fresnels light.</li>
+<li>Press <kbd>1</kbd> <kbd>1</kbd> <kbd>Thru</kbd> <kbd>1</kbd> <kbd>2</kbd> <kbd>At</kbd> <kbd>5</kbd> <kbd>Enter</kbd>. A single digit after <kbd>At</kbd> means tens, so the movers go to 50 %.</li>
+<li>Press <kbd>Sneak</kbd> <kbd>Enter</kbd>. Manual values fade out over 5 seconds and the stage goes dark.</li>
+</ol>
+<h3>If nothing lights</h3>
+<ul>
+<li>Check the network dropdown shows the same network as the fixtures.</li>
+<li>Check the addresses in Patch against each fixture.</li>
+<li>Check the Grand Master on the deck. The PSD's bottom line reads <code>GM 100%</code> when it is full, and shows <code>BLACKOUT</code> in red if blackout is on.</li>
+<li>Open the Output Viewer with <code>Tab 37</code> and <kbd>Enter</kbd>. If the patched addresses show values, the desk is sending and the fault is at the fixture.</li>
+</ul>
+<figure class="small"><img src="../../images/wiki/doc-tab37.jpg" alt=""><figcaption>The Output Viewer shows what is sent.</figcaption></figure>
+<p>Once your lamps answer, save immediately: press <kbd>Shift</kbd> then <kbd>Update</kbd>. A new show asks for a name. From here on you can experiment freely.</p>
+
+<h2>Know your way around the screens</h2>
+<p>Before programming, take a tour of the two monitors, because most of this book refers to things that appear on them. Monitor 1 starts on the Live Table (tab 1) and monitor 2 on the Playback Status Display, or PSD (tab 2).</p>
+<table>
+<tr><th>Area</th><th>What it tells you</th></tr>
+<tr><td>Top bar</td><td>Monitor number, show name (an asterisk marks unsaved changes) and a clock showing Minecraft time of day. It turns blue in Blind and Patch.</td></tr>
+<tr><td>Display</td><td>The open tab.</td></tr>
+<tr><td>Tab bar</td><td>Up to six open tabs on each monitor and a <code>+</code> to open another. A seventh tab closes the oldest.</td></tr>
+<tr><td>Command line</td><td>Your typing, prefixed <code>LIVE:</code>, <code>BLIND:</code> or <code>Patch Channel:</code>.</td></tr>
+<tr><td>Message</td><td>The result of the last action. Errors are red.</td></tr>
+<tr><td>Softkeys</td><td>Monitor 2 only. Their labels change with what is on the command line.</td></tr>
+</table>
+<figure><img src="../../images/wiki/doc-tab1.jpg" alt=""><figcaption>The Live Table.</figcaption></figure>
+<h3>Move between displays</h3>
+<p>Type <code>Tab 16 Enter</code> to open the cue list on monitor 1. <kbd>Page &gt;</kbd> and <kbd>&lt; Page</kbd> step between the tabs, and the <kbd>^</kbd> and <kbd>Page v</kbd> keys scroll a list seven rows. You can also tap a tab to bring it forward, or the <code>x</code> to close it. The mouse wheel scrolls any list under your crosshair.</p>
+<h3>Read the Live tiles</h3>
+<p>Every tile carries the channel number in a grey strip (bright when patched), the level in a black band and, for fixtures with more than intensity, three rows for focus, colour and beam. The colour of a number tells you where it comes from.</p>
+<table>
+<tr><th>Colour</th><th>Source</th></tr>
+<tr><td>Red</td><td>manual data, not yet recorded</td></tr>
+<tr><td>Blue</td><td>set by the current cue, or higher than before</td></tr>
+<tr><td>Green</td><td>lower than in the previous cue</td></tr>
+<tr><td>Magenta</td><td>tracked from an earlier cue</td></tr>
+<tr><td>Yellow</td><td>a submaster is higher</td></tr>
+<tr><td>Grey</td><td>at default</td></tr>
+</table>
+<p>Keep this table in mind: when a lamp behaves strangely, the colour usually explains why. A red number you did not expect is leftover manual data, and a yellow one means a fader is still up.</p>
+
+<h2>Understand the command line</h2>
+<p>The command line is where you speak to the desk. Keys add words to it, and <kbd>Enter</kbd> runs them. You never have to clear a finished line: typing a new number starts afresh.</p>
+<ul>
+<li><kbd>Clear</kbd> takes back the last key, or the last digit of a number.</li>
+<li><kbd>Shift</kbd> then <kbd>Clear</kbd> wipes the whole line and the message.</li>
+<li>A failed command is cleared and the message says why, for instance <code>Error: ...</code>. Retype it.</li>
+<li><kbd>Shift</kbd> then <kbd>Enter</kbd> repeats the last command.</li>
+</ul>
+<p>You may type words with your computer keyboard instead of clicking keys. Click the command line box on monitor 1, type <code>chan 12 thru 14 at 5</code> and end with <code>enter</code>. Each word presses the key of that name. A word that is not a key answers <code>Error: "thruu" is not a command. Do you mean "Thru"?</code> and changes nothing. Press Esc to stop typing.</p>
+<figure class="small"><img src="../../images/wiki/doc-typing.jpg" alt=""><figcaption>Typing with the computer keyboard.</figcaption></figure>
+
+<h2>The larger desk</h2>
+<p>If you chose the SD-X, the keys, softkeys and level wheel work the same way. Three things differ. Its ten motorised faders are paged with <code>Page Up</code> and <code>Page Down</code> through all forty. Four columns of lit target keys run the Direct Selects, and each column can show groups, palettes, presets and so on. Its encoder screen shows six large encoders with the parameter name and value beside each; scroll the wheel over one to change it. Where this book says to use ML Controls, you can use the encoders as well.</p>
+<figure class="small"><img src="../../images/sdx.png" alt=""><figcaption>The SD-X.</figcaption></figure>
+
+<h2>A setup checklist</h2>
+<p>Run down this list whenever you move to a new venue or world.</p>
+<ol>
+<li>Desk placed with its footprint clear.</li>
+<li>Network chosen on the dropdown.</li>
+<li>Every fixture has a unique address range and the same network.</li>
+<li>Types set, then addresses, and no <code>!</code> marks in the Output column of Patch (a mark shows that addresses overlap).</li>
+<li>Every channel answers when brought to full one at a time with <kbd>Next</kbd>.</li>
+<li>Channel labels entered and the show saved.</li>
+</ol>
+<p>The last two points feel like chores and repay themselves on the night. A channel tested now is a channel you will not be hunting for during a rehearsal, and a label saves you from looking up which number is the lectern special.</p>
+<h3>Check every lamp with Next</h3>
+<ol>
+<li><kbd>1</kbd> <kbd>At</kbd> <kbd>Full</kbd> <kbd>Enter</kbd>.</li>
+<li><kbd>Next</kbd>, then <kbd>At</kbd> <kbd>Full</kbd> <kbd>Enter</kbd>, and repeat along the rig.</li>
+<li>Note any lamp in the wrong position or on the wrong address, fix it in Patch, and continue.</li>
+<li><code>Sneak Enter</code> when you finish.</li>
+</ol>
+<p>With many lamps, <code>1 Thru 12 {Channel Check}</code> steps them one at a time at full on their own; the softkey is on the fourth softkey page <span class="unv">(unverified)</span>.</p>
+
+<h2>Set your preferences before programming</h2>
+<p>The Browser holds a Setup area with the defaults the desk uses. Open it with <kbd>Displays</kbd> and choose Setup. You do not need to change anything to follow this book, but it pays to know what is there.</p>
+<table>
+<tr><th>Setting</th><th>What it affects</th></tr>
+<tr><td>Cue, Back, Go To Cue and Sneak times</td><td>the defaults used when you give no time (3 s, 1 s, 5 s and 5 s)</td></tr>
+<tr><td>Record confirm and Delete confirm</td><td>whether a second <kbd>Enter</kbd> is asked before overwriting or deleting (on by default)</td></tr>
+<tr><td>Level and Plus %</td><td>the level of the <kbd>Level</kbd> key and the step of <kbd>+%</kbd> (80 and 10)</td></tr>
+<tr><td>Manual Control</td><td>Highlight, Lowlight and Rem Dim presets</td></tr>
+<tr><td>Displays</td><td>PSD countdown, pop-up magic sheet behaviour and Blind stepping</td></tr>
+</table>
+<figure><img src="../../images/wiki/doc-setup.jpg" alt=""><figcaption>Setup in the Browser.</figcaption></figure>
+<p>This book assumes the confirms are on. If you turn them off, one press records over a cue at once, and only Undo can bring it back.</p>
+
+<h2>Arrange your monitors</h2>
+<p>Choose a layout that shows what you need for the job in hand. For patching, keep Patch on monitor 1 and the Output Viewer on monitor 2. For programming, Live on monitor 1 and ML Controls or the Color Picker on the other. For running the show, the PSD is the display you will watch.</p>
+<p>The bar at the top of the displays list in the Browser is Home. It holds <em>Layout Options</em> (close all tabs, reset a workspace, swap the monitors), <em>Single Monitor Snapshots</em> and four <em>Workspaces</em> that each remember a set of tabs. If your screens ever end up in a muddle, Reset This Workspace puts them back.</p>
+<figure class="small"><img src="../../images/wiki/doc-home-workspaces.jpg" alt=""><figcaption>Home: Workspaces.</figcaption></figure>
+<p>Three icons beside the monitor number give Quick Access pop-ups for the magic sheet, ML Controls and snapshots. Tap the same icon again to close. These are convenient in the middle of a session because they leave the tab underneath in place.</p>
+
+<h2>Curves and other patch attributes</h2>
+<p>If a fixture seems to jump on at low levels, or all its travel happens in the top of the fader, change its curve. Open <code>Tab 21</code> to see the seven built-in curves (Linear, Square, Inverse Square, Preheat 10 %, Slow Top, Switch at 50 % and User) and apply one by tapping it with channels selected. In Patch you can also type <code>1 {Curve} 905 Enter</code>, where built-in curves are numbered 901 to 907 <span class="unv">(unverified)</span>.</p>
+<p>{Proportion} scales a channel's output from 0 to 200 %, useful when one lamp is noticeably brighter than its neighbours. {GM Exempt} keeps a channel up through Grand Master and blackout; use it for practicals or exit lights. {Preheat} sets the level a channel waits at before a preheat cue.</p>
+<p>Patch each lamp once, note any attribute you set, and save. Attributes belong to the show file, so they travel with it.</p>

@@ -1,0 +1,223 @@
+<h1>Tool Displays, Setup and Show Files</h1>
+<p>The remaining displays help you run the show, check what is happening and look after the show file.</p>
+
+<h2>Show Control (Tab 11)</h2>
+<p>Show Control fires cues by the Minecraft time of day. Tab 11 lists the cues of the current list with Cue, Trigger and Label. Each tap on a row steps its trigger:</p>
+<table>
+<tr><th>Trigger</th><th>Time of day</th></tr>
+<tr><td><code>-</code></td><td>off</td></tr>
+<tr><td><code>06:00</code></td><td>morning</td></tr>
+<tr><td><code>12:00</code></td><td>noon</td></tr>
+<tr><td><code>18:00</code></td><td>dusk</td></tr>
+<tr><td><code>19:00</code></td><td>night</td></tr>
+<tr><td><code>00:00</code></td><td>midnight</td></tr>
+<tr><td><code>05:00</code></td><td>dawn</td></tr>
+</table>
+<p>When the day time passes a trigger, that cue goes and the message reads <code>Show control: Go Cue 1/2</code>. The time also appears in the Ext Links column of the PSD. This is handy for lights that should come on at dusk.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab11.jpg" alt=""><figcaption>Show Control.</figcaption></figure>
+
+<h2>Virtual Faders (Tab 28)</h2>
+<p>This display puts the deck's forty faders on a screen: two banks of twenty, the back row on top. The header says which page is shown, such as <code>Page 1 (faders 1-40)</code>, and follows the fader selection wheel. Each strip has an orange cap, a level and a label such as <code>S3</code> or the sub's name; a bumped sub is drawn at 100.</p>
+<figure><img src="../../images/wiki/doc-tab28.jpg" alt=""><figcaption>Virtual Faders.</figcaption></figure>
+<p>Tap or hold and drag a strip to move the matching fader. Scrolling the wheel over a strip moves it 5 percent per notch. With the wheel on a channel position, you are moving channel faders.</p>
+
+<h3>Reading the strips</h3>
+<p>A strip with a level but no name is a sub you never labelled. Give subs names with <code>Sub n Label</code>, and the name replaces the number here, in the fader status bar and on the Direct Selects. When the wheel is on the second fader page, both the display and the deck refer to faders 41 to 80, so check the header before moving anything.</p>
+<h2>Fader List Display (Tab 35) and Fader Configuration (Tab 36)</h2>
+<p>Both show one row per submaster with the same columns: Fader, Level, Mode, Chans, Bump, Type, Button A and Button B. Only the title differs.</p>
+<figure><img src="../../images/wiki/doc-tab36.jpg" alt=""><figcaption>Fader Configuration.</figcaption></figure>
+<table>
+<tr><th>Tap on</th><th>Result</th></tr>
+<tr><td>Fader or Level</td><td>Selects that sub's channels.</td></tr>
+<tr><td>Mode</td><td>Switches Additive and Inhibitive.</td></tr>
+<tr><td>Chans</td><td>Assigns the selected channels to the sub at their current levels (full for channels at zero), replacing its contents.</td></tr>
+<tr><td>Bump</td><td>Steps Bump, Solo, Off, Assert, Grp Sel, Freeze, Release, FX On/Off, Mark NPs, Macro.</td></tr>
+<tr><td>Type</td><td>Steps Master, Intensity Master, Manual Master, Effect Rate, Effect Size, Rate Master, Levels Only.</td></tr>
+<tr><td>Button A, Button B</td><td>Steps Go, Stop Back, Assert, Freeze, Off, Release, Solo, Back, Disabled.</td></tr>
+</table>
+<p>Button A is the bump button and button B the select button of a fader. A temporary fader list made from presets and palettes is listed here as its items.</p>
+<div class="warn">A tap in the Chans column overwrites the sub. Clear your selection, or tap the Fader column, if you only want to look.</div>
+
+<figure class="small"><img src="../../images/wiki/doc-tab35.jpg" alt=""><figcaption>Fader List Display.</figcaption></figure>
+<h2>About (Tab 29)</h2>
+<p><kbd>About</kbd> opens About on monitor 2. What it shows depends on what you have selected or typed.</p>
+<h3>About the desk</h3>
+<p>With no channel and no target, five lines: the console name; <code>Channels: 512    Faders: 40 x 2 pages</code>; the universe and DMX network; the number of cues and groups; and the Grand Master level, with <code>(Blackout)</code> if it applies. Press <kbd>About</kbd> again to close it.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab29.jpg" alt=""><figcaption>About the desk.</figcaption></figure>
+<h3>About Channel</h3>
+<p>With channels selected, About shows the first one. The top lines give type, address, footprint, intensity, where the level comes from, and whether it is parked, captured, nulled or highlighted. Seven section buttons follow.</p>
+<table>
+<tr><th>Section</th><th>What it shows</th></tr>
+<tr><td>Current Value</td><td>Each parameter with its value, manual value and palette reference. Tap a row to put that parameter on the line.</td></tr>
+<tr><td>Background, Moves</td><td>Background data and how the channel changes through the cues.</td></tr>
+<tr><td>Usage</td><td>Where the channel is recorded.</td></tr>
+<tr><td>Patch, Fixture Notes</td><td>Patch details and notes.</td></tr>
+<tr><td>Lamp Controls</td><td>Home, Center, Open White and Flip; tap one.</td></tr>
+</table>
+<p><code>Link</code> makes About follow the first channel you select; <code>A1</code> to <code>A3</code> changes the text size.</p>
+<figure><img src="../../images/wiki/doc-about-sections.jpg" alt=""><figcaption>About Channel, Usage section.</figcaption></figure>
+<h3>About a target and Help</h3>
+<p>Type a group, palette, preset, cue, sub, macro or effect and then press <kbd>About</kbd> to see what it holds and where it is used; on a cue list (<code>Cue 2 / About</code>) you get its properties. <kbd>Help</kbd> followed by any key shows that key's purpose and syntax here, without running the key.</p>
+<figure class="small"><img src="../../images/wiki/doc-help-key.jpg" alt=""><figcaption>Help for the Park key.</figcaption></figure>
+
+<h2>Command History (Tab 30)</h2>
+<p>Command History lists up to the last 40 commands that changed manual input or record targets, newest first, numbered, each starting <code>LIVE:</code>, <code>BLIND:</code> or <code>PATCH:</code>. Plain selections are left out.</p>
+<figure><img src="../../images/wiki/doc-history-redo.jpg" alt=""><figcaption>History after Undo, with the Redo rows.</figcaption></figure>
+<p>Tap a row to choose how far back to undo: that command and everything newer are marked, the message reads <code>Undo n commands [Enter] to undo</code>, and <kbd>Enter</kbd> does it. <kbd>Undo</kbd> opens the display and, pressed repeatedly, takes one more command each time. Undone commands turn grey under a <code>{Redo}</code> row; tap that row to bring them back. The Search softkey or key filters the list by the text you type. The softkeys while undo is pending are Redo, Undo, Patch, High, Blind and Live.</p>
+
+<h2>Lamp Controls (Tab 31)</h2>
+<p>Four one-tap actions for the selected fixtures: <code>Home</code> (every parameter to home), <code>Center</code> (pan and tilt to 50), <code>Open White</code> (full white, open gobo) and <code>Flip</code> (pan half a turn with tilt mirrored). They match the buttons on ML Controls. Nothing happens to channels that are not selected.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab31.jpg" alt=""><figcaption>Lamp Controls.</figcaption></figure>
+
+<h2>Channels In Use (Tab 32)</h2>
+<p>Every channel whose output is above zero, with Chan, Level and Type. Tap a row to select that channel. It answers the question "what is that light?" faster than scanning 512 tiles.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab32.jpg" alt=""><figcaption>Channels In Use.</figcaption></figure>
+
+<h2>sACN Output Viewer (Tab 37)</h2>
+<p>The Output Viewer shows what actually leaves the desk: all 512 slots of one universe, 32 to a row. A slot above zero stands out and shows its value; slots at zero are quiet. The wheel scrolls.</p>
+<figure><img src="../../images/wiki/doc-output-side.jpg" alt=""><figcaption>The Output Viewer with its side panel.</figcaption></figure>
+<p>The side panel on the right has these controls.</p>
+<ul>
+<li><code>&lt;</code> and <code>&gt;</code> step the universe. To jump, type a number on the keypad and tap the <code>Universe</code> box.</li>
+<li><code>Follow Command Line</code> is a switch that links the viewer to your selection.</li>
+<li><code>About</code> opens About Channel for the picked address; pick a patched address first.</li>
+<li>The address block describes the picked address: value, channel, parameter and fixture.</li>
+<li>The sources block names this desk on its DMX network and counts patched channels.</li>
+</ul>
+<p>Tap a slot to pick it, and tap a second slot to pick a range.</p>
+
+<figure class="small"><img src="../../images/wiki/doc-tab37.jpg" alt=""><figcaption>All 512 slots of a universe.</figcaption></figure>
+<h2>Augment3d (Tab 38)</h2>
+<p>A plan view of the fixtures on the desk's universe around the desk, which is drawn in the middle. Each fixture is a square lit in its output colour with its channel number (<code>?</code> if it has none). Players appear as markers with their names, and Focus Points as crosshairs labelled <code>FPn</code>. It is a view only; there is nothing to tap.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab38.jpg" alt=""><figcaption>Augment3d.</figcaption></figure>
+
+<h2>Focus Points (Tab 43) and Trackables (Tab 44)</h2>
+<p>Moving lights can aim at a point or follow a player. A <em>Focus Point</em> is the place they look at; a <em>trackable</em> is a player.</p>
+<h3>Trackables</h3>
+<p>Every player who has been in the world with the desk is listed, numbered in the order first seen: <code>#</code>, Player, Distance, Position and Online. The numbers are saved with the show. With a Focus Point current, tap a player to link the point to them.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab44.jpg" alt=""><figcaption>Trackables.</figcaption></figure>
+<h3>Focus Points</h3>
+<p>Columns are <code>#</code> (with <code>&lt;</code> on the current one), Label, Mode (Fixed or Track), Target, Height and Lights (channels following it now). A tap makes the point current and puts <code>Focus Point n</code> on the line.</p>
+<pre class="cmd">Focus Point 1 Enter               create or select
+Focus Point 1 Track 2 Enter       follow trackable 2
+Focus Point 1 Height 1.6 Enter    height above the feet
+Focus Point 2 Fixed 10 / 65 / Minus 3 Enter
+Record Focus Point 3 Enter        where you stand
+1 Thru 4 Focus Point 1 Enter      aim channels at it
+Delete Focus Point 3 Enter</pre>
+<p>The default tracking height is 1.2 blocks. Following works like an effect: record it in a cue and Go starts it; a later cue without it, <code>Stop FX</code> or <code>Chan n Effect Enter</code> stops it. Only fixtures with Pan and Tilt follow. Pan 0 is the way the fixture block faces, positive clockwise seen from above; Tilt 0 is level and positive looks down. A target out of range leaves the light where it last pointed.</p>
+<div class="note">These zero points are the desk's own convention and have been tested inside the desk, not against every moving light block. <span class="unv">(unverified)</span> in your own rig: check one fixture before relying on it.</div>
+
+<figure class="small"><img src="../../images/wiki/doc-tab43.jpg" alt=""><figcaption>Focus Points, empty.</figcaption></figure>
+<h3>Following a performer</h3>
+<ol>
+<li>Open Tab 44 and find the performer in the Player column.</li>
+<li>Type <code>Focus Point 1 Enter</code>, then tap that player.</li>
+<li>Select the moving lights and type <code>Focus Point 1 Enter</code>.</li>
+<li>Ask the player to walk; the lights should follow. Record a cue if the follow belongs in the show.</li>
+<li>Use <code>Stop FX</code> when you want the lights to hold still again.</li>
+</ol>
+<p>If a light points away from the player, check that its patched block is where the desk thinks it is and that its Pan and Tilt ranges suit the target.</p>
+<h2>Diagnostics (Tab 99)</h2>
+<p>A two-column health check, Item and Value: DMX network, Universe, Fixtures on the universe, Channels patched (of 512), Cue lists and cues, Effects running and Grand Master. Look here first when lights do not respond: a missing network or a universe with no fixtures explains most cases.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab99.jpg" alt=""><figcaption>Diagnostics.</figcaption></figure>
+
+<h2>User Manual (Tab 100)</h2>
+<p>A short command reminder inside the desk, with Command and Does columns: setting levels and fans, recording cues with times, Update, going to cues, part and category timing, follow and hang, mark, block and assert, groups and palettes, effects and queries. It is a reference only; taps do nothing. Scroll with the wheel on the shorter monitor.</p>
+<figure class="small"><img src="../../images/wiki/doc-tab100.jpg" alt=""><figcaption>User Manual.</figcaption></figure>
+
+<h2>The Browser</h2>
+<p>The Browser holds the record target lists, the show files, Setup and Clear. It opens on monitor 2 from the Displays browser with the <code>Browser</code> softkey; <kbd>Displays</kbd> or any tab closes it. Tap a heading with <code>&gt;</code> to unfold it.</p>
+<h3>Record Target Lists</h3>
+<p>Unfold this heading to reach the lists of Groups, the four palettes, Presets, Subs, Cues, Effects, Macros, Snapshots, Curves, Color Path, Magic Sheets, Pixel Maps and Park. The one you tap opens on monitor 2.</p>
+
+<h2>Show files</h2>
+<p>Shows are kept in the world's Show File Archive, so every desk in the same world can open them. Each save adds a new version stamped with date and time. A show with several versions is written in bold, showing the newest; tap its arrow to see the older ones. The top bar shows the open show's name, with <code>*</code> while changes are unsaved.</p>
+<figure><img src="../../images/wiki/doc-file-browser.jpg" alt=""><figcaption>File, Open and the Show File Archive.</figcaption></figure>
+<h3>Saving</h3>
+<p>Under <code>File</code>, tap <code>Save (Show File Archive\name)</code> to add a version, or <code>Save As...</code> and type a name. A show that has never been saved asks for a name. <kbd>Shift</kbd>+<kbd>Update</kbd> saves from anywhere.</p>
+<h3>Opening</h3>
+<ol>
+<li>Tap <code>Open</code>, then <code>Show File Archive</code>, then the show or one of its versions.</li>
+<li>If the current show has unsaved changes, the desk asks first: <code>Save</code>, <code>Save As</code>, <code>Continue w/o Saving</code> or <code>Cancel</code>.</li>
+<li>Choose the parts: Cues, Groups, Palettes, Presets, Subs, Effects, Macros, Snapshots, Curves and Patch. All start chosen; tap one to leave it out. <code>Reset</code> and <code>Deselect All</code> change them together.</li>
+<li>Tap <code>OK</code>.</li>
+</ol>
+<div class="warn">When you open a show, every part you leave out is <em>cleared</em>, not kept. To add to your present show, use Merge.</div>
+<figure class="small"><img src="../../images/wiki/doc-file-unsaved.jpg" alt=""><figcaption>Unsaved changes.</figcaption></figure>
+<figure class="small"><img src="../../images/wiki/doc-file-parts.jpg" alt=""><figcaption>Choosing the parts.</figcaption></figure>
+<h3>Merge</h3>
+<p>Merge starts with nothing chosen and brings in only what you pick, over the existing items; everything else stays. It offers two switches: <code>Merge Channels</code> adds an incoming cue's moves into the cue of the same number instead of replacing it, and <code>Merge Patch</code> takes only the channels patched in the file.</p>
+<h3>Advanced limits</h3>
+<p>Both Open and Merge have <code>Start</code>, <code>End</code> and <code>Lists</code> below the parts. Tap one, type and press <kbd>Enter</kbd>: Start and End bound the numbers taken (channel numbers for the patch), Lists takes cue lists such as <code>1 3 5-7</code>. An empty entry removes the limit.</p>
+<h3>New and deleting a show</h3>
+<p><code>New</code> asks <code>Do you really want to create a new show?</code>, after the save warning if needed. To delete a saved show or version, select it under Open, press <kbd>Delete</kbd>, then <kbd>Enter</kbd>. Deletion from the archive is for good, so check the name and date first.</p>
+
+<h2>Setup</h2>
+<p>Unfold <code>Setup</code> in the Browser. Items are grouped under System, User and Device, each shown as name and value. A tap flips a yes/no item or steps a number to its next value, and the message confirms it. Times step through 0, 0.5, 1, 2, 3, 5, 8, 10, 15 and 20 seconds.</p>
+<figure><img src="../../images/wiki/doc-setup.jpg" alt=""><figcaption>Setup in the Browser.</figcaption></figure>
+<table>
+<tr><th>Group</th><th>Items</th></tr>
+<tr><td>System, Cue Settings</td><td>Default Up, Down, Focus, Color and Beam Time; Mark Time (0 = cue time); AutoMark; Preheat Time; Back Time; Go To Cue Time; Tracking (otherwise Cue Only).</td></tr>
+<tr><td>User, Manual Control</td><td>Sneak Time; Level; Plus % and Minus %; Rem Dim, Highlight and Lowlight Level; Highlight, Lowlight, Rem Dim and Highlight Rem Dim Preset; Highlight Rem Dim.</td></tr>
+<tr><td>User, Record Defaults</td><td>Record Confirm; Delete Confirm; Update Mode (Make Absolute, Ref Only, All, Last Ref).</td></tr>
+<tr><td>User, Displays</td><td>Show Reference Labels; PSD Time Countdown; Preserve Blind Cue; Blind Next/Last Affects Target; Popup Magic Sheet; Popup Nav Lock.</td></tr>
+<tr><td>Device, Displays</td><td>Live opens in Table view; High Contrast; Group channels by 5.</td></tr>
+</table>
+
+<h2>Clear</h2>
+<p>Unfold <code>Clear</code> for the destructive functions. Each asks you to confirm and cannot be undone.</p>
+<table>
+<tr><th>Row</th><th>Effect</th></tr>
+<tr><td><code>Clear Targets</code></td><td>Choose which kinds of data to erase.</td></tr>
+<tr><td><code>Clear Show</code></td><td>Starts an empty show.</td></tr>
+<tr><td><code>Clear Patch</code></td><td>Removes all addresses, fixture types and channel labels.</td></tr>
+<tr><td><code>Patch 1 to 1</code></td><td>Makes every channel a dimmer at the address of its number.</td></tr>
+<tr><td><code>Reset System</code></td><td>A new show, and every Setup value back to its default.</td></tr>
+</table>
+<figure class="small"><img src="../../images/wiki/doc-clear-confirm.jpg" alt=""><figcaption>A confirmation before clearing the patch.</figcaption></figure>
+<div class="warn">Save before using anything under Clear. Saved versions in the archive are not affected, so you can open them again.</div>
+
+<h2>Working with the tool displays</h2>
+
+<h3>When lights do not respond</h3>
+<p>Work from the desk outward, using three displays.</p>
+<ol>
+<li>Tab 99, Diagnostics: is there a DMX network, the right universe and at least one fixture on it?</li>
+<li>Tab 12, Patch: does the channel have an address and the right type? Is the universe the one you expect?</li>
+<li>Tab 37, Output Viewer: bring the channel to full and watch its slots. If they change, the desk is sending and the problem is at the fixture or the network. If they do not, look for a Park, the Grand Master or Blackout.</li>
+</ol>
+<p>Tab 20 shows anything that is parked, and About on the desk reports the Grand Master level and Blackout.</p>
+
+<h3>Undoing a mistake</h3>
+<p>Press <kbd>Undo</kbd> once to open the Command History with the last command selected, and again for each earlier one. Check the lines that are marked, then press <kbd>Enter</kbd>. To go straight back several steps, tap the oldest command you want to remove and press <kbd>Enter</kbd>. If you undid too much, tap the <code>{Redo}</code> row.</p>
+
+<h3>A safe saving routine</h3>
+<ol>
+<li>Save once when the patch is finished, with a clear name.</li>
+<li>Save again after each block of cues with <kbd>Shift</kbd>+<kbd>Update</kbd>. Every save keeps a new version, so earlier states stay available.</li>
+<li>Watch the <code>*</code> beside the show name; it disappears when the save has worked.</li>
+<li>Before trying something drastic, save, then use the bold show's arrow to return to an older version if the experiment fails.</li>
+</ol>
+
+<h3>Borrowing from another show</h3>
+<p>To bring the palettes and groups of one production into another, open your new show, choose <code>File</code>, <code>Merge</code>, pick the old show and select only Groups and Palettes. Because a merge starts with nothing chosen, nothing else is touched. Check the channel numbers match between the two patches, since groups and palettes are stored by channel.</p>
+
+<h3>A night-time automatic cue</h3>
+<p>Record the look you want as a cue, open Tab 11 and tap its row until the trigger reads <code>19:00</code>. Each Minecraft evening the cue will go by itself. Tap the row on to <code>-</code> to turn it off again.</p>
+
+<h2>Which tool display answers which question?</h2>
+<table>
+<tr><th>Question</th><th>Display</th></tr>
+<tr><td>What did I just do?</td><td>Command History (30)</td></tr>
+<tr><td>What is on right now?</td><td>Channels In Use (32)</td></tr>
+<tr><td>Why is this channel at this level?</td><td>About Channel (29)</td></tr>
+<tr><td>Is data leaving the desk?</td><td>sACN Output Viewer (37)</td></tr>
+<tr><td>Is the desk connected?</td><td>Diagnostics (99)</td></tr>
+<tr><td>Where are my lights and players?</td><td>Augment3d (38)</td></tr>
+<tr><td>What does this key do?</td><td><kbd>Help</kbd>, shown in About (29)</td></tr>
+<tr><td>How do I type that command?</td><td>User Manual (100)</td></tr>
+<tr><td>What is on each fader?</td><td>Fader List Display (35)</td></tr>
+<tr><td>Which cues run by the clock?</td><td>Show Control (11)</td></tr>
+</table>
+<p>Learn the numbers you reach for most. <code>Tab 99 Enter</code> and <code>Tab 30 Enter</code> are quicker than hunting through the browser when something has gone wrong in the middle of a rehearsal.</p>
