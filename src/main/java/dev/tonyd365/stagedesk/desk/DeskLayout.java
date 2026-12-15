@@ -135,7 +135,7 @@ public final class DeskLayout {
         "UNIV+", "UNIV-", "REL", "HILITE", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
         "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
         "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
-        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "PARTITION", "LISTSOLO", "LISTPROPS", "LISTEDIT", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "SEARCH", "ISIN", "ISNTIN", "CANBE", "OR", "LESS", "GREATER", "ONLYLEV", "ONLYACT", "HTP", "CHCHECK", "CHECK", "FLASHSK", "CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "SELNSUB", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "TYPE", "LOOPB", "LOOPE", "WAITK", "BPM", "LOAD", "FADER", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."));
+        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "PARTITION", "LISTSOLO", "LISTPROPS", "LISTEDIT", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "SEARCH", "ISIN", "ISNTIN", "CANBE", "CANTBE", "OR", "LESS", "GREATER", "ONLYLEV", "ONLYACT", "HTP", "CHCHECK", "CHECK", "FLASHSK", "CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "SELNSUB", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "TYPE", "LOOPB", "LOOPE", "WAITK", "BPM", "LOAD", "FADER", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."));
 
     private static java.util.Set<String> withExtra(java.util.Set<String> base) {
         java.util.Set<String> r = new java.util.HashSet<>(base);
@@ -290,6 +290,7 @@ public final class DeskLayout {
             case "ISIN" -> "Is In";
             case "ISNTIN" -> "Isn't In";
             case "CANBE" -> "Can Be";
+            case "CANTBE" -> "Can't Be";
             case "OR" -> "Or";
             case "LESS" -> "Less\nThan";
             case "GREATER" -> "Greater\nThan";
@@ -633,7 +634,7 @@ public final class DeskLayout {
         {"CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "MIRRORIN", "MIRROROUT"}};
     /** While Query / Recall From / Address is on the line: the conditions, the sources, the check modes. */
     public static final String[][] QUERY_PAGES = {{"FULL", "OUT", "CUE", "GROUP", "SUB", "PARK"}, {"CAPTURE", "MARK", "EFFECT", "ASSERT", "BLOCK", "PART"},
-        {"ISIN", "ISNTIN", "CANBE", "OR", "LESS", "GREATER"}, {"UNPATCH"}};
+        {"ISIN", "ISNTIN", "CANBE", "CANTBE", "OR", "LESS"}, {"GREATER", "UNPATCH"}};
     public static final String[][] RECALL_PAGES = {{"CUE", "SUB", "PARK", "GROUP", "IP", "FP"}, {"CP", "BP", "PRESET", "ONLYLEV", "ONLYACT", "HTP"},
         {"SNEAK", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "MAKEABS"}};
     /** Blind and Highlight softkeys. */

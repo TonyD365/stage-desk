@@ -144,7 +144,15 @@ final class EngineTests3 {
         // Offset sub-groups
         e = new DeskEngine();
         fk(e, "1 THRU 6 OFFSET CHPERGRP 2 INTERLEAVE ENTER");
-        expect("Offset Chan Per Group 2 Interleave", Arrays.equals(e.selection, new int[] {0, 2, 4, 1, 3, 5}));
+        expect("Offset Chan Per Group 2 Interleave (Eos p.509: 3 sets spread through the list)", Arrays.equals(e.selection, new int[] {0, 3, 1, 4, 2, 5}));
+        fk(e, "CLR CLR 1 THRU 1 2 OFFSET CHPERGRP 4 INTERLEAVE ENTER");
+        expect("Eos p.509 example: 1 Thru 12 Chan Per Group 4 Interleave = (1,4,7,10)(2,5,8,11)(3,6,9,12)", Arrays.equals(e.selection, new int[] {0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11}));
+        fk(e, "CLR CLR 1 THRU 1 2 OFFSET CHPERGRP 3 JUMP 1 ENTER");
+        expect("Eos p.509 example: Chan Per Group 3 Jump 1 = 1-3, 5-7, 9-11", Arrays.equals(e.selection, new int[] {0, 1, 2, 4, 5, 6, 8, 9, 10}));
+        fk(e, "CLR CLR 1 THRU 1 0 OFFSET 2 PLUS 2 0 THRU 3 0 OFFSET JUMP 1 ENTER");
+        expect("Eos p.510 example: Offset 2 + 20 Thru 30 Offset Jump 1 = 1,3,5,7,9 and 20,22..30", Arrays.equals(e.selection, new int[] {0, 2, 4, 6, 8, 19, 21, 23, 25, 27, 29}));
+        fk(e, "CLR CLR 1 THRU 8 OFFSET MIRROROUT ENTER");
+        expect("Eos p.509 example: Mirror Out = (4,5)(3,6)(2,7)(1,8)", Arrays.equals(e.selection, new int[] {3, 4, 2, 5, 1, 6, 0, 7}));
         expect("softkeys: no Univ / B.O. / Stop FX in the fixed set", java.util.Arrays.stream(dev.tonyd365.stagedesk.desk.DeskLayout.SOFT_PAGES)
                 .flatMap(java.util.Arrays::stream).noneMatch(x -> x.equals("UNIV-") || x.equals("BO") || x.equals("STOPFX")));
 
@@ -162,7 +170,7 @@ final class EngineTests3 {
         // Offset groups: Reorder, Mirror
         e = new DeskEngine();
         fk(e, "1 THRU 6 OFFSET CHPERGRP 2 REORDER ENTER");
-        expect("Offset Reorder turns the groups round", Arrays.equals(e.selection, new int[] {4, 5, 2, 3, 0, 1}));
+        expect("Offset Reorder: numeric order (Eos p.509)", Arrays.equals(e.selection, new int[] {0, 1, 2, 3, 4, 5}));
         fk(e, "CLR CLR 1 THRU 6 OFFSET CHPERGRP 2 MIRRORIN ENTER");
         expect("Offset Mirror In pairs the groups", Arrays.equals(e.selection, new int[] {0, 1, 4, 5, 2, 3}));
 

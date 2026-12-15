@@ -896,7 +896,8 @@ final class DisplayRenderer {
             Object[] d = (Object[]) b.data;
             boolean on = (Integer) d[1] == 1;
             frame(b.x0, b.x1, b.s0, b.s1, on ? 0xF0A030 : 0x8A8C92, on ? 0x3A2A10 : 0x1E1F23);
-            text(fit((String) d[0], 0.6, b.x1 - b.x0 - 0.6), b.x0 + 0.4, b.s1 - 0.3, 0.6, on ? ORANGE : TXT);
+            double sz = PanelDraw.width((String) d[0], 0.6) > b.x1 - b.x0 - 0.6 ? 0.45 : 0.6; // Eos headings are long: a smaller size before cutting
+            text(fit((String) d[0], sz, b.x1 - b.x0 - 0.6), b.x0 + 0.4, b.s1 - (sz < 0.6 ? 0.4 : 0.3), sz, on ? ORANGE : TXT);
         });
         PAINTERS.put("dsPager", (e, b) -> {
             String t = (String) b.data;

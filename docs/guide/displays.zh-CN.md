@@ -166,6 +166,8 @@
 
 **Eos 核对(第 6 批)。** Color Picker 里按在色图外沿一点点的位置会贴到边上;选了色域三角形时,按在三角形外面会落在最近的边上。`Effect n BPM x` 只用于步进和绝对效果;改循环时间会清掉 BPM。在显示器上按住使用或攻击键拖动板、滑块、编码轮、推子时会持续发送,数值跟着准星走。
 
+**Eos 核对(手册 v3.3.10,第 3 轮)。** 调用调色板和 Preset 只作用于选中的通道(手册第 563、574 页);没选通道时 `Recall From 调色板 n` 取该调色板自己的通道。被 Shielded(Exclusive)的 Sub 会把通道留给自己,Cue、别的 Sub、手动都动不了,只有 Park 能压过它(第 677 页);Sub 的亮度默认 HTP,可设为 LTP。Setup > User > Manual Control 新增 **Highlight Preset** 和 **Lowlight Preset**:用某个 Preset 的亮度替代 Highlight 电平和列表其余通道的 Lowlight 电平(第 488、532 页);`{通道} Highlight Rem Dim [/] n Enter` 给这次 Highlight 临时设置 Rem Dim(第 533 页)。Query 加了 `Can't Be`(第 545 页)。Offset 按手册:`Reorder` 把通道排回数字顺序,`Interleave` 生成分散的组(`1 Thru 12 Chan Per Group 4 Interleave` = 1,4,7,10 / 2,5,8,11 / 3,6,9,12),`Jump n` 在每组后跳过 n 个通道(第 509-510 页)。`Effect n Learn Time Enter` 用你按 `Enter` 的节奏采样 BPM(取最近三次的平均,`Learn` 结束),`Effect n Learn Time Time Enter` 按两次 Enter 之间的间隔设置每一步的 step time(第 662 页)。Home 的标题改用手册的名称:Display and Control Icons、Layout Options、Single Monitor Snapshots、Workspaces(第 323-326 页)。
+
 **点击:** 点某个 cue 行会把 `Cue n` 写入命令行(除非 `Cue` 已经在末尾,否则会先加上它)。
 
 **相关:** `Go`、`Stop/Back`、`Record Cue n`、`Cue n Time`、Show Control(11 号标签)。

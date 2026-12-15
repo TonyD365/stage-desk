@@ -81,7 +81,7 @@ public final class Displays {
                 return d;
             }
         }
-        return new Def(tab, tab == BROWSER ? "Displays / Controls" : "Tab " + tab, 0, tab == BROWSER);
+        return new Def(tab, tab == BROWSER ? "Browser" : "Tab " + tab, 0, tab == BROWSER);
     }
 
     /** Short tab-bar name. */
@@ -126,7 +126,7 @@ public final class Displays {
     /** Home (Eos: the Workspace Layout Menu): the part shown (0 Displays and Controls, 1 Layout Options, 2 Single Monitor Snapshots,
      * 3 Workspaces), the Single Monitor Snapshots, the workspace in use and what the other workspaces hold. */
     public int home;
-    public static final String[] HOME_PARTS = {"Displays / Controls", "Layout Options", "Monitor Snapshots", "Workspaces"};
+    public static final String[] HOME_PARTS = {"Display and Control Icons", "Layout Options", "Single Monitor Snapshots", "Workspaces"};
     public static final int WORKSPACES = 4;
 
     /** A Single Monitor Snapshot: the tabs of one monitor. */

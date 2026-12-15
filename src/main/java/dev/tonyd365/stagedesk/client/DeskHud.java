@@ -301,7 +301,7 @@ public final class DeskHud {
                         : q == DeskEngine.INT ? Math.round(e.base(e.selection[0])) + "%" : Math.round(e.paramOut(e.selection[0], q)) + "%";
                 yield (q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q]) + ": " + v;
             }
-            case "dplus" -> "Displays / Controls";
+            case "dplus" -> "Home: Workspace Layout Menu";
             case "qa" -> switch (h.index() % 10) {
                 case 0 -> "Quick Access: pop-up Magic Sheet";
                 case 1 -> "Quick Access: pop-up ML Controls";

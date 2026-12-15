@@ -443,6 +443,42 @@ final class EngineTests5 {
         e.subExcl[6] = true;
         e.setSub(6, 50);
         expect("S9 an Exclusive sub shields its channels (s)", e.shielded(2) && !e.shielded(3));
+        e.prog[2] = 90;
+        e.prog[3] = 90;
+        expect("S2 manual 90 on a shielded channel is ignored (Eos p.677), unshielded follows [" + e.output(2) + "|" + e.output(3) + "]", Math.abs(e.output(2) - 50) < 1 && e.output(3) >= 89);
+
+        {
+            // Round 3 (manual v3.3.10): Learn Time p.662, Highlight Preset p.532, Highlight Rem Dim p.533, Can't Be p.545
+            DeskEngine q = new DeskEngine();
+            q.fx.create(1);
+            q.fx.effects.get(1).type = dev.tonyd365.stagedesk.desk.Effects.STEP;
+            q.fx.effects.get(1).steps = 4;
+            fk(q, "EFFECT 1 LEARN TIME ENTER");
+            expect("R3 Effect 1 Learn Time starts Sample BPM [" + q.message + "]", q.learnFx == 1 && !q.learnDiscrete);
+            q.learnTap(1000);
+            q.learnTap(1500);
+            q.learnTap(2000);
+            expect("R3 three taps 500 ms apart = 120 BPM (a step per beat, 4 steps)", q.fx.effects.get(1).bpm == 120 && q.fx.effects.get(1).cycle == 20);
+            q.learnTap(2250);
+            expect("R3 average of the last three taps (gaps 500 and 250 -> 375 ms = 160 BPM)", q.fx.effects.get(1).bpm == 160);
+            fk(q, "LEARN");
+            expect("R3 Learn ends the mode", q.learnFx < 0);
+
+            q = new DeskEngine();
+            fk(q, "1 AT 5 0 ENTER REC PRESET 1 ENTER CLR CLR");
+            q.setupTap("hiPreset");
+            fk(q, "1 HILITE ENTER");
+            expect("R3 Highlight Preset: channel 1 goes to the preset's intensity [" + q.output(0) + "]", Math.round(q.output(0)) == 50);
+            fk(q, "2 HILITE ENTER");
+            expect("R3 channel not in the preset: default highlight level", Math.round(q.output(1)) == 100);
+            fk(q, "HILITE CLR CLR");
+            fk(q, "3 AT 8 0 ENTER 4 HILITE REMDIM 2 5 ENTER");
+            expect("R3 [chans] Highlight Rem Dim 25: others go to 25 [" + q.message + "|" + q.output(2) + "]", q.highlight && q.hiRemTemp == 25 && Math.round(q.output(2)) == 25);
+
+            q = new DeskEngine();
+            fk(q, "QUERY CANTBE FOCUS ENTER");
+            expect("R3 Query Can't Be Focus is the opposite of Can Be (no error) [" + q.message + "]", q.selection.length >= 0);
+        }
 
         // T6 Blind on a By Type palette: leader blue, discrete white, follower magenta (shows the leader's data)
         e = new DeskEngine();

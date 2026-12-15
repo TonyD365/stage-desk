@@ -411,7 +411,7 @@ See [Getting started](getting-started.md#pick-a-network).
 | Network bar, a network row | `DMX network: <name>`, `Use network: <name>` |
 | A Channels tile | `Chan 3: 75` (output level) |
 | A PSD cue row | `Cue 2` (its number) |
-| Tab, its close mark, the `+` | `Tab: <name>`, `Close tab`, `Displays / Controls` |
+| Tab, its close mark, the `+` | `Tab: <name>`, `Close tab`, `Home: Workspace Layout Menu` |
 | A softkey | `Softkey: <name>` |
 | A Displays browser entry | `Patch [Tab 12]` and so on |
 | ML Controls page button, encoder | `Encoder page: Color`, `Red: 100%` |

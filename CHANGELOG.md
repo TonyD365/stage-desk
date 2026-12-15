@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Eos checks, round 3 (manual v3.3.10)
+- Palette and preset recall with nothing selected does nothing (p.563, p.574); already so. `Recall From Palette n` takes the palette's own channels.
+- Shielded (Exclusive) subs now beat cues, other subs and manual control (p.677); only Park beats them.
+- Setup: Highlight Preset and Lowlight Preset (a preset's intensities replace the Highlight and Lowlight levels; p.532); the old percentage rows stay as Highlight Level / Lowlight Level. `{chans} Highlight Rem Dim [/] n Enter` sets a temporary Highlight rem dim (p.533).
+- Query: `Can't Be` added. The other conditions (Moves Only, Track, Up/Down/Live/Dark Moves, Time, Delay, Broken Mark, Marking) are only named in the manual (p.544), so they are not built.
+- Offset: `Reorder` = numeric order, `Interleave` spreads the sets as in the manual, `Jump n` skips n channels after each group (p.509-510).
+- Effects: `Effect n Learn Time Enter` samples BPM from Enter taps; `Effect n Learn Time Time Enter` learns each step time from the taps (p.662).
+- Home: headings use the manual's names (Display and Control Icons, Single Monitor Snapshots); the Browser tab is called Browser.
+
 ### Eos checks (batch 6)
 - Query: `Less Than` and `Greater Than` include equal to (Eos). In Patch, `Query {Unpatched}` selects the channels that exist but have no address, and `Query Unpatched Delete Enter Enter` deletes them.
 - Highlight: pressing `Highlight` while in Highlight leaves it with no `Enter`. Setup > User > Manual Control has **Highlight Rem Dim** (channels not selected drop to it while in Highlight; Off by default). With no Lowlight Preset the rest of a Next / Last list is left alone (the default used to be 15 %); Lowlight Preset cycles through None and 0-100 %.

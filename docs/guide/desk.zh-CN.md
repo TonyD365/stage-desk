@@ -377,7 +377,7 @@ PSD 的底部一行显示 Grand Master(`GM 100%`),以及红色的 `BLACKOUT`。
 | 网络条、网络行 | `DMX network: <名称>`、`Use network: <名称>` |
 | Channels 图块 | `Chan 3: 75`(输出电平) |
 | PSD 的 cue 行 | `Cue 2`(它的编号) |
-| 标签页、其关闭标记、`+` | `Tab: <名称>`、`Close tab`、`Displays / Controls` |
+| 标签页、其关闭标记、`+` | `Tab: <名称>`、`Close tab`、`Home: Workspace Layout Menu` |
 | softkey | `Softkey: <名称>` |
 | Displays 浏览器中的条目 | `Patch [Tab 12]` 等 |
 | ML Controls 的页按钮、编码器 | `Encoder page: Color`、`Red: 100%` |
