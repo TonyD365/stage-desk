@@ -6,6 +6,7 @@ import dev.tonyd365.stagedesk.StageDesk;
 import java.util.Arrays;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -20,6 +21,7 @@ public class DeskBlockEntity extends BlockEntity {
     public final DeskEngine engine = new DeskEngine();
     private UUID networkId;
     private byte[] lastDmx;
+    private final boolean[] sentUni = new boolean[DeskEngine.UNIVERSES];
     private int ticks;
     /** Network dropdown: open, and the networks offered to the player who opened it. */
     public boolean netOpen;
@@ -53,92 +55,429 @@ public class DeskBlockEntity extends BlockEntity {
         changed();
     }
 
-    /**
-     * Patches the Theatrical fixtures on the output universe: the channel already at a fixture's
-     * start address (else the first unpatched one) gets the matching type, and channels inside its
-     * footprint are unpatched.
-     */
-    public void autoPatch() {
-        DMXNetwork net = networkId == null || !(level instanceof ServerLevel sl) ? null
-                : DMXNetworkData.getInstance(sl.getServer().overworld()).getNetwork(networkId);
-        var consumers = net == null ? null : net.getConsumers(engine.universe);
-        int done = 0;
-        if (consumers != null) {
-            for (var c : java.util.List.copyOf(consumers)) {
-                String id = String.valueOf(c.getFixtureId());
-                int t = 0;
-                for (int i = 0; i < DeskEngine.LIBRARY.size(); i++) {
-                    if (id.equals(DeskEngine.LIBRARY.get(i).fixtureId())) {
-                        t = i;
-                    }
-                }
-                int start = Math.max(1, c.getChannelStart());
-                int ch = -1;
-                for (int i = 0; i < DeskEngine.CHANNELS && ch < 0; i++) {
-                    if (engine.patch[i] == start) {
-                        ch = i;
-                    }
-                }
-                for (int i = 0; i < DeskEngine.CHANNELS && ch < 0; i++) {
-                    if (engine.patch[i] == 0) {
-                        ch = i;
-                    }
-                }
-                if (ch < 0) {
-                    continue;
-                }
-                engine.patch[ch] = start;
-                engine.type[ch] = t;
-                int len = DeskEngine.LIBRARY.get(t).slots().length;
-                for (int i = 0; i < DeskEngine.CHANNELS; i++) {
-                    if (i != ch && engine.patch[i] >= start && engine.patch[i] < start + len) {
-                        engine.patch[i] = 0;
-                    }
-                }
-                done++;
-            }
-        }
-        engine.message = "Auto Patch: " + done + " fixture" + (done == 1 ? "" : "s");
-        changed();
+    // ---- show files (Eos Browser > File, the world's Show File Archive) ----
+
+    /** The open show's name ("" = a new show not saved yet). */
+    public String showName = "";
+    /** The archive as the File browser shows it: show name to its version stamps, newest first. */
+    public final java.util.TreeMap<String, java.util.List<String>> archive = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    /** Browser state: Open / Merge expanded, the show whose versions are expanded, the selected row. */
+    public boolean fileOpen = true, fileMerge, fileClear, fileSetup, fileTargets;
+    public String fileExpand = "";
+    public int fileSel = -1;
+    /** A dialog over the browser: "" none, "new", "unsaved", "parts"; what it is for ("new", "open", "merge"); its show. */
+    public String fileDialog = "", dialogFor = "", dialogShow = "";
+    public int dialogVersion;
+    public final boolean[] parts = new boolean[DeskEngine.SHOW_PARTS.length];
+    /** H1 / H3: the Advanced options of the partial open / merge dialog (target range, cue lists, Merge Channels, patch merge). */
+    public DeskEngine.ShowOpts opts = new DeskEngine.ShowOpts();
+    /** A delete waiting for [Enter] (show name, version; "" none). */
+    public String deleteShow = "";
+    public int deleteVersion;
+
+    public boolean dirty() {
+        return engine.editCount != engine.savedEditCount;
     }
 
-    /** Names of the show files in the world (slot - 1), for the File display. */
-    public final String[] showNames = new String[ShowStore.SLOTS];
-
-    /** File display: saves this desk's show into a slot of the world, or loads it back. */
-    public void showFile(int slot, boolean load) {
-        if (slot < 1 || slot > ShowStore.SLOTS || !(level instanceof ServerLevel sl)) {
-            return;
-        }
-        ShowStore store = ShowStore.get(sl);
-        if (load) {
-            CompoundTag show = store.show(slot);
-            if (show == null) {
-                engine.message = "Error: show slot " + slot + " is empty";
-            } else {
-                engine.load(show.getCompound("show"));
-                engine.message = "Loaded show " + slot;
-            }
-        } else {
-            CompoundTag show = new CompoundTag();
-            CompoundTag body = new CompoundTag();
-            engine.save(body, true);
-            show.put("show", body);
-            show.putString("name", "Show " + slot + "  (" + engine.cues.size() + " cues, " + engine.groups.size() + " groups)");
-            store.put(slot, show);
-            engine.message = "Saved show " + slot;
-        }
-        refreshShows();
-        changed();
+    /** One row of the File browser: kind (hdr, save, saveas, open, archive, show, ver, merge, mshow, mver, new), text, depth. */
+    public record FileRow(String kind, String text, int depth, boolean bold, boolean expandable, boolean expanded, String show, int version) {
     }
 
-    private void refreshShows() {
+    /** The displays Browser > Record Target Lists opens. */
+    public static final int[] TARGET_TABS = {Displays.GROUPS, Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS, Displays.SUBS,
+        Displays.CUES, Displays.EFFECTS, Displays.MACROS, Displays.SNAPSHOTS, Displays.CURVES, Displays.PATHS, Displays.SHEETLIST, Displays.PIXMAPS, Displays.PARK};
+
+    public java.util.List<FileRow> fileRows() {
+        java.util.List<FileRow> r = new java.util.ArrayList<>();
+        // Eos Browser > Record Target Lists: the list display of every record target
+        r.add(new FileRow("hdr", "Record Target Lists", 0, false, true, fileTargets, "", 0));
+        if (fileTargets) {
+            for (int t : TARGET_TABS) {
+                r.add(new FileRow("tlist", Displays.def(t).name(), 1, false, false, false, Integer.toString(t), 0));
+            }
+        }
+        r.add(new FileRow("hdr", "File", 0, false, true, true, "", 0));
+        r.add(new FileRow("save", showName.isEmpty() ? "Save" : "Save (Show File Archive\\" + showName + ")", 1, false, false, false, "", 0));
+        r.add(new FileRow("saveas", "Save As...", 1, false, true, false, "", 0));
+        r.add(new FileRow("open", "Open", 1, false, true, fileOpen, "", 0));
+        if (fileOpen) {
+            tree(r, "show", "ver");
+        }
+        r.add(new FileRow("merge", "Merge", 1, false, true, fileMerge, "", 0));
+        if (fileMerge) {
+            tree(r, "mshow", "mver");
+        }
+        r.add(new FileRow("new", "New", 1, false, false, false, "", 0));
+        // Eos Browser > Setup: System, User and Device settings; a tap changes the value
+        r.add(new FileRow("hdr", "Setup", 0, false, true, fileSetup, "", 0));
+        if (fileSetup) {
+            String sec = "";
+            for (String[] s : DeskEngine.SETUP) {
+                if (!s[1].equals(sec)) {
+                    sec = s[1];
+                    r.add(new FileRow("sethdr", sec, 1, false, false, false, "", 0));
+                }
+                r.add(new FileRow("set", s[2] + ":  " + engine.setupValue(s[0]), 2, false, false, false, s[0], 0));
+            }
+        }
+        // Eos Browser > Clear: each asks for a confirm and cannot be undone
+        r.add(new FileRow("hdr", "Clear", 0, false, true, fileClear, "", 0));
+        if (fileClear) {
+            r.add(new FileRow("clrtargets", "Clear Targets", 1, false, false, false, "", 0));
+            r.add(new FileRow("clrshow", "Clear Show", 1, false, false, false, "", 0));
+            r.add(new FileRow("clrpatch", "Clear Patch", 1, false, false, false, "", 0));
+            r.add(new FileRow("patch1to1", "Patch 1 to 1", 1, false, false, false, "", 0));
+            r.add(new FileRow("clrreset", "Reset System", 1, false, false, false, "", 0));
+        }
+        return r;
+    }
+
+    private void tree(java.util.List<FileRow> r, String showKind, String verKind) {
+        r.add(new FileRow("archive", "Show File Archive", 2, false, true, true, "", 0));
+        for (var en : archive.entrySet()) {
+            java.util.List<String> v = en.getValue();
+            boolean many = v.size() > 1, open = en.getKey().equals(fileExpand);
+            r.add(new FileRow(showKind, en.getKey() + " " + (v.isEmpty() ? "" : v.get(0)), 3, many, many, open, en.getKey(), 0));
+            if (open) {
+                for (int i = 1; i < v.size(); i++) {
+                    r.add(new FileRow(verKind, en.getKey() + " " + v.get(i), 4, false, false, false, en.getKey(), i));
+                }
+            }
+        }
+    }
+
+    private void refreshArchive() {
         if (level instanceof ServerLevel sl) {
             ShowStore store = ShowStore.get(sl);
-            for (int i = 0; i < ShowStore.SLOTS; i++) {
-                CompoundTag s = store.show(i + 1);
-                showNames[i] = s == null ? "" : s.getString("name");
+            archive.clear();
+            for (String n : store.names()) {
+                archive.put(n, store.versions(n));
             }
+        }
+    }
+
+    private static String stamp() {
+        return java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss"));
+    }
+
+    /** Saves the show as a new version under {@code name}. */
+    public void saveShow(String name) {
+        if (!(level instanceof ServerLevel sl) || name.isBlank()) {
+            engine.message = "Error: Failed - give the show a name";
+            return;
+        }
+        CompoundTag body = new CompoundTag();
+        engine.save(body, true);
+        ShowStore.get(sl).save(name, body, stamp());
+        showName = name;
+        engine.savedEditCount = engine.editCount;
+        engine.message = "Success: saved " + name;
+        refreshArchive();
+    }
+
+    /** Opens (partial open: what is not chosen is cleared) or merges the chosen parts of a saved version. */
+    public void takeShow(String name, int version, boolean merge) {
+        if (!(level instanceof ServerLevel sl)) {
+            return;
+        }
+        CompoundTag show = ShowStore.get(sl).show(name, version);
+        if (show == null) {
+            engine.message = "Error: no show " + name;
+            return;
+        }
+        java.util.Set<String> chosen = new java.util.HashSet<>();
+        for (int i = 0; i < parts.length; i++) {
+            if (parts[i]) {
+                chosen.add(DeskEngine.SHOW_PARTS[i]);
+            }
+        }
+        engine.takeShow(show, chosen, merge, opts);
+        if (!merge) {
+            showName = name;
+            engine.savedEditCount = engine.editCount;
+        }
+        engine.message = (merge ? "Merged " : "Opened ") + name + " (" + chosen.size() + " of " + parts.length + ")";
+    }
+
+    /** Browser > Clear: Clear Show, Clear Patch, Patch 1 to 1 (after their confirm). */
+    public void clearFunction(String what) {
+        switch (what) {
+            case "clrshow" -> {
+                newShow();
+                engine.message = "Show cleared";
+            }
+            case "clrreset" -> {
+                // Reset System: a new show and every Setup value back to its default
+                newShow();
+                engine.resetSetup();
+                engine.message = "System reset";
+            }
+            case "clrpatch" -> {
+                java.util.Arrays.fill(engine.patch, 0);
+                java.util.Arrays.fill(engine.type, 0);
+                engine.labels.keySet().removeIf(k -> k.startsWith("CHAN "));
+                engine.editCount++;
+                engine.message = "Patch cleared";
+            }
+            case "patch1to1" -> {
+                // every channel a dimmer at the address of its number (channels past 512 unpatched)
+                for (int c = 0; c < DeskEngine.CHANNELS; c++) {
+                    engine.type[c] = 0;
+                    engine.patch[c] = c < 512 ? c + 1 : 0;
+                }
+                engine.editCount++;
+                engine.message = "Patched 1 to 1";
+            }
+            default -> { }
+        }
+    }
+
+    public void newShow() {
+        java.util.Arrays.fill(parts, true);
+        CompoundTag blank = new CompoundTag();
+        new DeskEngine().save(blank, true);
+        engine.takeShow(blank, java.util.Set.of(DeskEngine.SHOW_PARTS), false);
+        showName = "";
+        engine.savedEditCount = engine.editCount;
+        engine.message = "New show";
+    }
+
+    /** Starts what a row or dialog asks: for Open / New with unsaved changes the save warning comes first. */
+    private void startFlow(String what, String show, int version) {
+        dialogFor = what;
+        dialogShow = show;
+        dialogVersion = version;
+        if (!what.equals("merge") && dirty()) {
+            fileDialog = "unsaved";
+        } else {
+            nextDialog();
+        }
+    }
+
+    private void nextDialog() {
+        if (dialogFor.equals("new")) {
+            fileDialog = "new";
+        } else {
+            // partial open: every part chosen; merge: none chosen, as on Eos
+            java.util.Arrays.fill(parts, dialogFor.equals("open"));
+            opts = new DeskEngine.ShowOpts();
+            fileDialog = "parts";
+        }
+    }
+
+    /** A tap on the File browser (row index, x across the display). */
+    public void fileTap(int row, double x) {
+        if (!fileDialog.isEmpty()) {
+            dialogTap(row, x);
+            return;
+        }
+        java.util.List<FileRow> rows = fileRows();
+        if (row < 0 || row >= rows.size()) {
+            return;
+        }
+        FileRow fr = rows.get(row);
+        fileSel = row;
+        deleteShow = "";
+        switch (fr.kind()) {
+            case "save" -> {
+                if (showName.isEmpty()) {
+                    engine.labelTarget = "SHOWNAME";
+                    engine.labelBuf = "";
+                } else {
+                    saveShow(showName);
+                }
+            }
+            case "saveas" -> {
+                engine.labelTarget = "SHOWNAME";
+                engine.labelBuf = showName;
+                engine.message = "Save As: type the show name, Enter";
+            }
+            case "open" -> fileOpen = !fileOpen;
+            case "merge" -> fileMerge = !fileMerge;
+            case "show", "mshow" -> {
+                if (fr.expandable() && x < 2.2 + fr.depth() * 1.4) {
+                    fileExpand = fr.expanded() ? "" : fr.show(); // the arrow: the older versions
+                } else {
+                    startFlow(fr.kind().equals("show") ? "open" : "merge", fr.show(), 0);
+                }
+            }
+            case "ver", "mver" -> startFlow(fr.kind().equals("ver") ? "open" : "merge", fr.show(), fr.version());
+            case "new" -> startFlow("new", "", 0);
+            case "hdr" -> {
+                if (fr.text().equals("Record Target Lists")) {
+                    fileTargets = !fileTargets;
+                } else if (fr.text().equals("Clear")) {
+                    fileClear = !fileClear;
+                } else if (fr.text().equals("Setup")) {
+                    fileSetup = !fileSetup;
+                }
+            }
+            case "tlist" -> {
+                // the list opens on monitor 2 in place of the browser window
+                engine.displays.open(1, Integer.parseInt(fr.show()));
+                engine.syncMode();
+            }
+            case "set" -> {
+                engine.setupTap(fr.show());
+                engine.editCount++;
+            }
+            case "clrtargets" -> {
+                // choose the targets to clear, as on Eos (the show-data buttons)
+                dialogFor = "cleartargets";
+                java.util.Arrays.fill(parts, false);
+                fileDialog = "parts";
+            }
+            case "clrshow", "clrpatch", "patch1to1", "clrreset" -> {
+                dialogFor = fr.kind();
+                fileDialog = "confirm";
+            }
+            default -> { }
+        }
+    }
+
+    /** Dialog buttons, laid out on rows of the browser (see DisplayRenderer.fileDialog). */
+    private void dialogTap(int row, double x) {
+        boolean left = x < 17;
+        if (!fileDialog.equals("parts")) {
+            row = row == 5 ? 4 : row == 7 ? 6 : row; // the big buttons span two rows
+        }
+        switch (fileDialog) {
+            case "new" -> {
+                if (row == 4) {
+                    fileDialog = "";
+                    if (left) {
+                        newShow();
+                    }
+                }
+            }
+            case "confirm" -> {
+                if (row == 4) {
+                    fileDialog = "";
+                    if (left) {
+                        clearFunction(dialogFor);
+                    }
+                }
+            }
+            case "unsaved" -> {
+                if (row == 4 && left) {
+                    if (showName.isEmpty()) {
+                        engine.labelTarget = "SHOWNAME";
+                        engine.labelBuf = "";
+                        fileDialog = "";
+                        return;
+                    }
+                    saveShow(showName);
+                    nextDialog();
+                } else if (row == 4) {
+                    engine.labelTarget = "SHOWNAME";
+                    engine.labelBuf = showName;
+                    fileDialog = "";
+                } else if (row == 6 && left) {
+                    nextDialog(); // Continue w/o Saving
+                } else if (row == 6) {
+                    fileDialog = "";
+                }
+            }
+            case "parts" -> {
+                int pi = (row - 3) * 2 + (left ? 0 : 1);
+                if (row >= 3 && row < 3 + (parts.length + 1) / 2 && pi < parts.length && x < 30) {
+                    parts[pi] = !parts[pi];
+                } else if (row == 10 && !dialogFor.equals("cleartargets")) {
+                    // Advanced: Start / End target, Lists (typed on the keyboard display)
+                    engine.labelTarget = "SHOWADV " + (x < 14 ? "start" : x < 28 ? "end" : "lists");
+                    engine.labelBuf = "";
+                    engine.message = "Advanced " + (x < 14 ? "start target" : x < 28 ? "end target" : "cue lists (1 3 5-7)") + ": type it, Enter (empty: no bound)";
+                } else if (row == 11 && dialogFor.equals("merge")) {
+                    if (x < 14) {
+                        opts.mergeChannels = !opts.mergeChannels;
+                    } else if (x < 28) {
+                        opts.patchMerge = !opts.patchMerge;
+                    }
+                } else if (row == 9) {
+                    if (x < 10) {
+                        java.util.Arrays.fill(parts, dialogFor.equals("open")); // Reset
+                    } else if (x < 20) {
+                        java.util.Arrays.fill(parts, false); // Deselect All
+                    } else if (x < 30) {
+                        fileDialog = "";
+                        if (dialogFor.equals("cleartargets")) {
+                            // Clear Targets: the chosen data taken from an empty show
+                            java.util.Set<String> sel = new java.util.HashSet<>();
+                            for (int i = 0; i < parts.length; i++) {
+                                if (parts[i]) {
+                                    sel.add(DeskEngine.SHOW_PARTS[i]);
+                                }
+                            }
+                            CompoundTag blank = new CompoundTag();
+                            new DeskEngine().save(blank, true);
+                            engine.takeShow(blank, sel, false);
+                            engine.editCount++;
+                            engine.message = sel.isEmpty() ? "Nothing cleared" : "Cleared " + String.join(", ", sel);
+                        } else {
+                            takeShow(dialogShow, dialogVersion, dialogFor.equals("merge")); // OK
+                        }
+                    } else {
+                        fileDialog = ""; // Cancel
+                    }
+                }
+            }
+            default -> fileDialog = "";
+        }
+    }
+
+    /** File actions the keys asked for (Save As name typed, [Shift] & [Update], [Delete] / [Enter] in the browser). */
+    private void fileRequests() {
+        String r = engine.fileRequest;
+        if (r.isEmpty()) {
+            return;
+        }
+        engine.fileRequest = "";
+        if (r.startsWith("SAVEAS\t")) {
+            saveShow(r.substring(7));
+            if (dialogFor.equals("new") || dialogFor.equals("open")) {
+                if (!dialogFor.isEmpty() && fileDialog.isEmpty() && !engine.message.startsWith("Error")) {
+                    nextDialog();
+                }
+            }
+        } else if (r.startsWith("ADV\t")) {
+            String[] a = r.split("\t", 3);
+            String v = a.length > 2 ? a[2].trim() : "";
+            try {
+                switch (a[1]) {
+                    case "start" -> opts.start = v.isEmpty() ? 0 : Integer.parseInt(v);
+                    case "end" -> opts.end = v.isEmpty() ? 0 : Integer.parseInt(v);
+                    default -> {
+                        opts.lists.clear();
+                        opts.lists.addAll(DeskEngine.parseNumbers(v));
+                    }
+                }
+                engine.message = "Advanced: " + opts.toText();
+            } catch (NumberFormatException x) {
+                engine.message = "Error: type numbers";
+            }
+        } else if (r.equals("SAVE")) {
+            if (showName.isEmpty()) {
+                engine.labelTarget = "SHOWNAME";
+                engine.labelBuf = "";
+                engine.message = "Save As: type the show name, Enter";
+            } else {
+                saveShow(showName);
+            }
+        } else if (r.equals("DEL")) {
+            java.util.List<FileRow> rows = fileRows();
+            if (fileSel >= 0 && fileSel < rows.size() && (rows.get(fileSel).kind().equals("show") || rows.get(fileSel).kind().equals("ver"))) {
+                deleteShow = rows.get(fileSel).show();
+                deleteVersion = rows.get(fileSel).version();
+                engine.message = "Delete " + deleteShow + (deleteVersion > 0 ? " (older version)" : "") + "? [Enter] confirms";
+            }
+        } else if (r.equals("ENTER") && !deleteShow.isEmpty() && level instanceof ServerLevel sl) {
+            ShowStore.get(sl).delete(deleteShow, deleteVersion);
+            engine.message = "Deleted " + deleteShow;
+            deleteShow = "";
+            fileSel = -1;
+            refreshArchive();
+        } else {
+            deleteShow = "";
         }
     }
 
@@ -187,6 +526,9 @@ public class DeskBlockEntity extends BlockEntity {
 
     /** Saves the change and sends the desk to the players watching it. */
     public void changed() {
+        if (level != null && !level.isClientSide) {
+            fileRequests();
+        }
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -203,6 +545,9 @@ public class DeskBlockEntity extends BlockEntity {
         if (ticks % 40 == 0) {
             scanRig();
         }
+        if (ticks % 2 == 0) {
+            scanPlayers();
+        }
         if (engine.tick() && (ticks % 4 == 0 || !engine.fading() && !engine.fx.active())) {
             changed();
         }
@@ -210,6 +555,29 @@ public class DeskBlockEntity extends BlockEntity {
         if (lastDmx == null || !Arrays.equals(dmx, lastDmx) || ticks % 20 == 0) {
             send(dmx);
         }
+    }
+
+    /** The players are the trackables: their places feed the Focus Points (twenty times a second is plenty to follow a walker). */
+    private void scanPlayers() {
+        if (!(level instanceof ServerLevel sl)) {
+            return;
+        }
+        java.util.List<java.util.UUID> ids = new java.util.ArrayList<>();
+        java.util.List<String> names = new java.util.ArrayList<>();
+        java.util.List<double[]> pos = new java.util.ArrayList<>();
+        for (var pl : sl.players()) {
+            if (pl.isSpectator()) {
+                continue;
+            }
+            ids.add(pl.getUUID());
+            names.add(pl.getGameProfile().getName());
+            pos.add(new double[] {pl.getX(), pl.getY(), pl.getZ()});
+        }
+        var tr = engine.tracking;
+        tr.players(ids, names, pos);
+        tr.deskX = worldPosition.getX() + 0.5;
+        tr.deskY = worldPosition.getY() + 0.5;
+        tr.deskZ = worldPosition.getZ() + 0.5;
     }
 
     private void scanRig() {
@@ -225,13 +593,22 @@ public class DeskBlockEntity extends BlockEntity {
                 if (c instanceof BlockEntity b) {
                     int ch = -1;
                     for (int i = 0; i < DeskEngine.CHANNELS; i++) {
-                        if (engine.patch[i] == Math.max(1, c.getChannelStart())) {
+                        if (engine.patch[i] == DeskEngine.absAddr(engine.universe + 1, Math.max(1, c.getChannelStart()))) {
                             ch = i;
                         }
                     }
                     r.add(b.getBlockPos().getX() - worldPosition.getX());
                     r.add(b.getBlockPos().getZ() - worldPosition.getZ());
                     r.add(ch);
+                    if (ch >= 0) {
+                        // where the fixture hangs and which way it faces (Pan 0): for the Focus Points
+                        float yaw = 0;
+                        var st = b.getBlockState();
+                        if (st.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+                            yaw = st.getValue(BlockStateProperties.HORIZONTAL_FACING).toYRot();
+                        }
+                        engine.tracking.fixture[ch] = new double[] {b.getBlockPos().getX() + 0.5, b.getBlockPos().getY() + 0.5, b.getBlockPos().getZ() + 0.5, yaw};
+                    }
                 }
             }
         }
@@ -250,11 +627,24 @@ public class DeskBlockEntity extends BlockEntity {
         }
         DMXNetworkData data = DMXNetworkData.getInstance(sl.getServer().overworld());
         DMXNetwork net = data == null ? null : data.getNetwork(networkId);
-        // Theatrical returns null for a universe nothing is patched on
-        java.util.Collection<dev.imabad.theatrical.api.dmx.DMXConsumer> consumers = net == null ? null : net.getConsumers(engine.universe);
-        if (consumers != null) {
-            for (var c : java.util.List.copyOf(consumers)) {
-                c.consume(dmx);
+        if (net == null) {
+            return;
+        }
+        // one frame per universe; Theatrical returns null for a universe nothing is patched on
+        boolean[] active = engine.activeUniverses();
+        for (int u = 0; u < DeskEngine.UNIVERSES; u++) {
+            // only the universes this desk patches (and one more frame after the last channel left)
+            boolean was = sentUni[u];
+            sentUni[u] = active[u];
+            if (!active[u] && !was) {
+                continue;
+            }
+            java.util.Collection<dev.imabad.theatrical.api.dmx.DMXConsumer> consumers = net.getConsumers(u);
+            if (consumers != null) {
+                byte[] frame = java.util.Arrays.copyOfRange(dmx, u * 512, u * 512 + 512);
+                for (var c : java.util.List.copyOf(consumers)) {
+                    c.consume(frame);
+                }
             }
         }
     }
@@ -271,12 +661,23 @@ public class DeskBlockEntity extends BlockEntity {
         tag.putIntArray("tkPage", tkPage);
         tag.putIntArray("rig", rig);
         tag.putInt("consumers", consumers);
-        if (showNames[0] == null) {
-            refreshShows();
+        // the archive belongs to the world: every desk shows what any desk saved
+        refreshArchive();
+        CompoundTag ar = new CompoundTag();
+        archive.forEach((n, v) -> {
+            net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+            v.forEach(ts -> l.add(net.minecraft.nbt.StringTag.valueOf(ts)));
+            ar.put(n, l);
+        });
+        tag.put("archive", ar);
+        tag.putString("showName", showName);
+        tag.putString("fileUi", (fileOpen ? "1" : "0") + (fileMerge ? "1" : "0") + (fileClear ? "1" : "0") + (fileSetup ? "1" : "0") + "\t" + fileExpand + "\t" + fileSel + "\t" + fileDialog + "\t"
+                + dialogFor + "\t" + dialogShow + "\t" + dialogVersion + "\t" + deleteShow + "\t" + opts.toText());
+        byte[] pb = new byte[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            pb[i] = (byte) (parts[i] ? 1 : 0);
         }
-        for (int i = 0; i < ShowStore.SLOTS; i++) {
-            tag.putString("show" + i, showNames[i] == null ? "" : showNames[i]);
-        }
+        tag.putByteArray("fileParts", pb);
         tag.putBoolean("netOpen", netOpen);
         net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
         for (int i = 0; i < netIds.size(); i++) {
@@ -303,8 +704,36 @@ public class DeskBlockEntity extends BlockEntity {
         System.arraycopy(tp, 0, tkPage, 0, Math.min(tp.length, tkPage.length));
         rig = tag.getIntArray("rig");
         consumers = tag.getInt("consumers");
-        for (int i = 0; i < ShowStore.SLOTS; i++) {
-            showNames[i] = tag.getString("show" + i);
+        archive.clear();
+        CompoundTag ar = tag.getCompound("archive");
+        for (String n : ar.getAllKeys()) {
+            java.util.List<String> v = new java.util.ArrayList<>();
+            for (net.minecraft.nbt.Tag t : ar.getList(n, net.minecraft.nbt.Tag.TAG_STRING)) {
+                v.add(t.getAsString());
+            }
+            archive.put(n, v);
+        }
+        showName = tag.getString("showName");
+        String[] ui = tag.getString("fileUi").split("\t", -1);
+        if (ui.length == 9) {
+            opts = DeskEngine.ShowOpts.fromText(ui[8]);
+        }
+        if (ui.length >= 8) {
+            fileOpen = ui[0].charAt(0) == '1';
+            fileMerge = ui[0].charAt(1) == '1';
+            fileClear = ui[0].length() > 2 && ui[0].charAt(2) == '1';
+            fileSetup = ui[0].length() > 3 && ui[0].charAt(3) == '1';
+            fileExpand = ui[1];
+            fileSel = Integer.parseInt(ui[2]);
+            fileDialog = ui[3];
+            dialogFor = ui[4];
+            dialogShow = ui[5];
+            dialogVersion = Integer.parseInt(ui[6]);
+            deleteShow = ui[7];
+        }
+        byte[] pb = tag.getByteArray("fileParts");
+        for (int i = 0; i < parts.length && i < pb.length; i++) {
+            parts[i] = pb[i] != 0;
         }
         netOpen = tag.getBoolean("netOpen");
         netIds.clear();
