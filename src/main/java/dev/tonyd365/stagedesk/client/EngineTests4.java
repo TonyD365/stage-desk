@@ -39,6 +39,23 @@ final class EngineTests4 {
         e.patch[6] = 0;
         fk(e, "7 AT 5 0 SLASH 1 ENTER");
         expect("P13 universe 50 patches", e.patch[6] == DeskEngine.absAddr(50, 1));
+        // Color Picker: a press outside the chosen gamut triangle clamps to its edge; inside stays
+        double[][] tri = dev.tonyd365.stagedesk.desk.ColorPicker.GAMUT_XY[1];
+        double[] cin = dev.tonyd365.stagedesk.desk.ColorPicker.clampToGamut(tri, 0.31, 0.33);
+        double[] cout = dev.tonyd365.stagedesk.desk.ColorPicker.clampToGamut(tri, 0.8, 0.9);
+        double[] cclamp = dev.tonyd365.stagedesk.desk.ColorPicker.clampToGamut(tri, cout[0], cout[1]);
+        expect("Color Picker: inside the gamut stays, outside clamps to the edge", cin[0] == 0.31 && cin[1] == 0.33
+                && Math.abs(cout[0] - 0.8) + Math.abs(cout[1] - 0.9) > 0.05 && Math.abs(cclamp[0] - cout[0]) < 1e-9);
+        // Eos: [Query] {Unpatched} [Delete] [Enter] [Enter] in Patch
+        DeskEngine q = new DeskEngine();
+        q.patchMode = true;
+        q.patch[19] = 0;
+        q.type[19] = 1;
+        q.patch[20] = 0;
+        fk(q, "QUERY UNPATCH ENTER");
+        expect("Query Unpatched selects the existing channels without an address", Arrays.equals(q.selection, new int[] {19}));
+        fk(q, "CLR CLR QUERY UNPATCH DEL ENTER ENTER");
+        expect("Query Unpatched Delete Enter Enter resets them", q.type[19] == 0 && q.patch[19] == 0);
         CompoundTag tag = new CompoundTag();
         DeskEngine old = new DeskEngine();
         old.universe = 2;
@@ -126,7 +143,10 @@ final class EngineTests4 {
         fk(e, "EFFECT 5 0 ENTER");
         expect("F2 Effect 50 creates an effect", e.fx.effects.containsKey(50));
         fk(e, "EFFECT 5 0 BPM 1 2 0 ENTER");
-        expect("F8 BPM 120 sets a 0.5 s cycle", e.fx.effects.get(50).cycle == 5);
+        expect("BPM on a relative effect is refused (Eos: step-based and absolute only)", e.fx.effects.get(50).bpm == 0 && e.fx.effects.get(50).cycle != 5);
+        e.fx.effects.get(50).type = dev.tonyd365.stagedesk.desk.Effects.ABSOLUTE;
+        fk(e, "CLR CLR EFFECT 5 0 BPM 1 2 0 ENTER");
+        expect("F8 BPM 120 sets a 0.5 s cycle", e.fx.effects.get(50).cycle == 5 && e.fx.effects.get(50).bpm == 120);
         fk(e, "EFFECT 5 0 COPY 5 1 ENTER");
         expect("F11 Effect Copy To", e.fx.effects.containsKey(51));
         fk(e, "DEL EFFECT 9 0 1 ENTER ENTER");

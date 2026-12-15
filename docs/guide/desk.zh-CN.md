@@ -23,10 +23,11 @@ SD-1 宽四格、深两格,两块显示器立在台面后方的支架上。本�
   | 控件 | 按住右键时 |
   | --- | --- |
   | 推子(台面和 Faders 显示页)、Master A 和 B、电平轮、编码器 | 每次重复都会生效,所以可以按住并沿推子移动准星来拖动。电平轮和编码器每次重复都会再走一步。 |
+  | Pan/Tilt 面板、颜色图和 ML 滑块(Shift + 右键的屏幕视图中) | 拖动:按住右键并在控件上移动;数值跟随指针变化。 |
   | 按键、Select、Bump、Go、Stop/Back、推子选择旋钮、网络下拉菜单、标签页、列表行、softkey | 不会重复。对同一控件,在上一次尝试后 6 tick(按每秒 20 tick 为 0.3 秒)内的重复会被忽略,所以按住只会按一次。松开后再按,或移到别的控件上,才会再次生效。 |
   | 通道图块(Live Table、Pixel Map Preview、Layout Sheet) | 按住右键并在图块间移动(每次重复都在上一次的 6 tick 内),从起点到当前位置的图块会成为一个范围:命令行变为 `Chan a Thru b`。 |
 
-- **鼠标滚轮。** 瞄准某些控件滚动滚轮会改变它们(见下面各控件)。只有下面写到的控件会响应滚轮。
+- **鼠标滚轮。** 瞄准某些控件滚动滚轮会改变它们(见下面各控件)。只有下面写到的控件会响应滚轮。显示器上的列表也可以用滚轮滚动(见[显示页面](displays.zh-CN.md))。
 - **缩放。** 看着控台按住鼠标中键,视角会拉近;松开后慢慢恢复。
 - **点击声。** 每次被接受的按下都会播放轻微的按键声。
 - **准星读数。** 瞄准一个控件时,准星下方会出现金色读数,写明它的名称,以及(推子和轮子)它的数值。各控件的文字见下文,汇总见[准星读数](#crosshair-readouts)。
@@ -48,7 +49,7 @@ SD-1 宽四格、深两格,两块显示器立在台面后方的支架上。本�
 | 右键 | 把电平设为你瞄准的轨道位置(限制在 0-100,轨道两端外各留一点余量)。按住并移动可拖动。 |
 | 滚轮 | 每格 5 %。 |
 | Channels 档位 | 推子是单个通道的直接手动电平(见下表)。它与该通道的其他电平取最大值。 |
-| Faders 档位 | 推子是子推子 `n`。子推子默认是叠加式;Fader Config 可以把它设为抑制式,这时它会把其通道限制在推子电平以内。 |
+| Faders 档位 | 推子是子推子 `n`。子推子默认是叠加式;Fader Config 可以把它设为抑制式,这时它会把其通道限制在推子电平以内。在 Sub List 里还可以给子推子指定推子类型:Effect Rate、Effect Size、Rate Master(50 % = Cue 自己的时间,100 % 两倍速,0 % 停住;作用于所有 Cue 列表)或 Effect Master(同时控制速率和大小)。电平由命令、宏或 Sneak(不是手)设定的子推子,其 bump 指示灯会闪烁,直到动一下推子为止(S9)。 |
 | 读数 | Channels 档位:`Fader 3 (Chan 43): 75%`。Faders 档位:`Fader 3: 75%`(数字是子推子编号)。 |
 | 视觉 | 推子帽的位置就是电平。该推子的 bump 开启时,推子帽停在 100。 |
 
@@ -204,7 +205,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 | `Delete` | 删除 cue、group、sub 或调色板(输入要删的对象,再按 `Enter`)。 |
 | `Path` | `Cue n Path 0`(直接穿过 RGB)或 `Path 1`(绕色相环)。 |
 | `Effect` | `Effect n Enter` 在选区上运行效果 `n`;`Effect n Out Enter` 停止它。 |
-| `Query` | `Query ... Enter` 按内容选择通道(例如 `Query Full`)。 |
+| `Query` | `Query ... Enter` 按内容选择通道(例如 `Query Full`)。`Less Than` / `Greater Than` 含等于。在 Patch 里,`Query Unpatched` 选出没有地址的通道(`Query Unpatched Delete Enter Enter` 删除它们)。 |
 | `Copy To` | 复制通道、cue、group 或调色板。 |
 | `Recall From` | `Recall From Cue 5 Enter` 把某个 cue 的电平载入选区的 programmer。 |
 | `Go To Cue` | 在命令行上开始 `Cue`(等同于 `Cue`)。 |
@@ -254,7 +255,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 | Softkey | 作用 |
 | --- | --- |
 | Patch | 与 `Address Patch` 键相同。 |
-| High | 切换 Highlight(选区到 Highlight 电平,Setup 默认 100 %;Next / Last 列表的其余通道在 Lowlight 预设,Setup 默认 15 %)。 |
+| High | 切换 Highlight(选区到 Highlight 电平,Setup 默认 100 %;Next / Last 列表的其余通道在 Lowlight 预设,Setup 默认无;Setup 还有 Highlight Rem Dim,作用于未选中的通道)。在 Highlight 中再按一次即退出,不用按 Enter。 |
 | Release | 仅 Blind:把选中通道的数据从 Blind 的 cue 或目标里移除(Live 里:`Error: Release is a Blind function`)。 |
 | Home | `1 Home Enter` 让参数归位(不动强度)。 |
 | Univ-, Univ+ | 选择 DMX universe(1-64)。Patch 和 Output Viewer 显示页随之变化。 |
@@ -340,7 +341,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 
 ## Grand Master 与 Blackout
 
-它们不在台面上。Blackout 是第 2 页的 softkey(印作 `B.O.`)和 Virtual Keyboard 上的 `BO` 键;Grand Master 在 Virtual Keyboard 上有 `GM +` 和 `GM -`。
+它们不在台面上。Blackout 是第 2 页的 softkey(印作 `B.O.`)(Virtual Keyboard 照搬 Eos,没有 `BO` 键);Grand Master 是台面上的推子。
 
 | 控件 | 作用 |
 | --- | --- |
@@ -376,11 +377,10 @@ PSD 的底部一行显示 Grand Master(`GM 100%`),以及红色的 `BLACKOUT`。
 | 网络条、网络行 | `DMX network: <名称>`、`Use network: <名称>` |
 | Channels 图块 | `Chan 3: 75`(输出电平) |
 | PSD 的 cue 行 | `Cue 2`(它的编号) |
-| 标签页、其关闭标记、`+` | `Tab: <名称>`、`Close tab`、`Displays / Controls` |
+| 标签页、其关闭标记、`+` | `Tab: <名称>`、`Close tab`、`Home: Workspace Layout Menu` |
 | softkey | `Softkey: <名称>` |
 | Displays 浏览器中的条目 | `Patch [Tab 12]` 等 |
 | ML Controls 的页按钮、编码器 | `Encoder page: Color`、`Red: 100%` |
-| Auto Patch 按钮 | `Auto Patch from the DMX network` |
 | 列表行或空列表 | `List (scroll to move)` |
 
 隐藏 HUD(F1)时,读数也会隐藏。
