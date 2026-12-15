@@ -301,6 +301,8 @@ every fixture with a zoom an **Iris**: when the fixture has no such DMX channel 
 it itself: Strobe flashes the intensity (1-10 a second), Iris narrows the zoom. The library's **Spot 14ch** and
 **Wash 9ch** send every parameter on DMX.
 
+**Theatrical: Extra Lights:** the library has the Extra Lights *Mac VIP* in its 10ch - Extended mode (`Theatrical Extra Lights Mac VIP (10ch Extended)`): intensity, red, green, blue, zoom, pan, tilt, then three spare channels. Patch it 10 addresses apart and set the same mode on the light's own screen. (Its 7ch mode is the library's *Moving Light*.)
+
 **Tap:**
 
 | Where | Does |

@@ -260,6 +260,8 @@ Quick Access:见 [Quick Access](#quick-access)。
 
 和 Eos 一样,*Focus* 指 pan 和 tilt;光束大小叫 *Zoom*。有亮度的灯都有 **Strobe**,有 Zoom 的灯都有 **Iris**:灯本身没有这个 DMX 通道时(Theatrical 的灯),控台自己做:Strobe 让亮度闪(每秒 1-10 次),Iris 把 Zoom 收窄。灯库里的 **Spot 14ch** 和 **Wash 9ch** 把所有参数都从 DMX 发出去。
 
+**Theatrical: Extra Lights:** 灯库里有 Extra Lights 的 *Mac VIP* 10ch - Extended 模式(`Theatrical Extra Lights Mac VIP (10ch Extended)`):亮度、红、绿、蓝、Zoom、Pan、Tilt,再加三个备用通道。Patch 时地址间隔 10,并在灯自己的设置里选同一模式。(它的 7ch 模式就是灯库里的 *Moving Light*。)
+
 **点击:**
 
 | 位置 | 作用 |
