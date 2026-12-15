@@ -72,6 +72,8 @@ public final class WebMirror {
     private static List<Object> lastKey;
     private static long lastAt;
     private static boolean force;
+    /** When the page last sent a click or drag step: for the next half second the frames follow without the 50 ms wait. */
+    private static volatile long hitAt;
     private static int clientsSeen, pings;
 
     /** The page's address, with the session token ("" while the server is not running). */
@@ -209,7 +211,7 @@ public final class WebMirror {
         }
         long now = System.currentTimeMillis();
         List<Object> key = List.of(System.identityHashCode(be), be.version, CommandTyping.word(be), be.getLevel() == null ? 0 : be.getLevel().getDayTime() / 17);
-        if (!force && (key.equals(lastKey) || now - lastAt < 50)) {
+        if (!force && (key.equals(lastKey) || now - lastAt < (now - hitAt < 500 ? 10 : 50))) {
             return;
         }
         force = false;
@@ -327,6 +329,7 @@ public final class WebMirror {
         if (be == null) {
             return "{\"ok\":false}";
         }
+        hitAt = System.currentTimeMillis();
         int part = Integer.parseInt(f.get("p")), action = Integer.parseInt(f.get("a"));
         double x = Double.parseDouble(f.get("x")), y = Double.parseDouble(f.get("y"));
         DeskLayout.Hit h = DeskBlock.webHit(be, part, x, y);

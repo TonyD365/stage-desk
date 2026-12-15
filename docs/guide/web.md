@@ -32,7 +32,7 @@ on your client (inside your view distance); otherwise it says so.
 | --- | --- |
 | Left-click | Same as a right-click in game: press a key, tap a tab, select a row. |
 | Right-click | The same as a right-click with the mouse in the screen view (for example the tab menu). |
-| Hold and drag | Faders, the master pair, the level wheel, colour charts and pads follow the pointer. |
+| Hold and drag | Faders, the master pair, the level wheel, colour charts and pads follow the pointer. Faders and the master pair move with the pointer at once, without waiting for the game. |
 | Mouse wheel | Scrolls lists and turns faders, encoders and the level wheel. |
 | Keyboard | After you click the command line on monitor 1, type words as in game ([Command line](commands.md#typing-with-the-computer-keyboard)): `Space` sends a word, `Enter` ends the command, `Backspace` clears, `Esc` stops. |
 
