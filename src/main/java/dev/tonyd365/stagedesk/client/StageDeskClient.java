@@ -21,6 +21,8 @@ public final class StageDeskClient {
         // Culling.frame and Baked.frame run from LevelRendererMixin, after the frame's view is set up
         ReloadListenerRegistry.register(PackType.CLIENT_RESOURCES, (ResourceManagerReloadListener) (ResourceManager m) -> Baked.reload(),
                 StageDesk.id("panels"));
+        WebMirror.start();
+        ClientTickEvent.CLIENT_POST.register(WebMirror::tick);
         SelfTest.register();
     }
 

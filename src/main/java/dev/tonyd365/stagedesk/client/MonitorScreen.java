@@ -27,10 +27,38 @@ public class MonitorScreen extends Screen {
                 return true;
             }
             CommandTyping.stop();
+            dragKind = button == 0 ? MonitorView.kind(nx(x), ny(y)) : "";
+            dragFlag = button == 0 && MonitorView.drags(nx(x), ny(y));
             MonitorView.send(nx(x), ny(y), 0, button == 1);
             return true;
         }
         return super.mouseClicked(x, y, button);
+    }
+
+    /** The control a left press started on; pads and charts follow the pointer while the button is held. */
+    private String dragKind = "";
+    /** The control under the press is marked DRAG in its tab's box tree. */
+    private boolean dragFlag;
+    private long lastDrag;
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (button == 0 && dragFlag) {
+            long now = System.currentTimeMillis();
+            if (now - lastDrag >= 40 && MonitorView.kind(nx(x), ny(y)).equals(dragKind)) {
+                lastDrag = now;
+                MonitorView.send(nx(x), ny(y), 0, false);
+            }
+            return true;
+        }
+        return super.mouseDragged(x, y, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        dragKind = "";
+        dragFlag = false;
+        return super.mouseReleased(x, y, button);
     }
 
     @Override
@@ -60,9 +88,15 @@ public class MonitorScreen extends Screen {
         String hover = MonitorView.hover(nx(mx), ny(my));
         String hint = CommandTyping.active() ? "Typing: words + Space, Enter ends, Esc stops" : "Esc";
         g.drawString(font, hint, width - font.width(hint) - 6, 6, 0x80FFFFFF);
-        if (!hover.isEmpty()) {
+        if (hover != null && !hover.isEmpty()) {
             g.drawString(font, hover, 6, height - 14, 0xFFF0A030);
         }
+    }
+
+    @Override
+    public void resize(net.minecraft.client.Minecraft mc, int w, int h) {
+        super.resize(mc, w, h);
+        MonitorView.refit();
     }
 
     @Override
