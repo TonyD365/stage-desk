@@ -1,9 +1,20 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 (2026-12-15)
+
+A bigger update: StageDesk runs on Minecraft 1.19.2 too, the fixture library can be extended with files, and the Patch display has a fixture picker.
 
 ### New
 - **Minecraft 1.19.2:** StageDesk now runs on Minecraft 1.19.2 as well, on Fabric and on Forge (jars `+mc1.19.2`). Theatrical for 1.19.2 is an early Theatrical (1.0.0-alpha.3) without DMX networks: the desk shows one network, **Theatrical**, and only universe 1 reaches the fixtures (its moving light). On 1.19.2 the desk draws without Sodium's fast vertex path (Sodium 0.4 has none). 1.20.1 is unchanged.
+
+### Fixture library
+- Fixture profiles: the fixture library can be extended with JSON files in `config/stagedesk/fixtures`, or by a mod, with no code change (docs/guide/fixture-profiles.md). Slots can be spare and can be 16-bit (fine byte). Invalid files are logged and skipped.
+- Saved shows keep a channel's fixture type by a stable id (maker|model|mode) as well as its list position, so changes to the library do not change existing shows; a type that is no longer loaded becomes a Dimmer with a message. Old shows load as before.
+- Fixture profiles read as a resource pack (`assets/<namespace>/stagedesk/fixtures`, `.../textures/stagedesk/gobos`): from `config/stagedesk/packs` (server and client), from the client's resource packs (re-read on F3+T, channels keep their fixtures) and from mod jars. The server must have the same pack as the players.
+- Gobo wheels in profiles: named positions with a picture each (a 16 x 16 bitmap), shown as pictures on the ML Controls Image tool and as names where the gobo value is shown.
+- Library: profiles for Theatrical: Extra Lights (Mac VIP 7ch and 10ch, the 29ch Profile 16bit gobo heads), and a ready pack `fixture-packs/theatrical-extra-lights` (the gobo heads with each light's real wheel and the mod's own gobo pictures, MIT, see its NOTICE), built to a zip by `fixture-packs/build.py` (the zip is committed next to the folder and CI checks it is current), published on the website and attached to releases. Not yet tried with a real Extra Lights block.
+- Patch: tapping a channel's Type cell opens a fixture type picker (a scrolling list of the whole library, current type highlighted) instead of cycling to the next type.
+- Patch: changing a channel's type (picker or `Type` on the command line) never unpatches other channels any more; an overlap is only reported in the message and marked `!`.
 
 ## 2.0.2 (2026-12-15)
 
@@ -22,16 +33,6 @@ A small update: two fixes for the desk, a smoother web mirror, and a picker in P
 - **Patch fixture picker:** tap a channel's Type cell to open a list and pick the fixture type, instead of cycling through every type.
 - **Web mirror:** faders, master and rate follow the pointer at once while you drag them, drags send one request at a time, and the page is refreshed faster after a click.
 - **Handbook:** the Theatrical: StageDesk Handbook (167 pages, PDF) is on the website and its source is in `docs/handbook`.
-
-## Unreleased
-
-- Fixture profiles: the fixture library can be extended with JSON files in `config/stagedesk/fixtures`, or by a mod, with no code change (docs/guide/fixture-profiles.md). Slots can be spare and can be 16-bit (fine byte). Invalid files are logged and skipped.
-- Saved shows keep a channel's fixture type by a stable id (maker|model|mode) as well as its list position, so changes to the library do not change existing shows; a type that is no longer loaded becomes a Dimmer with a message. Old shows load as before.
-- Fixture profiles read as a resource pack (`assets/<namespace>/stagedesk/fixtures`, `.../textures/stagedesk/gobos`): from `config/stagedesk/packs` (server and client), from the client's resource packs (re-read on F3+T, channels keep their fixtures) and from mod jars. The server must have the same pack as the players.
-- Gobo wheels in profiles: named positions with a picture each (a 16 x 16 bitmap), shown as pictures on the ML Controls Image tool and as names where the gobo value is shown.
-- Library: profiles for Theatrical: Extra Lights (Mac VIP 7ch and 10ch, the 29ch Profile 16bit gobo heads), and a ready pack `fixture-packs/theatrical-extra-lights` (the gobo heads with each light's real wheel and the mod's own gobo pictures, MIT, see its NOTICE), built to a zip by `fixture-packs/build.py` (the zip is committed next to the folder and CI checks it is current), published on the website and attached to releases. Not yet tried with a real Extra Lights block.
-- Patch: tapping a channel's Type cell opens a fixture type picker (a scrolling list of the whole library, current type highlighted) instead of cycling to the next type.
-- Patch: changing a channel's type (picker or `Type` on the command line) never unpatches other channels any more; an overlap is only reported in the message and marked `!`.
 
 ## 2.0.0 (2026-12-14)
 
