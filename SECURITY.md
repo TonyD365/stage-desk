@@ -3,7 +3,8 @@
 ## Reporting a problem
 
 **Please do not open a public issue for a security problem.** Report it privately: open the
-repository's **Security** tab and choose **Report a vulnerability**.
+repository's **Security** tab and choose **Report a vulnerability**, or go straight to
+<https://github.com/TonyD365/theatrical-stagedesk/security/advisories/new>.
 
 Say what the problem is, how to reproduce it and which version you used. You will get an
 answer within a week. Please give a reasonable time to fix it before telling anyone else.
