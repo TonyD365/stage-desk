@@ -1827,7 +1827,7 @@ public final class DeskEngine {
             }
             case 4 -> {
                 r.add("Type: " + ft.name());
-                r.add(patch[ch] > 0 ? "Address: " + addrStr(patch[ch]) + " to " + addrStr(patch[ch] + ft.slots().length - 1) + "   Footprint " + ft.slots().length : "Unpatched");
+                r.add(patch[ch] > 0 ? "Address: " + addrStr(patch[ch]) + " to " + addrStr(patch[ch] + ft.slots().length - 1) : "Unpatched");
                 var parts = chParts.get(ch);
                 if (parts != null) {
                     parts.forEach((pn, v) -> r.add("Part " + pn + ": " + LIBRARY.get(v[0]).name() + (v[1] > 0 ? "  address " + addrStr(v[1]) : "  unpatched")));
@@ -1845,7 +1845,6 @@ public final class DeskEngine {
                     }
                 }
                 r.add(sb.toString().trim());
-                r.add("Footprint: " + ft.slots().length + " address" + (ft.slots().length == 1 ? "" : "es"));
             }
             case 6 -> {
                 r.add("Tap an action to apply it to the selection");
@@ -1872,8 +1871,7 @@ public final class DeskEngine {
                     r.add(addrStr(patch[ch] + i) + "  " + Byte.toUnsignedInt(d[patch[ch] + i - 1]));
                 }
             }
-            case "ADDRESS" -> r.add(patch[ch] > 0 ? "Address " + addrStr(patch[ch]) + " to " + addrStr(patch[ch] + ft.slots().length - 1)
-                    + "   Footprint " + ft.slots().length : "Unpatched");
+            case "ADDRESS" -> r.add(patch[ch] > 0 ? "Address " + addrStr(patch[ch]) + " to " + addrStr(patch[ch] + ft.slots().length - 1) : "Unpatched");
             case "PARK" -> {
                 r.add(parked[ch] >= 0 ? "Intensity parked at " + parked[ch] + "%" : parkScale[ch] >= 0 ? "Intensity scaled to " + parkScale[ch] + "%" : "Intensity not parked");
                 for (int q = 0; q < NP; q++) {
