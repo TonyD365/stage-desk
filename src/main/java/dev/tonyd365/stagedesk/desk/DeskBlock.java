@@ -389,6 +389,7 @@ public class DeskBlock extends BaseEntityBlock {
                     e.moveSubFader(e.faderSub(h.index()), e.subLevel[e.faderSub(h.index())] + 5 * dir);
                 }
             }
+            case "tpick", "tpscroll", "tpclose" -> e.pickScroll(-dir * 3);
             case "fswitch" -> e.faderMode = Math.floorMod(e.faderMode + dir, 5);
             case "xpage" -> be.xPage = Math.floorMod(be.xPage + dir, DeskEngine.FADERS / SdxLayout.FADERS);
             case "fscroll" -> {
@@ -743,6 +744,9 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case "menu" -> e.menuPick(h.key());
+            case "tpick" -> e.pickType(h.index());
+            case "tpscroll" -> e.pickScroll((int) h.value() * (DeskEngine.PICK_ROWS - 1));
+            case "tpclose" -> e.pickMon = -1;
             case "menuclose" -> {
                 e.menuMon = -1;
                 e.menuSub = false;
@@ -753,18 +757,11 @@ public class DeskBlock extends BaseEntityBlock {
                         && e.patchRowChannel(row) >= 0) {
                     int[] pa = e.patchByAddress ? e.partAt(e.universe * 512 + row + 1) : null;
                     if (pa != null) {
-                        // a part's address: that part's type
-                        int[] v = e.chParts.get(pa[0]).get(pa[1]);
-                        v[0] = (v[0] + 1) % DeskEngine.LIBRARY.size();
-                        e.message = "Chan " + (pa[0] + 1) + " part " + pa[1] + ": " + DeskEngine.LIBRARY.get(v[0]).name();
-                        be.changed();
+                        // a part's address: pick that part's type
+                        e.openTypePick(m, pa[0], pa[1]);
                         return;
                     }
-                    row = e.patchRowChannel(row);
-                    e.type[row] = (e.type[row] + 1) % DeskEngine.LIBRARY.size();
-                    int cleared = e.clearOverlaps(row);
-                    e.message = "Chan " + (row + 1) + ": " + e.fixture(row).name()
-                        + (cleared > 0 ? " (" + cleared + " overlapping channel" + (cleared == 1 ? "" : "s") + " unpatched)" : "");
+                    e.openTypePick(m, e.patchRowChannel(row), 0);
                 } else if (e.displays.current(m) == Displays.FILE) {
                     be.fileTap(row, h.value());
                 } else if (e.displays.current(m) == Displays.HISTORY) {

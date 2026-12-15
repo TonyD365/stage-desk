@@ -387,7 +387,7 @@ changes, with the hint `Patch: Chan n @ address Enter`. `Live` leaves patch mode
 
 | Where | Does |
 | --- | --- |
-| The Type column (`drow`, about x 10-22) | Cycles the channel's fixture type: Dimmer, LED Fresnel, LED Panel, Moving Light, Moving Wash, Spot 8ch, RGB 3ch, Dimmer + RGB 4ch, RGB + Dimmer 4ch, Moving Head 5ch. The message is `Chan n: <type>`. |
+| The Type column (`drow`, about x 10-22) | The Type column (`drow`, about x 10-22) | Opens the **fixture type picker** over the display: every fixture in the library (Dimmer, LED Fresnel, LED Panel, Moving Light, Moving Wash, Spot 8ch, RGB 3ch, ...) with its channel count, the current type highlighted. Tap an entry to set it (the message is `Chan n: <type>`; a type that overlaps neighbours leaves their addresses alone and the message says how many it overlaps; the Output column shows `!` on the overlapping addresses), `Close` or a tap outside to leave it unchanged. A long list has a scroll bar on the right (tap above or below the thumb to page, or use the wheel). In Patch by Address, tapping a part's address picks that part's type. `Chan n Type m Enter` on the command line still works. |
 | Any other part of a row | Selects that channel and adds it to the command line. |
 
 See [Getting started](getting-started.md#5-patch).

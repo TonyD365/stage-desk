@@ -333,7 +333,7 @@ Quick Access:见 [Quick Access](#quick-access)。
 
 | 位置 | 作用 |
 | --- | --- |
-| Type 列(`drow`,约 x 10-22) | 循环切换该通道的灯具类型:Dimmer、LED Fresnel、LED Panel、Moving Light、Moving Wash、Spot 8ch、RGB 3ch、Dimmer + RGB 4ch、RGB + Dimmer 4ch、Moving Head 5ch。消息为 `Chan n: <类型>`。 |
+| Type 列(`drow`,约 x 10-22) | 在显示器上打开**灯具类型选择框**:列出灯具库里的每种灯具(Dimmer、LED Fresnel、LED Panel、Moving Light、Moving Wash、Spot 8ch、RGB 3ch 等)和通道数,当前类型高亮。点一项即设置(消息为 `Chan n: <类型>`;类型与相邻通道重叠时不会改动它们的地址,只在消息里提示重叠了几个通道;重叠的地址在 Output 列前带 `!`),点 `Close` 或框外则不改动。列表较长时右侧有滚动条(点滑块上方或下方翻页,也可用滚轮)。按地址排列的 Patch 里点某个 part 的地址,选的是该 part 的类型。命令行的 `Chan n Type m Enter` 照旧可用。 |
 | 一行的其他位置 | 选中该通道并把它加入命令行。 |
 
 参见[快速上手](getting-started.zh-CN.md#5-patch)。

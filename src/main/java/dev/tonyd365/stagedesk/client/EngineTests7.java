@@ -35,6 +35,7 @@ final class EngineTests7 {
         gels();
         faderSnapshot();
         batch6();
+        typePicker();
     }
 
     private static void faderSnapshot() {
@@ -388,5 +389,55 @@ final class EngineTests7 {
         fk(e, "1 AT 6 0 ENTER 2 AT 6 0 ENTER 3 AT 6 0 ENTER REMDIM ENTER");
         expect("B6-4 Rem Dim as a preset: channel 1 (in it) dims to 20, channel 2 (not in it) is not affected [" + Math.round(e.base(0)) + "|" + Math.round(e.base(1)) + "|" + e.message + "]",
                 Math.round(e.base(0)) == 20 && Math.round(e.base(1)) == 60 && Math.round(e.base(2)) == 60);
+    }
+
+    /** Patch type picker: tap opens a list, a tap on an entry sets it and clears overlaps, outside closes, the list scrolls. */
+    private static void typePicker() {
+        DeskEngine e = new DeskEngine();
+        int n = DeskEngine.LIBRARY.size();
+        e.openTypePick(0, 4, 0);
+        expect("PK-1 the picker opens on the channel, the current type in view", e.pickMon == 0 && e.pickCh == 4 && e.pickCurrent() == e.type[4]);
+        double rows0 = DeskLayout.PK_TOP - DeskLayout.PK_HEAD;
+        var h = DeskLayout.screen(DeskLayout.monitorU0(0) + 20, rows0 - 0.5 * DeskLayout.PK_ROW, e);
+        expect("PK-2 the first row hits its library entry [" + (h == null ? "null" : h.kind() + h.index()) + "]", h != null && h.kind().equals("tpick") && h.index() == e.pickFirst);
+        int pick = Math.min(3, n - 1);
+        e.pickType(pick);
+        expect("PK-3 picking sets the type, closes the picker and says so", e.type[4] == pick && e.pickMon < 0 && e.message.startsWith("Chan 5: " + DeskEngine.LIBRARY.get(pick).name()));
+        e.openTypePick(1, 4, 0);
+        var out = DeskLayout.screen(DeskLayout.monitorU0(1) + 1, 10, e);
+        expect("PK-4 a tap outside closes", out != null && out.kind().equals("tpclose"));
+        e.pickScroll(1000);
+        expect("PK-5 scrolling stops at the end", e.pickFirst == Math.max(0, n - DeskEngine.PICK_ROWS));
+        e.pickScroll(-1000);
+        expect("PK-6 scrolling stops at the top", e.pickFirst == 0);
+        CompoundTag t = new CompoundTag();
+        e.save(t, true);
+        DeskEngine f = new DeskEngine();
+        f.load(t);
+        expect("PK-7 the open picker travels with the saved state", f.pickMon == 1 && f.pickCh == 4);
+        e = new DeskEngine();
+        int big = 0;
+        for (int i = 0; i < n; i++) {
+            if (DeskEngine.LIBRARY.get(i).slots().length >= 8) {
+                big = i;
+            }
+        }
+        e.openTypePick(0, 0, 0);
+        e.pickType(big);
+        boolean kept = true;
+        for (int c = 1; c < 8; c++) {
+            kept &= e.patch[c] == c + 1;
+        }
+        expect("PK-9 a wide type unpatches nothing and the message reports the overlap [" + e.message + "]", kept && e.message.contains("overlaps"));
+        e.openTypePick(0, 0, 0);
+        e.pickType(0);
+        kept = true;
+        for (int c = 1; c < 14; c++) {
+            kept &= e.patch[c] == c + 1;
+        }
+        expect("PK-10 back to Dimmer, channels 2-14 are still patched at 2-14", kept);
+        e.pickMon = -1;
+        fk(e, "PATCH CHAN 7 TYPE 2 ENTER");
+        expect("PK-8 command-line Chan n Type still patches [" + e.message + "]", e.type[6] == 1);
     }
 }

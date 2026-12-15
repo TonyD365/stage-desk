@@ -305,6 +305,42 @@ final class DisplayRenderer {
         if (e.menuMon == m) {
             tabMenu(e);
         }
+        if (e.pickMon == m) {
+            typePicker(e);
+        }
+    }
+
+    /** The Patch fixture-type picker: every library entry, the current one highlighted, scroll bar on the right. */
+    private static void typePicker(DeskEngine e) {
+        double rows0 = DeskLayout.PK_TOP - DeskLayout.PK_HEAD, bot = DeskLayout.pkBottom();
+        double x0 = DeskLayout.PK_X0, x1 = DeskLayout.PK_X1, bx = x1 - DeskLayout.PK_BAR_W - 0.1;
+        int n = DeskEngine.LIBRARY.size(), vis = DeskEngine.PICK_ROWS, cur = e.pickCurrent();
+        fl(6, x0, x1, bot, DeskLayout.PK_TOP, 0x6A6C72, 0x1A1B1F);
+        String who = e.pickPart > 0 ? "Chan " + (e.pickCh + 1) + " part " + e.pickPart : "Chan " + (e.pickCh + 1);
+        menuText("Fixture Type - " + who, x0 + 0.5, DeskLayout.PK_TOP - 0.1, 0xFFF0A030);
+        for (int k = 0; k < vis; k++) {
+            int i = e.pickFirst + k;
+            if (i >= n) {
+                break;
+            }
+            var ft = DeskEngine.LIBRARY.get(i);
+            double s1 = rows0 - k * DeskLayout.PK_ROW;
+            if (i == cur) {
+                rl(7, x0 + 0.15, bx - 0.1, s1 - DeskLayout.PK_ROW + 0.05, s1 - 0.05, 0x5A3A10);
+            }
+            String detail = ft.slots().length + "ch" + (ft.mode().isEmpty() ? "" : " " + ft.mode());
+            menuText((i + 1) + "  " + ft.name(), x0 + 0.5, s1 - 0.05, i == cur ? 0xFFF0A030 : 0xFFE6E6EA);
+            double w = PanelDraw.width(detail, 0.42);
+            p.frontText(detail, u0 + bx - 0.4 - w, s1 - 0.45, -0.115, 0.42, 0xFF9A9CA3);
+        }
+        if (n > vis) {
+            double top = rows0, h = vis * DeskLayout.PK_ROW;
+            fl(7, bx, bx + DeskLayout.PK_BAR_W, top - h, top, 0x3A3B40, 0x101114);
+            double t0 = top - h * e.pickFirst / n, t1 = top - h * Math.min(n, e.pickFirst + vis) / n;
+            rl(8, bx + 0.1, bx + DeskLayout.PK_BAR_W - 0.1, t1, t0, 0x9A9CA3);
+        }
+        fl(7, x0 + 8, x1 - 8, bot + 0.15, bot + DeskLayout.PK_FOOT - 0.15, 0x6A6C72, 0x2E2F34);
+        menuTextC("Close", x0 + 8, x1 - 8, bot + DeskLayout.PK_FOOT - 0.15);
     }
 
     /** A small gear: a ring with eight teeth. */

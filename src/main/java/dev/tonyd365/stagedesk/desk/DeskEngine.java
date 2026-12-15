@@ -3623,6 +3623,54 @@ public final class DeskEngine {
      * submenu is open beside it. */
     public int menuMon = -1, menuTab;
     public boolean menuSub;
+    /** The Patch fixture-type picker: its monitor (-1 closed), the channel (0-based) and part (0 = the channel itself, else the
+     * part number in by-address mode) it sets, and the first row shown. */
+    public int pickMon = -1, pickCh, pickPart, pickFirst;
+    public static final int PICK_ROWS = 13;
+
+    /** Opens the type picker on monitor m for channel ch (or its part). */
+    public void openTypePick(int m, int ch, int part) {
+        pickMon = m;
+        pickCh = ch;
+        pickPart = part;
+        int cur = pickCurrent();
+        pickFirst = Math.max(0, Math.min(Math.max(0, LIBRARY.size() - PICK_ROWS), cur - PICK_ROWS / 2));
+    }
+
+    /** The library index of the type the picker is changing. */
+    public int pickCurrent() {
+        if (pickPart > 0) {
+            var pm = chParts.get(pickCh);
+            int[] v = pm == null ? null : pm.get(pickPart);
+            return v == null ? 0 : v[0];
+        }
+        return type[pickCh];
+    }
+
+    public void pickScroll(int delta) {
+        pickFirst = Math.max(0, Math.min(Math.max(0, LIBRARY.size() - PICK_ROWS), pickFirst + delta));
+    }
+
+    /** Sets the picked library entry on the channel / part and closes the picker. */
+    public void pickType(int idx) {
+        if (pickMon < 0 || idx < 0 || idx >= LIBRARY.size()) {
+            return;
+        }
+        if (pickPart > 0) {
+            var pm = chParts.get(pickCh);
+            int[] v = pm == null ? null : pm.get(pickPart);
+            if (v != null) {
+                v[0] = idx;
+                message = "Chan " + (pickCh + 1) + " part " + pickPart + ": " + LIBRARY.get(idx).name();
+            }
+        } else {
+            type[pickCh] = idx;
+            int over = overlapping(pickCh).length;
+            message = "Chan " + (pickCh + 1) + ": " + fixture(pickCh).name()
+                + (over > 0 ? " (overlaps " + over + " channel" + (over == 1 ? "" : "s") + ")" : "");
+        }
+        pickMon = -1;
+    }
     /** Replace Tab: the tab (monitor * 32 + index) the next display chosen in the browser replaces, -1 none. */
     public int replaceTab = -1;
 
@@ -3921,7 +3969,6 @@ public final class DeskEngine {
                 }
                 for (int ch : chans) {
                     type[ch] = hasNum ? n - 1 : (type[ch] + 1) % LIBRARY.size();
-                    clearOverlaps(ch);
                 }
                 message = "Type " + (type[chans[0]] + 1) + ": " + fixture(chans[0]).full() + " (" + channelRange(chans) + ")";
             }
@@ -13417,6 +13464,7 @@ public final class DeskEngine {
         tag.putInt("liveCfg2", liveBits());
         tag.putInt("liveDefault", liveDefault);
         tag.putIntArray("tabMenu", new int[] {menuMon, menuTab, menuSub ? 1 : 0, replaceTab});
+        tag.putIntArray("typePick", new int[] {pickMon, pickCh, pickPart, pickFirst});
         byte[] nb = new byte[CHANNELS];
         for (int ch = 0; ch < CHANNELS; ch++) {
             nb[ch] = (byte) (nulled[ch] ? 1 : 0);
@@ -13862,6 +13910,11 @@ public final class DeskEngine {
         menuTab = mn.length == 4 ? mn[1] : 0;
         menuSub = mn.length == 4 && mn[2] != 0;
         replaceTab = mn.length == 4 ? mn[3] : -1;
+        int[] tp = tag.getIntArray("typePick");
+        pickMon = tp.length == 4 ? tp[0] : -1;
+        pickCh = tp.length == 4 ? Math.max(0, Math.min(CHANNELS - 1, tp[1])) : 0;
+        pickPart = tp.length == 4 ? tp[2] : 0;
+        pickFirst = tp.length == 4 ? Math.max(0, tp[3]) : 0;
         byte[] nb = tag.getByteArray("nulled");
         for (int ch = 0; ch < CHANNELS; ch++) {
             nulled[ch] = ch < nb.length && nb[ch] != 0;

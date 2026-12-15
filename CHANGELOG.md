@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Patch: tapping a channel's Type cell opens a fixture type picker (a scrolling list of the whole library, current type highlighted) instead of cycling to the next type.
+- Patch: changing a channel's type (picker or `Type` on the command line) never unpatches other channels any more; an overlap is only reported in the message and marked `!`.
+
 ## 2.0.0 (2026-12-14)
 
 StageDesk 2.0.0 turns the desk into a replica of ETC Eos. The command line, keys, softkeys and displays now follow the official Eos manual (v3.3.10), so an Eos programmer can sit down and work without learning anything new. Only two things differ from Eos: you can type words on the command line with your computer keyboard (it asks "Do you mean ...?" when unsure), and the At key is shown as `@`. This release also adds a web mirror of the desk and moving lights that follow players.
