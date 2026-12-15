@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 (2026-12-14)
+
+StageDesk is now a replica of ETC Eos: the commands, displays and keys follow the official Eos manual (v3.3.10). The only differences are typing on the command line with your computer keyboard ("Do you mean ...?") and the At key shown as `@`.
+
+Highlights:
+- Cues, palettes, presets, groups (with subgroups and icons), effects (editor, Learn Time, BPM), subs, curves, snapshots, Magic Sheets and show files, as in Eos.
+- Displays rebuilt as in Eos: the CIA browser, Home, Quick Access, PSD formats, Direct Selects, Color Picker with real gel catalogues, scrolling lists.
+- Web mirror: both monitors and the key surface in a browser on your computer.
+- Moving lights that follow players, with Focus Points and Trackables.
+- Removed (not in Eos): Auto Patch, the Patch Footprint column, Tabs 41 and 42.
+
+The full list follows.
 
 ### Eos checks, round 4 (manual v3.3.10)
 - Subs: Exclude From Record and Exclude From Grandmaster flags (Sub List columns NoRec, NoGM; p.679). A cue record includes the output of subs not excluded (p.610).
