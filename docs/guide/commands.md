@@ -1,40 +1,148 @@
 # Command line
 
-StageDesk follows ETC Eos command syntax exactly. For the full command reference, see the official
-[ETC Eos Family online help](https://www.etcconnect.com/WebDocs/Controls/EosFamilyOnlineHelp/en/Default.htm).
-This page gives a quick start and lists what StageDesk adds or changes.
-The PDF Operations Manual is a free download on [ETC's manuals page](https://www.etcconnect.com/Products/Consoles/Eos-Consoles/All-Eos-Downloads/Manuals.aspx).
+StageDesk follows ETC Eos command syntax. If you know how to program an Eos console, type the
+same commands here; if not, this page teaches the everyday ones. Every command shown below is
+typed with the desk's keys or the computer keyboard and ends with **Enter**.
 
-Keys build a command on the command line (shown on both monitors). A number on an empty line posts `Chan`.
-**Enter** runs it. **Clear** takes back the last key and never touches the stage (`Clear Sneak Enter` releases);
-`Shift`+`Clear` clears the whole line. **Undo** on an empty line shows the last command, and **Enter** undoes it.
+For the complete reference, use the official
+[ETC Eos Family online help](https://www.etcconnect.com/WebDocs/Controls/EosFamilyOnlineHelp/en/Default.htm)
+or the free PDF Operations Manual on [ETC's manuals page](https://www.etcconnect.com/Products/Consoles/Eos-Consoles/All-Eos-Downloads/Manuals.aspx).
 
-## Quick start
+## How a command line works
+
+The command line sits at the bottom of both monitors. It starts with `LIVE:`, `BLIND:` or `Patch Channel:`
+and shows what you have typed so far. Results and errors appear at its right end.
+
+| You press | What happens |
+| --- | --- |
+| A number on an empty line | The line becomes `Chan <number>`. |
+| `Enter` | Runs the command. |
+| `Clear` | Takes back the last key. It never changes the stage; `Clear Sneak Enter` is what releases manual values. On a finished line it deselects the channels. |
+| `Shift` + `Clear` (Escape) | Wipes the whole line and the message. |
+| `Undo` on an empty line | Opens the Command History with the last commands in gold; `Enter` undoes them. |
+
+![The command line shows an error and clears the line](../images/wiki/doc-type-error.jpg)
+
+If a command cannot run, the line is cleared and the message says why (for example `Error: "thru" is not a command.`).
+Type it again, or press `Undo` to take back the last command that did run.
+
+## Typing with the computer keyboard
+
+You can build the line from your keyboard instead of clicking keys.
+
+1. Click the command line box on monitor 1 (in the normal view or in the screen view; `Shift` + right-click a monitor opens the screen view).
+2. Type a word, then `Space` or `Enter`: `chan 12 thru 14 at 5`. Each word presses the matching key, and `at` is shown as `@`.
+3. Type `enter` (or press `Enter` on an empty word) to run the line.
+4. `Backspace` on an empty word is `Clear`. `Esc` stops typing.
+
+A word that is not a key shows `Error: "thruu" is not a command. Do you mean "Thru"?` and nothing changes.
+
+## Levels and selecting channels
 
 | Command | Does |
 | --- | --- |
-| `1 Thru 10 At Full Enter` | channels 1-10 to 100 % |
-| `1 At 5 Enter` | channel 1 to 50 % (one digit is tens; `05` is 5 %) |
-| `Group 2 At 70 Enter` | group 2 to 70 % |
-| `1 At Enter` | remove the manual level |
-| `Sneak Enter` | release manual values back to the cues |
-| `Record Cue 5 Enter` | store the stage as cue 5 |
-| `Update Enter` | put the manual values into the current cue |
-| `Go To Cue 5 Enter` | go to cue 5 (`Cue 5 Enter` only selects it) |
-| `1 Thru 5 Record Group 1 Enter` | record channels 1-5 as group 1 |
-| `Delete Cue 5 Enter`, `Enter` | delete cue 5 (the second Enter confirms) |
+| `1 Thru 10 At Full Enter` | Channels 1-10 to 100 %. |
+| `1 At 5 Enter` | Channel 1 to 50 % (one digit is tens; `05` is 5 %). |
+| `1 Thru 5 + 8 At 60 Enter` | `+` adds channels and `-` removes them from the selection. |
+| `At + 3 Enter`, `At - 4 Enter` | Move the selected channels' levels up or down. |
+| `@ 0 Thru 100 Enter` | Fan the levels evenly across the selection (the `Fan` key does the same after `@`). |
+| `Group 2 At 70 Enter` | Group 2 to 70 %. `Group 2 Thru 4` selects groups 2 to 4. |
+| `1 At Enter` | Take the manual level off channel 1. |
+| `1 Thru 10 Odd Enter`, `Even`, `Reverse` | Keep every other channel of the selection, or reverse its order. |
+| `Query Full Enter` | Select the channels that are at full. |
 
-## StageDesk-only commands and differences from Eos
+## Manual control
 
-- **Typing on the computer keyboard.** Click the command line, then type a word followed by Space
-  (for example `thru`, `group`, `record`). A word that is not known shows `Do you mean ...?` on the line.
-  Backspace removes the last key, Enter runs the line, and Esc stops typing.
-- **`@` for At.** The command line shows `@` where Eos writes `At`, so `1 @ 50 Enter` is the same as
-  `1 At 50 Enter`.
-- **Screen view and mouse.** Shift + right-click a monitor to open the screen view: the camera moves in front
-  of both monitors and the mouse pointer is free. Drag the Pan/Tilt pad, the colour chart and the ML sliders,
-  and scroll lists with the wheel. Esc leaves the view.
-- **Universes.** A show can use universes 1-64 on the desk's DMX network. A universe address is written
-  `universe/address`, for example `Address 2/1 At Full Enter`. Shows saved before this change have their
-  addresses converted when they are opened.
-- **Output.** Each desk sends on its own DMX network, chosen on the network dropdown, and keeps its own User curve.
+| Command | Does |
+| --- | --- |
+| `Sneak Enter` | Release all manual values back to the cues (a 5 s fade by default). `3 Sneak Enter` releases channel 3 only. |
+| `1 At 50 Park Enter` | Park channel 1 at 50 %. `Park Enter` asks before unparking everything. See [Park](displays.md#park-tab-20). |
+| `Address 5 At 50 Park Enter` | Park a DMX address. |
+| Select channels, then `Capture` | Toggle capture: captured channels keep their values through Clear, Sneak and Record. |
+| `1 Rem Dim Enter` | Dim every other lit channel; `Rem Dim` again puts the stage back. |
+| `Highlight Enter` | Highlight mode on the selection (the softkey `High` does the same). |
+| `1 Color Home Enter` | Take the color parameters to home; intensity is never touched. |
+
+## Cues and playback
+
+| Command | Does |
+| --- | --- |
+| `Record Cue 5 Enter` | Store the stage as cue 5. Recording over a cue asks for a second `Enter`. |
+| `Record Cue 5 Time 3 / 5 Enter` | Record with up time 3 s and down time 5 s. |
+| `Update Enter` | Put the manual values into the current cue. `Update Q Only Enter` changes only this cue and `Update Trace Enter` applies the change to every parameter, stopping at a block. |
+| `Go To Cue 5 Enter` | Play cue 5. (`Cue 5 Enter` only selects it.) `Go To Cue 2 / 5 Enter` is cue 5 of list 2. |
+| `Cue 5 Time 8 Enter`, `Cue 5 Part 1 Time 8 Enter` | Change a cue's time or a part's time. |
+| `Cue 5 Follow 2 Enter`, `Cue 5 Hang 2 Enter` | Go on to the next cue by itself after 2 s. |
+| `Cue 5 Mark Enter`, `Block`, `Assert` | Set a cue flag. |
+| `Cue 5 Label Enter` | Name a cue on the label keyboard; type the name, `Enter`. |
+| `Delete Cue 5 Enter Enter` | Delete cue 5 (the second `Enter` confirms). `Delete Cue 2 Thru 8` works as one command. |
+| `Recall From Cue 5 Enter` | Load a cue's values into the selected channels. |
+
+Cue numbers go from 0.001 to 9999.999 (`Cue 5.05`). `Go`, `Stop/Back` and the master pair are described on
+[The desk surface](desk.md#centre-column), and the cue list on the [PSD](displays.md#psd-tab-2).
+
+## Groups, palettes and presets
+
+| Command | Does |
+| --- | --- |
+| `1 Thru 5 Record Group 1 Enter` | Record channels 1-5 as group 1. Numbers take one decimal (`Group 1.5`). |
+| `Group 1 Enter` | Select group 1. |
+| `Record CP 1 Enter` | Record the selected channels' color as color palette 1. `IP`, `FP`, `BP` are the intensity, focus and beam palettes. |
+| `@ CP 1 Enter` | Recall color palette 1 on the selection. |
+| `Record Preset 2 Enter` | Record a preset (it can use palettes). `1 Thru 5 Preset 2 Enter` applies it with no `@`. |
+| `Group 3 Copy To Preset 6 Enter` | Copy the group's channels into preset 6. |
+| `CP 1 About` | Show what a palette holds and the cues that use it. |
+
+## Effects, subs and macros
+
+| Command | Does |
+| --- | --- |
+| `Effect 3 Enter` | Run effect 3 on the selection; `Effect 3 Out Enter` stops it. `Effect 3 Enter` with nothing selected opens the effect editor ([Effects](displays.md#effects-tab-13)). |
+| `Sub 3 @ 50 Enter` | Set submaster 3 to 50 %. |
+| `Record Sub 3 Enter` | Record the selected channels into submaster 3. |
+| `Sub 3 Label Enter` | Name a submaster. |
+| `Learn Macro 5 Enter` | Start recording keys into macro 5; press `Learn` again to stop. |
+| `Macro 5 Enter` | Play it. |
+
+## Patch
+
+Open Patch first (`Address Patch`); the command line then reads `Patch Channel:`.
+
+| Command | Does |
+| --- | --- |
+| `1 @ 101 Enter` | Patch channel 1 at DMX address 101 (`1 At 1/400` for universe 1, address 400). |
+| `1 Thru 10 At 101 Offset 4 Enter` | Patch ten channels with 4 free addresses between starts. |
+| `1 At Next Enter` | The next free range of addresses. |
+| `1 At Enter` | Unpatch channel 1 (after a confirm). |
+| `1 Part 2 At 101 Enter` | Give channel 1 a second address (a part). |
+| `1 Label Enter` | Name a channel. |
+| `Query Unpatched Delete Enter Enter` | Delete the channels with no address. |
+
+See [Patch](displays.md#patch-tab-12) for the columns, and [Getting started](getting-started.md#5-patch) for the fixture types.
+
+## Displays and show files
+
+| Command | Does |
+| --- | --- |
+| `Tab 27 Enter` | Open display 27 on monitor 1. A number that can only mean one display (`Tab 5`) opens at once. |
+| `Tab 1 . 2 Enter` | A second instance of a display (`1.2` on the tab bar). |
+| `Displays` | Open the Browser (File, Setup, Clear, Record Target Lists). |
+| `Help` then a key | Shows what that key does, with an example; the key does not run. |
+| `Format` | Switch the shown display's format (Live Summary / Table, Patch by Channel / by Address, the PSD formats). |
+| `Shift` + `Update` | Quick save of the open show. |
+
+## StageDesk and Minecraft
+
+- **Output.** Each desk sends on one Theatrical DMX network, chosen on its network dropdown, and keeps its own User curve ([Getting started](getting-started.md#4-pick-a-network)).
+- **Universes.** A show can use universes 1-64. An address is written `universe/address` (`Address 2/1 At Full Enter`); a plain `513` means 2/1.
+- **Size.** 512 channels, 80 submasters on 40 physical faders (two pages), several cue lists with tracking.
+- **Mouse.** `Shift` + right-click a monitor opens the screen view with a free pointer for the Pan/Tilt pad, the colour chart and the ML sliders. `Esc` leaves it.
+
+## Differences from Eos
+
+There are only two:
+
+1. **Computer-keyboard words on the command line**, with `Do you mean ...?` for a word that is not a key ([above](#typing-with-the-computer-keyboard)).
+2. **`@` is shown for At** on the command line (`1 @ 50 Enter` is `1 At 50 Enter`).
+
+Everything else (syntax, displays, keys, behaviour) follows the Eos manual.

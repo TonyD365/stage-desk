@@ -2,8 +2,8 @@
 
 ![整个 SD-1 台面](../images/wiki/doc-deck-whole.jpg)
 
-SD-1 宽四格、深两格,两块显示器立在台面后方的支架上。本页介绍**台面**上的每一个实体控件;显示器另有一页:
-[显示页面](displays.zh-CN.md)。
+SD-1 宽六格、深两格,两块显示器立在台面后方的支架上。本页介绍**台面**上的每一个实体控件:它在哪里、做什么、该按哪些键。
+显示器另有一页:[显示页面](displays.zh-CN.md);命令行的写法见[命令行](commands.zh-CN.md)。如果你会用 Eos 控台,按键都在你预期的位置。
 
 台面从左到右依次是:
 
@@ -12,6 +12,16 @@ SD-1 宽四格、深两格,两块显示器立在台面后方的支架上。本�
 3. **键盘区:** 上方按键区、印有名称的短键,以及带数字键和 Enter 的下方按键区。
 4. **电平轮:** 位于右侧掌托上的凹槽中。
 5. **网络下拉菜单:** 位于掌托右下角。
+
+## 头五分钟
+
+1. 右键点击右下角的**网络下拉框**,选一个 DMX 网络([快速上手](getting-started.zh-CN.md#4-选择网络))。
+2. Patch 一个通道:按 `Address Patch`,再按 `1` `At` `1` `0` `1` `Enter`,把 1 号通道放到地址 101。按 `Live` 离开 Patch。
+3. 设置电平:`1` `Thru` `1` `0` `At` `Full` `Enter`。命令行显示 `Chan 1 Thru 10 @ Full`,按 Enter 执行。
+4. 撤掉它:`Sneak` `Enter` 释放手动值。
+5. 存储:`Record` `Cue` `1` `Enter`。显示器 2 的 PSD 里现在有了 cue 1;之后用 `Go` 依次播放各个 cue。
+
+每一步都在下面对应的控件处详细说明。更完整的流程见[示例演出](example-show.zh-CN.md)。
 
 ## 操作控件
 
@@ -30,7 +40,7 @@ SD-1 宽四格、深两格,两块显示器立在台面后方的支架上。本�
 - **鼠标滚轮。** 瞄准某些控件滚动滚轮会改变它们(见下面各控件)。只有下面写到的控件会响应滚轮。显示器上的列表也可以用滚轮滚动(见[显示页面](displays.zh-CN.md))。
 - **缩放。** 看着控台按住鼠标中键,视角会拉近;松开后慢慢恢复。
 - **点击声。** 每次被接受的按下都会播放轻微的按键声。
-- **准星读数。** 瞄准一个控件时,准星下方会出现金色读数,写明它的名称,以及(推子和轮子)它的数值。各控件的文字见下文,汇总见[准星读数](#crosshair-readouts)。
+- **准星读数。** 瞄准一个控件时,准星下方会出现金色读数,写明它的名称,以及(推子和轮子)它的数值。各控件的文字见下文,汇总见[准星读数](#准星读数crosshair-readouts)。
 
 ## 推子区(Fader bank)
 
@@ -39,7 +49,7 @@ SD-1 宽四格、深两格,两块显示器立在台面后方的支架上。本�
 
 共有 **40 个推子**,分两排:后排 1-20,前排 21-40。每排四组,每组五个推子,所以从左到右,后排各组是 1-5、6-10、11-15、16-20,前排各组是 21-25、26-30、31-35、36-40。这些组位于中央列的左侧。
 
-每个推子轨道下方有两个小按钮,离操作者最近的是 **Bump**(带指示灯),它上方是 **Select**。推子控制的对象由[推子选择旋钮](#fader-selection-wheel)决定。
+每个推子轨道下方有两个小按钮,离操作者最近的是 **Bump**(带指示灯),它上方是 **Select**。推子控制的对象由[推子选择旋钮](#推子选择旋钮fader-selection-wheel)决定。
 
 ### 推子(Fader)
 
@@ -179,7 +189,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 | `Displays` | 在 1 号显示器上打开 Displays 浏览器。 |
 | `Address Patch` | 切换 Patch 显示页(在 1 号显示器上打开,或在其显示处关闭)。Patch 显示时,命令行用于补丁。 |
 | `ML Controls` | 暂未启用(请改为打开 5 号标签)。 |
-| `S1` - `S6` | 当前页的六个 softkey(见 [Softkey 与翻页](#softkeys-and-pages))。 |
+| `S1` - `S6` | 当前页的六个 softkey(见 [Softkey 与翻页](#softkey-与翻页))。 |
 | `More SK` | 下一页 softkey(1、2、3,再回到 1):`Softkeys page 2`。 |
 | `Live` | 回到 Live:退出 Blind,关闭 Patch,在 1 号显示器上打开 Channels 显示页。 |
 | `Blind` | 在 1 号显示器上以 Blind 打开 Channels,针对下一个 cue(在列表末尾则针对当前 cue);编辑会改动该 cue,而不是舞台。 |
@@ -201,7 +211,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 | --- | --- |
 | `Macro` | `Macro n Enter` 播放录制好的按键序列。 |
 | `Learn` | `Learn Macro n Enter` 开始录制:之后按的每个键都会被存下来。再按一次 `Learn` 结束(`Macro 5 learned (n keys)`)。 |
-| `Help` | 暂未启用。 |
+| `Help` | 先按 `Help`,再按任意键,会显示该键的作用和示例写法;那个键本身不会执行。 |
 | `Delete` | 删除 cue、group、sub 或调色板(输入要删的对象,再按 `Enter`)。 |
 | `Path` | `Cue n Path 0`(直接穿过 RGB)或 `Path 1`(绕色相环)。 |
 | `Effect` | `Effect n Enter` 在选区上运行效果 `n`;`Effect n Out Enter` 停止它。 |
@@ -237,7 +247,8 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 | `Time` | 与下方按键区的 `Time` 相同。 |
 | `Format` | 让 Channels 显示页在图块和电子表格之间切换(`Spreadsheet` / `Table`)。 |
 | `Flexi` | Flexichannel,顺序同 Eos:每按一次依次切换 All、Patched、Manual、Show、Active、In Use、Selected、View Channels(View 设置过才出现)。选中的通道在任何状态下都保留显示。`Shift` `Flexi` 等同 Eos 的 [Flexi] & {View Chans}:把选中的通道(例如 `Group 9` `Enter`)设为 View Channels,按输入顺序排列(`9 + 2 + 7` 显示为 9、2、7),并切换过去。当前状态显示在 Live 右上角。 |
-| `Expand`, `Data` | 暂未启用。 |
+| `Data` | 按一次显示 Palette 引用背后的数据,直到下一个按键;按两次则锁定("Data Latched")。 |
+| `Expand` | 暂未启用。 |
 
 ### Softkey 与翻页
 
@@ -294,7 +305,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 | `Delay`, `Time` | cue 延迟和时间(`Record Cue 5 Time 3 / 5` 设置上升和下降时间)。 |
 | `+`, `Thru`, `-` | 添加通道、构成范围、移除通道(`1 Thru 10 - 5`)。 |
 | 数字键, `.` | 接到正在输入的数字后面(最多 5 个字符,且只能有一个 `.`)。 |
-| `Clear` | 命令行非空时撤回上一个按键(或数字的最后一位)。命令行为空时释放 programmer(`Programmer released`)。 |
+| `Clear` | 命令行非空时撤回上一个按键(或数字的最后一位)。命令行已结束(为空)时取消选择通道。它从不改变舞台。 |
 | `/` | 上升和下降时间之间的分隔符,或列表与 cue 之间的分隔符。 |
 | `Mark` | `Cue n Mark` 切换 Mark 标记。 |
 | `Sneak` | `Sneak Enter` 释放所有手动值(被捕获的除外);`3 Sneak Enter` 只释放这些通道。 |
@@ -303,7 +314,7 @@ A 是左边的手柄,B 是右边的。它们配合起来是一个分体式交叉
 | `Home` | 选中通道的参数归位。 |
 | `Out`, `Full` | 电平 0 和电平 100(`@ Full`、`@ Out`)。 |
 | `Trace` | 带 trace 地录制或更新。 |
-| `Level` | 暂未启用。 |
+| `Level` | 把所选通道设为 80%(`1 Thru 5 Level Enter`),不需要 `@`。 |
 | `Q Only Track` | 命令行为空时,在 Tracking 和 Cue Only 之间切换;已有输入时,把 `Cue Only` 加入命令。 |
 | `At` | 命令行里的 `@`。 |
 | `Enter` | 执行命令行。 |
@@ -360,7 +371,7 @@ PSD 的底部一行显示 Grand Master(`GM 100%`),以及红色的 `BLACKOUT`。
 | 右键点某一行 | 选择该网络(`Output network: <名称>`)并关闭列表。如果你无权在其上发送,会提示 `Error: you can't send on that network`。 |
 | 读数 | 条:`DMX network: <名称>`(或 `none`)。某一行:`Use network: <名称>`。 |
 
-参见[快速上手](getting-started.zh-CN.md#pick-a-network)。
+参见[快速上手](getting-started.zh-CN.md#4-选择网络)。
 
 ## 准星读数(Crosshair readouts)
 
@@ -384,3 +395,12 @@ PSD 的底部一行显示 Grand Master(`GM 100%`),以及红色的 `BLACKOUT`。
 | 列表行或空列表 | `List (scroll to move)` |
 
 隐藏 HUD(F1)时,读数也会隐藏。
+
+## 与 Eos 的差别
+
+按键、softkey 和播放控件都与 Eos 一致。台面上只有两点不同:
+
+- 命令行里 Eos 的 `At` 显示为 `@`。
+- 也可以用电脑键盘在命令行上打字;不认识的词会显示 `Do you mean ...?`([命令行](commands.zh-CN.md#用电脑键盘打字))。
+
+上文标有 "not in this version yet" 的按键没有接任何功能,按了没有反应。

@@ -1,36 +1,147 @@
 # 命令行
 
-StageDesk 的命令语法与 ETC Eos 完全一致。完整的命令参考请见 ETC 官方的
-[Eos Family 在线帮助](https://www.etcconnect.com/WebDocs/Controls/EosFamilyOnlineHelp/en/Default.htm)。
-PDF 版的操作手册可以在 [ETC 手册下载页](https://www.etcconnect.com/Products/Consoles/Eos-Consoles/All-Eos-Downloads/Manuals.aspx) 免费下载。
-本页只给出快速入门,并列出 StageDesk 增加或有所不同的地方。
+StageDesk 遵循 ETC Eos 的命令语法。如果你会给 Eos 控台编程,在这里输入同样的命令即可;
+如果不会,本页会教你日常用到的那些。下面列出的每条命令都用控台按键或电脑键盘输入,并以 **Enter** 结束。
 
-按键会在命令行(显示在两块显示器上)里拼出命令。空命令行上按数字会自动加 `Chan`。**Enter** 执行。
-**Clear** 撤回上一个按键,不会动舞台(释放用 `Clear Sneak Enter`);`Shift`+`Clear` 清空整行。
-**Undo**:空命令行时显示上一条命令,按 **Enter** 才撤销。
+完整的参考请见 ETC 官方的
+[Eos Family 在线帮助](https://www.etcconnect.com/WebDocs/Controls/EosFamilyOnlineHelp/en/Default.htm),
+或 [ETC 手册下载页](https://www.etcconnect.com/Products/Consoles/Eos-Consoles/All-Eos-Downloads/Manuals.aspx)上免费的 PDF 操作手册。
 
-## 快速入门
+## 命令行如何工作
+
+命令行位于两块显示器的底部。它以 `LIVE:`、`BLIND:` 或 `Patch Channel:` 开头,并显示你到目前为止输入的内容。
+结果和错误显示在它的右端。
+
+| 你按下 | 发生什么 |
+| --- | --- |
+| 在空命令行上按数字 | 命令行变成 `Chan <数字>`。 |
+| `Enter` | 执行命令。 |
+| `Clear` | 撤回上一个按键。它从不改变舞台;释放手动值要用 `Clear Sneak Enter`。在已完成的命令行上,它会取消选择通道。 |
+| `Shift` + `Clear`(Escape) | 清空整行命令和消息。 |
+| 空命令行上的 `Undo` | 打开 Command History,最近的几条命令以金色显示;按 `Enter` 撤销它们。 |
+
+![命令行显示错误并清空该行](../images/wiki/doc-type-error.jpg)
+
+如果命令无法执行,该行会被清空,并由消息说明原因(例如 `Error: "thru" is not a command.`)。
+请重新输入,或按 `Undo` 撤回上一条已执行的命令。
+
+## 用电脑键盘打字
+
+你可以用键盘拼出命令行,而不必点击按键。
+
+1. 点击显示器 1 上的命令行框(在普通视图或屏幕视图中都行;`Shift` + 右键点击显示器可打开屏幕视图)。
+2. 输入一个词,然后按 `Space` 或 `Enter`:`chan 12 thru 14 at 5`。每个词相当于按下对应的键,`at` 会显示为 `@`。
+3. 输入 `enter`(或在空词上按 `Enter`)执行整行。
+4. 在空词上按 `Backspace` 相当于 `Clear`。`Esc` 结束打字。
+
+不是按键的词会显示 `Error: "thruu" is not a command. Do you mean "Thru"?`,且不会有任何改变。
+
+## 电平与选择通道
 
 | 命令 | 作用 |
 | --- | --- |
-| `1 Thru 10 At Full Enter` | 通道 1-10 到 100 % |
-| `1 At 5 Enter` | 通道 1 到 50 %(一位数表示十位;`05` 是 5 %) |
-| `Group 2 At 70 Enter` | 编组 2 到 70 % |
-| `1 At Enter` | 去掉手动电平 |
-| `Sneak Enter` | 把手动值放回 cue |
-| `Record Cue 5 Enter` | 把舞台存为 Cue 5 |
-| `Update Enter` | 把手动值更新进当前 Cue |
-| `Go To Cue 5 Enter` | 跳到 Cue 5(`Cue 5 Enter` 只是选中它) |
-| `1 Thru 5 Record Group 1 Enter` | 把通道 1-5 录为编组 1 |
-| `Delete Cue 5 Enter`,`Enter` | 删除 Cue 5(第二次 Enter 确认) |
+| `1 Thru 10 At Full Enter` | 通道 1-10 到 100 %。 |
+| `1 At 5 Enter` | 通道 1 到 50 %(一位数表示十位;`05` 是 5 %)。 |
+| `1 Thru 5 + 8 At 60 Enter` | `+` 把通道加入选择,`-` 把通道从选择中移除。 |
+| `At + 3 Enter`、`At - 4 Enter` | 把选中通道的电平调高或调低。 |
+| `@ 0 Thru 100 Enter` | 把电平在选择范围内均匀展开(在 `@` 之后按 `Fan` 键效果相同)。 |
+| `Group 2 At 70 Enter` | 编组 2 到 70 %。`Group 2 Thru 4` 选择编组 2 到 4。 |
+| `1 At Enter` | 去掉通道 1 的手动电平。 |
+| `1 Thru 10 Odd Enter`、`Even`、`Reverse` | 只保留选择中隔一个的通道,或反转其顺序。 |
+| `Query Full Enter` | 选择处于 Full 的通道。 |
 
-## StageDesk 独有的命令,以及与 Eos 的不同之处
+## 手动控制
 
-- **用电脑键盘输入。** 点击命令行,然后输入一个词并按空格(例如 `thru`、`group`、`record`)。
-  不认识的词会在命令行上显示 `Do you mean ...?`。Backspace 删除最后一个键,Enter 执行整行,Esc 结束键盘输入。
-- **用 `@` 代表 At。** 命令行上,Eos 写 `At` 的地方显示 `@`,所以 `1 @ 50 Enter` 与 `1 At 50 Enter` 相同。
-- **屏幕视图与鼠标。** 在显示器上按住 Shift 再右键,打开屏幕视图:视角移到两块显示器正前方,鼠标指针可以自由移动。
-  可以拖动 Pan/Tilt 面板、颜色图和 ML 滑块,用滚轮滚动列表。按 Esc 退出该视图。
-- **Universe。** 一个演出可以使用控台 DMX 网络上的 1-64 号 universe。universe 地址的写法是
-  `universe/address`,例如 `Address 2/1 At Full Enter`。这次改动之前保存的演出,打开时会自动转换地址。
-- **输出。** 每台控台都在自己的 DMX 网络上发送数据(在网络下拉菜单里选择),并保留自己的 User 曲线。
+| 命令 | 作用 |
+| --- | --- |
+| `Sneak Enter` | 把所有手动值释放回 cue(默认 5 秒渐变)。`3 Sneak Enter` 只释放通道 3。 |
+| `1 At 50 Park Enter` | 把通道 1 park 在 50 %。`Park Enter` 会在取消全部 park 前询问。参见 [Park](displays.zh-CN.md#parktab-20)。 |
+| `Address 5 At 50 Park Enter` | Park 一个 DMX 地址。 |
+| 选中通道,然后按 `Capture` | 切换 capture:被捕获的通道在 Clear、Sneak 和 Record 时保持其值。 |
+| `1 Rem Dim Enter` | 压暗除通道 1 外其余亮着的通道;再次 `Rem Dim` 恢复舞台。 |
+| `Highlight Enter` | 对选择启用 Highlight 模式(软键 `High` 效果相同)。 |
+| `1 Color Home Enter` | 把颜色参数回到 home;从不改动强度。 |
+
+## Cue 与回放
+
+| 命令 | 作用 |
+| --- | --- |
+| `Record Cue 5 Enter` | 把舞台存为 Cue 5。覆盖已有的 cue 时需要再按一次 `Enter` 确认。 |
+| `Record Cue 5 Time 3 / 5 Enter` | 录制,up time 3 秒、down time 5 秒。 |
+| `Update Enter` | 把手动值更新进当前 cue。`Update Q Only Enter` 只改变这一个 cue,`Update Trace Enter` 把改动应用到每个参数,直到遇到 block 为止。 |
+| `Go To Cue 5 Enter` | 播放 Cue 5。(`Cue 5 Enter` 只是选中它。)`Go To Cue 2 / 5 Enter` 是列表 2 的 Cue 5。 |
+| `Cue 5 Time 8 Enter`、`Cue 5 Part 1 Time 8 Enter` | 修改 cue 的时间或某个 part 的时间。 |
+| `Cue 5 Follow 2 Enter`、`Cue 5 Hang 2 Enter` | 2 秒后自动进入下一个 cue。 |
+| `Cue 5 Mark Enter`、`Block`、`Assert` | 设置 cue 标志。 |
+| `Cue 5 Label Enter` | 用标签键盘给 cue 命名;输入名称,按 `Enter`。 |
+| `Delete Cue 5 Enter Enter` | 删除 Cue 5(第二次 `Enter` 确认)。`Delete Cue 2 Thru 8` 可作为一条命令使用。 |
+| `Recall From Cue 5 Enter` | 把某个 cue 的值载入选中的通道。 |
+
+Cue 编号范围是 0.001 到 9999.999(`Cue 5.05`)。`Go`、`Stop/Back` 和 master 推子对见
+[控台面板](desk.zh-CN.md#中央列),cue 列表见 [PSD](displays.zh-CN.md#psdtab-2)。
+
+## 编组、调色板与预设
+
+| 命令 | 作用 |
+| --- | --- |
+| `1 Thru 5 Record Group 1 Enter` | 把通道 1-5 录为编组 1。编号可带一位小数(`Group 1.5`)。 |
+| `Group 1 Enter` | 选择编组 1。 |
+| `Record CP 1 Enter` | 把选中通道的颜色录为颜色调色板 1。`IP`、`FP`、`BP` 分别是强度、焦点和光束调色板。 |
+| `@ CP 1 Enter` | 对选择调用颜色调色板 1。 |
+| `Record Preset 2 Enter` | 录制预设(可以使用调色板)。`1 Thru 5 Preset 2 Enter` 不需要 `@` 就能应用它。 |
+| `Group 3 Copy To Preset 6 Enter` | 把编组的通道复制到预设 6。 |
+| `CP 1 About` | 显示调色板的内容,以及使用它的 cue。 |
+
+## 效果、子推子与宏
+
+| 命令 | 作用 |
+| --- | --- |
+| `Effect 3 Enter` | 对选择运行效果 3;`Effect 3 Out Enter` 停止它。没有选择时 `Effect 3 Enter` 会打开效果编辑器([Effects](displays.zh-CN.md#effectstab-13))。 |
+| `Sub 3 @ 50 Enter` | 把子推子 3 设为 50 %。 |
+| `Record Sub 3 Enter` | 把选中的通道录入子推子 3。 |
+| `Sub 3 Label Enter` | 给子推子命名。 |
+| `Learn Macro 5 Enter` | 开始把按键录入宏 5;再按一次 `Learn` 停止。 |
+| `Macro 5 Enter` | 播放它。 |
+
+## Patch
+
+先打开 Patch(`Address Patch`);之后命令行显示 `Patch Channel:`。
+
+| 命令 | 作用 |
+| --- | --- |
+| `1 @ 101 Enter` | 把通道 1 Patch 到 DMX 地址 101(`1 At 1/400` 表示 Universe 1、地址 400)。 |
+| `1 Thru 10 At 101 Offset 4 Enter` | Patch 十个通道,每个起始地址之间空出 4 个地址。 |
+| `1 At Next Enter` | 下一段空闲的地址范围。 |
+| `1 At Enter` | 取消通道 1 的 Patch(需确认)。 |
+| `1 Part 2 At 101 Enter` | 给通道 1 第二个地址(一个 part)。 |
+| `1 Label Enter` | 给通道命名。 |
+| `Query Unpatched Delete Enter Enter` | 删除没有地址的通道。 |
+
+各列的含义见 [Patch](displays.zh-CN.md#patchtab-12),灯具类型见[快速上手](getting-started.zh-CN.md#5-patch)。
+
+## 显示页面与演出文件
+
+| 命令 | 作用 |
+| --- | --- |
+| `Tab 27 Enter` | 在显示器 1 上打开显示页 27。只可能指向一个显示页的数字(`Tab 5`)会立即打开。 |
+| `Tab 1 . 2 Enter` | 某个显示页的第二个实例(标签栏上的 `1.2`)。 |
+| `Displays` | 打开 Browser(File、Setup、Clear、Record Target Lists)。 |
+| `Help` 然后按一个键 | 显示该键的作用并附带示例;该键不会执行。 |
+| `Format` | 切换当前显示页的格式(Live Summary / Table、Patch by Channel / by Address、PSD 的各种格式)。 |
+| `Shift` + `Update` | 快速保存当前打开的演出。 |
+
+## StageDesk 与 Minecraft
+
+- **输出。** 每台控台在一个 Theatrical DMX 网络上发送数据,在它的网络下拉菜单里选择,并保留自己的 User 曲线([快速上手](getting-started.zh-CN.md#4-选择网络))。
+- **Universe。** 一场演出可以使用 Universe 1-64。地址写作 `universe/address`(`Address 2/1 At Full Enter`);单独写 `513` 就是 2/1。
+- **规模。** 512 个通道,80 个子推子(40 个实体推子,两页),多个带跟踪的 cue 列表。
+- **鼠标。** `Shift` + 右键点击显示器会打开屏幕视图,鼠标指针可自由移动,用于 Pan/Tilt 面板、颜色图和 ML 滑块。按 `Esc` 退出。
+
+## 与 Eos 的差别
+
+只有两点:
+
+1. **命令行上可以输入电脑键盘的词**,遇到不是按键的词会显示 `Do you mean ...?`([见上文](#用电脑键盘打字))。
+2. 命令行上 At 显示为 **`@`**(`1 @ 50 Enter` 就是 `1 At 50 Enter`)。
+
+其余一切(语法、显示页面、按键、行为)都遵循 Eos 手册。
