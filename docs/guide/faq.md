@@ -10,7 +10,7 @@ network, or get the send role on one.
 
 **Nothing lights up.**
 - Check the desk's network and universe (`Univ+`/`Univ−`).
-- Check the Patch display: are the channels patched at the fixtures' addresses? Try Auto Patch.
+- Check the Patch display: are the channels patched at the fixtures' addresses?
 - Check the Grand Master (`GM+`), Blackout (softkey page 2), and parked channels (Tab 20).
 - The Output Viewer (Tab 37) shows what is actually sent.
 
@@ -35,7 +35,7 @@ level. Set its fixture type in Patch (for example RGB 3ch).
 until the crosshair readout names it.
 
 **Does the show keep running when I leave?** Yes. The desk runs on the server, with or without
-players. The show is saved with the desk, and in show files (Tab 42).
+players. The show is saved with the desk, and in show files (Browser > File).
 
 **Can I break the desk safely?** Breaking any part removes the whole desk and its show. Save the
 show to a file first.

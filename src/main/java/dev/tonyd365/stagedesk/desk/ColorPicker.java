@@ -38,6 +38,33 @@ public final class ColorPicker {
         return in;
     }
 
+    /** The point of triangle {@code g} nearest to (x, y): the point itself when it is inside, else the closest point of an edge. */
+    public static double[] clampToGamut(double[][] g, double x, double y) {
+        boolean neg = false, pos = false;
+        for (int k = 0; k < 3; k++) {
+            double[] a = g[k], b = g[(k + 1) % 3];
+            double cr = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+            neg |= cr < 0;
+            pos |= cr > 0;
+        }
+        if (!(neg && pos)) {
+            return new double[] {x, y};
+        }
+        double[] best = {x, y};
+        double bd = Double.MAX_VALUE;
+        for (int k = 0; k < 3; k++) {
+            double[] a = g[k], b = g[(k + 1) % 3];
+            double dx = b[0] - a[0], dy = b[1] - a[1];
+            double t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
+            double px = a[0] + t * dx, py = a[1] + t * dy, d = (px - x) * (px - x) + (py - y) * (py - y);
+            if (d < bd) {
+                bd = d;
+                best = new double[] {px, py};
+            }
+        }
+        return best;
+    }
+
     /** Linear-light RGB (0-1, brightest component 1) for a chromaticity; negatives clipped. */
     public static double[] rgb(double x, double y) {
         if (y <= 1e-4) {
@@ -73,32 +100,92 @@ public final class ColorPicker {
 
     // ---- gel libraries ----
 
-    /** Library buttons, as on the reference: number and name (the desk's own names). */
-    public static final String[] LIBRARIES = {"3\nLumen", "5\nPrism\nClassic", "6\nPrism\nSuper", "7\nPrism\nE Color", "4\nPrism\nOther",
-        "2\nChroma\nColor", "1\nArc\nGel", "8\nPoly\nColor", "9\nLumen\nCL", "Standard\nColors"};
+    /** Library buttons: the gel catalogues of Rosco, Lee, GAM and Apollo (data in assets/stagedesk/gels.txt) and the desk's own
+     * standard colours (the last one). */
+    public static final String[] LIBRARIES = {"Rosco\nRoscolux", "Rosco\nE-Colour+", "Rosco\nRoscolene", "Rosco\nCinegel", "Lee", "GAM\nGamColor", "Apollo",
+        "Standard\nColors"};
+    /** Full names of the libraries for the gel picker window. */
+    public static final String[] LIB_NAMES = {"Rosco Roscolux", "Rosco E-Colour+", "Rosco Roscolene", "Rosco Cinegel", "Lee Filters", "GAM GamColor", "Apollo", "Standard Colors"};
+    private static final String[] LIB_CODES = {"RX", "EC", "RL", "CG", "LE", "GM", "AP"};
     public static final int SWATCHES = 24;
-    private static final String[] STANDARD = {"Red", "Orange", "Amber", "Yellow", "Lime", "Green", "Cyan", "Sky", "Blue", "Indigo", "Violet",
-        "Magenta", "Pink", "Rose", "Lavender", "Warm White", "White", "Cool White", "Straw", "Peach", "Mint", "Steel", "Congo", "Deep Red"};
 
-    /** A gel: name and RGB 0-100. */
-    public record Gel(String name, int r, int g, int b) {
-    }
-
-    public static Gel gel(int lib, int i) {
-        if (lib == LIBRARIES.length - 1) {
-            double h = (i * 360.0 / 15) % 360;
-            int[] c = hsv(i < 15 ? h : (i - 15) * 40, i < 15 ? 1 : 0.15 + (i % 3) * 0.2, 1);
-            return new Gel(STANDARD[i], c[0], c[1], c[2]);
+    /** A gel: its number (as printed on the swatch), RGB 0-100 and its name. */
+    public record Gel(String name, int r, int g, int b, String title) {
+        public Gel(String name, int r, int g, int b) {
+            this(name, r, g, b, "");
         }
-        // each library spreads its numbered gels over hue and saturation
-        double h = (i * 360.0 / SWATCHES + lib * 7) % 360;
-        double sat = 0.35 + ((i + lib) % 3) * 0.3;
-        int[] c = hsv(h, Math.min(1, sat), 1);
-        String num = LIBRARIES[lib].split("\n")[1].substring(0, 1) + (lib * 100 + 2 + i * 3);
-        return new Gel(num, c[0], c[1], c[2]);
     }
 
-    static int[] hsv(double h, double s, double v) {
+    private static final String[][] STANDARD = {{"Red", "100", "0", "0"}, {"Orange", "100", "50", "0"}, {"Amber", "100", "75", "0"}, {"Yellow", "100", "100", "0"},
+        {"Lime", "50", "100", "0"}, {"Green", "0", "100", "0"}, {"Cyan", "0", "100", "100"}, {"Sky", "0", "50", "100"}, {"Blue", "0", "0", "100"},
+        {"Indigo", "29", "0", "51"}, {"Violet", "56", "0", "100"}, {"Magenta", "100", "0", "100"}, {"Pink", "100", "75", "80"}, {"White", "100", "100", "100"}};
+
+    private static java.util.List<java.util.List<Gel>> catalogue;
+
+    /** The gels of every library, read once from assets/stagedesk/gels.txt (brand|number|name|r|g|b with 0-255 colours). */
+    private static synchronized java.util.List<java.util.List<Gel>> catalogue() {
+        if (catalogue != null) {
+            return catalogue;
+        }
+        java.util.List<java.util.List<Gel>> c = new java.util.ArrayList<>();
+        for (int i = 0; i < LIB_CODES.length; i++) {
+            c.add(new java.util.ArrayList<>());
+        }
+        try (var in = ColorPicker.class.getResourceAsStream("/assets/stagedesk/gels.txt")) {
+            if (in != null) {
+                for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+                    String[] p = line.split("\\|");
+                    int lib = p.length == 6 ? java.util.Arrays.asList(LIB_CODES).indexOf(p[0]) : -1;
+                    if (lib >= 0) {
+                        c.get(lib).add(new Gel(p[1], Math.round(Integer.parseInt(p[3]) * 100 / 255F), Math.round(Integer.parseInt(p[4]) * 100 / 255F),
+                                Math.round(Integer.parseInt(p[5]) * 100 / 255F), p[2]));
+                    }
+                }
+            }
+        } catch (java.io.IOException | RuntimeException x) {
+            // a missing catalogue leaves the libraries empty
+        }
+        catalogue = c;
+        return c;
+    }
+
+    /** Every gel of a library. */
+    public static java.util.List<Gel> gels(int lib) {
+        if (lib == LIBRARIES.length - 1) {
+            java.util.List<Gel> l = new java.util.ArrayList<>();
+            for (String[] s : STANDARD) {
+                l.add(new Gel(s[0], Integer.parseInt(s[1]), Integer.parseInt(s[2]), Integer.parseInt(s[3])));
+            }
+            return l;
+        }
+        return lib >= 0 && lib < LIB_CODES.length ? catalogue().get(lib) : java.util.List.of();
+    }
+
+    /** Approximate display colour (0xRRGGBB) of a wavelength in nm, for the Spectrum tool's backdrop. */
+    public static int wavelengthRgb(double nm) {
+        double r = 0, g = 0, b = 0;
+        if (nm < 440) {
+            r = -(nm - 440) / 60;
+            b = 1;
+        } else if (nm < 490) {
+            g = (nm - 440) / 50;
+            b = 1;
+        } else if (nm < 510) {
+            g = 1;
+            b = -(nm - 510) / 20;
+        } else if (nm < 580) {
+            r = (nm - 510) / 70;
+            g = 1;
+        } else if (nm < 645) {
+            r = 1;
+            g = -(nm - 645) / 65;
+        } else {
+            r = 1;
+        }
+        return ((int) (r * 255) << 16) | ((int) (g * 255) << 8) | (int) (b * 255);
+    }
+
+    public static int[] hsv(double h, double s, double v) {
         double c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
         double r, g, b;
         if (h < 60) { r = c; g = x; b = 0; } else if (h < 120) { r = x; g = c; b = 0; } else if (h < 180) { r = 0; g = c; b = x; }
@@ -111,7 +198,33 @@ public final class ColorPicker {
     public static final double BR_X0 = 20.6, BR_X1 = 21.6, BR_S0 = 8.6, BR_S1 = 24.2;
     public static final double GAM_S0 = 6.8, GAM_ROW = 0.6;
     public static final double BTN_X0 = 21.8, BTN_X1 = 24.0, BTN_TOP = 24.9, BTN_ROW = 1.05;
-    public static final String[] TOOLS = {"Brightest", "Sort Hue", "Similar", "Cone", "Show"};
+    public static final String[] TOOLS = {"Brightest", "Sort Hue", "Similar", "Cone", "Show", "Sort No.", "Match", "Gels"};
+    /** The colour spaces of the chart area (Eos Color Tools): CIE xy, CIE u'v', HS wheel, and three sliders each for HSB, RGB, CMY. */
+    public static final String[] SPACES = {"xy", "u'v'", "HS", "HSB", "RGB", "CMY", "Tint", "Spectrum"};
+    /** Gel match modes: Brightest (the gel's colour at full brightness), Spectral (as dim as the gel is), Hybrid (between). */
+    public static final String[] MATCH = {"Brightest", "Spectral", "Hybrid"};
+    public static final double UV_MAX = 0.65;
+
+    /** CIE 1976 u'v' of a chromaticity, and back. */
+    public static double[] uv(double x, double y) {
+        double d = -2 * x + 12 * y + 3;
+        return new double[] {4 * x / d, 9 * y / d};
+    }
+
+    public static double[] xyOfUv(double u, double v) {
+        double d = 6 * u - 16 * v + 12;
+        return new double[] {9 * u / d, 4 * v / d};
+    }
+
+    /** Hue (0-360), saturation (0-1) and brightness (0-1) of an RGB 0-100. */
+    public static double[] hsb(double r, double g, double b) {
+        double max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), d = max - min, h = 0;
+        if (d > 1e-9) {
+            h = max == r ? ((g - b) / d) % 6 : max == g ? (b - r) / d + 2 : (r - g) / d + 4;
+            h = (h * 60 + 360) % 360;
+        }
+        return new double[] {h, max <= 0 ? 0 : d / max, max / 100};
+    }
     public static final double FIELDS_S0 = 3.95, FIELD_ROW = 0.92;
     public static final double SW_X0 = 24.6, SW_X1 = 45.6, SW_TOP = 24.9;
     public static final int SW_COLS = 4;
