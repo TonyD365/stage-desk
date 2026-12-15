@@ -3665,9 +3665,9 @@ public final class DeskEngine {
             }
         } else {
             type[pickCh] = idx;
-            int cleared = clearOverlaps(pickCh);
+            int over = overlapping(pickCh).length;
             message = "Chan " + (pickCh + 1) + ": " + fixture(pickCh).name()
-                + (cleared > 0 ? " (" + cleared + " overlapping channel" + (cleared == 1 ? "" : "s") + " unpatched)" : "");
+                + (over > 0 ? " (overlaps " + over + " channel" + (over == 1 ? "" : "s") + ")" : "");
         }
         pickMon = -1;
     }
@@ -3969,7 +3969,6 @@ public final class DeskEngine {
                 }
                 for (int ch : chans) {
                     type[ch] = hasNum ? n - 1 : (type[ch] + 1) % LIBRARY.size();
-                    clearOverlaps(ch);
                 }
                 message = "Type " + (type[chans[0]] + 1) + ": " + fixture(chans[0]).full() + " (" + channelRange(chans) + ")";
             }

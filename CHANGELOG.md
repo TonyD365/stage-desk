@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Patch: tapping a channel's Type cell opens a fixture type picker (a scrolling list of the whole library, current type highlighted) instead of cycling to the next type.
+- Patch: changing a channel's type (picker or `Type` on the command line) never unpatches other channels any more; an overlap is only reported in the message and marked `!`.
 
 ## 2.0.0 (2026-12-14)
 

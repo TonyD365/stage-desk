@@ -415,6 +415,27 @@ final class EngineTests7 {
         DeskEngine f = new DeskEngine();
         f.load(t);
         expect("PK-7 the open picker travels with the saved state", f.pickMon == 1 && f.pickCh == 4);
+        e = new DeskEngine();
+        int big = 0;
+        for (int i = 0; i < n; i++) {
+            if (DeskEngine.LIBRARY.get(i).slots().length >= 8) {
+                big = i;
+            }
+        }
+        e.openTypePick(0, 0, 0);
+        e.pickType(big);
+        boolean kept = true;
+        for (int c = 1; c < 8; c++) {
+            kept &= e.patch[c] == c + 1;
+        }
+        expect("PK-9 a wide type unpatches nothing and the message reports the overlap [" + e.message + "]", kept && e.message.contains("overlaps"));
+        e.openTypePick(0, 0, 0);
+        e.pickType(0);
+        kept = true;
+        for (int c = 1; c < 14; c++) {
+            kept &= e.patch[c] == c + 1;
+        }
+        expect("PK-10 back to Dimmer, channels 2-14 are still patched at 2-14", kept);
         e.pickMon = -1;
         fk(e, "PATCH CHAN 7 TYPE 2 ENTER");
         expect("PK-8 command-line Chan n Type still patches [" + e.message + "]", e.type[6] == 1);
