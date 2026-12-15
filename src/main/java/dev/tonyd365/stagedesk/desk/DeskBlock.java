@@ -330,6 +330,11 @@ public class DeskBlock extends BaseEntityBlock {
         if (action >= 2) {
             scroll(be, h, action == 2 ? 1 : -1);
         } else {
+            if (player != null) {
+                // a page click is never part of a drag: two quick clicks on tiles are two taps, not a Thru range
+                DRAG_T.remove(player.getUUID());
+                DRAG_A.remove(player.getUUID());
+            }
             activate(be, player, h, part < 2 ? part : -1, action == 1, false);
         }
         pushNow(be, player);
