@@ -24,9 +24,98 @@ public final class PanelDraw {
     private final PoseStack pose;
     private final MultiBufferSource buffers;
 
+    /** Where this drawing goes instead of the screen (the web mirror): null when drawing for real. */
+    private final Rec rec;
+
     private PanelDraw(PoseStack pose, MultiBufferSource buffers) {
         this.pose = pose;
         this.buffers = buffers;
+        this.rec = null;
+    }
+
+    private PanelDraw(Rec rec) {
+        this.pose = null;
+        this.buffers = null;
+        this.rec = rec;
+    }
+
+    /** A drawing that is written down as a list of shapes (for the web mirror) instead of drawn: same calls, same numbers. */
+    public static PanelDraw recording(Rec rec) {
+        return new PanelDraw(rec);
+    }
+
+    /**
+     * The shapes of one drawing as JSON ops, each a short array: {@code [0,x0,x1,s0,s1,z,rgb]} a face of a monitor,
+     * {@code [1,text,x,s,size,argb,width]} monitor text (top-left corner), {@code [2,u0,u1,d0,d1,h0,h1,rgb]} a box of the deck,
+     * {@code [3,text,u,d,h,size,argb,width]} text lying on the deck (far-left corner). Tilted parts (the monitors on the deck's
+     * drawing) are left out.
+     */
+    public static final class Rec {
+        private final StringBuilder sb = new StringBuilder("[");
+        private final boolean monitor;
+        private final double uOff;
+        private boolean skip;
+        private int n;
+
+        /** {@code monitor}: the drawing is one monitor's glass (u counted from {@code uOff}); else the deck seen from above. */
+        public Rec(boolean monitor, double uOff) {
+            this.monitor = monitor;
+            this.uOff = uOff;
+        }
+
+        private static String num(double v) {
+            double r = Math.round(v * 1000) / 1000.0;
+            return r == Math.rint(r) && Math.abs(r) < 1e9 ? Long.toString((long) r) : Double.toString(r);
+        }
+
+        private static String str(String t) {
+            StringBuilder o = new StringBuilder("\"");
+            for (int i = 0; i < t.length(); i++) {
+                char c = t.charAt(i);
+                if (c == '"' || c == '\\') {
+                    o.append('\\').append(c);
+                } else if (c < 0x20) {
+                    o.append(String.format("\\u%04x", (int) c));
+                } else {
+                    o.append(c);
+                }
+            }
+            return o.append('"').toString();
+        }
+
+        private void op(String s) {
+            if (skip) {
+                return;
+            }
+            if (n++ > 0) {
+                sb.append(',');
+            }
+            sb.append('[').append(s).append(']');
+        }
+
+        void face(double u0, double u1, double h0, double h1, double z, int rgb) {
+            op("0," + num(u0 - uOff) + "," + num(u1 - uOff) + "," + num(h0) + "," + num(h1) + "," + num(z) + "," + (rgb & 0xFFFFFF));
+        }
+
+        void box(double u0, double u1, double d0, double d1, double h0, double h1, int rgb) {
+            if (monitor) {
+                face(u0, u1, h0, h1, d0, rgb);
+            } else {
+                op("2," + num(u0) + "," + num(u1) + "," + num(d0) + "," + num(d1) + "," + num(h0) + "," + num(h1) + "," + (rgb & 0xFFFFFF));
+            }
+        }
+
+        void front(String t, double u, double h, double size, int argb) {
+            op("1," + str(t) + "," + num(u - uOff) + "," + num(h) + "," + num(size) + "," + (argb & 0xFFFFFF) + "," + num(width(t, size)));
+        }
+
+        void top(String t, double u, double d, double h, double size, int argb) {
+            op("3," + str(t) + "," + num(u) + "," + num(d) + "," + num(h) + "," + num(size) + "," + (argb & 0xFFFFFF) + "," + num(width(t, size)));
+        }
+
+        public String json() {
+            return sb + "]";
+        }
     }
 
     public static PanelDraw begin(PoseStack pose, MultiBufferSource buffers, Direction facing) {
@@ -39,6 +128,10 @@ public final class PanelDraw {
 
     /** Enters the frame of a tilted plane: its bottom edge at (depth d0, h0), leaning back {@code deg}; inside, h runs up the plane. */
     public void tilt(double d0, double h0, double deg) {
+        if (rec != null) {
+            rec.skip = true;
+            return;
+        }
         pose.pushPose();
         pose.translate(0, h0 / 16, d0 / 16);
         pose.mulPose(Axis.XP.rotationDegrees((float) deg));
@@ -46,12 +139,18 @@ public final class PanelDraw {
 
     /** Moves what follows {@code du} across (u); undo with {@link #untilt()}. */
     public void shift(double du) {
+        if (rec != null) {
+            return;
+        }
         pose.pushPose();
         pose.translate(-du / 16, 0, 0);
     }
 
     /** What follows is moved by (du, dd, dh) and scaled by k about the origin; undo with {@link #untilt()}. */
     public void frame(double du, double dd, double dh, double k) {
+        if (rec != null) {
+            return;
+        }
         pose.pushPose();
         pose.translate(-du / 16, dh / 16, dd / 16);
         pose.translate(1, 0, 0);
@@ -60,14 +159,25 @@ public final class PanelDraw {
     }
 
     public void untilt() {
+        if (rec != null) {
+            rec.skip = false;
+            return;
+        }
         pose.popPose();
     }
 
     public void end() {
+        if (rec != null) {
+            return;
+        }
         pose.popPose();
     }
 
     public void box(double u0, double u1, double d0, double d1, double h0, double h1, int rgb, int light) {
+        if (rec != null) {
+            rec.box(u0, u1, d0, d1, h0, h1, rgb);
+            return;
+        }
         if (muted) {
             return;
         }
@@ -87,6 +197,10 @@ public final class PanelDraw {
 
     /** One flat face looking at the operator (for screen content: a fifth of a box's faces). */
     public void face(double u0, double u1, double h0, double h1, double depth, int rgb, int light) {
+        if (rec != null) {
+            rec.face(u0, u1, h0, h1, depth, rgb);
+            return;
+        }
         if (muted) {
             return;
         }
@@ -125,6 +239,10 @@ public final class PanelDraw {
 
     /** Text on a vertical face looking at the operator; (u, h) is its top-left corner. */
     public void frontText(String text, double u, double h, double depth, double size, int argb) {
+        if (rec != null) {
+            rec.front(text, u, h, size, argb);
+            return;
+        }
         if (!drawText || muted) {
             return;
         }
@@ -136,6 +254,10 @@ public final class PanelDraw {
 
     /** Text lying on a top face, readable by the operator; (u, depth) is its far-left corner. */
     public void topText(String text, double u, double depth, double h, double size, int argb) {
+        if (rec != null) {
+            rec.top(text, u, depth, h, size, argb);
+            return;
+        }
         if (!drawText || muted) {
             return;
         }

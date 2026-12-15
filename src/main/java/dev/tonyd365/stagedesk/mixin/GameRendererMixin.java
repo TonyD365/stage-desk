@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Narrows the field of view while the middle mouse button is held on the desk. */
@@ -17,6 +18,14 @@ public class GameRendererMixin {
         float z = DeskHud.zoomFactor(partial);
         if (z < 0.999F) {
             cir.setReturnValue(cir.getReturnValue() * z);
+        }
+    }
+
+    /** No hand in the picture while the camera stands in front of the monitors. */
+    @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
+    private void stagedesk$noHand(com.mojang.blaze3d.vertex.PoseStack pose, Camera camera, float partial, CallbackInfo ci) {
+        if (dev.tonyd365.stagedesk.client.MonitorView.active()) {
+            ci.cancel();
         }
     }
 }

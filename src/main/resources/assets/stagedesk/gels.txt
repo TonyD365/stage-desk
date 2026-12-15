@@ -1,0 +1,1086 @@
+RX|R01|Light Bastard Amber|251|179|154
+RX|R02|Bastard Amber|255|209|172
+RX|R03|Dark Bastard Amber|251|186|154
+RX|R04|Medium Bastard Amber|249|176|154
+RX|R05|Rose Tint|255|215|211
+RX|R06|No Color Straw|252|250|219
+RX|R07|Pale Yellow|253|250|209
+RX|R08|Pale Gold|255|224|184
+RX|R09|Pale Amber Gold|255|203|134
+RX|R10|Medium Yellow|255|242|0
+RX|R11|Light Straw|255|210|26
+RX|R12|Straw|255|246|77
+RX|R13|Straw Tint|255|216|143
+RX|R14|Medium Straw|252|212|25
+RX|R15|Deep Straw|254|203|0
+RX|R16|Light Amber|255|196|125
+RX|R17|Light Flame|255|147|75
+RX|R18|Flame|255|147|67
+RX|R19|Fire|255|57|11
+RX|R20|Medium Amber|255|135|28
+RX|R21|Golden Amber|255|102|19
+RX|R22|Deep Amber|255|67|10
+RX|R23|Orange|255|90|0
+RX|R24|Scarlet|245|0|20
+RX|R25|Orange Red|229|31|0
+RX|R26|Light Red|215|2|41
+RX|R27|Medium Red|176|2|2
+RX|R30|Light Salmon Pink|255|122|89
+RX|R31|Salmon Pink|255|132|127
+RX|R32|Medium Salmon Pink|255|65|60
+RX|R33|No Color Pink|255|194|208
+RX|R34|Floral Pink|255|141|141
+RX|R35|Light Pink|255|167|187
+RX|R36|Medium Pink|255|109|150
+RX|R37|Pale Rose Pink|247|177|203
+RX|R38|Light Rose|255|187|226
+RX|R39|Skelton Exotic Sangria|232|0|188
+RX|R40|Light Salmon|255|79|31
+RX|R41|Salmon|255|93|48
+RX|R42|Deep Salmon|255|28|38
+RX|R43|Deep Pink|255|62|147
+RX|R44|Middle Rose|255|51|181
+RX|R45|Rose|235|1|109
+RX|R46|Magenta|189|4|93
+RX|R47|Light Rose Purple|204|78|185
+RX|R48|Rose Purple|200|0|207
+RX|R49|Medium Purple|201|0|230
+RX|R50|Mauve|187|0|44
+RX|R51|Surprise Pink|230|203|255
+RX|R52|Light Lavender|221|191|255
+RX|R53|Pale Lavender|228|220|255
+RX|R54|Special Lavender|230|199|255
+RX|R55|Lilac|192|170|253
+RX|R56|Dark Amethyst|140|47|255
+RX|R57|Lavender|180|130|255
+RX|R58|Deep Lavender|147|63|253
+RX|R59|Indigo|114|0|255
+RX|R60|No Color Blue|204|216|255
+RX|R61|Mist Blue|211|234|255
+RX|R62|Booster Blue|161|206|255
+RX|R63|Pale Blue|164|211|255
+RX|R64|Light Steel Blue|80|174|253
+RX|R65|Daylight Blue|0|169|255
+RX|R66|Cool Blue|148|234|255
+RX|R67|Light Sky Blue|20|169|255
+RX|R68|Parry Sky Blue|68|125|255
+RX|R69|Brilliant Blue|0|163|247
+RX|R70|Nile Blue|108|229|255
+RX|R71|Sea Blue|0|150|199
+RX|R72|Azure Blue|85|204|255
+RX|R73|Peacock Blue|0|164|184
+RX|R74|Night Blue|66|0|255
+RX|R75|Twilight Blue|0|122|172
+RX|R76|Light Green Blue|0|87|115
+RX|R77|Green Blue|1|78|149
+RX|R78|Trudy Blue|111|111|255
+RX|R79|Bright Blue|22|38|255
+RX|R80|Primary Blue|0|72|255
+RX|R81|Urban Blue|72|111|255
+RX|R82|Surprise Blue|79|52|248
+RX|R83|Medium Blue|2|40|236
+RX|R84|Zephyr Blue|87|103|255
+RX|R85|Deep Blue|0|73|206
+RX|R86|Pea Green|137|250|25
+RX|R87|Pale Yellow Green|240|255|186
+RX|R88|Light Green|220|254|146
+RX|R89|Moss Green|81|246|85
+RX|R90|Dark Yellow Green|0|127|6
+RX|R91|Primary Green|0|94|44
+RX|R92|Turquoise|25|255|193
+RX|R93|Blue Green|1|163|160
+RX|R94|Kelly Green|0|152|93
+RX|R95|Medium Blue Green|0|156|145
+RX|R96|Lime|243|255|107
+RX|R97|Light Grey|192|191|192
+RX|R98|Medium Grey|143|137|137
+RX|R99|Chocolate|208|136|100
+RX|R302|Pale Bastard Amber|254|229|207
+RX|R303|Warm Peach|255|138|74
+RX|R304|Pale Apricot|250|188|169
+RX|R305|Rose Gold|245|186|184
+RX|R310|Daffodil|255|239|79
+RX|R312|Canary|255|234|0
+RX|R313|Light Relief Yellow|255|228|98
+RX|R316|Gallo Gold|247|170|79
+RX|R317|Apricot|255|116|24
+RX|R318|Mayan Sun|255|111|41
+RX|R321|Soft Golden Amber|255|148|60
+RX|R324|Cherry Red|245|15|57
+RX|R325|Henna Sky|227|43|12
+RX|R331|Shell Pink|255|157|141
+RX|R332|Cherry Rose|255|41|87
+RX|R333|Blush Pink|249|197|216
+RX|R336|Billington Pink|255|115|183
+RX|R337|True Pink|255|175|194
+RX|R339|Broadway Pink|255|18|131
+RX|R342|Rose Pink|255|21|98
+RX|R343|Neon Pink|255|57|127
+RX|R344|Follies Pink|255|5|211
+RX|R346|Tropical Magenta|255|45|213
+RX|R347|Belladonna Rose|177|1|221
+RX|R348|Purple Jazz|218|45|255
+RX|R349|Fisher Fuchsia|240|0|255
+RX|R351|Lavender Mist|239|220|255
+RX|R353|Lilly Lavender|196|173|255
+RX|R355|Pale Violet|165|144|255
+RX|R356|Middle Lavender|195|141|255
+RX|R357|Royal Lavender|138|43|255
+RX|R358|Rose Indigo|142|10|234
+RX|R359|Medium Violet|104|63|255
+RX|R360|Clearwater|201|209|255
+RX|R361|Hemsley Blue|102|158|252
+RX|R362|Tipton Blue|167|188|255
+RX|R363|Aquamarine|171|233|255
+RX|R364|Blue Bell|140|169|255
+RX|R365|Tharon Delft Blue|144|159|255
+RX|R366|Jordan Blue|41|192|249
+RX|R367|Slate Blue|68|165|255
+RX|R368|Winkler Blue|68|138|255
+RX|R369|Tahitian Blue|0|198|255
+RX|R370|Italian Blue|1|205|223
+RX|R371|Theatre Booster 1|163|168|255
+RX|R372|Theatre Booster 2|217|220|255
+RX|R373|Theatre Booster 3|224|233|253
+RX|R374|Sea Green|1|164|166
+RX|R375|Cerulean Blue|0|181|222
+RX|R376|Bermuda Blue|0|135|177
+RX|R377|Iris Purple|113|36|255
+RX|R381|Baldassari Blue|57|29|230
+RX|R382|Congo Blue|37|0|112
+RX|R383|Sapphire Blue|0|34|209
+RX|R384|Midnight Blue|5|0|208
+RX|R385|Royal Blue|79|2|207
+RX|R386|Leaf Green|123|211|0
+RX|R388|Gaslight Green|208|245|78
+RX|R389|Chroma Green|41|244|51
+RX|R392|Pacific Green|0|148|147
+RX|R393|Emerald Green|0|113|80
+RX|R395|Teal Green|0|114|106
+RX|R397|Pale Grey|212|211|211
+RX|R398|Neutral Grey|176|180|185
+RX|R2001|Storaro Red|225|7|0
+RX|R2002|Storaro Orange|255|108|0
+RX|R2003|Storaro Yellow|255|203|4
+RX|R2004|Storaro Green|31|146|1
+RX|R2005|Storaro Cyan|0|149|168
+RX|R2006|Storaro Azure|0|72|255
+RX|R2007|Storaro Blue|58|84|255
+RX|R2008|Storaro Indigo|65|0|212
+RX|R2009|Storaro Violet|99|0|145
+RX|R3150|Industrial Vapor|217|212|115
+RX|R3152|Urban Vapor|245|128|44
+RX|R3202|Full Blue CTB|144|159|255
+RX|R3203|Three Quarter Blue CTB|180|190|255
+RX|R3204|Half Blue CTB|201|209|255
+RX|R3206|Third Blue CTB|214|220|255
+RX|R3208|Quarter Blue CTB|232|236|255
+RX|R3216|Eighth Blue CTB|238|241|255
+RX|R3220|Double Blue CTB|58|84|255
+RX|R3304|Tough Plusgreen|220|254|146
+RX|R3308|Tough Minusgreen|247|177|203
+RX|R3309|3/4 Minusgreen|255|191|218
+RX|R3310|Fluorofilter|255|129|112
+RX|R3313|Tough 1/2 Minusgreen|249|197|216
+RX|R3314|Tough 1/4 Minusgreen|251|215|227
+RX|R3315|Tough 1/2 Plusgreen|240|255|186
+RX|R3316|Tough 1/4 Plusgreen|242|253|202
+RX|R3317|Tough 1/8 Plusgreen|249|255|227
+RX|R3318|Tough 1/8 Minusgreen|253|235|243
+RX|R3405|Roscosun 85 N.3|177|107|43
+RX|R3406|Roscosun 85 N.6|146|83|36
+RX|R3407|Roscosun CTO|247|141|31
+RX|R3408|Roscosun 1/2 CTO|252|194|134
+RX|R3409|Roscosun 1/4 CTO|255|226|181
+RX|R3410|Roscosun 1/8 CTO|255|241|218
+RX|R3411|Roscosun 3/4 CTO|247|170|79
+RX|R3441|Full Straw (CTS)|247|177|79
+RX|R3442|Half Straw (1/2 CTS)|255|211|168
+RX|R3443|Quarter Straw (1/4 CTS)|255|231|209
+RX|R4215|CalColor 15 Blue|202|201|255
+RX|R4230|CalColor 30 Blue|162|152|255
+RX|R4260|CalColor 60 Blue|117|95|255
+RX|R4290|CalColor 90 Blue|87|34|241
+RX|R4307|CalColor 7.5 Cyan|240|251|255
+RX|R4315|CalColor 15 Cyan|231|245|248
+RX|R4330|CalColor 30 Cyan|185|227|236
+RX|R4360|CalColor 60 Cyan|108|203|218
+RX|R4390|CalColor 90 Cyan|63|186|202
+RX|R4415|CalColor 15 Green|203|255|157
+RX|R4430|CalColor 30 Green|151|244|89
+RX|R4460|CalColor 60 Green|64|220|0
+RX|R4490|CalColor 90 Green|39|185|0
+RX|R4515|CalColor 15 Yellow|255|252|210
+RX|R4530|CalColor 30 Yellow|255|250|195
+RX|R4560|CalColor 60 Yellow|255|246|133
+RX|R4590|CalColor 90 Yellow|255|243|43
+RX|R4615|CalColor 15 Red|245|187|176
+RX|R4630|CalColor 30 Red|245|173|159
+RX|R4660|CalColor 60 Red|255|120|89
+RX|R4690|CalColor 90 Red|255|43|43
+RX|R4715|CalColor 15 Magenta|248|193|217
+RX|R4730|CalColor 30 Magenta|245|163|199
+RX|R4760|CalColor 60 Magenta|241|115|172
+RX|R4790|CalColor 90 Magenta|236|0|140
+RX|R4815|CalColor 15 Pink|248|186|199
+RX|R4830|CalColor 30 Pink|245|153|171
+RX|R4860|CalColor 60 Pink|242|112|137
+RX|R4890|CalColor 90 Pink|239|72|107
+RX|R4915|CalColor 15 Lavender|224|185|251
+RX|R4930|CalColor 30 Lavender|211|150|255
+RX|R4960|CalColor 60 Lavender|179|86|244
+RX|R4990|CalColor 90 Lavender|153|0|224
+EC|E002|Rose Pink|255|64|185
+EC|E003|Lavender Tint|245|230|255
+EC|E004|Medium Bastard Amber|250|184|172
+EC|E007|Pale Yellow|255|255|222
+EC|E008|Dark Salmon|255|94|72
+EC|E009|Pale Amber Gold|255|210|138
+EC|E010|Medium Yellow|255|243|13
+EC|E013|Straw Tint|255|219|161
+EC|E015|Deep Straw|253|200|25
+EC|E017|Surprise Peach|204|95|61
+EC|E019|Fire|237|32|0
+EC|E020|Medium Amber|255|138|36
+EC|E021|Gold Amber|255|72|0
+EC|E022|Dark Amber|255|25|0
+EC|E024|Scarlet|240|14|37
+EC|E025|Sunset Red|255|75|43
+EC|E026|Bright Red|199|0|17
+EC|E027|Medium Red|161|0|0
+EC|E029|Plasa Red|188|0|16
+EC|E035|Light Pink|255|184|206
+EC|E036|Medium Pink|255|110|158
+EC|E039|Pink Carnation|250|192|216
+EC|E046|Dark Magenta|197|0|79
+EC|E048|Rose Purple|196|59|255
+EC|E049|Medium Purple|190|0|212
+EC|E052|Light Lavender|215|186|255
+EC|E053|Paler Lavender|229|222|255
+EC|E058|Lavender|146|53|253
+EC|E061|Mist Blue|214|232|255
+EC|E063|Pale Blue|176|213|247
+EC|E068|Sky Blue|89|125|255
+EC|E071|Tokyo Blue|54|0|177
+EC|E075|Evening Blue|76|121|255
+EC|E079|Just Blue|55|0|235
+EC|E085|Deeper Blue|26|0|191
+EC|E088|Lime Green|190|255|133
+EC|E089|Moss Green|0|205|85
+EC|E090|Dark Yellow Green|0|135|11
+EC|E100|Spring Yellow|242|255|48
+EC|E101|Yellow|255|235|15
+EC|E102|Light Amber|255|231|74
+EC|E103|Straw|255|231|196
+EC|E104|Deep Amber|252|214|40
+EC|E105|Orange|255|118|13
+EC|E106|Primary Red|222|0|0
+EC|E107|Light Rose|255|128|159
+EC|E108|English Rose|250|173|150
+EC|E109|Light Salmon|255|145|156
+EC|E110|Middle Rose|255|163|202
+EC|E111|Dark Pink|255|99|164
+EC|E113|Magenta|255|0|77
+EC|E115|Peacock Blue|0|201|191
+EC|E116|Medium Blue Green|0|158|150
+EC|E117|Steel Blue|163|226|255
+EC|E118|Light Blue|0|183|255
+EC|E119|Dark Blue|51|0|217
+EC|E120|Deep Blue|40|0|201
+EC|E121|Leaf Green|147|255|84
+EC|E122|Fern Green|116|245|93
+EC|E124|Dark Green|0|171|68
+EC|E126|Mauve|212|0|219
+EC|E127|Smokey Pink|187|51|76
+EC|E128|Bright Pink|255|23|127
+EC|E131|Marine Blue|2|227|204
+EC|E132|Medium Blue|82|134|255
+EC|E134|Golden Amber|245|99|47
+EC|E135|Deep Golden Amber|255|74|0
+EC|E136|Pale Lavender|226|199|255
+EC|E137|Special Lavender|182|149|252
+EC|E138|Pale Green|180|255|168
+EC|E139|Primary Green|0|145|7
+EC|E140|Summer Blue|56|202|255
+EC|E141|Bright Blue|0|172|240
+EC|E142|Pale Violet|170|150|255
+EC|E143|Pale Navy Blue|0|113|148
+EC|E144|No Color Blue|79|196|255
+EC|E147|Apricot|255|116|56
+EC|E148|Bright Rose|255|20|114
+EC|E151|Gold Tint|255|192|181
+EC|E152|Pale Gold|255|202|168
+EC|E153|Pale Salmon|255|178|186
+EC|E154|Pale Rose|255|178|186
+EC|E156|Chocolate|197|121|81
+EC|E157|Pink|255|69|81
+EC|E158|Deep Orange|255|94|0
+EC|E159|No Color Straw|255|250|224
+EC|E161|Slate Blue|74|171|255
+EC|E162|Bastard Amber|255|207|168
+EC|E164|Flame Red|240|34|37
+EC|E165|Daylight Blue|28|172|255
+EC|E166|Pale Red|255|51|82
+EC|E169|Lilac Tint|235|218|245
+EC|E170|Deep Lavender|218|173|255
+EC|E172|Lagoon Blue|0|170|204
+EC|E174|Dark Steel Blue|82|180|255
+EC|E176|Loving Amber|250|164|152
+EC|E179|Chrome Orange|255|153|0
+EC|E180|Dark Lavender|139|43|255
+EC|E181|Congo Blue|41|0|122
+EC|E182|Light Red|204|0|0
+EC|E183|Moonlight Blue|0|186|242
+EC|E192|Plush Pink|255|99|159
+EC|E193|Rosy Amber|255|69|75
+EC|E194|Surprise Pink|172|130|255
+EC|E195|Zenith Blue|0|3|204
+EC|E196|True Blue|0|161|255
+EC|E197|Alice Blue|25|88|207
+EC|E198|Palace Blue|67|0|156
+EC|E199|Regal Blue|55|0|238
+EC|E200|Double CT Blue|15|91|255
+EC|E201|Full CT Blue|115|169|255
+EC|E202|1/2 CT Blue|184|213|255
+EC|E203|1/4 CT Blue|224|237|255
+EC|E204|Full CT Orange|255|155|48
+EC|E205|1/2 CT Orange|255|210|143
+EC|E206|1/4 CT Orange|255|230|184
+EC|E207|CT Orange + .3 Neutral Density|168|99|0
+EC|E208|CT Orange + .6 Neutral Density|151|68|0
+EC|E209|.3 Neutral Density|191|189|189
+EC|E210|.6 Neutral Density|150|149|149
+EC|E211|.9 Neutral Density|99|98|98
+EC|E212|LCT Yellow|251|255|217
+EC|E213|White Flame Green|224|252|179
+EC|E218|Eighth CT Blue|235|243|255
+EC|E219|Fluorescent Green|46|232|207
+EC|E223|1/8 CT Orange|255|234|209
+EC|E232|Super Correction WF Green|173|104|36
+EC|E236|HMI To Tungsten|255|132|56
+EC|E237|C.I.D. to Tungsten|240|143|86
+EC|E238|C.S.I. to Tungsten|229|177|160
+EC|E241|Fluorescent 5700K|26|216|216
+EC|E242|Fluorescent 4300K|90|226|199
+EC|E243|Fluorescent 3600K|135|229|182
+EC|E244|Plus Green|224|252|144
+EC|E245|Half Plus Green|234|252|184
+EC|E246|Quarter Plus Green|240|252|210
+EC|E247|Minus Green|255|184|208
+EC|E248|Half Minus Green|250|205|224
+EC|E249|Quarter Minus Green|250|222|232
+EC|E276|Blackout|0|0|0
+EC|E278|Eighth Plus Green|246|255|224
+EC|E279|Eighth Minus Green|252|232|243
+EC|E281|Three Quarter CT Blue|156|197|255
+EC|E283|1.5 CT Blue|117|158|229
+EC|E285|3/4 CT Orange|247|175|92
+EC|E286|1.5 CT Orange|248|150|62
+EC|E287|Double CT Orange|247|127|30
+EC|E298|.15 Neutral Density|220|217|217
+EC|E299|1.2 Neutral Density|71|71|71
+EC|E322|Soft Green|2|229|154
+EC|E323|Jade|2|226|163
+EC|E325|Mallard Green|0|92|70
+EC|E327|Forest Green|0|101|57
+EC|E328|Follies Pink|255|51|160
+EC|E332|Special Rose Pink|255|13|106
+EC|E341|Plum|205|155|209
+EC|E343|Special Medium Lavender|115|69|255
+EC|E344|Violet|169|138|255
+EC|E345|Fuschia Pink|201|83|219
+EC|E352|Glacier Blue|0|166|255
+EC|E353|Lighter Blue|84|213|255
+EC|E354|Special Steel Blue|0|191|216
+EC|E363|Special Medium Blue|2|54|223
+EC|E366|Cornflower|87|131|207
+EC|E441|Full CT Straw|247|191|79
+EC|E442|Half CT Straw|255|206|156
+EC|E443|Quarter CT Straw|255|227|186
+EC|E444|Eighth CT Straw|255|245|220
+EC|E500|Double New Colour Blue|105|119|255
+EC|E501|New Colour Blue (Robertson Blue)|191|199|251
+EC|E502|Half New Colour Blue|217|227|255
+EC|E503|Quarter New Colour Blue|240|245|255
+EC|E504|Waterfront Green|179|220|227
+EC|E505|Sally Green|191|255|89
+EC|E506|Marlene|247|201|163
+EC|E507|Madge|233|53|17
+EC|E508|Midnight Maya|22|2|170
+EC|E525|Argent Blue|34|97|214
+EC|E550|Gold Medal|245|174|63
+EC|E604|Full CT Eight Five|255|196|112
+EC|E642|Half Mustard Yellow|223|171|0
+EC|E643|Quarter Mustard Yellow|253|194|0
+EC|E650|Industry Sodium|217|206|115
+EC|E651|HI Sodium|255|185|92
+EC|E652|Urban Sodium|255|117|43
+EC|E653|LO Sodium|94|42|2
+EC|E700|Perfect Lavender|117|0|235
+EC|E701|Provence|154|59|255
+EC|E702|Special Pale Lavender|218|204|255
+EC|E703|Cold Lavender|197|135|255
+EC|E704|Lily|226|186|255
+EC|E705|Lily Frost|213|158|255
+EC|E706|King Fals Lavender|102|0|255
+EC|E707|Ultimate Violet|117|0|242
+EC|E708|Cool Lavender|191|200|255
+EC|E709|Electric Lilac|115|148|255
+EC|E710|Spir Special Blue|85|76|255
+EC|E711|Cold Blue|34|78|212
+EC|E712|Bedford Blue|56|83|255
+EC|E713|Winter Blue|31|0|154
+EC|E714|Elysian Blue|15|23|255
+EC|E715|Cabanna Blue|7|46|222
+EC|E716|Mikkel Blue|38|0|191
+EC|E719|Colour Wash Blue|34|101|245
+EC|E721|Berry Blue|0|54|232
+EC|E722|Bray Blue|0|36|194
+EC|E723|Virgin Blue|0|49|247
+EC|E724|Ocean Blue|43|199|255
+EC|E725|Old Steel Blue|140|223|255
+EC|E727|QFD Blue|0|115|133
+EC|E728|Steel Green|149|222|218
+EC|E729|Scuba Blue|0|112|112
+EC|E730|Liberty Green|163|247|219
+EC|E731|Dirty Ice|180|240|210
+EC|E733|Damp Squib|168|229|199
+EC|E735|Velvet Green|0|92|29
+EC|E736|Twickenham Green|13|87|0
+EC|E738|Jas Green|95|227|0
+EC|E740|Aurora Borealis Green|53|77|21
+EC|E741|Mustard Yellow|197|161|0
+EC|E742|Bram Brown|142|83|36
+EC|E744|Dirty White|247|199|87
+EC|E746|Brown|117|57|0
+EC|E747|Easy White|204|140|124
+EC|E748|Seedy Pink|194|48|97
+EC|E749|Hanover Rose|255|188|186
+EC|E763|Wheat|255|239|186
+EC|E764|Sun Colour Straw|255|236|148
+EC|E765|Sunlight Yellow|255|236|110
+EC|E767|Oklahoma Yellow|255|222|36
+EC|E768|Egg Yolk Yellow|252|194|0
+EC|E770|Burnt Yellow|255|138|13
+EC|E773|Cardbox Amber|255|178|143
+EC|E774|Soft Amber|255|196|156
+EC|E775|Soft Amber 2|255|186|140
+EC|E776|Nectarine|255|131|69
+EC|E777|Rust|217|79|24
+EC|E778|Millennium Gold|255|68|5
+EC|E779|Bastard Pink|245|106|47
+EC|E780|As Golden Amber|255|59|5
+EC|E781|Terry Red|255|15|13
+EC|E787|Marius Red|145|0|27
+EC|E789|Blood Red|153|0|13
+EC|E790|Moroccan Pink|255|145|156
+EC|E793|Vanity Fair|255|18|172
+EC|E794|Pretty N Pink|255|130|222
+EC|E795|Magical Magenta|255|0|200
+EC|E797|Deep Purple|173|0|204
+EC|E798|Chrysalis Pink|123|15|255
+EC|E799|Special K.H. Lavender|18|0|150
+EC|E5084|Damson Violet|136|0|199
+EC|E5085|French Lilac|109|0|242
+EC|E5202|Max Blue|184|212|255
+EC|E5211|Ice Blue|232|244|255
+EC|E5264|Venetian Blue|150|201|255
+EC|E5287|Fuji Blue|0|45|227
+EC|E5336|Aztec Gold|242|207|136
+EC|E5404|Wisteria|223|207|255
+EC|E5454|Olympia Green|0|156|114
+EC|E5455|Tarragon|125|255|177
+EC|E5461|Grotto Green|2|191|156
+EC|E5463|Prussian Green|0|166|181
+RL|R804|No Color Straw|248|236|189
+RL|R807|Dark Lemon|255|192|0
+RL|R809|Straw|255|181|0
+RL|R810|No Color Amber|255|187|79
+RL|R811|Flame|255|170|122
+RL|R813|Light Amber|255|152|71
+RL|R818|Orange|246|72|0
+RL|R821|Light Red|161|16|0
+RL|R823|Medium Red|126|0|0
+RL|R825|No Color Pink|253|202|212
+RL|R826|Floral Pink|255|168|183
+RL|R828|Follies Pink|215|103|194
+RL|R832|Rose Pink|212|39|91
+RL|R834|Salmon Pink|252|170|180
+RL|R836|Plush Pink|154|69|79
+RL|R837|Medium Magenta|188|43|104
+RL|R838|Dark Magenta|155|43|165
+RL|R840|Surprise Lavender|166|164|216
+RL|R841|Surprise Pink|102|137|216
+RL|R842|Special Lavender|85|142|224
+RL|R843|Medium Lavender|0|83|188
+RL|R844|Violet|0|121|217
+RL|R846|Medium Purple|0|104|196
+RL|R848|Water Blue|119|203|230
+RL|R849|Pale Blue|108|201|229
+RL|R850|No Color Blue|0|172|220
+RL|R851|Daylight Blue|0|155|218
+RL|R853|Middle Blue|0|190|233
+RL|R854|Steel Blue|0|194|223
+RL|R855|Azure Blue|0|169|219
+RL|R856|Light Blue|0|148|209
+RL|R857|Medium Blue|0|127|199
+RL|R859|Green Blue (Moonlight)|0|142|197
+RL|R861|Surprise Blue|0|133|209
+RL|R862|True Blue|0|121|196
+RL|R866|Dark Urban Blue|0|66|119
+RL|R871|Light Green|0|152|107
+RL|R877|Medium Blue Green|0|123|140
+RL|R880|Light Grey|147|148|144
+RL|R882|Light Chocolate|144|122|99
+RL|R883|Medium Grey|56|59|67
+CG|R2010|Storaro Magenta|236|0|140
+CG|R3102|Tough MT2|255|196|125
+CG|R3106|Tough MTY|255|147|67
+CG|R3107|Tough Y1|252|250|219
+CG|R3134|Tough MT 54|255|224|184
+CG|R3218|Full Blue Plus|135|147|255
+CG|R3401|Roscosun 85 (wide width)|247|170|79
+CG|R3402|Rosco N.3|192|191|192
+CG|R3403|Rosco N.6|143|137|137
+CG|R3404|Rosco N.9|104|110|103
+CG|R3415|Rosco N.15|212|211|211
+CG|R3420|Roscosun Double CTO|255|108|0
+LE|L002|Rose Pink|255|120|220
+LE|L003|Lavender Tint|250|240|250
+LE|L004|Medium Bastard Amber|255|200|180
+LE|L007|Pale Yellow|250|250|210
+LE|L008|Dark Salmon|252|155|128
+LE|L009|Pale Amber Gold|252|215|179
+LE|L010|Medium Yellow|255|255|0
+LE|L013|Straw Tint|252|216|155
+LE|L015|Deep Straw|255|205|0
+LE|SC15|Special Cyan 15|235|250|235
+LE|L017|Surprise Peach|230|140|100
+LE|L019|Fire|255|70|0
+LE|L020|Medium Amber|255|190|85
+LE|L021|Gold Amber|255|140|50
+LE|L022|Dark Amber|255|105|0
+LE|L024|Scarlet|255|90|100
+LE|L025|Sunset Red|255|110|70
+LE|L026|Bright Red|230|0|60
+LE|L027|Medium Red|200|0|60
+LE|L029|Plasa Red|225|0|60
+LE|SC30|Special Cyan 30|206|250|225
+LE|L035|Light Pink|255|200|210
+LE|L036|Medium Pink|255|160|185
+LE|L046|Dark Magenta|220|0|90
+LE|L048|Rose Purple|230|110|175
+LE|L049|Medium Purple|190|0|145
+LE|L052|Light Lavender|230|170|250
+LE|L053|Paler Lavender|230|230|250
+LE|L058|Lavender|180|110|240
+LE|SC60|Special Cyan 60|170|247|205
+LE|L061|Mist Blue|220|245|255
+LE|L063|Pale Blue|210|245|255
+LE|L068|Sky Blue|70|180|240
+LE|L071|Tokyo Blue|0|0|180
+LE|L075|Evening Blue|100|160|240
+LE|L079|Just Blue|60|140|210
+LE|L085|Deeper Blue|0|110|185
+LE|L088|Lime Green|220|255|100
+LE|L089|Moss Green|90|220|90
+LE|L090|Dark Yellow Green|0|190|0
+LE|L100|Spring Yellow|245|255|0
+LE|L101|Yellow|255|245|0
+LE|L102|Light Amber|255|220|95
+LE|L103|Straw|252|234|204
+LE|L104|Deep Amber|255|220|0
+LE|L105|Orange|255|160|0
+LE|L106|Primary Red|240|0|50
+LE|L107|Light Rose|255|165|175
+LE|L108|English Rose|252|190|169
+LE|L109|Light Salmon|255|178|175
+LE|L110|Middle Rose|255|180|200
+LE|L111|Dark Pink|255|140|190
+LE|L113|Magenta|255|0|100
+LE|L116|Medium Blue-Green|0|200|185
+LE|L117|Steel Blue|180|250|245
+LE|L118|Light Blue|0|225|235
+LE|L119|Dark Blue|0|120|200
+LE|L120|Deep Blue|0|95|190
+LE|L121|LEE Green|180|255|100
+LE|L122|Fern Green|120|250|110
+LE|L124|Dark Green|0|220|120
+LE|L126|Mauve|190|0|155
+LE|L127|Smokey Pink|225|98|115
+LE|L128|Bright Pink|255|80|180
+LE|L131|Marine Blue|100|250|210
+LE|L132|Medium Blue|0|160|220
+LE|L134|Golden Amber|250|168|115
+LE|L135|Deep Golden Amber|255|95|0
+LE|L136|Pale Lavender|240|190|230
+LE|L137|Special Lavender|200|180|230
+LE|L138|Pale Green|220|255|160
+LE|L139|Primary Green|75|195|0
+LE|L140|Summer Blue|135|240|235
+LE|L141|Bright Blue|0|210|230
+LE|L142|Pale Violet|170|170|240
+LE|L143|Pale Navy Blue|100|190|210
+LE|L144|No Colour Blue|90|225|230
+LE|L147|Apricot|252|185|140
+LE|L148|Bright Rose|255|80|125
+LE|L151|Gold Tint|255|205|195
+LE|L152|Pale Gold|255|210|193
+LE|L153|Pale Salmon|255|200|200
+LE|L154|Pale Rose|255|213|207
+LE|L156|Chocolate|225|180|140
+LE|L157|Pink|255|146|163
+LE|L158|Deep Orange|255|135|0
+LE|L159|No Colour Straw|255|250|235
+LE|L161|Slate Blue|125|210|245
+LE|L162|Bastard Amber|252|222|216
+LE|L164|Flame Red|255|50|0
+LE|L165|Daylight Blue|90|200|235
+LE|L169|Lilac Tint|250|220|240
+LE|L170|Deep Lavender|230|170|220
+LE|L172|Lagoon Blue|0|220|220
+LE|L174|Dark Steel Blue|175|225|250
+LE|L176|Loving Amber|255|170|160
+LE|L179|Chrome Orange|255|190|0
+LE|L180|Dark Lavender|160|100|230
+LE|L181|Congo Blue|80|0|170
+LE|L182|Light Red|245|0|0
+LE|L183|Moonlight Blue|0|215|227
+LE|L192|Flesh Pink|255|140|180
+LE|L194|Surprise Pink|190|140|240
+LE|L195|Zenith Blue|0|110|210
+LE|L196|True Blue|120|210|230
+LE|L197|Alice Blue|130|170|230
+LE|L198|Palace Blue|100|120|200
+LE|L199|Regal Blue|100|100|230
+LE|L200|Double C.T. Blue|145|190|245
+LE|L201|Full C.T. Blue|195|225|250
+LE|L202|Half C.T. Blue|215|240|255
+LE|L203|Quarter C.T. Blue|235|252|255
+LE|L204|Full C.T. Orange|250|195|135
+LE|L205|Half C.T. Orange|252|217|177
+LE|L206|Quarter C.T. Orange|252|234|214
+LE|L207|Full C.T. Orange + .3ND|240|180|107
+LE|L208|Full C.T. Orange + .6ND|230|165|80
+LE|L209|0.3ND|200|200|200
+LE|L210|0.6ND|165|165|165
+LE|L211|0.9ND|130|130|130
+LE|L212|L.C.T.Yellow (Y1)|255|250|215
+LE|L213|White Flame Green|230|252|220
+LE|L218|Eighth C.T. Blue|245|255|255
+LE|L219|LEE Fluorescent Green|155|220|175
+LE|L223|Eighth C.T. Orange|255|243|232
+LE|L230|Super Correction L.C.T. Yellow|220|190|140
+LE|L232|Super Correction W.F. Green|237|190|131
+LE|L236|H.M.I. (to Tungsten)|250|199|149
+LE|L237|C.I.D. (to Tungsten)|252|178|146
+LE|L238|C.S.I. (to Tungsten)|245|185|170
+LE|L241|LEE Fluorescent 5700 Kelvin|170|220|195
+LE|L242|LEE Fluorescent 4300 Kelvin|185|230|185
+LE|L243|LEE Fluorescent 3600 Kelvin|205|245|175
+LE|L244|LEE Plus Green|230|250|190
+LE|L246|Quarter Plus Green|245|255|230
+LE|L247|LEE Minus Green|250|195|215
+LE|L248|Half Minus Green|255|226|228
+LE|L249|Quarter Minus Green|255|236|240
+LE|L278|Eighth Plus Green|243|255|243
+LE|L279|Eighth Minus Green|255|243|247
+LE|L281|Three Quarter C.T. Blue|205|230|250
+LE|L283|One and a Half C.T. Blue|175|217|245
+LE|L285|Three Quarter C.T. Orange|252|205|148
+LE|L286|One and a Half C.T. Orange|255|180|100
+LE|L287|Double C.T. Orange|255|160|85
+LE|L298|0.15ND|230|230|230
+LE|L299|1.2ND|95|95|95
+LE|L322|Soft Green|65|245|190
+LE|L323|Jade|0|225|170
+LE|L327|Forest Green|0|140|80
+LE|L328|Follies Pink|255|100|200
+LE|L332|Special Rose Pink|255|55|135
+LE|L343|Special Medium Lavender|140|0|210
+LE|L345|Fuchsia Pink|205|110|215
+LE|L352|Glacier Blue|90|200|225
+LE|L353|Lighter Blue|97|232|227
+LE|L354|Special Steel Blue|0|240|215
+LE|L363|Special Medium Blue|0|110|195
+LE|L366|Cornflower|170|210|240
+LE|L441|Full C.T. Straw|250|192|132
+LE|L442|Half C.T. Straw|252|220|173
+LE|L443|Quarter C.T. Straw|252|239|219
+LE|L444|Eighth C.T. Straw|250|243|232
+LE|L500|Double New Colour Blue|180|210|255
+LE|L501|New Colour Blue (Robertson Blue)|215|235|250
+LE|L502|Half New Colour Blue|225|240|255
+LE|L503|Quarter New Colour Blue|244|250|255
+LE|L504|Waterfront Green|210|245|220
+LE|L505|Sally Green|227|255|90
+LE|L506|Marlene|255|218|206
+LE|L507|Madge|248|80|0
+LE|L508|Midnight Maya|90|70|195
+LE|L525|Argent Blue|142|180|250
+LE|L550|ALD Gold|227|202|60
+LE|L600|Arctic White|152|168|170
+LE|L601|Silver|144|160|160
+LE|L602|Platinum|165|165|170
+LE|L603|Moonlight White|200|200|205
+LE|L642|Half Mustard Yellow|150|130|0
+LE|L650|Industry Sodium|200|168|98
+LE|L651|HI Sodium|255|155|95
+LE|L652|Urban Sodium|255|130|70
+LE|L653|LO Sodium|150|85|0
+LE|L700|Perfect Lavender|125|0|205
+LE|L702|Special Pale Lavender|230|210|240
+LE|L703|Cold Lavender|210|130|220
+LE|L704|Lily|240|170|250
+LE|L706|King Fals Lavender|110|70|200
+LE|L707|Ultimate Violet|100|0|180
+LE|L708|Cool Lavender|220|235|250
+LE|L709|Electric Lilac|200|200|250
+LE|L710|Spir Special Blue|140|160|240
+LE|L711|Cold Blue|170|190|220
+LE|L712|Bedford Blue|160|190|240
+LE|L713|J.Winter Blue|0|60|160
+LE|L714|Elysian Blue|90|145|210
+LE|L715|Cabana Blue|60|110|220
+LE|L716|Mikkel Blue|0|100|210
+LE|L719|Colour Wash Blue|155|195|240
+LE|L721|Berry Blue|0|130|230
+LE|L722|Bray Blue|0|140|210
+LE|L723|Virgin Blue|80|130|220
+LE|L724|Ocean Blue|105|225|235
+LE|L725|Old Steel Blue|190|242|243
+LE|L727|QFD Blue|0|165|180
+LE|L728|Steel Green|200|235|210
+LE|L729|Scuba Blue|0|175|170
+LE|L730|Liberty Green|220|255|230
+LE|L731|Dirty Ice|225|250|215
+LE|L733|Damp Squib|235|247|207
+LE|L735|Velvet Green|0|190|120
+LE|L736|Twickenham Green|0|170|0
+LE|L738|JAS Green|170|255|0
+LE|L740|Aurora Borealis Green|90|110|0
+LE|L742|Bram Brown|225|155|80
+LE|L744|Dirty White|248|200|130
+LE|L746|Brown|110|60|0
+LE|L747|Easy White|245|185|159
+LE|L748|Seedy Pink|233|103|133
+LE|L749|Hampshire Rose|252|211|205
+LE|L763|Wheat|252|240|210
+LE|L764|Sun Colour Straw|252|230|180
+LE|L765|LEE Yellow|255|229|145
+LE|L767|Oklahoma Yellow|255|230|0
+LE|L768|Egg Yolk Yellow|255|198|0
+LE|L770|Burnt Yellow|255|180|0
+LE|L773|Cardbox Amber|252|197|178
+LE|L774|Soft Amber Key 1|252|210|190
+LE|L775|Soft Amber Key 2|252|198|165
+LE|L776|Nectarine|252|190|155
+LE|L777|Rust|245|130|0
+LE|L778|Millennium Gold|255|118|0
+LE|L779|Bastard Pink|252|152|133
+LE|L780|AS Golden Amber|255|111|0
+LE|L787|Marius Red|185|0|60
+LE|L789|Blood Red|170|60|50
+LE|L790|Moroccan Pink|255|180|165
+LE|L793|Vanity Fair|255|60|160
+LE|L794|Pretty n Pink|255|175|220
+LE|L795|Magical Magenta|250|70|200
+LE|L797|Deep Purple|175|0|150
+LE|L798|Chrysalis Pink|160|0|190
+LE|L799|Special KH Lavender|60|0|180
+LE|L801|Zircon Minus Green 1|250|205|215
+LE|L802|Zircon Minus Green 2|250|231|234
+LE|L803|Zircon Minus Green 3|252|242|250
+LE|L804|Zircon Minus Green 4|252|247|252
+LE|L805|Zircon Minus Green 5|252|250|252
+LE|L806|Zircon Warm Amber 2|255|170|110
+LE|L807|Zircon Warm Amber 4|255|210|145
+LE|L808|Zircon Warm Amber 6|255|228|170
+LE|L809|Zircon Warm Amber 8|255|235|180
+LE|L813|Zircon Warm Amber 5 (O32)|255|197|133
+LE|L814|Zircon Warm Amber 9 (R31)|255|227|177
+LE|L818|Zircon Cool Blue 6|220|243|255
+LE|L819|Zircon Cool Blue 8|232|251|255
+LE|L820|Zircon Cool Blue 10|240|254|255
+GM|G NCR3|Rosey Hint|253|243|247
+GM|G NCW3|Warm Hint|240|227|206
+GM|G NCR6|Rosey Accent|248|230|218
+GM|G NCW6|Warm Accent|255|239|217
+GM|G NCR9|Rosey Hi-light|253|223|202
+GM|G NCW9|Warm Hi-Light|238|217|185
+GM|G100|Dusty Rose|215|88|115
+GM|G103|Blue Rose|217|115|178
+GM|G104|Broadway Rose|255|158|189
+GM|G105|Antique Rose|255|174|216
+GM|G105X|3/4 Antique Rose|255|184|214
+GM|G106|1/2 Antique Rose|255|191|216
+GM|G107|1/4 Antique Rose|255|209|227
+GM|G108|1/8 Antique Rose|255|232|241
+GM|G109|Naked Pink|253|243|247
+GM|G110|Dark Rose|255|52|174
+GM|G120|Bright Pink|255|54|158
+GM|G135|Soft Pink|232|139|173
+GM|G140|Dark Magenta|243|0|178
+GM|G150|Pink Punch|255|46|126
+GM|G152|Party Pink|255|120|158
+GM|G160|Chorus Pink|255|163|196
+GM|G180|Cherry|255|33|100
+GM|G190|Cold Pink|255|145|147
+GM|G195|Nymph Pink|255|153|145
+GM|G220|Pink Magenta|255|29|71
+GM|G235|Pink Red|255|41|55
+GM|G245|Light Red|225|0|34
+GM|G250|Medium Red XT|222|0|18
+GM|G270|Red Orange|232|19|0
+GM|G280|Fire Red|255|13|0
+GM|G290|Fire Orange|255|32|8
+GM|G305|French Rose|255|196|168
+GM|G310|English Rose|255|169|148
+GM|G315|Autumn Glory|255|79|20
+GM|G320|Peach|255|100|23
+GM|G323|Indian Summer|255|129|112
+GM|G324|Dark Bastard Amber|245|185|154
+GM|G325|Bastard Amber|255|205|171
+GM|G327|Pale Sepia|248|230|218
+GM|G330|Sepia|215|131|90
+GM|G335|Coral|255|110|0
+GM|G338|Forever Amber|253|223|202
+GM|G342|Light Honey|247|170|79
+GM|G343|Honey|250|142|27
+GM|G345|Deep Amber|255|90|0
+GM|G360|Amber Blush|252|194|134
+GM|G363|Sand|255|239|217
+GM|G364|Pale Honey|255|223|181
+GM|G370|Spice|151|84|42
+GM|G375|Flame|255|147|67
+GM|G380|Golden Tan|176|103|48
+GM|G382|Brass|245|158|51
+GM|G385|Light Amber|255|219|117
+GM|G388|Gold Rush|255|177|31
+GM|G390|Walnut|135|59|18
+GM|G395|Golden Sunset|255|208|54
+GM|G420|Medium Amber|253|214|43
+GM|G425|Sunflower|253|219|25
+GM|G430|Warm Ivory|238|213|176
+GM|G433|Double Ivory|238|217|185
+GM|G435|Ivory|240|227|206
+GM|G440|Very Light Straw|255|231|209
+GM|G450|Saffron|255|231|46
+GM|G455|Yellow Sun|253|206|18
+GM|G460|Mellow Yellow|255|247|89
+GM|G470|Pale Gold|255|241|87
+GM|G480|Medium Yellow|255|235|10
+GM|G515|Lime Yellow|249|255|227
+GM|G525|Lime Sun|242|253|202
+GM|G535|Lime|240|255|186
+GM|G540|Pale Green|220|254|146
+GM|G570|Light Green Yellow|99|220|0
+GM|G650|Grass Green|0|94|25
+GM|G655|Rich Green|0|127|6
+GM|G666|Wicked Green|0|207|28
+GM|G670|Emerald Green|0|125|58
+GM|G680|Kelly Green|0|240|176
+GM|G685|Pistachio|0|215|157
+GM|G690|Bluegrass|1|164|166
+GM|G710|Blue Green|0|135|151
+GM|G720|Light Steel Blue|181|234|255
+GM|G725|Princess Blue|57|209|220
+GM|G730|Azure Blue|109|180|202
+GM|G740|Off Blue|0|177|204
+GM|G750|Nile Blue|0|183|255
+GM|G760|Aqua Blue|0|139|181
+GM|G770|Christel Blue|0|162|238
+GM|G780|Shark Blue|0|161|215
+GM|G785|Beverly Blue|204|237|255
+GM|G813|Dark Moon Blue|0|114|215
+GM|G815|Moody Blue|173|192|255
+GM|G830|North Sky Blue|204|212|255
+GM|G835|Aztec Blue|17|82|245
+GM|G840|Steel Blue|99|164|255
+GM|G842|Whisper Blue|194|199|255
+GM|G847|City Blue|76|115|255
+GM|G855|Blue Jazz|11|0|212
+GM|G870|Winter White|238|241|255
+GM|G872|Opera White|235|238|255
+GM|G882|Southern Sky|135|147|255
+GM|G885|Blue Ice|232|235|255
+GM|G888|Blue Belle|174|180|255
+GM|G889|Hot Blue|84|0|202
+GM|G890|Dark Sky Blue|0|76|217
+GM|G905|Dark Blue|81|0|222
+GM|G910|Alice Blue|106|87|255
+GM|G915|Twilight|56|27|245
+GM|G920|Pale Lavender|238|220|255
+GM|G925|Cosmic Blue|86|0|225
+GM|G930|Real Congo Blue|41|0|122
+GM|G940|Light Purple|179|138|255
+GM|G948|African Violet|132|31|255
+GM|G960|Medium Lavender|203|130|255
+GM|G970|Special Lavender|223|181|255
+GM|G980|Surprise Pink|232|204|255
+GM|G982|Lovely Lavender|218|158|255
+GM|G985|Ripe Plum|207|9|217
+GM|G990|Dark Lavender|222|74|255
+GM|G995|Orchid|221|23|255
+GM|G1514|.15ND|212|211|211
+GM|G1515|.3ND|192|191|192
+GM|G1517|.9 ND|104|110|103
+GM|G1518|1.2ND|55|61|39
+GM|G1520|Extra Blue CTB|76|115|255
+GM|G1523|Full Blue CTB|135|147|255
+GM|G1532|1/4 Blue CTB|232|235|255
+GM|G1534|1/6 Blue CTB|235|238|255
+GM|G1535|1/8 Blue CTB|238|241|255
+GM|G1540|Extra CTO|255|110|0
+GM|G1546|3/4 CTO|247|170|79
+GM|G1549|1/2 CTO|252|194|134
+GM|G1555|1/8 CTO|255|239|217
+GM|G1556|CTO/ .3 ND|176|103|48
+GM|G1557|CTO/ .6 ND|151|84|42
+GM|G1558|CTO/ .9 ND|135|59|18
+GM|G1578|Xtra Minus Green|255|158|189
+GM|G1580|Minus Green|255|174|216
+GM|G1583|1/4 Minus Green|255|209|227
+GM|G1585|Plus Green|220|254|146
+GM|G1587|1/2 Plus Green|240|255|186
+GM|G1588|1/4 Plus Green|242|253|202
+GM|G1589|1/8 Plus Green|249|255|227
+GM|G1590|Fluorofilter CW|255|129|112
+GM|G1594|MV - INCD|245|158|51
+AP|AP2000|Apollo Blue Full CTB|101|137|198
+AP|AP2010|Apollo Blue 3/4 CTB|150|192|230
+AP|AP2020|Apollo Blue 1/2 CTB|86|129|175
+AP|AP2030|Apollo Blue 1/3 CTB|176|202|234
+AP|AP2040|Apollo Blue 1/4 CTB|184|208|237
+AP|AP2080|Apollo Blue 1/8 CTB|207|224|243
+AP|AP2090|Apollo Blue 2x CTB|0|92|171
+AP|AP2100|Apollo Orange Full CTO|249|162|94
+AP|AP2110|Apollo Orange 3/4 CTO|253|193|129
+AP|AP2120|Apollo Orange 1/2 CTO|253|202|144
+AP|AP2140|Apollo Orange 1/4 CTO|255|224|187
+AP|AP2180|Apollo Orange 1/8 CTO|255|238|217
+AP|AP2190|Apollo Orange 2x CTO|222|121|28
+AP|AP2200|Apollo Straw Full CTS|251|176|63
+AP|AP2220|Apollo Straw 1/2 CTS|253|204|153
+AP|AP2240|Apollo Straw 1/4 CTS|255|228|199
+AP|AP2280|Apollo Straw 1/8 CTS|255|237|219
+AP|AP2310|.3 Neutral Density|177|180|182
+AP|AP2320|.6 Neutral Density|147|149|152
+AP|AP2330|.9 Neutral Density|109|111|113
+AP|AP3000|Simply Mauvelous|177|0|92
+AP|AP3050|Purple Mist|90|64|153
+AP|AP3100|Precious Purple|149|97|168
+AP|AP3150|Sour Grape|119|39|139
+AP|AP3180|Purplexed|177|143|194
+AP|AP3200|Submissive Lavender|173|176|216
+AP|AP3230|Lavender Retriever|182|176|213
+AP|AP3250|Dominant Lavender|117|129|191
+AP|AP3300|Whispering Lavender|207|224|243
+AP|AP3350|Breathless Lavender|181|178|217
+AP|AP3400|Luscious Lilac|150|192|230
+AP|AP3450|Bodacious Blueberry|0|118|191
+AP|AP3500|Apollo Lavender|181|178|217
+AP|AP3520|Alexander The Grape|72|89|168
+AP|AP3540|Malice Blue|81|144|205
+AP|AP3550|Late Night Lavender|87|60|151
+AP|AP3600|Flirtatious Lavender|118|133|194
+AP|AP3700|Groovy Grape|51|48|146
+AP|AP3800|Cowboys & Indigo|39|54|145
+AP|AP3850|King Congo Blue|44|57|136
+AP|AP3900|Voodoo Lavender|0|92|171
+AP|AP4050|Seductive Blue|0|93|170
+AP|AP4100|Mournful Blue|0|84|164
+AP|AP4130|Blurple|71|78|145
+AP|AP4150|New York Blue|0|103|177
+AP|AP4200|Bright Blue|0|101|164
+AP|AP4250|Apollo Blue|0|120|193
+AP|AP4270|Rhythm & Blue|173|197|231
+AP|AP4300|London Blue|0|53|172
+AP|AP4350|Sultry Blue|0|129|198
+AP|AP4400|After Hours Blue|56|103|168
+AP|AP4450|Heavenly Blue|0|173|239
+AP|AP4500|Ozone Blue|0|157|220
+AP|AP4600|Electric Blue|51|147|205
+AP|AP4630|Kablueie|0|124|194
+AP|AP4650|Crisp Blue|0|150|214
+AP|AP4680|Blue Moon|84|188|235
+AP|AP4700|Timid Blue|108|173|223
+AP|AP4720|Baby Boy Blue|164|214|244
+AP|AP4750|Monday Morning Blue|120|189|232
+AP|AP4800|Ice Blue|159|203|237
+AP|AP4830|Blue My Mind|112|205|227
+AP|AP4850|Robin's Egg Blue|0|164|227
+AP|AP4870|Bluetylicious|0|188|228
+AP|AP4900|Island Blue|0|159|194
+AP|AP4950|Caribbean Blue|0|150|172
+AP|AP4970|Atlantic Green Blue|0|120|174
+AP|AP4990|Hero Blue|0|114|174
+AP|AP5300|Apollo Green|0|130|101
+AP|AP5400|Rock 'n Roll Green|0|169|79
+AP|AP5430|Green Gello|122|193|66
+AP|AP5500|Neptune Blue Green|0|140|168
+AP|AP5600|Montego Blue Green|34|188|185
+AP|AP5700|Kelly Green|0|158|147
+AP|AP5800|Envy Green|115|193|103
+AP|AP5900|Cactus Juice Green|0|177|90
+AP|AP5940|Putting Green|84|185|72
+AP|AP5960|Margarita Green|208|228|166
+AP|AP6150|Yellow Snow|245|232|129
+AP|AP6200|Banana Yellow|255|242|4
+AP|AP6300|Neon Yellow|255|238|0
+AP|AP6400|Pilsner Yellow|255|212|87
+AP|AP6500|Bikini Yellow|255|221|0
+AP|AP6600|Harvest Gold|255|242|212
+AP|AP6800|Mustard|255|196|37
+AP|AP6900|Butterscotch|253|184|19
+AP|AP7050|Fatherless Amber|253|194|170
+AP|AP7100|Hot Cocoa|144|122|90
+AP|AP7150|Santa Fe Amber|253|193|129
+AP|AP7200|Adobe Orange|249|171|132
+AP|AP7250|Nude Gold|255|207|130
+AP|AP7300|Bashful Amber|252|210|193
+AP|AP7330|Rust Assured|236|185|65
+AP|AP7350|Fool's Gold Amber|250|166|52
+AP|AP7400|Apollo Gold|253|188|95
+AP|AP7420|Just Peachy|250|180|133
+AP|AP7450|Golden Amber|248|152|40
+AP|AP7500|Burnt Orange|251|177|97
+AP|AP7550|Spiced Rum Amber|232|148|25
+AP|AP7570|Trick or Treat|249|163|80
+AP|AP7600|Apollo Orange|245|132|38
+AP|AP7630|Peach My Interest|247|178|191
+AP|AP7650|Coral Amber|251|201|191
+AP|AP7670|Salmon"illa"|247|160|139
+AP|AP7700|Peach Amber|253|205|167
+AP|AP7750|Sailor's Delight Orange|244|124|48
+AP|AP7770|Hot Wings|244|123|32
+AP|AP7800|Apricot Orange|251|188|155
+AP|AP7850|Hot Lava Orange|244|120|54
+AP|AP7900|Kiss Me Tint|250|200|203
+AP|AP8100|Mango Craze|239|65|53
+AP|AP8200|Scandalous Scarlet|241|95|124
+AP|AP8250|Vixen Red|240|81|51
+AP|AP8300|Diva Red|227|24|54
+AP|AP8310|Cherry Lewis|192|26|79
+AP|AP8320|Tasty Apple Red|209|18|66
+AP|AP8350|Bludgeon Red|134|0|56
+AP|AP8400|Lipstick Red|202|0|108
+AP|AP8430|Front Rose|214|12|140
+AP|AP8440|Watermelon Wine|241|111|145
+AP|AP8445|Flamingo Pink|246|170|203
+AP|AP8450|Spanked Pink|242|162|187
+AP|AP8500|Tease Pink|239|149|191
+AP|AP8530|Pink Pong|224|160|195
+AP|AP8550|Bit of Pink|234|191|217
+AP|AP8600|Cotton Candy Pink|218|150|201
+AP|AP8630|V.I.Pink|219|135|185
+AP|AP8650|In the Pink|191|131|185
+AP|AP8680|Pinkerbell|228|210|229
+AP|AP8700|Tickled Pink|215|166|204
+AP|AP8710|Rebecca's Pink Ribbon|227|126|178
+AP|AP8730|Screamin' Pink|200|89|161
+AP|AP8750|Hot Pink|169|33|142
+AP|AP8800|Sassy Pink|147|111|177
+AP|AP8840|Ruby Slippers|198|0|111
+AP|AP8850|Apollo Magenta|151|0|93
+AP|AP8900|Passion Pink|145|39|143
