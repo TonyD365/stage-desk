@@ -27,6 +27,7 @@ A file holds one profile (an object), a list of profiles, or `{"profiles": [ ...
 | `mode` | Optional (for example `8ch`). Part of the stable id. |
 | `fixtureId` | Optional. The id of the Theatrical block this profile belongs to. It is kept for information; it is not used to patch anything yet. |
 | `slots` | Required. The DMX channels in order, 1 to 512 of them. Each is the StageDesk parameter that channel carries. |
+| `aliases` | Optional. Older ids (`maker\|model\|mode`) of this profile, for shows saved before it was renamed. |
 | `gobos` | Optional. The positions of the gobo wheel, with pictures: see below. |
 | `ranges` | Optional. `[min, max]` per parameter, the units the encoders and displays show (degrees for pan, tilt and zoom). Without it the normal 0 to 100 % range is used. |
 
@@ -88,13 +89,21 @@ Data packs are not read. Files in (1), (3) and (4) are read when the game starts
 
 ## Included: Theatrical: Extra Lights
 
-StageDesk ships `assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.json` , with the channel layouts read from the Extra Lights jar:
+**Pick the mode that is set on the light block.** Every Extra Lights light has modes, and the channel order is different in each. The profiles carry the mod's own mode names (for example `10-Channel Mode`, `19ch - Framing Shutters`, `29ch - Profile 16bit`), so choose the profile whose mode matches the mode shown on the light, and patch it with the footprint Patch shows. A light left in its default mode is usually the first mode of the list (the 10-channel one for the gobo heads).
 
-| Profile | Channels |
+StageDesk itself ships only the Mac VIP (`assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.json`). The **pack** (see above) has a profile for every light of the mod that is a lamp, each in every mode, with the order read straight from the mod's jar:
+
+2x2 Blinder, Atomic Tilt, Beam 7r, Big Panel 3x2, Big Panel 3x3, Big Scroller, Blinder 4x2, Blinder1X1, Followspot, Horizontal Scroller, Invisible Light (25 blocks), Iris 700 Spot (Gobos), LED Facade, LED Panel 2, LED Par, Led Fountain, Mac Vip, Mini RGB Bar, Mini Scan Gobos, Mini Spot Gobos, Mini Wash, Moving 500, Moving Bar, Moving Beam, Moving Jet (Adjustable), Moving Mini Bar, Moving Panel Par64 (DWT), Moving Scan, Moving Scan (Gobos), Moving VL2, Moving VL2 (Gobos), Moving VL6, Pro Spot LX (Gobos), Profile 3 Spot (Gobos), RGB Bar, Robit Spot, Searchlight, Sharplus, Source Four, Strobe, Truss 3x3 Lights, VL 6000, VL6C Spot (Gobos), Vertical RGB Bar, Vertical Scroller, Verve Spot, Wash FX648, Wash Led, Xtreme Spot (Gobos).
+
+Not in the pack (not lamps, or one-channel dimmers that the built-in Dimmer already fits): pyro and fireworks, flame, confetti, water jets, the laser and the organ pipes, the spinner and all single-channel lights; and the Atomic Strobe 34-channel mode, whose layout the mod builds in a loop that could not be read.
+
+The three modes of the nine gobo and beam heads (Profile 3, Pro Spot, Xtreme Spot, VL6C, Iris 700, Mini Spot, Mini Scan, Moving Scan, Moving VL2), by 1-based address:
+
+| Mode | Layout |
 | --- | --- |
-| Theatrical Extra Lights Mac VIP, 7ch Standard | intensity, red, green, blue, zoom, pan, tilt |
-| Theatrical Extra Lights Mac VIP, 10ch Extended | the 7 above and 3 spare (the mod registers them as extra Focus slots and does not read them) |
-| Theatrical Extra Lights Profile (Gobo heads), 29ch Profile 16bit | the layout of the Profile, Pro Spot, Spot Xtreme, VL6C, Iris 700 and Mini Spot/Scan gobo fixtures (no gobo entries: each of those fixtures has a different wheel; the pack above has one profile per light with its wheel) |
+| 10-Channel Mode | 1 intensity, 2 red, 3 green, 4 blue, 5 zoom, 6 pan, 7 tilt, 8-10 spare |
+| 19ch - Framing Shutters | the 10 above, 11-18 framing blades 1A to 4B (spare), 19 framing rotation (spare) |
+| 29ch - Profile 16bit | the table below |
 
 The 29ch layout, slot by slot, and how it is mapped (**approximations are marked**):
 
@@ -103,7 +112,7 @@ The 29ch layout, slot by slot, and how it is mapped (**approximations are marked
 | 1 | Shutter / Strobe | Strobe |
 | 2, 3 | Intensity, Dimmer Fine | Intensity, 16-bit |
 | 4-6 | Red, Green, Blue | Red, Green, Blue |
-| 7, 8 | Gobo Wheel, Gobo Rotation | Gobo, Gobo Rot (**approximate**: the wheel is a 0-100 % value, not a named gobo list) |
+| 7, 8 | Gobo Wheel, Gobo Rotation | Gobo (with the named positions and pictures), Gobo Rot |
 | 9 | Prism | Prism |
 | 10-12 | Prism Rotation, Animation Wheel, Animation Rotation | spare (**no StageDesk parameter**) |
 | 13 | Frost | Frost |
@@ -113,6 +122,8 @@ The 29ch layout, slot by slot, and how it is mapped (**approximations are marked
 | 20 | Pan/Tilt Speed | spare |
 | 21-29 | Blade 1 A to Blade 4 B, Framing Rotation | spare |
 
-In the pack, a light's wheel is read from the mod's code: the mod selects position round(DMX / 255 x (positions - 1)), so each entry owns a DMX range. Entries are named after the texture ("Gobo 15"; the mod has no names for them), and the picture is that texture, reduced to 16 x 16 black and white on the desk, so it shows the pattern's shape, not its detail.
+In all other modes the mod's Focus slot is the beam size, so it is **Zoom**; extra Focus slots the mod does not read are spare. In the pack, a light's gobo wheel (29ch mode only) is read from the mod's code: the mod selects position round(DMX / 255 x (positions - 1)), so each entry owns a DMX range. Entries are named after the texture ("Gobo 15"; the mod has no names for them), and the picture is that texture, reduced to 16 x 16 black and white on the desk, so it shows the pattern's shape, not its detail.
 
-None of this has been tried with a real Extra Lights block in the game yet: the layouts come from reading the mod's code. Set the same mode on the light itself and patch it with the footprint shown in the Patch display. The Mac VIP profile uses the same ids as the library entry `Theatrical Extra Lights Mac VIP (10ch Extended)`; if the library already has that entry built in, the profile is skipped as a duplicate.
+Profiles from StageDesk 2.1.0 (modes named `7ch Standard`, `10ch Extended`, `29ch Profile 16bit`) were renamed to the mod's mode names; the old ids are kept as `aliases`, so shows saved with them still find their fixture.
+
+None of this has been tried with a real Extra Lights block in the game yet: the layouts come from reading the mod's code.

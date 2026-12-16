@@ -239,7 +239,11 @@ public final class FixtureProfiles {
                 gobos = gobos(o.get("gobos"));
             }
         }
-        return new FixtureType(maker + " " + model + (mode.isEmpty() ? "" : " " + mode), fid, slots, maker, model, mode, ranges, gobos);
+        List<String> aliases = new ArrayList<>();
+        if (o.has("aliases") && o.get("aliases").isJsonArray()) {
+            o.getAsJsonArray("aliases").forEach(x -> aliases.add(x.getAsString()));
+        }
+        return new FixtureType(maker + " " + model + (mode.isEmpty() ? "" : " " + mode), fid, slots, maker, model, mode, ranges, gobos, List.copyOf(aliases));
     }
 
     /** Parses a file's text into profiles; wrong profiles are logged and counted in {@code bad[0]}. */

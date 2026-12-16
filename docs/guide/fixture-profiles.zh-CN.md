@@ -27,6 +27,7 @@
 | `mode` | 可选(例如 `8ch`)。也是稳定 id 的一部分。 |
 | `fixtureId` | 可选。对应的 Theatrical 方块 id。目前只作记录,不会用来自动 Patch。 |
 | `slots` | 必填。按顺序列出 DMX 通道,1 到 512 个。每一项是该通道所控制的 StageDesk 参数。 |
+| `aliases` | 可选。该配置的旧 id(`maker\|model\|mode`),用于读取改名之前保存的存档。 |
 | `gobos` | 可选。gobo 转轮各个位置及其图片,见下文。 |
 | `ranges` | 可选。每个参数的 `[最小, 最大]`,即编码器和显示屏上的单位(pan、tilt、zoom 为度数)。不写则用普通的 0-100 %。 |
 
@@ -88,13 +89,21 @@ my-lights/
 
 ## 自带:Theatrical: Extra Lights
 
-StageDesk 自带 `assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.json`,通道布局取自 Extra Lights 的 jar:
+**请选择与灯方块上所设模式相同的配置。** Extra Lights 的每盏灯都有多个模式,各模式的通道顺序不同。配置沿用模组自己的模式名(例如 `10-Channel Mode`、`19ch - Framing Shutters`、`29ch - Profile 16bit`),所以请选模式与灯上所示一致的那个配置,并按 Patch 显示的占用通道数来 Patch。灯保持默认模式时,通常是列表里的第一个模式(gobo 灯是 10 通道那个)。
 
-| 配置 | 通道 |
+StageDesk 本体只自带 Mac VIP(`assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.json`)。**灯具包**(见上文)里有模组里每一盏灯具(属于灯的)的每个模式,顺序直接读自模组 jar:
+
+2x2 Blinder, Atomic Tilt, Beam 7r, Big Panel 3x2, Big Panel 3x3, Big Scroller, Blinder 4x2, Blinder1X1, Followspot, Horizontal Scroller, Invisible Light (25 blocks), Iris 700 Spot (Gobos), LED Facade, LED Panel 2, LED Par, Led Fountain, Mac Vip, Mini RGB Bar, Mini Scan Gobos, Mini Spot Gobos, Mini Wash, Moving 500, Moving Bar, Moving Beam, Moving Jet (Adjustable), Moving Mini Bar, Moving Panel Par64 (DWT), Moving Scan, Moving Scan (Gobos), Moving VL2, Moving VL2 (Gobos), Moving VL6, Pro Spot LX (Gobos), Profile 3 Spot (Gobos), RGB Bar, Robit Spot, Searchlight, Sharplus, Source Four, Strobe, Truss 3x3 Lights, VL 6000, VL6C Spot (Gobos), Vertical RGB Bar, Vertical Scroller, Verve Spot, Wash FX648, Wash Led, Xtreme Spot (Gobos)。
+
+包里没有的:不是灯的,或单通道调光器(内置的 Dimmer 已够用):烟火、火焰、彩带、水柱、激光、管风琴、旋转器以及所有单通道灯;还有 Atomic Strobe 的 34 通道模式(模组用循环构建,无法读出布局)。
+
+九款 gobo / 光束灯(Profile 3、Pro Spot、Xtreme Spot、VL6C、Iris 700、Mini Spot、Mini Scan、Moving Scan、Moving VL2)的三个模式,按从 1 开始的地址:
+
+| 模式 | 布局 |
 | --- | --- |
-| Theatrical Extra Lights Mac VIP,7ch Standard | intensity、red、green、blue、zoom、pan、tilt |
-| Theatrical Extra Lights Mac VIP,10ch Extended | 上面 7 个,再加 3 个 spare(模组把它们登记为多余的 Focus slot,并不读取) |
-| Theatrical Extra Lights Profile (Gobo heads),29ch Profile 16bit | Profile、Pro Spot、Spot Xtreme、VL6C、Iris 700、Mini Spot/Scan 等 gobo 灯的布局(没有 gobo 条目:这些灯的转轮各不相同;上面的包里每盏灯一个配置,带自己的转轮) |
+| 10-Channel Mode | 1 intensity、2 red、3 green、4 blue、5 zoom、6 pan、7 tilt、8-10 spare |
+| 19ch - Framing Shutters | 上面的 10 个,11-18 为遮片 1A 到 4B(spare),19 为遮片旋转(spare) |
+| 29ch - Profile 16bit | 见下表 |
 
 29ch 布局逐个通道及映射(**近似的映射已标出**):
 
@@ -103,7 +112,7 @@ StageDesk 自带 `assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.js
 | 1 | Shutter / Strobe | Strobe |
 | 2、3 | Intensity、Dimmer Fine | Intensity,16 位 |
 | 4-6 | Red、Green、Blue | Red、Green、Blue |
-| 7、8 | Gobo Wheel、Gobo Rotation | Gobo、Gobo Rot(**近似**:转轮是 0-100 % 的数值,不是带名字的图案列表) |
+| 7、8 | Gobo Wheel、Gobo Rotation | Gobo(带命名位置和图片)、Gobo Rot |
 | 9 | Prism | Prism |
 | 10-12 | Prism Rotation、Animation Wheel、Animation Rotation | spare(**StageDesk 没有对应参数**) |
 | 13 | Frost | Frost |
@@ -113,6 +122,8 @@ StageDesk 自带 `assets/stagedesk/stagedesk/fixtures/theatrical_extra_lights.js
 | 20 | Pan/Tilt Speed | spare |
 | 21-29 | Blade 1 A 到 Blade 4 B、Framing Rotation | spare |
 
-包里每盏灯的转轮来自模组代码:模组选择第 round(DMX / 255 x (位置数 - 1)) 个位置,所以每项占一段 DMX 范围。条目按贴图命名("Gobo 15";模组本身没有名字),图片就是那张贴图,在控台上缩成 16 x 16 黑白,所以只能看出图案的大致形状。
+其他模式里,模组的 Focus 通道是光束大小,所以是 **Zoom**;模组不读取的多余 Focus 通道是 spare。包里每盏灯的 gobo 转轮(仅 29ch 模式)来自模组代码:模组选择第 round(DMX / 255 x (位置数 - 1)) 个位置,所以每项占一段 DMX 范围。条目按贴图命名("Gobo 15";模组本身没有名字),图片就是那张贴图,在控台上缩成 16 x 16 黑白,所以只能看出图案的大致形状。
 
-目前还没有在游戏里用真实的 Extra Lights 方块试过:这些布局来自阅读模组代码。请在灯自己上设置相同的模式,并按 Patch 显示的占用通道数来 Patch。Mac VIP 配置使用与库条目 `Theatrical Extra Lights Mac VIP (10ch Extended)` 相同的 id;如果灯库已经内置了该条目,这个配置会因重复而被跳过。
+StageDesk 2.1.0 的配置(模式名为 `7ch Standard`、`10ch Extended`、`29ch Profile 16bit`)已改成模组的模式名;旧 id 保留为 `aliases`,所以用旧 id 保存的存档仍能找到对应灯具。
+
+目前还没有在游戏里用真实的 Extra Lights 方块试过:这些布局来自阅读模组代码。

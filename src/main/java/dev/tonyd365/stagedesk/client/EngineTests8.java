@@ -55,11 +55,16 @@ final class EngineTests8 {
         DeskEngine.BUILTIN.forEach(b -> ids.add(b.id()));
         expect("FP5 the built-in library has unique ids", ids.size() == DeskEngine.BUILTIN.size());
         var disc = FixtureProfiles.build(bundled());
-        expect("FP6 the Extra Lights profiles that ship with the mod load without a skip: " + disc.profiles().size() + "/" + disc.skipped(), disc.profiles().size() == 3 && disc.skipped() == 0);
-        var vip = disc.profiles().stream().filter(p -> p.mode().equals("10ch Extended")).findFirst().orElseThrow();
-        expect("FP6 Mac VIP 10ch is INT RGB zoom pan tilt and three spare", vip.slots().length == 10 && vip.slots()[4] == DeskEngine.FOCUS && vip.slots()[9] == DeskEngine.SPARE && vip.fixtureId().equals("theatricalextralights:mac_vip"));
-        var p29 = disc.profiles().stream().filter(p -> p.slots().length == 29).findFirst().orElseThrow();
-        expect("FP6 the 29ch profile has 16-bit dimmer, pan and tilt", p29.hasFine(DeskEngine.INT) && p29.hasFine(DeskEngine.PAN) && p29.hasFine(DeskEngine.TILT) && !p29.hasFine(DeskEngine.RED));
+        expect("FP6 the Mac VIP profiles built into the mod load without a skip: " + disc.profiles().size() + "/" + disc.skipped(), disc.profiles().size() == 2 && disc.skipped() == 0);
+        var vip = disc.profiles().stream().filter(p -> p.mode().equals("10ch - Extended")).findFirst().orElseThrow();
+        expect("FP6 Mac VIP 10ch is INT RGB zoom pan tilt and three spare, in the mod's own mode name", vip.slots().length == 10 && vip.slots()[4] == DeskEngine.FOCUS && vip.slots()[9] == DeskEngine.SPARE && vip.fixtureId().equals("theatricalextralights:mac_vip"));
+        expect("FP6 an old id of the profile still finds it", vip.aliases().contains("Theatrical Extra Lights|Mac VIP|10ch Extended"));
+        var lib0 = DeskEngine.LIBRARY;
+        List<DeskEngine.FixtureType> lib1 = new java.util.ArrayList<>(DeskEngine.BUILTIN);
+        lib1.addAll(disc.profiles());
+        DeskEngine.LIBRARY = List.copyOf(lib1);
+        expect("FP6 a show saved with the old id finds the renamed mode", DeskEngine.indexOfId("Theatrical Extra Lights|Mac VIP|10ch Extended") == DeskEngine.indexOfId(vip.id()) && DeskEngine.indexOfId(vip.id()) > 0);
+        DeskEngine.LIBRARY = lib0;
     }
 
     private static FixtureProfiles.Found bundledFound() {
@@ -184,7 +189,7 @@ final class EngineTests8 {
         return out.toByteArray();
     }
 
-    /** The ready pack in the repository, when the game runs from a checkout (run/1.20.1): every profile loads and every picture is there. */
+    /** The ready pack in the repository, when the game runs from a checkout (run/1.20.1): every profile loads, has its mode's channel count, key channels sit at the right address, every gobo has its picture. */
     private static void readyPack() {
         java.nio.file.Path pack = java.nio.file.Path.of("../../fixture-packs/theatrical-extra-lights");
         if (!java.nio.file.Files.isDirectory(pack)) {
@@ -193,14 +198,38 @@ final class EngineTests8 {
         var f = new FixtureProfiles.Found();
         FixtureProfiles.addPack(pack, f);
         var r = FixtureProfiles.build(f.sources);
-        boolean pics = true;
+        boolean pics = true, counts = true;
         for (var t : r.profiles()) {
+            var m = java.util.regex.Pattern.compile("^(\\d+)").matcher(t.mode());
+            counts &= m.find() && Integer.parseInt(m.group(1)) == t.slots().length;
             for (var g : t.gobos()) {
                 pics &= f.pngs.containsKey(g.image()) && FixtureProfiles.bake(f.pngs.get(g.image())) != null;
             }
         }
-        expect("RP1 the Extra Lights pack loads: " + r.profiles().size() + " profiles, " + r.skipped() + " skipped", r.profiles().size() == 7 && r.skipped() == 0);
-        expect("RP2 every gobo of the pack has its picture", pics && r.profiles().stream().allMatch(t -> t.gobos().size() >= 8 && t.gobos().get(0).lo() == 0 && t.gobos().get(t.gobos().size() - 1).hi() == 255));
+        expect("RP1 the Extra Lights pack loads: " + r.profiles().size() + " profiles, " + r.skipped() + " skipped", r.profiles().size() > 60 && r.skipped() == 0);
+        expect("RP2 every gobo of the pack has its picture and each wheel spans DMX 0-255", pics && r.profiles().stream().allMatch(t -> t.gobos().isEmpty() || t.gobos().get(0).lo() == 0 && t.gobos().get(t.gobos().size() - 1).hi() == 255));
+        expect("RP3 every profile has as many slots as its mode name says", counts);
+        // key addresses (1-based): the order is the one of the mod's jar
+        var p29 = pack("Profile 3 Spot (Gobos)", "29ch - Profile 16bit", r);
+        var p19 = pack("Profile 3 Spot (Gobos)", "19ch - Framing Shutters", r);
+        var p10 = pack("Profile 3 Spot (Gobos)", "10-Channel Mode", r);
+        var vip = pack("Mac Vip", "7ch - Standard", r);
+        expect("RP4 29ch: strobe 1, intensity 2, red 4, gobo 7, zoom 14, pan 16, pan fine 17, tilt 18",
+            p29 != null && p29.slots()[0] == DeskEngine.STROBE && p29.slots()[1] == DeskEngine.INT && p29.slots()[3] == DeskEngine.RED && p29.slots()[6] == DeskEngine.GOBO
+            && p29.slots()[13] == DeskEngine.FOCUS && p29.slots()[15] == DeskEngine.PAN && p29.slots()[16] == DeskEngine.fineOf(DeskEngine.PAN) && p29.slots()[17] == DeskEngine.TILT && !p29.gobos().isEmpty());
+        expect("RP5 10ch: intensity 1, blue 4, zoom 5, pan 6, tilt 7, three spare; 19ch: the same 10, blades from 11 (spare), 19 channels, no gobo entries",
+            p10 != null && p10.slots()[0] == DeskEngine.INT && p10.slots()[3] == DeskEngine.BLUE && p10.slots()[4] == DeskEngine.FOCUS && p10.slots()[5] == DeskEngine.PAN && p10.slots()[6] == DeskEngine.TILT && p10.slots()[9] == DeskEngine.SPARE
+            && p19 != null && p19.slots().length == 19 && p19.slots()[5] == DeskEngine.PAN && p19.slots()[10] == DeskEngine.SPARE && p19.gobos().isEmpty());
+        expect("RP6 Mac VIP 7ch: zoom 5, pan 6, tilt 7", vip != null && vip.slots().length == 7 && vip.slots()[4] == DeskEngine.FOCUS && vip.slots()[5] == DeskEngine.PAN && vip.slots()[6] == DeskEngine.TILT);
+        boolean three = true;
+        for (String n : new String[] {"Profile 3 Spot (Gobos)", "Pro Spot LX (Gobos)", "Xtreme Spot (Gobos)", "VL6C Spot (Gobos)", "Iris 700 Spot (Gobos)", "Mini Spot Gobos", "Mini Scan Gobos", "Moving Scan (Gobos)", "Moving VL2 (Gobos)"}) {
+            three &= pack(n, "10-Channel Mode", r) != null && pack(n, "19ch - Framing Shutters", r) != null && pack(n, "29ch - Profile 16bit", r) != null;
+        }
+        expect("RP7 all nine gobo and beam heads have the three modes", three);
+    }
+
+    private static DeskEngine.FixtureType pack(String model, String mode, FixtureProfiles.Result r) {
+        return r.profiles().stream().filter(t -> t.model().equals(model) && t.mode().equals(mode)).findFirst().orElse(null);
     }
 
     private static void packs() {
