@@ -135,7 +135,7 @@ public final class DeskLayout {
         "UNIV+", "UNIV-", "REL", "HILITE", "BO", "GM-", "GM+", "PLUS", "THRU", "MINUS", "CLR", "AT", "FULL", "OUT",
         "SNEAK", "MINUSP", "PLUSP", "BKSP", "HOME", "CHAN", "LAST", "NEXT", "ENTER", "GOTOCUE", "GO", "BACK", "DISPLAYS",
         "SK1", "SK2", "SK3", "SK4", "SK5", "SK6", "LIVE", "ABOUT", "ESC", "UP", "PGDOWN", "PGLEFT", "PGRIGHT", "TAB",
-        "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "PARTITION", "LISTSOLO", "LISTPROPS", "LISTEDIT", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "SEARCH", "ISIN", "ISNTIN", "CANBE", "CANTBE", "OR", "LESS", "GREATER", "ONLYLEV", "ONLYACT", "HTP", "CHCHECK", "CHECK", "FLASHSK", "CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "SELNSUB", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "TYPE", "LOOPB", "LOOPE", "WAITK", "BPM", "LOAD", "FADER", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."));
+        "CATSHUTTER", "SELLAST", "SELMAN", "SELACT", "QUERY", "RECALL", "BLOCK", "ASSERT", "FAN", "PATH", "PART", "LABEL", "REMDIM", "TRACE", "CAPTURE", "SHIFT", "MORESK", "ODD", "EVEN", "REVERSE", "OFFSET", "DATA", "SCENE", "EXECUTE", "LINK", "RATE", "CURVE", "ALLFADE", "ADDRESS", "MAKENULL", "MIRRORIN", "MIRROROUT", "MIRROR", "LEVEL", "MAKEMAN", "MAKEABS", "HELP", "MEDONE", "MEDEL", "PREHEAT", "ABSOLUTE", "LOCKED", "BYTYPE", "INSBEFORE", "INSAFTER", "REORDER", "RANDOM", "REDO", "BLIND", "FORMAT", "PARK", "MACRO", "LEARN", "EFFECT", "STOPFX", "NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "MOVESONLY", "USEMARKS", "ABCLEAN", "PARTITION", "LISTSOLO", "LISTPROPS", "LISTEDIT", "REFONLY", "UPDALL", "LASTREF", "CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "SEARCH", "ISIN", "ISNTIN", "CANBE", "CANTBE", "OR", "LESS", "GREATER", "ONLYLEV", "ONLYACT", "HTP", "CHCHECK", "CHECK", "FLASHSK", "CHPERGRP", "NUMGRPS", "INTERLEAVE", "JUMP", "SELNSUB", "CUTGO", "CUTBACK", "NOTEKEY", "RECONLY", "UPDATE", "QONLY", "MARK", "DELAY", "SLASH", "FOLLOW", "HANG", "SNAPSHOT", "PROPORTION", "GMEXEMPT", "INVPAN", "INVTILT", "SWAPPT", "LDFLAGS", "UNPATCH", "IBLOCK", "TYPE", "LOOPB", "LOOPE", "WAITK", "BPM", "LOAD", "FADER", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."));
 
     private static java.util.Set<String> withExtra(java.util.Set<String> base) {
         java.util.Set<String> r = new java.util.HashSet<>(base);
@@ -284,6 +284,7 @@ public final class DeskLayout {
             case "CATFOCUS" -> "Focus";
             case "CATCOLOR" -> "Color";
             case "CATBEAM" -> "Beam";
+            case "CATSHUTTER" -> "Shutter";
             case "CUTGO" -> "Cut Go";
             case "CUTBACK" -> "Cut Back";
             case "MAKENULL" -> "Make\nNull";
@@ -363,6 +364,8 @@ public final class DeskLayout {
     public static final String[] ML_RAIL_NAMES = {"Intens", "Focus", "Color", "Form", "Image", "Shutter"};
     /** The Image block's gobo select: slots across the Gobo range (slot 0 = open). */
     public static final int GOBO_SLOTS = 8;
+    /** The shutter controls: share of the tool's height for its button band, and of the graphic for the letter / angle margin. */
+    public static final double SHUT_BTN = 0.16, SHUT_MARGIN = 0.14;
     /** A fixture with named gobo entries: pictures in this many columns and rows, the scroll bar from this share of the width. */
     public static final int GOBO_COLS = 4, GOBO_ROWS = 2;
     public static final double GOBO_BAR = 0.92;
@@ -404,8 +407,9 @@ public final class DeskLayout {
         return (e.mlFold & (1 << page)) != 0;
     }
 
-    private static double toolW(int page) {
-        return page == 1 || page == 2 ? ML_TOOL_W : page == 4 ? ML_GOBO_W : 0;
+    private static double toolW(DeskEngine e, int page) {
+        boolean framing = e.selection.length > 0 && e.hasParam(e.selection[0], DeskEngine.THRUST_A);
+        return page == 1 || page == 2 ? ML_TOOL_W : page == 4 ? ML_GOBO_W : page == 3 && framing ? ML_TOOL_W : 0;
     }
 
     /** Every cell of ML Controls on the first monitor, laid out from the first category the rail scrolled to. */
@@ -437,7 +441,7 @@ public final class DeskLayout {
         double x = ML_X0;
         for (int k = start; k < pages.size(); k++) {
             int pg = pages.get(k);
-            double w = ML_HEAD_W + (mlFolded(e, pg) ? 0 : toolW(pg) + mlParams(e, pg).length * ML_STRIP_W) + 0.3;
+            double w = ML_HEAD_W + (mlFolded(e, pg) ? 0 : toolW(e, pg) + mlParams(e, pg).length * ML_STRIP_W) + 0.3;
             if (x + w > ML_X1 + 0.01 && !cur.isEmpty()) {
                 rows.add(cur);
                 cur = new ArrayList<>();
@@ -460,7 +464,7 @@ public final class DeskLayout {
             double heads = 0, flex = 0;
             for (int pg : rows.get(row)) {
                 heads += ML_HEAD_W + 0.3;
-                flex += mlFolded(e, pg) ? 0 : toolW(pg) + mlParams(e, pg).length * ML_STRIP_W;
+                flex += mlFolded(e, pg) ? 0 : toolW(e, pg) + mlParams(e, pg).length * ML_STRIP_W;
             }
             // strips and tools grow into the width that is left
             double f = flex <= 0 ? 1 : Math.max(1, Math.min(1.6, (ML_X1 - ML_X0 + 0.3 - heads) / flex));
@@ -473,9 +477,9 @@ public final class DeskLayout {
                     x += 0.3;
                     continue; // a collapsed block is only its header
                 }
-                if (toolW(pg) > 0) {
-                    c.add(new MlCell("tool", pg, -1, x, x + toolW(pg) * f - 0.1, s0, s1));
-                    x += toolW(pg) * f;
+                if (toolW(e, pg) > 0) {
+                    c.add(new MlCell("tool", pg, -1, x, x + toolW(e, pg) * f - 0.1, s0, s1));
+                    x += toolW(e, pg) * f;
                 }
                 for (int q : mlParams(e, pg)) {
                     c.add(new MlCell("strip", pg, q, x, x + ML_STRIP_W * f - 0.1, s0, s1));
@@ -539,7 +543,7 @@ public final class DeskLayout {
         {"FORMAT", "BLIND", "LIVE", "CAPTURE", "ADDRESS", "RECALL"},
         {"ODD", "EVEN", "REVERSE", "OFFSET", "REMDIM", "TRACE"},
         {"MAKEMAN", "MAKEABS", "MAKENULL", "CHCHECK", "PARK", "FLASHSK"},
-        {"CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "QONLY", "TRACE"},
+        {"CATINT", "CATFOCUS", "CATCOLOR", "CATBEAM", "QONLY", "CATSHUTTER"},
         {"FOCUSPT", "TRACKK", "HEIGHTK", "FIXEDK", "MSHEET"},
         {"LPAREN", "RPAREN", "ICONK"}};
     /** The Magic Sheet editor (edit mode): sheets, object looks and quick placing. */
@@ -828,8 +832,9 @@ public final class DeskLayout {
             TB_HEAD = 1.55, TB_CH_W = 2.4, TB_INT_W = 2.8, TB_P_W = 2.75, TB_GAP = 0.45, TB_SCROLL = 1.75;
     /** Table columns in Eos category order: Focus (Pan, Tilt), Color (Red, Green, Blue), Beam (the rest). */
     public static final int[] TB_ORDER = {DeskEngine.PAN, DeskEngine.TILT, DeskEngine.RED, DeskEngine.GREEN, DeskEngine.BLUE,
-        DeskEngine.FOCUS, DeskEngine.GOBO, DeskEngine.GOBOROT, DeskEngine.PRISM, DeskEngine.IRIS, DeskEngine.EDGE, DeskEngine.FROST,
-        DeskEngine.STROBE};
+        DeskEngine.FOCUS, DeskEngine.GOBO, DeskEngine.GOBOROT, DeskEngine.PRISM, DeskEngine.PRISMROT, DeskEngine.ANIM, DeskEngine.ANIMROT,
+        DeskEngine.IRIS, DeskEngine.EDGE, DeskEngine.FROST, DeskEngine.STROBE, DeskEngine.THRUST_A, DeskEngine.ANGLE_A, DeskEngine.THRUST_B, DeskEngine.ANGLE_B,
+        DeskEngine.THRUST_C, DeskEngine.ANGLE_C, DeskEngine.THRUST_D, DeskEngine.ANGLE_D, DeskEngine.FRAMEROT};
 
     /** One piece of the Table view: kind tile / title / head / row; ch the channel (-1 none); type the fixture type. */
     public record TItem(String kind, int ch, int type, double x0, double x1, double s0, double s1) {

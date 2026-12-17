@@ -28,6 +28,8 @@ final class EngineTests8 {
             packs();
             readyPack();
             reload();
+            framing();
+            oldParams();
         } finally {
             DeskEngine.LIBRARY = saved;
         }
@@ -217,15 +219,86 @@ final class EngineTests8 {
         expect("RP4 29ch: strobe 1, intensity 2, red 4, gobo 7, zoom 14, pan 16, pan fine 17, tilt 18",
             p29 != null && p29.slots()[0] == DeskEngine.STROBE && p29.slots()[1] == DeskEngine.INT && p29.slots()[3] == DeskEngine.RED && p29.slots()[6] == DeskEngine.GOBO
             && p29.slots()[13] == DeskEngine.FOCUS && p29.slots()[15] == DeskEngine.PAN && p29.slots()[16] == DeskEngine.fineOf(DeskEngine.PAN) && p29.slots()[17] == DeskEngine.TILT && !p29.gobos().isEmpty());
-        expect("RP5 10ch: intensity 1, blue 4, zoom 5, pan 6, tilt 7, three spare; 19ch: the same 10, blades from 11 (spare), 19 channels, no gobo entries",
+        expect("RP5 10ch: intensity 1, blue 4, zoom 5, pan 6, tilt 7, three spare; 19ch: the same 10, blades 1a-4b at 11-18, framing rotation 19, 19 channels, no gobo entries",
             p10 != null && p10.slots()[0] == DeskEngine.INT && p10.slots()[3] == DeskEngine.BLUE && p10.slots()[4] == DeskEngine.FOCUS && p10.slots()[5] == DeskEngine.PAN && p10.slots()[6] == DeskEngine.TILT && p10.slots()[9] == DeskEngine.SPARE
-            && p19 != null && p19.slots().length == 19 && p19.slots()[5] == DeskEngine.PAN && p19.slots()[10] == DeskEngine.SPARE && p19.gobos().isEmpty());
+            && p19 != null && p19.slots().length == 19 && p19.slots()[5] == DeskEngine.PAN && p19.slots()[10] == DeskEngine.PUSHROD && p19.slots()[17] == DeskEngine.PUSHROD - 7 && p19.slots()[18] == DeskEngine.FRAMEROT && p19.gobos().isEmpty());
+        expect("RP8 29ch: prism rotation 10, animation 11, animation rotation 12, pan/tilt speed 20 spare, frame a1 21, b4 28, framing rotation 29",
+            p29 != null && p29.slots()[9] == DeskEngine.PRISMROT && p29.slots()[10] == DeskEngine.ANIM && p29.slots()[11] == DeskEngine.ANIMROT && p29.slots()[19] == DeskEngine.SPARE
+            && p29.slots()[20] == DeskEngine.PUSHROD && p29.slots()[27] == DeskEngine.PUSHROD - 7 && p29.slots()[28] == DeskEngine.FRAMEROT);
         expect("RP6 Mac VIP 7ch: zoom 5, pan 6, tilt 7", vip != null && vip.slots().length == 7 && vip.slots()[4] == DeskEngine.FOCUS && vip.slots()[5] == DeskEngine.PAN && vip.slots()[6] == DeskEngine.TILT);
         boolean three = true;
         for (String n : new String[] {"Profile 3 Spot (Gobos)", "Pro Spot LX (Gobos)", "Xtreme Spot (Gobos)", "VL6C Spot (Gobos)", "Iris 700 Spot (Gobos)", "Mini Spot Gobos", "Mini Scan Gobos", "Moving Scan (Gobos)", "Moving VL2 (Gobos)"}) {
             three &= pack(n, "10-Channel Mode", r) != null && pack(n, "19ch - Framing Shutters", r) != null && pack(n, "29ch - Profile 16bit", r) != null;
         }
         expect("RP7 all nine gobo and beam heads have the three modes", three);
+    }
+
+    private static int out(DeskEngine e, int addr) {
+        e.tick();
+        return Byte.toUnsignedInt(e.dmxAll()[addr - 1]);
+    }
+
+    /** Framing shutters: Thrust and Angle on the desk, two insertions per blade on the wire. */
+    /** Height y of the shutter graphic (0 bottom, 1 top) as the tool's own v. */
+    private static double graphic(double y) {
+        double b = dev.tonyd365.stagedesk.desk.DeskLayout.SHUT_BTN;
+        return b + y * (1 - b);
+    }
+
+    private static void framing() {
+        String json = "{\"maker\":\"Acme\",\"model\":\"Frame\",\"mode\":\"10ch\",\"slots\":[\"intensity\",\"shutter 1a\",\"shutter 1b\",\"shutter 2a\",\"shutter 2b\",\"framing rotation\",\"prism rotation\",\"animation\",\"animation rotation\",\"shutter c thrust\"]}";
+        var ft = FixtureProfiles.build(List.of(new FixtureProfiles.Source("frame.json", json))).profiles().get(0);
+        DeskEngine.LIBRARY = List.of(DeskEngine.BUILTIN.get(0), ft);
+        DeskEngine e = new DeskEngine();
+        e.type[0] = 1;
+        e.patch[0] = 1;
+        e.selection = new int[] {0};
+        expect("SH1 every parameter has a name and a home value", DeskEngine.PARAMS.length == DeskEngine.HOME.length && DeskEngine.NP == 25);
+        expect("SH1 pushrod slots give the channel both Thrust and Angle", e.hasParam(0, DeskEngine.THRUST_A) && e.hasParam(0, DeskEngine.ANGLE_A) && !e.hasParam(0, DeskEngine.THRUST_D));
+        expect("SH2 at home every blade is out, prism rotation and animation are at 0", out(e, 2) == 0 && out(e, 3) == 0 && out(e, 7) == 0 && out(e, 8) == 0 && out(e, 9) == 0);
+        expect("SH2 framing rotation is centred at home: " + out(e, 6), Math.abs(out(e, 6) - 127) <= 1);
+        e.setParam(DeskEngine.THRUST_A, 40);
+        expect("SH3 Thrust A 40 pushes frame a1 and b1 in equally", out(e, 2) == 102 && out(e, 3) == 102 && out(e, 4) == 0);
+        e.setParam(DeskEngine.ANGLE_A, 70);
+        expect("SH3 Angle A 70 pushes a1 in further than b1", out(e, 2) == 153 && out(e, 3) == 51);
+        e.setParam(DeskEngine.THRUST_C, 100);
+        expect("SH3 a thrust/angle slot carries Thrust itself", out(e, 10) == 255);
+        e.encKey(3);
+        expect("SH4 the Shutter category has pages of four encoders", e.encPageCount() >= 2 && e.encParams().length == 4 && e.encParams()[0] == DeskEngine.THRUST_A);
+        e.encKey(3);
+        expect("SH4 pressing Shutter again turns the page", e.encSub == 1);
+        e.shutterTool(0.95, 0.05);
+        expect("SH5 A>D puts the Thrusts together on the first page", e.shutterAD && e.encParams()[1] == DeskEngine.THRUST_B);
+        e.shutterTool(0.5, graphic(0.5));
+        e.shutterTool(0.1, 0.05);
+        expect("SH5 Thrust Home takes every blade out", e.progP[0][DeskEngine.THRUST_A] == 0 && e.progP[0][DeskEngine.THRUST_C] == 0 && e.progP[0][DeskEngine.ANGLE_A] == 70);
+        e.shutterTool(0.5, 0.05);
+        expect("SH5 Angle Home squares them", e.progP[0][DeskEngine.ANGLE_A] == 50);
+        e.shutterTool(0.5, graphic(0.75));
+        expect("SH6 a tap in the top quarter of the aperture pushes blade A: " + e.progP[0][DeskEngine.THRUST_A], e.progP[0][DeskEngine.THRUST_A] > 5 && e.progP[0][DeskEngine.THRUST_A] < 40);
+        e.shutterTool(0.8, graphic(0.97));
+        expect("SH6 the > beside A turns blade A", e.progP[0][DeskEngine.ANGLE_A] == 55);
+    }
+
+    /** A show saved when a channel had 13 parameters loads with them unchanged and the new ones at home. */
+    private static void oldParams() {
+        int os = 13, n = new DeskEngine().prog.length;
+        CompoundTag t = new CompoundTag();
+        new DeskEngine().save(t, true);
+        t.putInt("np", os);
+        byte[] pp = new byte[n * os], pl = new byte[n * os];
+        java.util.Arrays.fill(pp, (byte) -1);
+        for (int i = 0; i < pl.length; i++) {
+            pl[i] = (byte) DeskEngine.HOME[i % os];
+        }
+        pp[2 * os + DeskEngine.PRISM] = 40;
+        pp[3 * os + DeskEngine.PAN] = 77;
+        t.putByteArray("progP", pp);
+        t.putByteArray("playP", pl);
+        DeskEngine e = new DeskEngine();
+        e.load(t);
+        expect("SH7 an old show keeps its parameters in place", e.progP[2][DeskEngine.PRISM] == 40 && e.progP[3][DeskEngine.PAN] == 77);
+        expect("SH7 the new parameters are unset and play at home", e.progP[2][DeskEngine.PRISMROT] == -1 && e.playP[2][DeskEngine.THRUST_A] == 0 && e.playP[2][DeskEngine.ANGLE_A] == 50 && e.playP[2][DeskEngine.FRAMEROT] == 50);
     }
 
     private static DeskEngine.FixtureType pack(String model, String mode, FixtureProfiles.Result r) {

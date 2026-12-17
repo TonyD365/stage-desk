@@ -100,7 +100,19 @@ public final class FixtureProfiles {
         Map.entry("gobo", DeskEngine.GOBO), Map.entry("iris", DeskEngine.IRIS), Map.entry("edge", DeskEngine.EDGE),
         Map.entry("frost", DeskEngine.FROST), Map.entry("strobe", DeskEngine.STROBE), Map.entry("shutter", DeskEngine.STROBE),
         Map.entry("goborot", DeskEngine.GOBOROT), Map.entry("goborotate", DeskEngine.GOBOROT), Map.entry("goborotation", DeskEngine.GOBOROT),
-        Map.entry("prism", DeskEngine.PRISM));
+        Map.entry("prism", DeskEngine.PRISM),
+        Map.entry("prismrot", DeskEngine.PRISMROT), Map.entry("prismrotation", DeskEngine.PRISMROT),
+        Map.entry("animation", DeskEngine.ANIM), Map.entry("animationwheel", DeskEngine.ANIM),
+        Map.entry("animrot", DeskEngine.ANIMROT), Map.entry("animationrotation", DeskEngine.ANIMROT),
+        Map.entry("framerot", DeskEngine.FRAMEROT), Map.entry("framingrotation", DeskEngine.FRAMEROT),
+        Map.entry("shutterathrust", DeskEngine.THRUST_A), Map.entry("shutteraangle", DeskEngine.ANGLE_A),
+        Map.entry("shutterbthrust", DeskEngine.THRUST_B), Map.entry("shutterbangle", DeskEngine.ANGLE_B),
+        Map.entry("shuttercthrust", DeskEngine.THRUST_C), Map.entry("shuttercangle", DeskEngine.ANGLE_C),
+        Map.entry("shutterdthrust", DeskEngine.THRUST_D), Map.entry("shutterdangle", DeskEngine.ANGLE_D),
+        Map.entry("shutter1a", DeskEngine.PUSHROD), Map.entry("shutter1b", DeskEngine.PUSHROD - 1),
+        Map.entry("shutter2a", DeskEngine.PUSHROD - 2), Map.entry("shutter2b", DeskEngine.PUSHROD - 3),
+        Map.entry("shutter3a", DeskEngine.PUSHROD - 4), Map.entry("shutter3b", DeskEngine.PUSHROD - 5),
+        Map.entry("shutter4a", DeskEngine.PUSHROD - 6), Map.entry("shutter4b", DeskEngine.PUSHROD - 7));
 
     private static String norm(String s) {
         return s.toLowerCase(Locale.ROOT).replaceAll("[\\s_\\-]+", "");
@@ -113,6 +125,9 @@ public final class FixtureProfiles {
             return DeskEngine.SPARE;
         }
         boolean fine = n.endsWith("fine");
+        if (fine && DeskEngine.isPushrod(PARAM_NAMES.getOrDefault(n.substring(0, n.length() - 4), 0))) {
+            throw new IllegalArgumentException("slot \"" + name + "\": frame insertions are 8-bit");
+        }
         if (fine) {
             n = n.substring(0, n.length() - 4);
         }
