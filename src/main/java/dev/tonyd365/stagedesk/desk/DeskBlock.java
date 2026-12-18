@@ -543,7 +543,10 @@ public class DeskBlock extends BaseEntityBlock {
                 be.tkPage[h.index()] = Math.max(0, be.tkPage[h.index()] + (int) h.value());
                 e.message = "Target bank " + (h.index() + 1) + ": items " + (be.tkPage[h.index()] * 10 + 1) + "-" + (be.tkPage[h.index()] + 1) * 10;
             }
-            case "encstep" -> e.encPage = Math.floorMod(e.encPage + (int) h.value(), DeskEngine.ENC_PAGES.length);
+            case "encstep" -> {
+                e.encPage = Math.floorMod(e.encPage + (int) h.value(), DeskEngine.ENC_PAGES.length);
+                e.encSub = 0;
+            }
             case "master" -> e.setMaster(0, (int) Math.round(h.value()));
             case "rate" -> e.setMaster(1, (int) Math.round(h.value()));
             case "gm" -> e.grandMaster = (int) Math.round(h.value());
@@ -848,12 +851,13 @@ public class DeskBlock extends BaseEntityBlock {
                     default -> e.pickXY(xy[0], h.value() * ColorPicker.YMAX);
                 }
             }
-            case "encpage" -> e.encPage = h.index();
+            case "encpage" -> e.encKey(h.index());
             case "mlwheel" -> { }
             case "mlfold" -> e.mlFold ^= 1 << h.index();
             case "mlrail" -> {
                 e.mlStart = h.index();
                 e.encPage = h.index();
+                e.encSub = 0;
             }
             case "mlhome" -> {
                 if (h.index() < 0) {

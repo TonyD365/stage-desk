@@ -235,6 +235,15 @@ Quick Access:见 [Quick Access](#quick-access)。
 
 按钮按编号顺序排列。列表可用鼠标滚轮滚动(Channels bank 显示 130 个)。
 
+## 遮片、动画轮与棱镜旋转
+
+和 Eos 一样,四片遮片(A 在上,B、C、D 顺时针)各有 **Thrust**(推进光束多少,Home 0 = 退出)和 **Angle**(Home 50 = 摆正),**Frame Rot** 转动整个遮片组件(Home 50)。它们和 Strobe 一起在 Shutter 分类里。**Prism Rot**、**Animation**、**Anim Rot** 在 Image 分类里(Home 0)。它们和其他参数一样可以 Record、Update、Home、Sneak,并存入 Beam 调色板和 Preset。
+
+- **编码器翻页:** 编码器有四个。选中的灯在某分类里参数更多时,再按一次该分类键翻到下一页;键上会显示 `1/3` 之类。
+- **遮片控制:** 选中带遮片的灯,按分类行里的 **Shutter**。ML Controls 会打开,显示光束和四片遮片的图。点图内部,最近的那片会推到该深度。点遮片字母的左边或右边(`<  A  >`;B、D 是遮片旁边距的两半)把那片转 5 %。**Thrust Home** 四片全部退出,**Angle Home** 四片全部摆正,**A>D** 把四个 Thrust 放在一页编码器上、四个 Angle 放在下一页。
+- **选择性存储:** **Shutter** 软键(在 Intensity、Focus、Color、Beam 那一页)把 Record 限制在 Shutter 分类。
+- 灯怎么执行这些值取决于灯具:每片有两个推入通道的灯,由 Thrust 和 Angle 换算(见[灯具配置文件](fixture-profiles.zh-CN.md))。Eos 的 Pair AC / BD / All、Inverse、Exceed Limits 按钮 StageDesk 还没有。
+
 ## ML Controls(Tab 5)
 
 ![ML Controls, tab 5](../images/wiki/doc-tab5.jpg)
@@ -256,7 +265,7 @@ Quick Access:见 [Quick Access](#quick-access)。
 | Color | Red, Green, Blue |
 | Form | Zoom, Iris, Edge, Frost |
 | Image | Gobo, Gobo Rot, Prism |
-| Shutter | Strobe |
+| Shutter | Thrust A、Angle A、Thrust B、Angle B、Thrust C、Angle C、Thrust D、Angle D、Frame Rot、Strobe |
 
 在 Shift + 右键的屏幕视图中,Pan/Tilt 网格和推子条都可以拖动(见[操作控件](desk.zh-CN.md#操作控件))。
 
@@ -664,7 +673,7 @@ Pattern 列只对 *Relative* 效果显示,其他显示为 `-`。
 
 ![Encoder Maps, tab 40](../images/wiki/doc-tab40.jpg)
 
-一张参考表,列为 `Page` 和 `Encoders`:Intensity:Intensity;Focus:Pan、Tilt;Color:Red、Green、Blue;Shutter:Strobe;Image:Gobo、Gobo Rot、Prism;Form:Zoom、Iris、Edge、Frost。它与 ML Controls 使用的映射相同。没有可点击的东西。
+一张参考表,列为 `Page` 和 `Encoders`:Intensity:Intensity;Focus:Pan、Tilt;Color:Red、Green、Blue;Shutter:A 到 D 的 Thrust 与 Angle、Frame Rot、Strobe;Image:Gobo、Gobo Rot、Prism、Prism Rot、Animation、Anim Rot;Form:Zoom、Iris、Edge、Frost。它与 ML Controls 使用的映射相同。没有可点击的东西。
 
 ## Browser(CIA)
 

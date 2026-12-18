@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### New
+- **Framing shutters, animation wheel, prism rotation (as Eos):** new parameters Thrust and Angle for shutters A to D, Frame Rot, Prism Rot, Animation and Anim Rot. The Shutter category has the framing parameters and Image has the prism rotation and the animation wheel; a category with more than four parameters has encoder pages (press its key again). [Shutter] with a framing fixture selected opens ML Controls at the shutter controls: a graphic of the four blades with Thrust Home, Angle Home and A>D. {Shutter} softkey for selective stores. Old shows load unchanged, with the new parameters at home.
+- **Extra Lights lights that stayed dark:** their shutter channel is closed at DMX 0, and the desk sent 0 for Strobe home. New slot name `shutter strobe` (255 = open), used by the pack for the gobo heads' 29ch mode, the Strobe 6ch, Blinder 1x1 5ch and Atomic Tilt 7ch modes. Update the pack and keep the fixtures patched.
+- Fixture profiles: slot names `prism rotation`, `animation`, `animation rotation`, `framing rotation`, `shutter a thrust` / `shutter a angle` (a-d), and `shutter 1a` to `shutter 4b` for fixtures with two insertions per blade (worked out from Thrust and Angle). The Extra Lights pack uses them in the 19ch and 29ch modes.
+
 ### Fixes
 - **Typing on the command line:** a key name of several words can be typed as its words, `go to cue 5`: `go` waits until the name is complete instead of pressing `Go` and running the next cue. `Left`, `Right`, `Home`, `End` and `Delete` move and edit in the word being typed, in game and on the web mirror.
 - **Labels typed on the command line:** with the computer keyboard, the words after `Label` are the label's text: `Sub 1 Label Front Wash` `Enter` names the sub, keeping spaces, case and punctuation; the editing keys work in the text, `Esc` cancels and leaves the old label, `Enter` with no text keeps it, `label` alone clears it (`Label Label`). The label keyboard no longer opens when typing with the keyboard (the desk's own keys still open it). Every labelled object: Cue, Cue List (new: `Cue 1 / Label`), Sub, Group, palettes, Preset, Macro, Effect, Snapshot, Channel, also after Record. In game and on the web mirror. Saved shows keep their labels.

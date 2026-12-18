@@ -268,6 +268,15 @@ slots are blank. A button that is on the command line or running shows lit.
 
 Buttons are listed in numeric order; the pager arrows turn the pages of a bank. **Custom Direct Selects (Tab 39)** shows its buttons as eight columns of tiles with a scroll bar.
 
+## Framing shutters, animation wheel and prism rotation
+
+As on Eos, each of the four shutters (A top, then B, C, D clockwise) has **Thrust** (how far the blade is in the beam, home 0 = out) and **Angle** (home 50 = straight), and **Frame Rot** turns the whole assembly (home 50). They are in the Shutter category, with Strobe. **Prism Rot**, **Animation** and **Anim Rot** are in Image (home 0). All of them record, update, home, sneak and go into Beam palettes and presets like any other parameter.
+
+- **Encoder pages:** there are four encoders. When a category has more parameters for the selected fixture, press the category key again for the next page; the key shows `1/3` and so on.
+- **Shutter controls:** with a fixture that has framing shutters selected, press **Shutter** in the category row. ML Controls opens with a graphic of the beam and its four blades. Tap inside it to push the nearest blade to that depth. Tap left or right of a blade's letter (`<  A  >`; for B and D, the two halves of the margin beside the blade) to turn that blade by 5 %. **Thrust Home** takes all four out, **Angle Home** squares all four, **A>D** puts the four Thrusts on one encoder page and the four Angles on the next.
+- **Selective store:** the **Shutter** softkey (on the page with Intensity, Focus, Color, Beam) limits a Record to the Shutter category.
+- What the light does with these values is up to the fixture: a fixture with two insertions per blade gets them worked out from Thrust and Angle (see [Fixture profiles](fixture-profiles.md)). Eos's Pair AC / BD / All, Inverse and Exceed Limits buttons are not in StageDesk yet.
+
 ## ML Controls (Tab 5)
 
 ![ML Controls, tab 5](../images/wiki/doc-tab5.jpg)
@@ -294,7 +303,7 @@ keys** `Intens`, `Focus`, `Color`, `Form`, `Image`, `Shutter` (grey when the sel
 | Color | Red, Green, Blue |
 | Form | Zoom, Iris, Edge, Frost |
 | Image | Gobo, Gobo Rot, Prism |
-| Shutter | Strobe |
+| Shutter | Thrust A, Angle A, Thrust B, Angle B, Thrust C, Angle C, Thrust D, Angle D, Frame Rot, Strobe |
 
 In the Shift + right-click screen view, the Pan/Tilt grid and the fader strips can be dragged (see [Working the controls](desk.md#working-the-controls)).
 
@@ -761,7 +770,7 @@ filled blue when the channel is lit. **Tap:** selects that channel.
 ![Encoder Maps, tab 40](../images/wiki/doc-tab40.jpg)
 
 A reference table with `Page` and `Encoders`: Intensity: Intensity; Focus: Pan, Tilt; Color: Red,
-Green, Blue; Shutter: Strobe; Image: Gobo, Gobo Rot, Prism; Form: Zoom, Iris, Edge, Frost. It is the same map ML Controls uses. Nothing to tap.
+Green, Blue; Shutter: Thrust and Angle A to D, Frame Rot, Strobe; Image: Gobo, Gobo Rot, Prism, Prism Rot, Animation, Anim Rot; Form: Zoom, Iris, Edge, Frost. It is the same map ML Controls uses. Nothing to tap.
 
 ## Browser (the CIA)
 
