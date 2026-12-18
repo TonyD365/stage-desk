@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.2.0 (2026-12-18)
+
+A medium update: framing shutters, animation wheel and prism rotation as on Eos, Extra Lights heads that light up and use all their modes, a PSD that looks like Eos, and better typing on the command line (Go To Cue as words, arrow keys, labels typed on the line).
 
 ### New
 - **Framing shutters, animation wheel, prism rotation (as Eos):** new parameters Thrust and Angle for shutters A to D, Frame Rot, Prism Rot, Animation and Anim Rot. The Shutter category has the framing parameters and Image has the prism rotation and the animation wheel; a category with more than four parameters has encoder pages (press its key again). [Shutter] with a framing fixture selected opens ML Controls at the shutter controls: a graphic of the four blades with Thrust Home, Angle Home and A>D. {Shutter} softkey for selective stores. Old shows load unchanged, with the new parameters at home.
