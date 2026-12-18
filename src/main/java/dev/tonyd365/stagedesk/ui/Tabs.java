@@ -530,7 +530,7 @@ public final class Tabs {
             root.add(Box.at(0.2, 2.8, TOP_S0, GLASS_S1).noClip().hit(new Hit("key", 0, "LIVE", 0)));
         }
         for (int i = 0; i < 3; i++) {
-            root.add(Box.at(ix + 1.8 + i * 1.6, ix + 3.0 + i * 1.6, TOP_S0 + 0.3, GLASS_S1 - 0.3).noClip().paint("qaIcon", i).hit(new Hit("qa", m * 10 + i, null, 0)));
+            root.add(Box.at(37.3 + i * 1.38, 38.2 + i * 1.38, TOP_S0 + 0.25, GLASS_S1 - 0.25).noClip().paint("qaIcon", i).hit(new Hit("qa", m * 10 + i, null, 0)));
         }
         // tab bar: the tab tools gear, the tabs, the plus
         Box bar = Box.at(0, 46, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabBar", null).hit(new Hit("none", 0, null, 0));
@@ -1078,7 +1078,7 @@ public final class Tabs {
                     int ch = shown[idx];
                     double x0 = DeskLayout.colX(e, m, col) + 0.05;
                     boolean gap = idx > 0 && col > 0 && shown[idx - 1] != ch - 1;
-                    grid.add(Box.at(x0, x0 + tw - 0.1, tops[row + 1] + 0.3, tops[row]).noClip().paint("chTile", new int[] {ch, gap ? 1 : 0})
+                    grid.add(Box.at(x0, x0 + tw - 0.1, tops[row + 1] + DeskLayout.ROW_GAP, tops[row]).noClip().paint("chTile", new int[] {ch, gap ? 1 : 0})
                             .hit(new Hit("grid", ch, Integer.toString(m), 0)));
                 }
             }

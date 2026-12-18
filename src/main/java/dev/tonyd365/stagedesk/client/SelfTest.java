@@ -1984,13 +1984,13 @@ public final class SelfTest {
             e.menuTab = e.displays.active[0];
             e.menuPick("sub");
             e.menuPick("group5");
-            expect("Live config: Group Channels By 5 off, the menu stays open", !e.groupBy5 && e.menuMon == 0 && e.menuSub);
+            expect("Live config: Group Channels By 5 on, the menu stays open", e.groupBy5 && e.menuMon == 0 && e.menuSub);
             e.menuPick("h1");
             expect("Live config: 100 Channel Display Mode 5x20", e.hundredMode == 1 && DeskLayout.cols(e, 0) == 20);
             e.menuPick("eosdef");
-            expect("Live config: Reset to Eos Default", e.groupBy5 && e.hundredMode == 0 && !e.suppressStatus);
+            expect("Live config: Reset to Eos Default", !e.groupBy5 && e.hundredMode == 0 && !e.suppressStatus);
             e.menuPick("zoomin");
-            expect("Zoom In: fewer, bigger tiles", DeskLayout.cols(e, 0) == 15);
+            expect("Zoom In: fewer, bigger tiles", DeskLayout.cols(e, 0) == 20);
             e.menuPick("zoomout");
             e.menuPick("close");
             expect("Close Tab does not close Tab 1", e.displays.current(0) == dev.tonyd365.stagedesk.desk.Displays.CHANNELS && e.menuMon == -1);

@@ -2748,7 +2748,8 @@ public final class DeskEngine {
         hiPreset = loPreset = remDimPreset = hiRemPreset = 0;
         recordConfirm = deleteConfirm = true;
         updateMode = 0;
-        refLabels = groupBy5 = highContrast = true;
+        refLabels = highContrast = true;
+        groupBy5 = false;
         psdCountdown = false;
         preserveBlind = blindNextTarget = false;
         popNavLock = true;
@@ -3948,7 +3949,7 @@ public final class DeskEngine {
      * exists only in Blind, as on Eos. */
     public boolean tableView;
     /** Live / Blind configuration menu (in the tab tools menu of the Live tab), as on Eos. */
-    public boolean suppressStatus, mcWrap = true, suppressLabels, refLabels = true, groupBy5 = true, highContrast = true;
+    public boolean suppressStatus, mcWrap = true, suppressLabels, refLabels = true, groupBy5 = false, highContrast = true;
     /** 100 Channel Display Mode: 0 off, 1 5x20, 2 4x25. */
     public int hundredMode;
     /** The Live configuration saved with Set Current as Default (Reset to Default goes back to it), -1 none. */
@@ -4025,7 +4026,7 @@ public final class DeskEngine {
     }
 
     /** Eos defaults of the Live / Blind configuration. */
-    public static final int LIVE_EOS_DEFAULT = 2 | 8 | 16 | 32;
+    public static final int LIVE_EOS_DEFAULT = 2 | 8 | 32; // no Group Channels By 5: one continuous grid, as Eos Home
 
     /** Runs a tab tools menu entry; the configuration toggles keep the menu open, as on Eos. */
     public void menuPick(String k) {

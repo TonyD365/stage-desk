@@ -753,7 +753,7 @@ public final class DeskLayout {
     /** What a click hits. kind: fader, select, bump, master, rate, wheel, key, grid, cue, soft, none. */
     /** First grid row shown on the Live table of display {@code m}, clamped to the channels Flexi shows. */
     /** Live summary as on Eos: 20 tiles a row in groups of 5, a row of intensity-only channels short, one with F/C/B rows tall. */
-    public static final double GRID_GAP = 0.7, GRID_BOTTOM = 9.0, TILE_SHORT = 1.75, TILE_TALL = 2.85;
+    public static final double GRID_GAP = 0.7, GRID_BOTTOM = 9.0, TILE_SHORT = 2.1, TILE_TALL = 3.3, ROW_GAP = 0.14;
 
     public static double tileW() {
         return (GRID_X1 - GRID_X0 - 3 * GRID_GAP) / GRID_COLS;
@@ -769,12 +769,12 @@ public final class DeskLayout {
         if (e.hundredMode > 0) {
             return e.hundredMode == 1 ? 20 : 25;
         }
-        return new int[] {30, 25, 20, 15, 10}[e.displays.zoomOf(m) + 2];
+        return new int[] {40, 35, 29, 20, 15}[e.displays.zoomOf(m) + 2]; // Eos: 29 a row at the normal size
     }
 
     /** Size of tiles and their text relative to the normal view. */
     public static double scale(DeskEngine e, int m) {
-        return Math.min(1.6, 20.0 / cols(e, m));
+        return Math.min(1.6, 29.0 / cols(e, m));
     }
 
     /** As {@link #colX(int)}, for the zoom / mode of monitor m and the Live config "Group Channels By 5" (off: no gaps). */
@@ -821,7 +821,7 @@ public final class DeskLayout {
                 break;
             }
             r.add(s);
-            s -= h + 0.3;
+            s -= h + ROW_GAP;
         }
         r.add(s);
         return r.stream().mapToDouble(Double::doubleValue).toArray();
