@@ -3113,6 +3113,55 @@ public final class DeskEngine {
         return wordKeys;
     }
 
+    /** Key names of two or more words ("Go To Cue", "Q Only"), as lists of lower-case words. */
+    private static java.util.List<String[]> phrases;
+
+    private static java.util.List<String[]> phrases() {
+        if (phrases == null) {
+            java.util.Set<String> keys = new java.util.HashSet<>(DeskLayout.WORKING);
+            for (DeskLayout.Key k : DeskLayout.KEYS) {
+                keys.add(k.key());
+            }
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            java.util.List<String[]> l = new java.util.ArrayList<>();
+            for (String k : keys) {
+                for (String name : new String[] {label(k), DeskLayout.keyLabel(k)}) {
+                    if (name == null) {
+                        continue;
+                    }
+                    String[] ws = name.toLowerCase(java.util.Locale.ROOT).trim().split("[\\s\n]+");
+                    if (ws.length > 1 && seen.add(String.join(" ", ws))) {
+                        l.add(ws);
+                    }
+                }
+            }
+            phrases = l;
+        }
+        return phrases;
+    }
+
+    /** True when these typed words are the start (not the whole) of a key name of more words: "go", "go to" for
+     * "Go To Cue". The keyboard holds them back until the name is complete. */
+    public static boolean typedPhraseStart(java.util.List<String> words) {
+        for (String[] p : phrases()) {
+            if (p.length > words.size()) {
+                boolean ok = true;
+                for (int i = 0; i < words.size() && ok; i++) {
+                    ok = p[i].equals(words.get(i).toLowerCase(java.util.Locale.ROOT));
+                }
+                if (ok) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** True when the typed text (words joined) names a key. */
+    public static boolean typedKey(String w) {
+        return wordKeys().containsKey(norm(w));
+    }
+
     /** A word typed with the keyboard: a number goes in digit by digit, a key's name presses that key; anything else is an
      * error (nothing changes). True when it was taken. */
     public boolean typeWord(String w) {

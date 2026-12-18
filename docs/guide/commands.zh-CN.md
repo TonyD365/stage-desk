@@ -33,6 +33,8 @@ StageDesk 遵循 ETC Eos 的命令语法。如果你会给 Eos 控台编程,在�
 2. 输入一个词,然后按 `Space` 或 `Enter`:`chan 12 thru 14 at 5`。每个词相当于按下对应的键,`at` 会显示为 `@`。
 3. 输入 `enter`(或在空词上按 `Enter`)执行整行。
 4. 在空词上按 `Backspace` 相当于 `Clear`。`Esc` 结束打字。
+5. 名字由几个词组成的键,就按这几个词输入:`go to cue 5`、`q only`。前面的词会先停在命令行上,等名字打完整再发出,所以打 `go to cue` 时 `go` 不会被当成 `Go` 键;`goto` 照样能用。
+6. `Left` 和 `Right` 在正在输入的词里移动光标(显示为 `|`),`Home` 和 `End` 跳到词首和词尾,`Backspace` 和 `Delete` 删除光标前或后的字母。在空词上按 `Backspace` 会把最后一个等待中的词取回来编辑。
 
 不是按键的词会显示 `Error: "thruu" is not a command. Do you mean "Thru"?`,且不会有任何改变。
 

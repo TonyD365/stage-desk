@@ -34,6 +34,8 @@ You can build the line from your keyboard instead of clicking keys.
 2. Type a word, then `Space` or `Enter`: `chan 12 thru 14 at 5`. Each word presses the matching key, and `at` is shown as `@`.
 3. Type `enter` (or press `Enter` on an empty word) to run the line.
 4. `Backspace` on an empty word is `Clear`. `Esc` stops typing.
+5. A key whose name has several words is typed as those words: `go to cue 5`, `q only`. The first words wait on the line until the name is complete, so `go` is not taken as `Go` while you are still typing `go to cue`; `goto` still works.
+6. `Left` and `Right` move the cursor in the word you are typing (shown as `|`), `Home` and `End` jump to its start and end, `Backspace` and `Delete` remove the letter before or after it. `Backspace` on an empty word takes back the last waiting word.
 
 A word that is not a key shows `Error: "thruu" is not a command. Do you mean "Thru"?` and nothing changes.
 

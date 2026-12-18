@@ -1699,7 +1699,7 @@ final class DisplayRenderer {
             String mode = e.patchMode ? "Patch Channel: " : e.groupMode ? (e.groupEdit > 0 ? "BLIND: Group " + e.groupEdit + "  " : "BLIND: ") : e.blind ? "BLIND: " : "LIVE: ";
             text(mode, 0.4, CMD_S1 + o - 0.3, 0.75, blueCmd ? 0xFF4AA8FF : ORANGE);
             String typed = CommandTyping.word(curBe);
-            text(e.commandLine() + (typed.isEmpty() ? "" : (e.commandLine().isEmpty() ? "" : " ") + typed) + "_", 0.4 + PanelDraw.width(mode, 0.75),
+            text(e.commandLine() + (typed.isEmpty() ? "" : (e.commandLine().isEmpty() ? "" : " ") + typed) + (typed.contains("|") ? "" : "_"), 0.4 + PanelDraw.width(mode, 0.75),
                     CMD_S1 + o - 0.3, 0.75, blueCmd ? TXT : ORANGE);
             if (!e.message.isEmpty()) {
                 String msg = fit(e.message, 0.55, 20);

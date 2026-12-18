@@ -370,6 +370,11 @@ public final class WebMirror {
                 case "Enter" -> GLFW.GLFW_KEY_ENTER;
                 case "Backspace" -> GLFW.GLFW_KEY_BACKSPACE;
                 case "Escape" -> GLFW.GLFW_KEY_ESCAPE;
+                case "Delete" -> GLFW.GLFW_KEY_DELETE;
+                case "ArrowLeft" -> GLFW.GLFW_KEY_LEFT;
+                case "ArrowRight" -> GLFW.GLFW_KEY_RIGHT;
+                case "Home" -> GLFW.GLFW_KEY_HOME;
+                case "End" -> GLFW.GLFW_KEY_END;
                 default -> -1;
             });
         }

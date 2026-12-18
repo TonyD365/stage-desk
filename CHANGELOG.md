@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Typing on the command line:** a key name of several words can be typed as its words, `go to cue 5`: `go` waits until the name is complete instead of pressing `Go` and running the next cue. `Left`, `Right`, `Home`, `End` and `Delete` move and edit in the word being typed, in game and on the web mirror.
+
 ## 2.1.0 (2026-12-15)
 
 A bigger update: StageDesk runs on Minecraft 1.19.2 too, the fixture library can be extended with files, and the Patch display has a fixture picker.
