@@ -693,8 +693,26 @@ public final class Tabs {
 
     // ---- Cue List (PSD): the cue list as a table; the rows that fit follow the current cue ----
 
-    public static final String[] CUE_HEAD = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "Flags", "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "FX", "Notes", "Ext Links"};
-    public static final double[] CUE_W = {3.0, 2.5, 2.7, 2.2, 2.2, 2.2, 2.1, 2.4, 2.4, 2.2, 1.8, 2.0, 2.0, 5.2, 1.8, 4.6, 3.5};
+    /** Eos Expanded Cue List columns: the flags each in their own one-letter column under "LTP" (M B A P MV R). */
+    public static final String[] CUE_HEAD = {"Cue", "Int Up", "Int Down", "Focus", "Color", "Beam", "Dur", "M", "B", "A", "P", "MV", "R",
+        "Fw/Hg", "Link", "Loop", "Curve", "Rate", "Label", "Scene", "FX", "Ext Links", "Notes"};
+    public static final double[] CUE_W = {3.0, 2.4, 2.4, 2.3, 2.3, 2.3, 2.1, 0.8, 0.8, 1.0, 0.8, 0.8, 0.8, 2.4, 2.0, 1.9, 2.0, 1.9, 5.4, 3.0, 1.8, 3.5, 5.0};
+    /** Columns that start at or past this x are off the monitor's right edge (Notes: hidden by default on Eos too). */
+    public static final double CUE_EDGE = 45.6;
+    /** Column indexes: first flag column (M), last flag column (R), first of Fw/Hg..Rate. */
+    public static final int CUE_FLAG0 = 7, CUE_FLAG1 = 12, CUE_FW = 13, CUE_LABEL = 18;
+    /** Height of the Master strip under the PSD (list, master level, current and next cue). */
+    public static final double PSD_MASTER = 1.9;
+
+    /** Left edge of each cue column (and the right edge of the last one at the end). */
+    public static double[] cueX() {
+        double[] x = new double[CUE_W.length + 1];
+        x[0] = 0.4;
+        for (int i = 0; i < CUE_W.length; i++) {
+            x[i + 1] = x[i] + CUE_W[i];
+        }
+        return x;
+    }
 
     /** The first cue shown when {@code rows} fit: the current cue stays in view. */
     public static int cueStart(DeskEngine e, int count, int rows) {
@@ -704,12 +722,12 @@ public final class Tabs {
     }
 
     /** Height the Split PSD status panel takes above the cue list. */
-    public static final double PSD_PANEL = 3.4;
+    public static final double PSD_PANEL = 4.0;
 
     /** The Cue List rows that fit in PSD format {@code fmt} on monitor m. */
     public static int psdRows(int m, int fmt) {
         double top = fmt == 1 ? CUE_TOP - PSD_PANEL : CUE_TOP;
-        return Math.max(1, Math.min(CUE_ROWS, (int) Math.floor((top - (TAB_S1 + off(m) + 0.15)) / CUE_ROW_H)));
+        return Math.max(1, Math.min(CUE_ROWS, (int) Math.floor((top - (TAB_S1 + off(m) + 0.15 + PSD_MASTER)) / CUE_ROW_H)));
     }
 
     public static Box psd(DeskEngine e, int m) {
@@ -729,14 +747,17 @@ public final class Tabs {
         }
         double top0 = fmt == 1 ? CUE_TOP - PSD_PANEL : CUE_TOP;
         if (fmt == 1) {
-            root.add(Box.at(0.3, 45.7, top0 + 1.3, CONTENT_S1 - 0.9).noClip().paint("psdStatus", null).hit(new Hit("psdtime", 0, null, 0)));
+            root.add(Box.at(0.3, 45.7, top0 + 2.0, CONTENT_S1 - 0.9).noClip().paint("psdStatus", null).hit(new Hit("psdtime", 0, null, 0)));
         }
         int rows = psdRows(m, fmt);
         java.util.List<Integer> all = new java.util.ArrayList<>(e.viewCues().keySet());
         int start = cueStart(e, all.size(), rows);
         double bottom = top0 - rows * CUE_ROW_H;
         boolean compact = rows < CUE_ROWS;
-        root.add(Box.at(0.3, 45.7, top0 + 0.05, top0 + 1.2).noClip().paint("cueHead", bottom));
+        // Eos: the Master strip under the cue list (list, master level, the current and the next cue); the panels reach down to it
+        double mb = area(m)[2];
+        root.add(Box.at(0.3, 45.7, top0 + 0.05, top0 + 1.95).noClip().paint("cueHead", mb + PSD_MASTER + 0.1));
+        root.add(Box.at(0.3, 45.7, mb, mb + PSD_MASTER - 0.1).noClip().paint("psdMaster", null));
         // the list: rows that fit; the scroll bar shows on the shorter monitor
         Box list = Box.list(CUE_ROW_H, 0, all.size(), start);
         list.x0 = 0.3;

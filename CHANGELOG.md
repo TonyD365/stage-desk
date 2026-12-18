@@ -11,6 +11,9 @@
 - **Typing on the command line:** a key name of several words can be typed as its words, `go to cue 5`: `go` waits until the name is complete instead of pressing `Go` and running the next cue. `Left`, `Right`, `Home`, `End` and `Delete` move and edit in the word being typed, in game and on the web mirror.
 - **Labels typed on the command line:** with the computer keyboard, the words after `Label` are the label's text: `Sub 1 Label Front Wash` `Enter` names the sub, keeping spaces, case and punctuation; the editing keys work in the text, `Esc` cancels and leaves the old label, `Enter` with no text keeps it, `label` alone clears it (`Label Label`). The label keyboard no longer opens when typing with the keyboard (the desk's own keys still open it). Every labelled object: Cue, Cue List (new: `Cue 1 / Label`), Sub, Group, palettes, Preset, Macro, Effect, Snapshot, Channel, also after Record. In game and on the web mirror. Saved shows keep their labels.
 
+### Changed
+- **PSD looks like Eos:** the Expanded Cue List (Tab 2) is redrawn after a real Eos: the flags each in their own one-letter column (M, B, A, P, M/V, R) under an `LTP` title, a second header row, two-line Int Up / Int Down headers, one rounded time box across both columns when up and down are equal, Focus / Color / Beam only when the category has its own time, the current cue in a yellow pill on a lighter band, dark rounded panels with grid lines, and the Master strip (list, master level, current and next cue) under the list. Scene, FX and Ext Links follow Label; Notes is past the right edge, as Eos hides it by default.
+
 ## 2.1.0 (2026-12-15)
 
 A bigger update: StageDesk runs on Minecraft 1.19.2 too, the fixture library can be extended with files, and the Patch display has a fixture picker.
