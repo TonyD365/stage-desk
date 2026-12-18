@@ -179,19 +179,20 @@ Setup > Displays 里的 *Pop-up Magic Sheet* 和 *Pop-up Nav Lock* 控制弹出 
 
 **打开方式:** 它是 2 号显示器的初始显示页;`Tab 2 Enter`。
 
-**布局:** *Playback Status Display*,即主播放上的 cue 列表,一次显示 11 行。顶部:`List n`,中间是 `Tracking` 或 `Cue Only`,右侧是 `Proportional`。列有 Cue、Int Up、Int Dn、Focus、Color、Beam、Dur、MBAP、Fw/Hg、Link、Loop、Curve、Rate、Label、FX、Execute 和 Timecode。
+![像 Eos 一样的 Expanded Cue List](../images/wiki/doc-psd-eos.jpg)
 
-- **Int Up、Int Dn:** 上升和下降时间(秒)。当前 cue 渐变期间,它的 Int Up 单元格显示渐变进度的百分比。
-- **Focus、Color、Beam:** 分类时间(已设置时)。
-- **Dur:** cue 的延迟(已设置时)。
-- **MBAP:** `M` mark,`A` assert,`P` 有 part(这里不显示 block)。
-- **Fw/Hg:** `F` follow 或 `H` hang 时间。
-- **Timecode:** 在 Show Control 中为该 cue 设置的当天时间(`06:00`)。
-- Link、Loop、Curve、Rate、FX 和 Execute 会画出来,但内容为空。
+**布局:** *Playback Status Display*,采用 Eos 的 *Expanded Cue List* 格式:主播放上的 cue 列表,显示放得下的行数,并跟随当前 cue。顶部:`Cue List n`,中间是 `Tracking` 或 `Cue Only`,右侧是 master 类型(`Proportional`)。第二行表头是分组标题:flag 列上方是 `LTP`(或 `HTP`,即列表的模式),Fw/Hg 到 Rate 上方是 `Analog TX/RX  OSC TX/RX`。列按 Eos 的顺序:Cue | Int Up、Int Down | Focus、Color、Beam | Dur | M、B、A、P、M/V、R | Fw/Hg、Link、Loop、Curve、Rate | Label | Notes。表体是一组深色圆角面板,列之间有竖线。
 
-颜色:**当前 cue** 是深绿色底上的绿色,**下一个 cue**(`Go` 将触发的那个)是深黄色底上的黄色,其他为浅灰色。11 行的窗口跟随当前 cue,让它保持在视野内。没有 cue 时显示 `No cues. Record Cue 1 Enter`。
+- **Cue:** 白色大号数字;`>` 表示该 cue 由前一个 cue 的 follow 或 hang 触发。
+- **Int Up、Int Down:** 圆角框。上升和下降时间相同时,一个框横跨两列,只写一个值;不同时每列一个框。`+`:有通道独立时间;`Man`:由 master 推子执行;`TD`:Time Disable。延迟以小字显示在框上方。
+- **Focus、Color、Beam:** 只有该类别在此 cue 中有自己的时间时才显示数值(否则为空)。
+- **Dur:** cue 的总时间(开启 PSD Time Countdown 时,运行中显示倒计时)。
+- **M:** `M` mark(`m` 为 AutoMark)。**B:** `B` 整个 cue 的 block,`b` 通道 block,`I` intensity block,带下划线的 `b` 表示控台自动加的 AutoBlock。**A:** `A` 整个 cue 的 assert,`a` 通道 assert,`*` AllFade。**P:** preheat。**M/V:** `L` live move,`D` dark move,`+` 两者都有。**R:** release(这里始终为空:StageDesk 是直接删除被 release 的数据,而不是遮盖)。
+- **Fw/Hg:** `F` follow 或 `H` hang 时间。**Link、Loop、Curve、Rate:** cue 上设置的值。
 
-底部是 **master 条**:`Master:  Cue 2  (manual)   A 100%  B 100%   GM 100%`(以及红色的 `BLACKOUT`),其下是十个带橙色条的小推子 `F1`-`F10`。它们是推子选择旋钮所在子推子页的前十个子推子(除非旋钮在 *Faders 41-80*,否则是第 1 页)。
+颜色:**当前 cue** 的编号在黄色圆角块里,整行是较亮的底色(渐变时为红色);被选中的 cue 有金色边框;`pending` 标出下一个 cue。没有 cue 时显示 `No cues. Record Cue 1 Enter`。
+
+底部是 **Master 条**,与 Eos 一样:`Master:`、`List n:`、黄色的 master 电平(`100%`),右侧是播放条:黄色的当前 cue 和旁边的下一个 cue。
 
 **格式。** PSD 在焦点时按 `Format` 依次切换三种格式:*Expanded Cue List*(上面的列表)、*Split PSD*(上方状态面板加较短的列表)和 *Fader Display*(状态面板加本页推子,用 `<` `>` 翻页)。点状态面板,或用 Setup > Displays: PSD Time Countdown,会让运行中 cue 的 Dur 单元格变成倒计时(`-x.x`)。
 

@@ -66,20 +66,22 @@ Sub 2 Enter
 <p>The PSD is the cue list on the master playback, and monitor 2 shows it from the start. Open it with <code>Tab 2 Enter</code>. It cannot be closed. It shows up to eleven rows and follows the current cue, keeping it in view; the shorter monitor shows fewer and draws a scroll bar.</p>
 <figure><img src="../../images/wiki/doc-psd-eos.jpg" alt=""><figcaption>The expanded cue list on the PSD.</figcaption></figure>
 <h3>Header and columns</h3>
-<p>The header gives the list number, <code>Tracking</code> or <code>Cue Only</code>, and at the right the master fader type (<code>Proportional</code>, <code>Intensity Master</code> or <code>Manual Master</code>). The columns are Cue, Int Up, Int Down, Focus, Color, Beam, Dur, Flags, Fw/Hg, Link, Loop, Curve, Rate, Label, FX, Notes and Ext Links.</p>
+<p>The PSD draws the cue list as the Eos <em>Expanded Cue List</em>. The header gives the list number, <code>Tracking</code> or <code>Cue Only</code>, and at the right the master fader type (<code>Proportional</code>, <code>Intensity Master</code> or <code>Manual Master</code>). A second header row carries the group titles: <code>LTP</code> (or <code>HTP</code>) over the flag columns and <code>Analog TX/RX  OSC TX/RX</code> over Fw/Hg to Rate. The columns are Cue, Int Up, Int Down, Focus, Color, Beam, Dur, the one-letter flag columns M, B, A, P, M/V and R, then Fw/Hg, Link, Loop, Curve, Rate, Label and Notes, on dark rounded panels with a grid line between columns.</p>
 <table>
 <tr><th>Column</th><th>What you read</th></tr>
-<tr><td>Cue</td><td>The cue number; <code>&gt;</code> marks a cue that the one before it fires by follow or hang.</td></tr>
-<tr><td>Int Up, Int Down</td><td>Fade times. <code>+</code> means some channels have their own discrete time.</td></tr>
-<tr><td>Focus, Color, Beam</td><td>Category times; they follow the up time unless set.</td></tr>
+<tr><td>Cue</td><td>The cue number, large; <code>&gt;</code> marks a cue that the one before it fires by follow or hang.</td></tr>
+<tr><td>Int Up, Int Down</td><td>Fade times in a rounded box: one box across both columns when up and down are equal, one box each when they differ. <code>+</code> means some channels have their own discrete time.</td></tr>
+<tr><td>Focus, Color, Beam</td><td>A value only when the category has its own time in the cue; blank otherwise.</td></tr>
 <tr><td>Dur</td><td>Total time of the cue. <code>Man</code> means the master faders run it, <code>TD</code> that timing is disabled.</td></tr>
-<tr><td>Flags</td><td><code>M</code> mark, <code>m</code> automark, <code>B</code> or <code>b</code> block, <code>I</code> intensity block, <code>A</code> or <code>a</code> assert, <code>*</code> all-fade, <code>P</code> preheat, and the move indicators. Capitals apply to the whole cue.</td></tr>
+<tr><td>M</td><td><code>M</code> mark, <code>m</code> AutoMark.</td></tr>
+<tr><td>B</td><td><code>B</code> cue block, <code>b</code> channel block, <code>I</code> intensity block; underlined, an AutoBlock the desk applied.</td></tr>
+<tr><td>A</td><td><code>A</code> cue assert, <code>a</code> channel assert, <code>*</code> AllFade.</td></tr>
+<tr><td>P, M/V, R</td><td><code>P</code> preheat; <code>L</code> live move, <code>D</code> dark move, <code>+</code> both; R (release) stays empty, as StageDesk removes released data.</td></tr>
 <tr><td>Fw/Hg</td><td><code>F</code> follow or <code>H</code> hang time.</td></tr>
 <tr><td>Link, Loop, Curve, Rate</td><td>Where the cue links, how often it loops, its curve number and rate.</td></tr>
-<tr><td>Label, FX, Notes</td><td>The name, effects and note of the cue.</td></tr>
-<tr><td>Ext Links</td><td>Attached actions such as a macro, another cue, a snapshot, effect speed overrides, or the Show Control time.</td></tr>
+<tr><td>Label, Notes</td><td>The name and note of the cue.</td></tr>
 </table>
-<p>The current cue is highlighted in gold, and turns red while it is fading. With no cues, the display says <code>No cues. Record Cue 1 Enter</code>.</p>
+<p>The current cue has its number in a yellow pill and a lighter band across its row, and turns red while it is fading. Under the list is the Master strip: <code>Master:</code>, <code>List n:</code> and the master level in yellow, and at the right the current cue in yellow next to the cue that comes next. With no cues, the display says <code>No cues. Record Cue 1 Enter</code>.</p>
 <h3>Tapping</h3>
 <p>Tap a row to put <code>Cue n</code> on the command line, then press <kbd>Enter</kbd> to go to it or continue typing, for example <code>Cue 3 Time 5 Enter</code>.</p>
 <h3>Formats</h3>

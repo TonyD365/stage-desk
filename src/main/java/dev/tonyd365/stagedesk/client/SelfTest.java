@@ -609,6 +609,21 @@ public final class SelfTest {
                             keys(d, "CUE 1 FOLLOW 2 ENTER");
                             keys(d, "CUE 4 ALLFADE MARK ENTER");
                             keys(d, "CUE 3 BLOCK ENTER");
+                            // as the Eos photo: discrete focus / color / beam times, a channel block ("b"), a label at the end
+                            var ks = new java.util.ArrayList<>(en.cues.keySet());
+                            for (int q = 0; q < ks.size(); q++) {
+                                var cq = en.cues.get(ks.get(q));
+                                if (q == 1 || q == 3) {
+                                    cq.ftime = cq.ctime = cq.btime = 50;
+                                }
+                                if (q == 1) {
+                                    cq.blockedCh[0] = true;
+                                }
+                                if (q == ks.size() - 1 && ks.size() > 4) {
+                                    cq.label = "House Up";
+                                    cq.up = cq.down = 60;
+                                }
+                            }
                             keys(d, "GOTOCUE 2 TIME 8 ENTER");
                             en.tick();
                             keys(d, "CUE 4 ENTER");

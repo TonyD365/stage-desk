@@ -203,27 +203,34 @@ edits that cue (`Blind: Cue 1/2 1 ch @ 50`). `Live` returns to the stage.
 
 **Open:** it is monitor 2's first display; `Tab 2 Enter`.
 
-**Layout:** the *Playback Status Display*, the cue list on the master playback, 11 rows at a time.
-At the top: `List n`, `Tracking` or `Cue Only` in the middle, and `Proportional` at the right. The
-columns are Cue, Int Up, Int Dn, Focus, Color, Beam, Dur, MBAP, Fw/Hg, Link, Loop, Curve, Rate, Label, FX,
-Execute and Timecode.
+![Expanded Cue List as on Eos](../images/wiki/doc-psd-eos.jpg)
 
-- **Int Up, Int Dn:** the up and down times in seconds. While the current cue fades, its Int Up cell
-  shows the fade's progress in per cent.
-- **Focus, Color, Beam:** the category times, when set.
-- **Dur:** the cue's delay, when set.
-- **MBAP:** `M` mark, `A` assert, `P` has parts (block is not shown here).
-- **Fw/Hg:** `F` follow or `H` hang time.
-- **Timecode:** the time of day set for the cue in Show Control (`06:00`).
-- Link, Loop, Curve, Rate, FX and Execute are drawn but left empty.
+**Layout:** the *Playback Status Display* in the Eos *Expanded Cue List* format: the cue list on the master
+playback, the rows that fit, following the current cue. At the top: `Cue List n`, `Tracking` or `Cue Only` in
+the middle, and the master type (`Proportional`) at the right. A second header row has the group titles:
+`LTP` (or `HTP`, the list's mode) over the flag columns and `Analog TX/RX  OSC TX/RX` over Fw/Hg to Rate.
+The columns, in Eos order: Cue | Int Up, Int Down | Focus, Color, Beam | Dur | M, B, A, P, M/V, R | Fw/Hg,
+Link, Loop, Curve, Rate | Label | Notes. The body is a set of dark rounded panels with a grid line between
+columns.
 
-Colours: the **current cue** is green on a dark green band, the **next cue** (the one `Go` fires) is
-yellow on a dark yellow band, others are light grey. The window of 11 rows follows the current cue,
-keeping it in view. With no cues it says `No cues. Record Cue 1 Enter`.
+- **Cue:** big white numbers; `>` marks a cue fired by the follow or hang of the cue before.
+- **Int Up, Int Down:** a rounded box. When the up and down times are the same, one box spans both
+  columns with one value; when they differ, each column has its own box. `+`: discrete channel times;
+  `Man`: the master faders run the cue; `TD`: Time Disable. A delay shows small above the box.
+- **Focus, Color, Beam:** a value only when the category has its own time in the cue (blank otherwise).
+- **Dur:** the cue's total time (a countdown while it runs, with PSD Time Countdown).
+- **M:** `M` mark (`m` AutoMark). **B:** `B` cue block, `b` channel block, `I` intensity block, an
+  underlined `b` an AutoBlock the desk applied. **A:** `A` cue assert, `a` channel assert, `*` AllFade.
+  **P:** preheat. **M/V:** `L` live move, `D` dark move, `+` both. **R:** release (always empty here:
+  StageDesk removes released data instead of masking it).
+- **Fw/Hg:** `F` follow or `H` hang time. **Link, Loop, Curve, Rate:** as set on the cue.
 
-At the bottom is the **master strip**: `Master:  Cue 2  (manual)   A 100%  B 100%   GM 100%` (and a red
-`BLACKOUT`), and under it ten mini faders `F1`-`F10` with orange bars. They are the first ten
-submasters of the page the fader selection wheel is on (page 1 unless it is on *Faders 41-80*).
+Colours: the **current cue** has its number in a yellow pill and its row on a lighter band (red while it
+fades); a selected cue has a gold outline; `pending` marks the next cue. With no cues it says
+`No cues. Record Cue 1 Enter`.
+
+At the bottom is the **Master strip**, as on Eos: `Master:` with `List n:` and the master level in yellow
+(`100%`), and on the right the playback bar: the current cue in yellow and the next cue beside it.
 
 **Formats.** `Format` with the PSD in focus steps through three formats: *Expanded Cue List* (the list above), *Split PSD* (a status panel above a shorter list) and *Fader Display* (the status panel above the faders of the page, with `<` `>` arrows to change page). Tapping the status panel, or Setup > Displays: PSD Time Countdown, turns the Dur cell of a running cue into a countdown (`-x.x`).
 

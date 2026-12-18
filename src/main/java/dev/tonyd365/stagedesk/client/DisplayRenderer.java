@@ -829,18 +829,6 @@ final class DisplayRenderer {
         return tenths % 10 == 0 ? Integer.toString(tenths / 10) : String.format("%.1f", tenths / 10F);
     }
 
-    /** Whether a cue moves anything in a category (Focus 0, Color 1, Beam 2): its time shows white, else grey. */
-    private static boolean movesCat(DeskEngine.Cue c, int cat) {
-        for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            for (int q = 0; q < DeskEngine.NP; q++) {
-                if (DeskEngine.categoryOf(q) == cat && c.explP[ch * DeskEngine.NP + q]) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     /** ML Controls: actions for the selected fixtures and the encoders. */
     private static String pname(int q) {
         return q == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[q];
@@ -969,82 +957,159 @@ final class DisplayRenderer {
             }
         });
         PAINTERS.put("cueHead", (e, b) -> {
-            rect(b.x0, b.x1, b.s0, b.s1, 0x161618);
-            double bottom = (Double) b.data, x = 0.4;
-            for (int i = 0; i < Tabs.CUE_HEAD.length; i++) {
-                text(Tabs.CUE_HEAD[i], x + 0.15, b.s1 - 0.3, 0.46, GREY);
-                if (i > 0) {
-                    rect(x - 0.05, x, bottom, b.s1, 0x2A2B2E);
+            // Eos Expanded Cue List: a grey-blue frame, dark rounded panels for the column groups with vertical grid lines,
+            // two-line headers, and the group titles above (LTP over the flags, show control status over Fw/Hg..Rate)
+            double bottom = (Double) b.data, rowTop = b.s0 - 0.05;
+            double[] x = Tabs.cueX();
+            rect(0.3, 45.7, bottom - 0.15, b.s1, 0x24232D);
+            int[][] groups = {{1, 5}, {Tabs.CUE_FLAG0, Tabs.CUE_FLAG1}, {Tabs.CUE_FW, Tabs.CUE_LABEL - 1}, {Tabs.CUE_LABEL, Tabs.CUE_LABEL}, {Tabs.CUE_LABEL + 1, Tabs.CUE_W.length - 1}};
+            for (int[] g : groups) {
+                rbox(0, x[g[0]] + 0.08, x[g[1] + 1] - 0.08, bottom - 0.05, rowTop, 0.25, 0x14131A);
+                for (int i = g[0] + 1; i <= g[1]; i++) {
+                    if (i < Tabs.CUE_FLAG0 || i > Tabs.CUE_FLAG1) {
+                        rl(1, x[i] - 0.03, x[i] + 0.03, bottom - 0.05, rowTop, 0x2E2D3A); // the column's grid line
+                    }
                 }
-                x += Tabs.CUE_W[i];
             }
+            for (int i : new int[] {1, 6, Tabs.CUE_FLAG0, Tabs.CUE_FW, Tabs.CUE_LABEL}) {
+                rl(1, x[i] - 0.04, x[i] + 0.04, bottom - 0.15, b.s1 - 0.6, 0x4A4958); // group dividers, up into the header
+            }
+            int hc = 0xFFE0E2EA;
+            for (int i = 0; i < Tabs.CUE_HEAD.length; i++) {
+                String h = Tabs.CUE_HEAD[i];
+                double x0 = x[i], x1 = x[i + 1];
+                if (h.equals("MV")) {
+                    textC("M", x0, x1, rowTop + 1.35, 0.42, hc); // M over V, as Eos
+                    textC("V", x0, x1, rowTop + 0.8, 0.42, hc);
+                } else if (h.startsWith("Int ")) {
+                    textC("Int", x0, x1, rowTop + 1.35, 0.5, hc);
+                    textC(h.substring(4), x0, x1, rowTop + 0.8, 0.5, hc);
+                } else if (i == 0 || i >= Tabs.CUE_LABEL) {
+                    text(h, x0 + 0.2, rowTop + 1.05, 0.5, hc);
+                } else {
+                    textC(h, x0, x1, rowTop + 1.05, 0.5, hc);
+                }
+            }
+            textC(e.listProp(e.viewList(), DeskEngine.L_HTP) ? "HTP" : "LTP", x[Tabs.CUE_FLAG0], x[Tabs.CUE_FLAG1 + 1], b.s1 - 0.05, 0.45, hc);
+            textC("Analog TX/RX  OSC TX/RX", x[Tabs.CUE_FW], x[Tabs.CUE_LABEL], b.s1 - 0.05, 0.45, hc);
         });
         PAINTERS.put("cueRow", (e, b) -> {
             var vc = e.viewCues();
             int vcur = e.viewCurrent(), vl = e.viewList(), k = (Integer) b.data;
-            double[] w = Tabs.CUE_W;
-            double x;
+            double[] x = Tabs.cueX();
             Integer pend = vl == e.list ? e.pending() : null;
             // the cues inside a scene: from the cue that starts it to the one marked Scene End (or the next scene)
             java.util.Set<Integer> sceneRows = new java.util.HashSet<>();
             boolean inScene = false;
             for (var sc : vc.entrySet()) {
-            if (!sc.getValue().scene.isEmpty()) {
-                inScene = true;
-            }
-            if (inScene) {
-                sceneRows.add(sc.getKey());
-            }
-            if (sc.getValue().sceneEnd) {
-                inScene = false;
-            }
+                if (!sc.getValue().scene.isEmpty()) {
+                    inScene = true;
+                }
+                if (inScene) {
+                    sceneRows.add(sc.getKey());
+                }
+                if (sc.getValue().sceneEnd) {
+                    inScene = false;
+                }
             }
             DeskEngine.Cue c = vc.get(k);
             boolean isCur = k == vcur, running = isCur && e.fading() && !e.fades.paused;
-            double s = b.s1;
+            double s = b.s1, r0 = s - CUE_ROW_H + 0.08, r1 = s - 0.08, mid = (r0 + r1) / 2;
             if (isCur) {
-                rect(0.3, 45.7, s - CUE_ROW_H + 0.06, s, running ? 0x3A1010 : 0x2E2410);
+                // the current cue: a lighter band across the row, its number in a yellow pill (red while it fades)
+                rl(2, x[1], b.x1 - 0.05, r0 - 0.02, r1 + 0.02, running ? 0x4A2424 : 0x4A4936);
+                rbox(3, 0.45, x[1] - 0.15, r0 + 0.02, r1 - 0.02, 0.2, running ? 0xE04040 : 0xF2C82A);
             }
             if (k == e.selCue) {
-                fl(1, 0.3, 45.7, s - CUE_ROW_H + 0.04, s - 0.02, 0xD8A020, isCur ? (running ? 0x3A1010 : 0x2E2410) : 0x0A0A0B);
+                // selected (not current): a gold outline
+                rl(5, 0.35, b.x1 - 0.05, r0 - 0.04, r0, 0xD8A020);
+                rl(5, 0.35, b.x1 - 0.05, r1, r1 + 0.04, 0xD8A020);
+                rl(5, 0.35, 0.39, r0, r1, 0xD8A020);
+                rl(5, b.x1 - 0.09, b.x1 - 0.05, r0, r1, 0xD8A020);
             }
-            int color = running ? 0xFFFF5050 : isCur ? 0xFFF0B030 : TXT;
+            int color = running ? 0xFFFF5050 : isCur ? 0xFFF4CC30 : TXT;
             boolean manRun = k == e.manualCue() && vl == e.list;
             String[] cells = psdCells(e, vc, vl, k, running, manRun);
-            String mt = manRun || c.manualTime ? "Man" : c.timeDis ? "TD" : null;
             if (!c.scene.isEmpty()) {
                 // a scene starts here: a green bar above the cue, with its name
-                rl(2, 0.3, 45.7, s - 0.12, s - 0.02, 0x30C048);
+                rl(5, 0.3, 45.7, s - 0.12, s - 0.02, 0x30C048);
                 text(c.scene, 30.5, s + 0.05, 0.32, 0xFF30C048);
             }
             if (sceneRows.contains(k)) {
-                rect(0.3, 0.42, s - CUE_ROW_H + 0.06, s - 0.02, 0xFF30C048); // inside a scene
+                rl(5, 0.3, 0.42, s - CUE_ROW_H + 0.06, s - 0.02, 0x30C048); // inside a scene
             }
             if (c.sceneEnd) {
                 // {Scene End}: the scene's bar closes under this cue
-                rl(2, 0.3, 45.7, s - CUE_ROW_H + 0.02, s - CUE_ROW_H + 0.12, 0x30C048);
+                rl(5, 0.3, 45.7, s - CUE_ROW_H + 0.02, s - CUE_ROW_H + 0.12, 0x30C048);
             }
-            x = 0.4;
-            for (int i = 0; i < cells.length; i++) {
-                int col = color;
-                if (i >= 3 && i <= 5 && !isCur && !movesCat(c, i - 3)) {
-                    col = DIM; // the category does not move in this cue
+            // the cue number: big and white; on its pill dark
+            String cn = cells[0];
+            text(fit(cn, 0.8, x[1] - x[0] - 0.4), x[0] + 0.3, mid + 0.4, 0.8, isCur ? (running ? 0xFFFFFFFF : 0xFF2A2200) : 0xFFF4F4F8);
+            if (!c.parts.isEmpty()) {
+                text(Integer.toString(c.parts.size()), x[0] + 0.4 + PanelDraw.width(cn, 0.8), s - 0.12, 0.34, isCur ? 0xFF2A2200 : DIM); // parts
+            }
+            // Int Up / Int Down: one rounded box over both columns when they are the same, else one box each
+            int boxEdge = isCur ? 0xF4CC30 : 0xC8CCD8, boxFill = isCur ? 0x2C2B20 : 0x101016;
+            int tcol = manRun ? 0xFFFF5050 : color;
+            if (cells[1].equals(cells[2])) {
+                rbox(3, x[1] + 0.25, x[3] - 0.25, r0 + 0.08, r1 - 0.08, 0.2, boxEdge);
+                rbox(4, x[1] + 0.33, x[3] - 0.33, r0 + 0.16, r1 - 0.16, 0.15, boxFill);
+                textC(cells[1], x[1], x[3], mid + 0.31, 0.62, tcol);
+            } else {
+                for (int i = 1; i <= 2; i++) {
+                    rbox(3, x[i] + 0.15, x[i + 1] - 0.15, r0 + 0.08, r1 - 0.08, 0.2, boxEdge);
+                    rbox(4, x[i] + 0.23, x[i + 1] - 0.23, r0 + 0.16, r1 - 0.16, 0.15, boxFill);
+                    textC(fit(cells[i], 0.62, x[i + 1] - x[i] - 0.5), x[i], x[i + 1], mid + 0.31, 0.62, tcol);
                 }
-                if (i >= 1 && i <= 6 && manRun) {
+            }
+            if (c.delay > 0) {
+                text(time(c.delay), x[1] + 0.3, s - 0.1, 0.34, DIM); // the delay, small
+            }
+            for (int i = 3; i < cells.length; i++) {
+                int col = color;
+                if (i >= 3 && i <= 6 && manRun) {
                     col = 0xFFFF5050; // the faders are running this cue
                 }
-                text(fit(cells[i], 0.62, w[i] - 0.2), x + 0.15, s - 0.3, 0.62, col);
-                if (i == 1 && c.delay > 0) {
-                    text(time(c.delay), x + w[i] - PanelDraw.width(time(c.delay), 0.34) - 0.15, s - 0.15, 0.34, DIM); // the delay, small
+                String t = cells[i];
+                boolean under = t.startsWith("_");
+                if (under) {
+                    t = t.substring(1);
                 }
-                if (i == 0 && !c.parts.isEmpty()) {
-                    text(Integer.toString(c.parts.size()), x + 0.25 + PanelDraw.width(cells[0], 0.62), s - 0.12, 0.34, DIM); // parts
+                double w = x[i + 1] - x[i];
+                if (i >= Tabs.CUE_LABEL) {
+                    text(fit(t, 0.62, w - 0.4), x[i] + 0.2, mid + 0.31, 0.62, col);
+                } else {
+                    t = fit(t, 0.62, w - 0.1);
+                    textC(t, x[i], x[i + 1], mid + 0.31, 0.62, col);
                 }
-                x += w[i];
+                if (under && !t.isEmpty()) {
+                    // underlined: an AutoBlock the system applied
+                    double tw = PanelDraw.width(t, 0.62), cx = (x[i] + x[i + 1]) / 2;
+                    rl(5, cx - tw / 2, cx + tw / 2, mid - 0.4, mid - 0.34, 0xF4F4F8);
+                }
             }
             if (pend != null && k == pend && !isCur) {
                 text("pending", b.x1 - 0.2 - PanelDraw.width("pending", 0.34), s - 0.12, 0.34, DIM);
             }
+        });
+        // Eos PSD foot: "Master:" with the list and its master level, and on the right the current and the next cue
+        PAINTERS.put("psdMaster", (e, b) -> {
+            rbox(0, b.x0, b.x1, b.s0, b.s1, 0.25, 0x5A5968);
+            rbox(1, b.x0 + 0.08, b.x1 - 0.08, b.s0 + 0.08, b.s1 - 0.08, 0.2, 0x24232D);
+            double mid = (b.s0 + b.s1) / 2;
+            text("Master:", b.x0 + 0.8, mid + 0.3, 0.6, 0xFFE0E2EA);
+            int vl = e.viewList();
+            String ll = e.labels.getOrDefault("LIST " + vl, "");
+            text("List " + vl + ":" + (ll.isEmpty() ? "" : " " + ll), b.x0 + 5.2, mid + 0.68, 0.5, 0xFFE0E2EA);
+            text(e.master + "%", b.x0 + 7.0, mid + 0.06, 0.62, 0xFFF4CC30);
+            int cur = e.viewCurrent();
+            Integer pend = vl == e.list ? e.pending() : null;
+            boolean running = e.fading() && !e.fades.paused;
+            double px0 = b.x1 - 11.0, px1 = b.x1 - 6.2, r0 = mid - 0.4, r1 = mid + 0.4;
+            rbox(2, px0, px1, r0, r1, 0.2, running ? 0xE04040 : 0xF2C82A);
+            rbox(2, px1 + 0.1, b.x1 - 1.0, r0, r1, 0.2, 0x34333F);
+            text(cur >= 0 ? DeskEngine.cueName(cur) : "", px0 + 0.4, mid + 0.33, 0.66, running ? 0xFFFFFFFF : 0xFF2A2200);
+            text(pend != null ? DeskEngine.cueName(pend) : "", px1 + 0.5, mid + 0.33, 0.66, 0xFFF4F4F8);
         });
     }
 
@@ -2403,6 +2468,15 @@ final class DisplayRenderer {
         face(x0, x1, s0, s1, Z - 0.014 - layer * 0.004, rgb);
     }
 
+    /** A rounded box from axis-aligned faces (also recorded for the web mirror): r is the corner radius. */
+    private static void rbox(int layer, double x0, double x1, double s0, double s1, double r, int rgb) {
+        r = Math.min(r, Math.min(x1 - x0, s1 - s0) / 2);
+        double q = r * 0.3;
+        rl(layer, x0 + r, x1 - r, s0, s1, rgb);
+        rl(layer, x0, x1, s0 + r, s1 - r, rgb);
+        rl(layer, x0 + q, x1 - q, s0 + q, s1 - q, rgb);
+    }
+
     private static void fl(int layer, double x0, double x1, double s0, double s1, int edge, int fill) {
         face(x0, x1, s0, s1, Z - 0.014 - layer * 0.004, edge);
         face(x0 + 0.1, x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.016 - layer * 0.004, fill);
@@ -2619,26 +2693,29 @@ final class DisplayRenderer {
                 disc[kk] |= c.chTime[ch * 4 + kk] >= 0;
             }
         }
-        String flags = (c.mark || partMark ? "M" : e.autoMark && e.autoMarked(vc, k) ? "m" : "") + e.moveInd(vc, k) + (c.blocked ? "B" : anyBlock(c) ? "b" : "") + (c.iblock ? "I" : "") + (c.asserted ? "A" : partAssert ? "a" : "")
-                + (c.allFade ? "*" : "") + (c.preheat ? "P" : "");
+        boolean autoBlk = false;
+        for (boolean ab : c.autoBlk) {
+            autoBlk |= ab;
+        }
+        // the LTP flag columns, Eos letters: M mark (m AutoMark), B block (b channel block, I intensity block, underlined
+        // = a system AutoBlock), A assert (a channel assert, * AllFade), P preheat, MV L/D/+ live and dark moves, R release
+        String fM = c.mark || partMark ? "M" : e.autoMark && e.autoMarked(vc, k) ? "m" : "";
+        String fB = c.blocked ? "B" : anyBlock(c) ? "b" : c.iblock ? "I" : autoBlk ? "_b" : "";
+        String fA = (c.asserted ? "A" : partAssert ? "a" : "") + (c.allFade ? "*" : "");
         String link = c.linkKey < 0 ? "" : vc.containsKey(c.linkKey) || c.linkList != vl
                 ? (c.linkList == vl || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
-        Integer rt = e.rtc.get(k);
         // Man: the master faders run the cue (red while they do), TD: Time Disable, the cue is a cut
         String mt = manRun || c.manualTime ? "Man" : c.timeDis ? "TD" : null;
+        // Focus / Color / Beam: a value only when the category has its own time in the cue (+ = discrete channel times)
         return new String[] {(fired ? ">" : "") + DeskEngine.cueName(k), mt != null ? mt : time(c.up) + (disc[0] ? "+" : ""), mt != null ? mt : time(c.down),
-            mt != null ? mt : time(c.ftime >= 0 ? c.ftime : c.up) + (disc[1] ? "+" : ""),
-            mt != null ? mt : time(c.ctime >= 0 ? c.ctime : c.up) + (disc[2] ? "+" : ""),
-            mt != null ? mt : time(c.btime >= 0 ? c.btime : c.up) + (disc[3] ? "+" : ""),
-            mt != null ? mt : running && e.psdCountdown ? "-" + String.format("%.1f", e.fades.remaining()) : time(dur), flags,
+            mt != null ? "" : (c.ftime >= 0 ? time(c.ftime) : "") + (disc[1] ? "+" : ""),
+            mt != null ? "" : (c.ctime >= 0 ? time(c.ctime) : "") + (disc[2] ? "+" : ""),
+            mt != null ? "" : (c.btime >= 0 ? time(c.btime) : "") + (disc[3] ? "+" : ""),
+            mt != null ? mt : running && e.psdCountdown ? "-" + String.format("%.1f", e.fades.remaining()) : time(dur),
+            fM, fB, fA, c.preheat ? "P" : "", e.moveInd(vc, k), "",
             c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
             c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve >= 1000 ? c.curve - 1000 : 901 + c.curve),
-            c.rate == 100 ? "" : c.rate + "%", c.label, c.fxText(), c.note,
-            (c.execMacro >= 0 ? "M" + c.execMacro + " " : "")
-            + (c.execCue >= 0 ? "Q" + (c.execList == vl ? "" : c.execList + "/") + DeskEngine.cueName(c.execCue) + " " : "")
-            + (c.execSnap >= 0 ? "Snap " + c.execSnap + " " : "")
-            + c.fxh.bpm.keySet().stream().map(bk -> bk / 100000L).distinct().map(n -> "E" + n + "* ").collect(java.util.stream.Collectors.joining())
-            + (rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24))};
+            c.rate == 100 ? "" : c.rate + "%", c.label, c.note};
     }
 
     /** Group List [Tab 17] after Eos: blind-blue header, one row per group (number, label, channels in stored or numeric order),
@@ -2788,7 +2865,7 @@ final class DisplayRenderer {
                 String[] cells = psdCells(e, e.cues, e.list, k, false, false);
                 double x = 0.4;
                 for (int i = 0; i < cells.length; i++) {
-                    text(fit(cells[i], 0.62, Tabs.CUE_W[i] - 0.2), x + 0.15, s - 0.3, 0.62, isCur ? 0xFFF0B030 : TXT);
+                    text(fit(cells[i].startsWith("_") ? cells[i].substring(1) : cells[i], 0.62, Tabs.CUE_W[i] - 0.2), x + 0.15, s - 0.3, 0.62, isCur ? 0xFFF0B030 : TXT);
                     x += Tabs.CUE_W[i];
                 }
             }
