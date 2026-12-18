@@ -36,7 +36,8 @@ public final class StageDesk {
     public static final ResourceLocation CLICK = id("click");
     /** Click (dir 0) or wheel (dir ±1) from the screen view: the camera position and the ray through the mouse pointer. */
     public static final ResourceLocation CLICK_AT = id("click_at");
-    /** A word typed on the command line with the keyboard (and whether Enter ended it, or Backspace on an empty word). */
+    /** A word typed on the command line with the keyboard (and whether Enter ended it, or Backspace on an empty word; flag 4:
+     * the label text typed after [Label], which Enter stores). */
     public static final ResourceLocation TYPE = id("type");
 
     /** Server to client: the desk this player's web page is now bound to (after a click on it in game). */
@@ -152,13 +153,15 @@ public final class StageDesk {
         });
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, TYPE, (buf, ctx) -> {
             var pos = buf.readBlockPos();
-            String w = buf.readUtf(64);
+            String w = buf.readUtf(128);
             int flags = buf.readByte();
             var player = ctx.getPlayer();
             ctx.queue(() -> {
                 if ((player.distanceToSqr(pos.getCenter()) < (DeskBlock.REACH + 4) * (DeskBlock.REACH + 4) || DeskBlock.webBound(player, pos))
                         && player.level().getBlockEntity(pos) instanceof DeskBlockEntity be) {
-                    if ((flags & 2) != 0) {
+                    if ((flags & 4) != 0) {
+                        be.engine.typedLabel(w); // the text typed after [Label], then Enter
+                    } else if ((flags & 2) != 0) {
                         be.engine.key("CLR");
                     } else if (be.engine.typeWord(w) && (flags & 1) != 0) {
                         be.engine.key("ENTER");

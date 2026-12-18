@@ -51,6 +51,8 @@
 
 ### 标签键盘(Label keyboard)
 
+用电脑键盘输入时不会打开标签键盘:名字直接输在命令行上(见[命令](commands.zh-CN.md))。
+
 输入 `Cue 5` `Label` `Enter` 之后(group 和调色板同样适用),**1 号显示器**会把显示页换成一个键盘:以 `Label` 开头的标题、一个带文字和光标的框,以及五排按键(`Esc`、数字、字母、`Back space`、`Tab`、`Caps`、`Shift`、`Sym`、空格、`Enter`)。点击按键即可;台面上的数字键和 `Enter` 也能用。`Enter` 保留标签,`Esc`(或台面的 `Clear`/`Escape`)取消,标签最多 24 个字符。`Caps` 和 `Shift` 改变大小写;`Shift` 打一个字母后就失效。`Tab` 和 `Sym` 不起作用。结束后,原来的显示页会恢复。
 
 ## Quick Access

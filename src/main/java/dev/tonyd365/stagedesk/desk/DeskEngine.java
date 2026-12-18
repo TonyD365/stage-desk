@@ -3222,6 +3222,68 @@ public final class DeskEngine {
         return wordKeys().containsKey(norm(w));
     }
 
+    /** The key a typed word presses ("label" -> "LABEL"), or null. */
+    public static String typedKeyOf(String w) {
+        return wordKeys().get(norm(w));
+    }
+
+    /** The command line ends with [Label]: words typed with the keyboard now are the label's text. */
+    public boolean labelOnLine() {
+        return !tokens.isEmpty() && tokens.get(tokens.size() - 1).equals("LABEL");
+    }
+
+    /**
+     * Keyboard typing after [Label] (the label is typed on the command line, {@code Sub 1 Label Front Wash}): Enter ends the
+     * command with that text as the label, without the label keyboard. Empty text keeps the label (Eos shows the old label
+     * for editing); the text "label" alone is [Label] [Label] and clears it (Eos). A record command still records.
+     */
+    public void typedLabel(String text) {
+        if (!labelOnLine()) {
+            message = "Error: no Label on the command line";
+            return;
+        }
+        text = text.strip();
+        boolean clear = text.equalsIgnoreCase("label");
+        String prev = message;
+        message = "";
+        List<String> line = new ArrayList<>(tokens);
+        int r = Math.max(line.indexOf("REC"), line.indexOf("RECONLY"));
+        if (r >= 0) {
+            // a record command: record without [Label], then name what was recorded
+            tokens.remove(tokens.size() - 1);
+            key("ENTER");
+            if (labelTarget.isEmpty() && !message.startsWith("Error")) {
+                String rec = message;
+                try {
+                    startLabel(line.subList(r + 1, line.size() - 1));
+                } catch (IllegalArgumentException x) {
+                    labelTarget = "";
+                }
+                message = rec;
+            }
+        } else {
+            key("ENTER");
+        }
+        if (!labelTarget.isEmpty()) {
+            if (text.isEmpty()) {
+                labelTarget = "";
+                message = message.startsWith("Recorded") ? message : "Label unchanged";
+            } else {
+                String rec = message.startsWith("Recorded") ? message : null;
+                int max = labelTarget.startsWith("CUENOTE") ? 80 : 24;
+                labelBuf = clear ? "" : text.length() > max ? text.substring(0, max) : text;
+                labelKey("ENTER");
+                if (rec != null) {
+                    message = rec + (clear ? ", label cleared" : ": " + labelBuf);
+                } else if (clear) {
+                    message = "Label cleared";
+                }
+            }
+        } else if (message.isEmpty()) {
+            message = prev;
+        }
+    }
+
     /** A word typed with the keyboard: a number goes in digit by digit, a key's name presses that key; anything else is an
      * error (nothing changes). True when it was taken. */
     public boolean typeWord(String w) {
@@ -3545,6 +3607,9 @@ public final class DeskEngine {
             case "LIST" -> {
                 int n = Integer.parseInt(k[1]);
                 l.add("Cue list " + n + ": " + (lists.containsKey(n) ? lists.get(n).size() + " cues" : "empty"));
+                if (labels.containsKey("LIST " + n)) {
+                    l.add("Label: " + labels.get("LIST " + n));
+                }
                 Playback pb = n == list ? null : playbackOf(n);
                 l.add("Playback: " + (n == list ? "Master" : pb == null ? "none" : pb.slot >= 0 ? "Fader " + (pb.slot + 1) : "Background"));
                 l.add("Priority: " + priority(n) + "   (a higher priority owns a channel whatever the order)");
@@ -8561,7 +8626,7 @@ public final class DeskEngine {
                 String what = labelTarget;
                 labelBuf = "";
                 labelKey("ENTER");
-                if (what.startsWith("CHAN ") || what.startsWith("GROUP ") || what.startsWith("SUB ") || what.startsWith("MACRO ")
+                if (what.startsWith("CHAN ") || what.startsWith("GROUP ") || what.startsWith("SUB ") || what.startsWith("MACRO ") || what.startsWith("LIST ")
                         || palKind(what.split(" ")[0]) >= 0) {
                     labels.remove(what);
                 }
@@ -10186,8 +10251,8 @@ public final class DeskEngine {
                 message = selection.length + " ch selected";
             } else if (t.size() >= 3 && t.get(0).equals("CUE") && t.get(t.size() - 1).equals("NOTE")) {
                 startNote(t.subList(0, t.size() - 1));
-            } else if (!t.isEmpty() && t.get(t.size() - 1).equals("LABEL")) {
-                startLabel(t.subList(0, t.size() - 1));
+            } else if (!t.isEmpty() && t.get(t.size() - 1).equals("LABEL") && !t.contains("REC") && !t.contains("RECONLY")) {
+                startLabel(t.subList(0, t.size() - 1)); // Record ... Label records first (below), then names
             } else if (t.contains("QUERY")) {
                 int qi = t.indexOf("QUERY");
                 int[] within = qi > 0 ? parseSelection(new ArrayList<>(t.subList(0, qi))) : null;
@@ -15217,7 +15282,15 @@ public final class DeskEngine {
             message = "Label: type on the keyboard display, Enter to keep";
             return;
         }
-        if (t.size() >= 2 && t.get(0).equals("CUE")) {
+        if (t.size() == 3 && t.get(0).equals("CUE") && isNumber(t.get(1)) && t.get(2).equals("SLASH")) {
+            // [Cue] n [/] [Label]: the cue list's label
+            int n = (int) number(t, 1);
+            if (!lists.containsKey(n)) {
+                throw new IllegalArgumentException("no cue list " + n);
+            }
+            labelTarget = "LIST " + n;
+            labelBuf = labels.getOrDefault(labelTarget, "");
+        } else if (t.size() >= 2 && t.get(0).equals("CUE")) {
             cueRef(t, 1);
             Cue c = lists.get(refList).get(refKey);
             if (c == null) {

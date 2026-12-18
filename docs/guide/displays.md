@@ -56,6 +56,8 @@ What each does is listed under [Softkeys and pages](desk.md#softkeys-and-pages).
 
 ### Label keyboard
 
+With the computer keyboard the label keyboard does not open: the name is typed on the command line ([Typing with the computer keyboard](commands.md#typing-with-the-computer-keyboard)).
+
 After `Cue 5` `Label` `Enter` (also for a group or a palette), **monitor 1** swaps its display
 for a keyboard: a title starting `Label`, a box with the text and a cursor, and five rows of keys
 (`Esc`, digits, letters, `Back space`, `Tab`, `Caps`, `Shift`, `Sym`, space, `Enter`). Tap the keys; the deck's digit keys and

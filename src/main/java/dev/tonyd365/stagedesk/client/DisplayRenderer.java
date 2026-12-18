@@ -2811,7 +2811,7 @@ final class DisplayRenderer {
                     text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, listNo == e.list && i == 0 ? ORANGE : TXT);
                 }
             } else if (idx == nl) {
-                text("Cues of list " + e.list, col[0], s - 0.3, 0.6, ORANGE);
+                text("Cues of list " + e.list + (e.labels.containsKey("LIST " + e.list) ? "  " + e.labels.get("LIST " + e.list) : ""), col[0], s - 0.3, 0.6, ORANGE);
             } else if (idx == nl + 1) {
                 rect(0.3, 45.7, s - LIST_ROW_H, s, 0x161618);
                 double x = 0.4;
