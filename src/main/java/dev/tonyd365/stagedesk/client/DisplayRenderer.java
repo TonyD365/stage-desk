@@ -28,8 +28,8 @@ final class DisplayRenderer {
     /** Control tabs (Eos: magenta names): pickers, keyboards, controls. */
     static final java.util.Set<Integer> CONTROL_TABS = java.util.Set.of(Displays.VKEY, Displays.MLCTRL, Displays.FADERS, Displays.COLOR,
             Displays.DIRECT, Displays.LAMP, Displays.FADERCFG, Displays.CUSTOMDS, Displays.SHOWCTRL, Displays.ENCMAPS);
-    static final int ORANGE = 0xFFF0A030, TXT = 0xFFD8DCE2, DIM = 0xFF6E737B, GREY = 0xFF9AA0A8;
-    private static final int TILE = 0x1A1A1C, TILE_EDGE = 0x3A3B3E, BAR = 0x141416;
+    static final int ORANGE = 0xFFC78B07, TXT = 0xFFD8DCE2, DIM = 0xFF6E737B, GREY = 0xFF9AA0A8;
+    private static final int TILE = 0x1A1A1C, TILE_EDGE = 0x3A3B3E, BAR = 0x141414;
     private static final double Z = -0.06, TZ = -0.08;
 
     private static PanelDraw p;
@@ -67,7 +67,7 @@ final class DisplayRenderer {
 
     private static void frame(double x0, double x1, double s0, double s1, int edge, int fill) {
         face(x0, x1, s0, s1, Z - 0.008, edge);
-        face(x0 + 0.1, x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.012, fill);
+        face(x0 + 0.06, x1 - 0.06, s0 + 0.06, s1 - 0.06, Z - 0.012, fill); // Eos: hairline edges
     }
 
     /** The open right-click menu's box on the monitor being drawn (x0, x1, s0, s1), or null: text under it is not drawn
@@ -599,10 +599,9 @@ final class DisplayRenderer {
     private static void tile(DeskEngine e, int ch, double x0, double x1, double s0, double s1, boolean sel) {
         double z = ts;
         boolean patched = e.patch[ch] > 0;
-        fl(0, x0, x1, s0, s1, sel ? 0xD8A020 : 0x6A6A78, 0x1C1C20);
-        rl(1, x0 + 0.08, x1 - 0.08, s1 - 0.62 * z, s1 - 0.08, 0x2A2A30);
-        rl(1, x0 + 0.08, x1 - 0.08, Math.max(s0 + 0.08, s1 - 1.22 * z), s1 - 0.62 * z, 0x000000);
-        int num = sel ? 0xFFF0F0F0 : e.parked[ch] >= 0 ? 0xFFFFFFFF : e.captured[ch] ? 0xFFD89A10 : patched ? 0xFFC8C8D0 : 0xFF5A5A64;
+        fl(0, x0, x1, s0, s1, sel ? 0xC78B07 : 0x5E586B, 0x141414);
+        rl(1, x0 + 0.06, x1 - 0.06, Math.max(s0 + 0.06, s1 - 1.22 * z), s1 - 0.62 * z, 0x000000);
+        int num = sel ? 0xFFFFFFFF : e.parked[ch] >= 0 ? 0xFFFFFFFF : e.captured[ch] ? 0xFFC78B07 : patched ? 0xFF8A8296 : 0xFF3A3642;
         textC(Integer.toString(ch + 1), x0, x1, s1 - 0.13 * z, 0.5 * z, num);
         int out = level(e, ch);
         boolean data = out > 0 || e.prog[ch] >= 0 || e.playCue() != null && e.playCue().expl[ch];
@@ -801,7 +800,7 @@ final class DisplayRenderer {
 
     // Eos value colours (support article "Color and Text Indicators on Channels/Tombstones")
     private static int C_TRACK = 0xFFE040E0;
-    private static final int C_MANUAL = 0xFFE81818, C_UP = 0xFF2E9BFF, C_DOWN = 0xFF7EE02A, C_SUB = 0xFFF0E030,
+    private static final int C_MANUAL = 0xFFC80000, C_UP = 0xFF2E9BFF, C_DOWN = 0xFF7EE02A, C_SUB = 0xFFF0E030,
             C_BLOCK = 0xFFFFFFFF, C_DEFAULT = 0xFF8A8A94;
 
     private static boolean manualAny(DeskEngine e) {
@@ -1473,7 +1472,7 @@ final class DisplayRenderer {
             text(mode, 0.5, top, 0.6, ORANGE);
             double hx = 0.5 + PanelDraw.width(mode, 0.6);
             if (manualAny(e)) {
-                text(" | ", hx, top, 0.6, DIM);
+                text(" | ", hx, top, 0.6, 0xFF7D7382);
                 text("Manual Channels", hx + PanelDraw.width(" | ", 0.6), top, 0.6, C_MANUAL);
             }
             if (e.dataShown()) {
@@ -1765,7 +1764,7 @@ final class DisplayRenderer {
             }
         });
         PAINTERS.put("tabBar", (e, b) -> rect(0, 46, b.s0 - 0.15, b.s1 + 0.15, BAR));
-        PAINTERS.put("tabGear", (e, b) -> gear(0.7, (b.s0 + b.s1) / 2, e.menuMon == curM ? 0xF0A030 : 0x9A9CA3));
+        PAINTERS.put("tabGear", (e, b) -> gear(0.7, (b.s0 + b.s1) / 2, e.menuMon == curM ? 0xFFFFFF : 0xC78B07));
         PAINTERS.put("tab", (e, b) -> {
             Displays ds = e.displays;
             List<Integer> tabs = ds.tabs.get(curM);
@@ -1776,18 +1775,23 @@ final class DisplayRenderer {
             boolean act = front && curM == ds.focus;
             int tb = tabs.get(i);
             boolean popup = CONTROL_TABS.contains(tb);
-            frame(x0, x1, TAB_S0 + o, TAB_S1 + o, act ? 0xF0A030 : front ? 0x8A8C90 : 0x3A3B3E, act ? 0x2A2010 : front ? 0x1E1F22 : 0x101012);
+            // Eos: flat #141414 tabs, a thin purple-grey edge, the focused one edged and lettered in amber
+            frame(x0, x1, TAB_S0 + o, TAB_S1 + o, act ? 0xC78B07 : front ? 0x7D7382 : 0x3A3642, 0x141414);
             String name = Displays.number(tb) + " " + Displays.tabLabel(e, tb);
-            text(fit(name, 0.6, tw - 1.8), x0 + 0.3, TAB_S1 + o - 0.35, 0.6, act ? ORANGE : popup ? 0xFFC040A0 : front ? TXT : GREY);
-            text("x", x1 - 1.0, TAB_S1 + o - 0.35, 0.6, DIM);
+            text(fit(name, 0.6, tw - 1.8), x0 + 0.3, TAB_S1 + o - 0.35, 0.6, act ? ORANGE : popup ? 0xFFC040A0 : front ? 0xFFD0CCD4 : 0xFF7D7382);
+            text("x", x1 - 1.0, TAB_S1 + o - 0.35, 0.6, 0xFF504A5E);
         });
-        PAINTERS.put("tabPlus", (e, b) -> textC("+", b.x0, b.x1, b.s1 - 0.2, 1.0, TXT));
+        PAINTERS.put("tabPlus", (e, b) -> { // Eos "+": a thin grey cross, drawn rather than a glyph
+            double cx = (b.x0 + b.x1) / 2, cy = (b.s0 + b.s1) / 2;
+            rect(cx - 0.3, cx + 0.3, cy - 0.035, cy + 0.035, 0x7D7382);
+            rect(cx - 0.035, cx + 0.035, cy - 0.3, cy + 0.3, 0x7D7382);
+        });
         PAINTERS.put("cmdLine", (e, b) -> {
             double o = b.s0 - CMD_S0;
             // command line (blue in Blind and Patch)
             boolean blueCmd = e.blind || e.patchMode || e.groupMode;
             // keyboard typing on: the box edge is drawn bright
-            frame(0, 46, CMD_S0 + o, CMD_S1 + o, CommandTyping.active(curBe) ? 0xFFF0A0 : blueCmd ? 0x2A6AB0 : 0xF0A030, 0x000000);
+            frame(0, 46, CMD_S0 + o, CMD_S1 + o, CommandTyping.active(curBe) ? 0xFFE080 : blueCmd ? 0x2A6AB0 : 0xC78B07, 0x000000);
             String mode = e.patchMode ? "Patch Channel: " : e.groupMode ? (e.groupEdit > 0 ? "BLIND: Group " + e.groupEdit + "  " : "BLIND: ") : e.blind ? "BLIND: " : "LIVE: ";
             text(mode, 0.4, CMD_S1 + o - 0.3, 0.75, blueCmd ? 0xFF4AA8FF : ORANGE);
             String typed = CommandTyping.word(curBe);
@@ -2548,7 +2552,7 @@ final class DisplayRenderer {
 
     private static void fl(int layer, double x0, double x1, double s0, double s1, int edge, int fill) {
         face(x0, x1, s0, s1, Z - 0.014 - layer * 0.004, edge);
-        face(x0 + 0.1, x1 - 0.1, s0 + 0.1, s1 - 0.1, Z - 0.016 - layer * 0.004, fill);
+        face(x0 + 0.06, x1 - 0.06, s0 + 0.06, s1 - 0.06, Z - 0.016 - layer * 0.004, fill);
     }
 
     /** A small gobo pattern: open, dots, star, bars, ring, breakup... */

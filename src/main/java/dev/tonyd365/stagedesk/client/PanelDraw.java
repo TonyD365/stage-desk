@@ -11,6 +11,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -232,9 +234,16 @@ public final class PanelDraw {
                 .uv2(light).normal(n, nx, ny, nz).endVertex();
     }
 
+    /** The desk's screen font (Inter, assets/stagedesk/font/eos.json); glyphs it lacks (CJK) come from the vanilla font. */
+    public static final Style EOS = Style.EMPTY.withFont(StageDesk.id("eos"));
+
+    private static FormattedCharSequence eos(String text) {
+        return FormattedCharSequence.forward(text, EOS);
+    }
+
     /** Width of {@code text} in model units at {@code size} (model units per 8 px line). */
     public static double width(String text, double size) {
-        return Minecraft.getInstance().font.width(text) * size / 8.0;
+        return Minecraft.getInstance().font.width(eos(text)) * size / 8.0;
     }
 
     /** Text on a vertical face looking at the operator; (u, h) is its top-left corner. */
@@ -272,10 +281,10 @@ public final class PanelDraw {
         float k = (float) (size / 8.0 / 16.0);
         pose.scale(k, -k, k);
         //? if >=1.20 {
-        Minecraft.getInstance().font.drawInBatch(text, 0, 0, argb, false, pose.last().pose(), buffers,
+        Minecraft.getInstance().font.drawInBatch(eos(text), 0, 0, argb, false, pose.last().pose(), buffers,
                 Font.DisplayMode.POLYGON_OFFSET, 0, FULL_BRIGHT);
         //?} else
-        /*Minecraft.getInstance().font.drawInBatch(text, 0, 0, argb, false, pose.last().pose(), buffers, false, 0, FULL_BRIGHT);*/
+        /*Minecraft.getInstance().font.drawInBatch(eos(text), 0, 0, argb, false, pose.last().pose(), buffers, false, 0, FULL_BRIGHT);*/
         pose.popPose();
     }
 }

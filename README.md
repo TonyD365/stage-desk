@@ -103,4 +103,6 @@ only DMX fixture is the moving light. Everything else on the desk works as on 1.
 ## License
 
 [MIT](LICENSE). StageDesk is an independent fan project and is not affiliated with any lighting
+
+The desk screens use the [Inter](https://github.com/rsms/inter) typeface by The Inter Project Authors, under the SIL Open Font License 1.1 (`src/main/resources/assets/stagedesk/font/inter-ofl.txt`).
 console manufacturer.

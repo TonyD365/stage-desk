@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changes
+- **Eos look, step 1 (Home / Live screen):** the desk screens use the Inter typeface instead of the Minecraft font (characters it lacks, such as Chinese, still come from the Minecraft font). The channel grid, tab bar, gear, "+" and command line use the Eos colours and thin edges.
+
+### Credits
+- Inter typeface, Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1 (assets/stagedesk/font/inter-ofl.txt).
+
 ## 2.2.1 (2026-12-18)
 
 A small update: SD-1 faders behave as non-motorised faders, and the Handbook covers the new features.
