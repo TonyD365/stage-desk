@@ -450,9 +450,10 @@ final class DisplayRenderer {
     }
 
     /** Eos fader status bar (Element 2 L1 workbook p.6): the forty faders the Fader Mode Switch puts on the deck, two rows of
-     * twenty. Each cell: channel or fader number, the label in fader mode, the level as a bar on the left and in percent (the
-     * deck faders here always sit at their level, so the take-over arrow of a physical fader never shows). Channel faders orange, additive subs yellow,
-     * inhibitive subs red. */
+     * twenty. Each cell: channel or fader number, the label in fader mode, the level as a bar on the left and in percent, and on
+     * the SD-1 (faders not motorised) the Eos match arrow (manual p.369-370): up when the level is above the physical fader (raise
+     * it to match), down when below (lower it). The fader does nothing until it gets there. Channel faders orange, additive subs
+     * yellow, inhibitive subs red. */
     /** What fader i shows: number, label, level, edge colour (Eos: red inhibitive subs, yellow additive subs, green playbacks, orange
      * presets and palettes and channel faders). */
     private static Object[] faderInfo(DeskEngine e, int i) {
@@ -502,7 +503,24 @@ final class DisplayRenderer {
             textR(head, x0 + w - 0.15, top - 0.14, 0.38, TXT);
             text(fit(label, 0.34, w - 0.6), x0 + 0.42, top - 0.5, 0.34, TXT);
             text(lvl + "%", x0 + 0.42, top - 0.86, 0.34, TXT);
+            matchArrow(1, x0 + w - 0.36, top - 0.86 - 0.17, 0.15, e.faderMismatch(i));
         }
+    }
+
+    /** The Eos fader match arrow centred on (x, s), half-width r: dir 1 up (raise the fader), -1 down (lower it), 0 none. */
+    private static void matchArrow(int layer, double x, double s, double r, int dir) {
+        if (dir == 0) {
+            return;
+        }
+        int col = 0xF0F0F0;
+        // a head of three steps and a stem, drawn from faces so the web mirror gets the same shape
+        double step = r * 0.45;
+        for (int k = 0; k < 3; k++) {
+            double half = r * (k + 1) / 3, s0 = s + dir * (r - (k + 1) * step);
+            rl(layer + 1, x - half, x + half, Math.min(s0, s0 + dir * step), Math.max(s0, s0 + dir * step), col);
+        }
+        double tip = s + dir * (r - 3 * step);
+        rl(layer + 1, x - r * 0.3, x + r * 0.3, Math.min(tip, s - dir * r * 1.1), Math.max(tip, s - dir * r * 1.1), col);
     }
 
     static String fit(String s, double size, double width) {
@@ -913,6 +931,14 @@ final class DisplayRenderer {
                     face(x + 0.3, x + cw - 0.3, c - 0.2, c + 0.2, Z - 0.018, 0xFF000000 | edge);
                 }
                 textC(lvl + "%", x, x + cw, bot + 0.9, 0.55, TXT);
+                if (e.faderMismatch(f) != 0) {
+                    // not motorised (SD-1): the fader's own position beside the level, and the arrow toward it
+                    double pc = t0 + (t1 - t0) * e.faderPhys[f] / 100.0;
+                    if (t1 > t0 + 0.5) {
+                        rectOver(x + 0.3, x + cw / 2 - 0.2, pc - 0.06, pc + 0.06, 0xD8D8DC);
+                    }
+                    matchArrow(2, x + cw - 0.6, bot + 0.9 - 0.27, 0.25, e.faderMismatch(f));
+                }
             }
         });
         // Direct Selects: gold outline = the target is on the command line, solid grey = it holds all the selected channels

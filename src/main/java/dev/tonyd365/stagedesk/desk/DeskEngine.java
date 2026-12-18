@@ -8261,6 +8261,67 @@ public final class DeskEngine {
         return false;
     }
 
+    /**
+     * SD-1 faders are not motorised (Element 2 and the non-motorised Eos fader wings): where each of the forty physical faders
+     * really is. A page or bank change (Fader Mode Switch), a snapshot, a command or a Load can leave a fader somewhere other than
+     * the level of what it now runs: Eos then shows an arrow on the fader status display (Eos manual p.369-370, up: raise the
+     * fader to match, down: lower it) and the fader does nothing until it reaches, or passes through, that level; from there on
+     * it controls it. The SD-X has motorised faders: they move to the level, so this never applies there.
+     */
+    public final int[] faderPhys = new int[FADERS];
+    /** The desk has motorised faders (SD-X): a fader always sits at its level and every move takes effect. Not saved. */
+    public boolean motorized;
+
+    /** The level of what physical fader i runs now (channel fader or sub / playback / palette fader), 0 for an unused fader. */
+    public int faderTarget(int i) {
+        int ch = faderChannel(i);
+        if (ch >= 0) {
+            return chanFader[ch];
+        }
+        int s = faderSub(i);
+        return s >= 0 ? subLevel[s] : 0;
+    }
+
+    /** Where physical fader i is: its level on the SD-X, the hand's position on the SD-1. */
+    public int faderPos(int i) {
+        return motorized ? faderTarget(i) : faderPhys[i];
+    }
+
+    /** +1: the level is above the fader (raise it to match), -1: below (lower it), 0: the fader is in control. Never on the SD-X. */
+    public int faderMismatch(int i) {
+        if (motorized || faderChannel(i) < 0 && faderSub(i) < 0) {
+            return 0;
+        }
+        return Integer.signum(faderTarget(i) - faderPhys[i]);
+    }
+
+    /**
+     * A hand moves physical fader i to v. Motorised (SD-X): the level follows at once. SD-1: the fader moves, and its level
+     * follows only if the move reaches or passes through the current level (the fader picks it up there).
+     */
+    public void handFader(int i, int v) {
+        v = Math.max(0, Math.min(100, v));
+        int from = faderPos(i), t = faderTarget(i);
+        faderPhys[i] = v;
+        if (!motorized && (t < Math.min(from, v) || t > Math.max(from, v))) {
+            message = "Fader " + (i + 1) + " at " + v + "%, level " + t + "%: " + (t > v ? "raise" : "lower") + " it to match";
+            return;
+        }
+        int ch = faderChannel(i), s = faderSub(i);
+        if (ch >= 0) {
+            chanFader[ch] = v;
+        } else if (s >= 0) {
+            moveSubFader(s, v);
+        }
+    }
+
+    /** Puts every physical fader at the level it runs (shows saved before the SD-1 knew where its faders were). */
+    public void faderPhysFromLevels() {
+        for (int i = 0; i < FADERS; i++) {
+            faderPhys[i] = faderTarget(i);
+        }
+    }
+
     // ---- command line ----
 
     private static String commandLineOf(List<String> t) {
@@ -14120,6 +14181,7 @@ public final class DeskEngine {
             fl[i] = (byte) (chanFlash[i] ? 1 : 0);
         }
         tag.putByteArray("chanFlash", fl);
+        tag.putIntArray("faderPhys", faderPhys);
         if (!full) {
             return;
         }
@@ -14912,6 +14974,11 @@ public final class DeskEngine {
             refreshPbSlots();
             pendingPb = null;
             pendingBg = null;
+        }
+        if (tag.contains("faderPhys")) {
+            copy(tag.getIntArray("faderPhys"), faderPhys);
+        } else if (tag.contains("chanFader")) {
+            faderPhysFromLevels(); // an older show: the faders sit where their levels are, nothing is mismatched
         }
     }
 

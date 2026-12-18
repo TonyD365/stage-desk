@@ -104,9 +104,17 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
     }
 
     /** The desk's deck seen from above as shapes, for the web mirror (without the monitors). */
+    /** Drawing the deck for the web mirror (it shows where a mismatched fader's level is, next to the cap). */
+    private static boolean webDeck;
+
     static String record(DeskBlockEntity be) {
         PanelDraw.Rec rec = new PanelDraw.Rec(false, 0);
-        new DeskRenderer().draw(be, PanelDraw.recording(rec), FB, 2);
+        webDeck = true;
+        try {
+            new DeskRenderer().draw(be, PanelDraw.recording(rec), FB, 2);
+        } finally {
+            webDeck = false;
+        }
         return rec.json();
     }
 
@@ -130,8 +138,13 @@ public class DeskRenderer implements BlockEntityRenderer<DeskBlockEntity> {
         for (int i = 0; i < DeskEngine.FADERS; i++) {
             double c = faderU(i);
             int fch = e.faderChannel(i);
-            int lvl = fch >= 0 ? (e.chanFlash[fch] ? 100 : e.chanFader[fch]) : (e.subBump[e.faderSub(i)] ? 100 : e.subLevel[e.faderSub(i)]);
-            fader(p, c, trackD0(i), trackD0(i) + TRACK_LEN, lvl, 0x3A3D42, light);
+            // not motorised: the cap is where the hand left it, whatever the page or the level (a bump does not move it either)
+            fader(p, c, trackD0(i), trackD0(i) + TRACK_LEN, e.faderPhys[i], 0x3A3D42, light);
+            if (webDeck && e.faderMismatch(i) != 0) {
+                // the web mirror only: a thin orange mark beside the track at the level the fader has to reach to pick up
+                double d = trackD0(i) + TRACK_LEN * e.faderTarget(i) / 100.0;
+                p.box(c + 0.25, c + 0.85, d - 0.12, d + 0.12, DECK, DECK + 0.2, 0xF07830, FB);
+            }
             boolean loaded = false;
             for (byte b : e.subContent[Math.max(0, e.faderSub(i))]) {
                 loaded |= b != 0;

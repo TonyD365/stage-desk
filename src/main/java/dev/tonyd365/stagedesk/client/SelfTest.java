@@ -482,6 +482,8 @@ public final class SelfTest {
             {"tv-table", "1", "ESC FORMAT"},
             {"tv-table-scroll", "1", "1 0 1 THRU 1 0 2 AT FULL ENTER"},
             {"fsb-faders", "2", "SNEAK 0 ENTER"},
+            {"fsb-match", "2", "CLR"},
+            {"fsb-match-deck", "2", "CLR"},
             {"fsb-channels", "2", "CLR"},
             {"menu-live", "1", "CLR"},
             {"menu-tab", "1", "CLR"},
@@ -958,7 +960,21 @@ public final class SelfTest {
                             en.chanFader[42] = 80;
                             en.chanFader[45] = 30;
                         }
+                        if (c[0].equals("fsb-faders")) {
+                            en.faderPhysFromLevels();
+                        }
+                        if (c[0].startsWith("fsb-match")) {
+                            // SD-1 faders are not motorised: after a page change faders 2 and 10 are away from their levels
+                            en.faderMode = 3;
+                            en.faderPhysFromLevels();
+                            en.faderPhys[1] = 10;
+                            en.faderPhys[9] = 90;
+                        }
                         faceMonitor2(server);
+                        if (c[0].endsWith("-deck")) {
+                            Object[] v = DECK_SHOTS[0];
+                            server.getPlayerList().getPlayers().get(0).teleportTo(server.overworld(), (double) v[1], y + (double) v[2], (double) v[3], (float) v[4], (float) v[5]);
+                        }
                     }
                     d.changed();
                 });

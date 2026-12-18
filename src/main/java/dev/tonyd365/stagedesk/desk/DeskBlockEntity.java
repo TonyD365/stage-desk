@@ -38,6 +38,7 @@ public class DeskBlockEntity extends BlockEntity {
 
     public DeskBlockEntity(BlockPos pos, BlockState state) {
         super(StageDesk.DESK_BE, pos, state);
+        engine.motorized = state.getBlock() instanceof SdxBlock; // SD-X faders are motorised, the SD-1's are not
     }
 
     public UUID networkId() {

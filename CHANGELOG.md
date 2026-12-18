@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **SD-1 faders are not motorised (as ETC Element 2):** a page or bank change no longer makes the faders jump. Each fader stays where it is; if that is not the level of what it now runs, it does not take over until it reaches or passes through the level (Eos fader mismatch). The fader status bar shows the Eos arrow (up: raise the fader to match, down: lower it), the PSD Fader Display shows the fader's own position too, and the hover readout says which way to move. The same rule applies after a snapshot, a Load or a level set from the keypad, for channel and submaster / playback faders. The master pair is not paged and always controls. The SD-X keeps its motorised faders. The web mirror marks the level beside a mismatched fader's cap. Fader positions are saved; older shows load with every fader at its level.
+
 ## 2.2.0 (2026-12-18)
 
 A medium update: framing shutters, animation wheel and prism rotation as on Eos, Extra Lights heads that light up and use all their modes, a PSD that looks like Eos, and better typing on the command line (Go To Cue as words, arrow keys, labels typed on the line).

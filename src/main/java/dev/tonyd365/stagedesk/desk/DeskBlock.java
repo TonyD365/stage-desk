@@ -385,14 +385,7 @@ public class DeskBlock extends BaseEntityBlock {
     public static boolean scroll(DeskBlockEntity be, DeskLayout.Hit h, int dir) {
         DeskEngine e = be.engine;
         switch (h.kind()) {
-            case "fader" -> {
-                int ch = e.faderChannel(h.index());
-                if (ch >= 0) {
-                    e.chanFader[ch] = Math.max(0, Math.min(100, e.chanFader[ch] + 5 * dir));
-                } else if (e.faderSub(h.index()) >= 0) {
-                    e.moveSubFader(e.faderSub(h.index()), e.subLevel[e.faderSub(h.index())] + 5 * dir);
-                }
-            }
+            case "fader" -> e.handFader(h.index(), e.faderPos(h.index()) + 5 * dir);
             case "tpick", "tpscroll", "tpclose" -> e.pickScroll(-dir * 3);
             case "fswitch" -> e.faderMode = Math.floorMod(e.faderMode + dir, 5);
             case "xpage" -> be.xPage = Math.floorMod(be.xPage + dir, DeskEngine.FADERS / SdxLayout.FADERS);
@@ -518,14 +511,7 @@ public class DeskBlock extends BaseEntityBlock {
         }
         DeskEngine e = be.engine;
         switch (h.kind()) {
-            case "fader" -> {
-                int ch = e.faderChannel(h.index());
-                if (ch >= 0) {
-                    e.chanFader[ch] = (int) Math.round(h.value());
-                } else if (e.faderSub(h.index()) >= 0) {
-                    e.moveSubFader(e.faderSub(h.index()), (int) Math.round(h.value()));
-                }
-            }
+            case "fader" -> e.handFader(h.index(), (int) Math.round(h.value()));
             case "fswitch" -> {
                 e.faderMode = (e.faderMode + 1) % 5;
                 e.message = "Faders: " + DeskEngine.FADER_MODES[e.faderMode];
