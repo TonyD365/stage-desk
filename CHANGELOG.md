@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### New
+- **Framing shutters, animation wheel, prism rotation (as Eos):** new parameters Thrust and Angle for shutters A to D, Frame Rot, Prism Rot, Animation and Anim Rot. The Shutter category has the framing parameters and Image has the prism rotation and the animation wheel; a category with more than four parameters has encoder pages (press its key again). [Shutter] with a framing fixture selected opens ML Controls at the shutter controls: a graphic of the four blades with Thrust Home, Angle Home and A>D. {Shutter} softkey for selective stores. Old shows load unchanged, with the new parameters at home.
+- **Extra Lights lights that stayed dark:** their shutter channel is closed at DMX 0, and the desk sent 0 for Strobe home. New slot name `shutter strobe` (255 = open), used by the pack for the gobo heads' 29ch mode, the Strobe 6ch, Blinder 1x1 5ch and Atomic Tilt 7ch modes. Update the pack and keep the fixtures patched.
+- Fixture profiles: slot names `prism rotation`, `animation`, `animation rotation`, `framing rotation`, `shutter a thrust` / `shutter a angle` (a-d), and `shutter 1a` to `shutter 4b` for fixtures with two insertions per blade (worked out from Thrust and Angle). The Extra Lights pack uses them in the 19ch and 29ch modes.
+
 ## 2.1.0 (2026-12-15)
 
 A bigger update: StageDesk runs on Minecraft 1.19.2 too, the fixture library can be extended with files, and the Patch display has a fixture picker.

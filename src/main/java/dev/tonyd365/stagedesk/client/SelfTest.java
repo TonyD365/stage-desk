@@ -83,7 +83,7 @@ public final class SelfTest {
         if (stage == 1) {
             stage = 2;
             tick = 0;
-            server.execute(() -> build(server.overworld()));
+            server.execute(() -> { build(server.overworld()); extraLights(server.overworld()); });
         } else if (stage == 2 && tick == 20) {
             server.execute(() -> step1(server.overworld()));
         } else if (stage == 2 && tick == 30) {
@@ -1128,6 +1128,59 @@ public final class SelfTest {
         empty.serverTick();
         log("desk with no fixtures on its universe ticked: ok");
         keys(d, "CHAN 1 AT FULL ENTER");
+    }
+
+    /**
+     * With Theatrical: Extra Lights loaded (-Pextralights=true): a real Iris 700 in its 29ch mode, fed the desk's DMX of the
+     * pack's profile, must light. Skipped without the mod.
+     */
+    private static void extraLights(ServerLevel level) {
+        var id = new ResourceLocation("theatricalextralights", "iris_700_gobo");
+        java.nio.file.Path dir = java.nio.file.Path.of("../../fixture-packs/theatrical-extra-lights");
+        if (!BuiltInRegistries.BLOCK.containsKey(id) || !java.nio.file.Files.isDirectory(dir)) {
+            log("selftest: Extra Lights block test skipped (mod not loaded)");
+            return;
+        }
+        var saved = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY;
+        BlockPos at = new BlockPos(-4, 80, 6);
+        try {
+            var found = new dev.tonyd365.stagedesk.desk.FixtureProfiles.Found();
+            dev.tonyd365.stagedesk.desk.FixtureProfiles.addPack(dir, found);
+            var ft = dev.tonyd365.stagedesk.desk.FixtureProfiles.build(found.sources).profiles().stream()
+                    .filter(p -> p.model().equals("Iris 700 Spot (Gobos)") && p.mode().startsWith("29ch")).findFirst().orElseThrow();
+            dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY = java.util.List.of(dev.tonyd365.stagedesk.desk.DeskEngine.BUILTIN.get(0), ft);
+            level.setBlock(at, BuiltInRegistries.BLOCK.get(id).defaultBlockState(), 3);
+            var be = (BaseDMXConsumerLightBlockEntity) level.getBlockEntity(at);
+            be.getClass().getMethod("setActivePersonality", int.class).invoke(be, 2);
+            be.setChannelStartPoint(dev.tonyd365.stagedesk.compat.Dmx.startFor(1));
+            var e = new dev.tonyd365.stagedesk.desk.DeskEngine();
+            e.type[0] = 1;
+            e.patch[0] = 1;
+            for (String k : new String[] {"1", "AT", "6", "4", "ENTER"}) {
+                e.key(k);
+            }
+            e.selection = new int[] {0};
+            e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.RED, 100);
+            e.tick();
+            byte[] d = e.dmxAll();
+            var light = be.getClass().getMethod("getIntensity");
+            be.consume(d);
+            float open = ((Number) light.invoke(be)).floatValue();
+            expect("XL1 Iris 700 29ch lights at Intens 64 % with Strobe home: " + open + " (shutter " + (d[0] & 255) + ")", open > 100);
+            byte[] shut = d.clone();
+            shut[0] = 0;
+            be.consume(shut);
+            expect("XL2 the same with shutter DMX 0 is dark (what was sent before)", ((Number) light.invoke(be)).floatValue() == 0);
+            e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.STROBE, 50);
+            e.tick();
+            int v = e.dmxAll()[0] & 255;
+            expect("XL3 Strobe 50 is a strobe value for the mod: " + v, v > 0 && v < 255);
+        } catch (ReflectiveOperationException x) {
+            expect("XL0 the Extra Lights block takes the test: " + x, false);
+        } finally {
+            dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY = saved;
+            level.removeBlock(at, false);
+        }
     }
 
     private static void step1(ServerLevel level) {
