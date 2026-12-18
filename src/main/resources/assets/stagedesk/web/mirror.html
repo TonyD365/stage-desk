@@ -212,7 +212,7 @@ function typeSend(o) { typed = typed.then(() => post('/type', o)); }
 addEventListener('keydown', ev => {
   if (!info.typing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
   if (ev.key.length === 1) typeSend({ c: ev.key });
-  else if (['Enter', 'Backspace', 'Escape'].includes(ev.key)) typeSend({ k: ev.key });
+  else if (['Enter', 'Backspace', 'Escape', 'Delete', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) typeSend({ k: ev.key });
   else return;
   ev.preventDefault();
 });

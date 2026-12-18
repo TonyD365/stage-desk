@@ -22,6 +22,7 @@ final class EngineTests8 {
         var saved = DeskEngine.LIBRARY;
         try {
             parsing();
+            typingPhrases();
             sixteenBit();
             shows();
             gobos();
@@ -384,5 +385,17 @@ final class EngineTests8 {
         expect("RL3 the show still names the missing type", t.getCompound("typeId").getString("3").equals("Acme|Spot|4ch"));
         DeskEngine.setLibrary(List.copyOf(lib));
         expect("RL4 when the pack comes back the channel gets its type back", e.fixture(3).id().equals("Acme|Spot|4ch") && e.fixture(2).id().equals("Acme|Beam|8ch"));
+    }
+
+    /** Typing "go to cue" on the keyboard: "go" and "go to" are held back as the start of [Go To Cue]. */
+    private static void typingPhrases() {
+        expect("TY1 \"go\" starts a key name of more words", DeskEngine.typedPhraseStart(java.util.List.of("go")));
+        expect("TY1 \"Go To\" too", DeskEngine.typedPhraseStart(java.util.List.of("Go", "To")));
+        expect("TY1 \"thru\" does not", !DeskEngine.typedPhraseStart(java.util.List.of("thru")));
+        expect("TY1 \"go to cue\" names a key", DeskEngine.typedKey("go to cue") && DeskEngine.typedKey("Go To Cue"));
+        DeskEngine e = new DeskEngine();
+        e.typeWord("go to cue");
+        e.typeWord("5");
+        expect("TY2 the typed words reach the command line as Go To Cue 5: " + e.commandLine(), e.commandLine().replace(" ", "").equalsIgnoreCase("GoToCue5"));
     }
 }
