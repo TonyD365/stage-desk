@@ -94,6 +94,10 @@ dependencies {
     // Theatrical (DMX, fixtures) and Architectury, which it is built on; both present at runtime
     modImplementation("maven.modrinth:theatrical:${prop("theatrical_version")}")
     modImplementation("maven.modrinth:architectury-api:${prop("architectury_version")}")
+    // -Pextralights=true: Theatrical: Extra Lights in the dev run, for the self test of its profile pack (not a dependency)
+    if (mc == "1.20.1" && fabric && findProperty("extralights") == "true") {
+        modLocalRuntime("maven.modrinth:theatrical-extra-lights:vRBqaKyL")
+    }
     // Theatrical's own libraries (nested in its jar, which the dev run does not unpack; Theatrical for
     // 1.19.2 has them unpacked in its jar already)
     if (mc == "1.19.2") {

@@ -33,7 +33,7 @@ A file holds one profile (an object), a list of profiles, or `{"profiles": [ ...
 
 Any other key (such as `"comment"`) is ignored. There are no per-fixture home values: every fixture starts from StageDesk's own home values.
 
-**Slot names** (not case sensitive; spaces, `_` and `-` do not matter): `intensity` (or `dimmer`), `pan`, `tilt`, `red`, `green`, `blue`, `zoom`, `gobo`, `gobo rotation`, `prism`, `iris`, `edge`, `frost`, `strobe` (or `shutter`), `prism rotation`, `animation`, `animation rotation`, `framing rotation`, `shutter a thrust` and `shutter a angle` (and `b`, `c`, `d`), `shutter 1a`, `shutter 1b` to `shutter 4a`, `shutter 4b` (for fixtures with two insertions per blade, blades clockwise from the top, `a` the counterclockwise corner: both get Thrust, plus and minus Angle), and `spare` (or `none`) for a channel the fixture has but the desk does not drive; it always sends 0.
+**Slot names** (not case sensitive; spaces, `_` and `-` do not matter): `intensity` (or `dimmer`), `pan`, `tilt`, `red`, `green`, `blue`, `zoom`, `gobo`, `gobo rotation`, `prism`, `iris`, `edge`, `frost`, `strobe` (or `shutter`; sends 0 for open, rising with speed), `shutter strobe` (a shutter that is closed at 0: sends 255 for open and 1-254 for a strobe of 1 to 10 Hz, as Theatrical: Extra Lights reads it), `prism rotation`, `animation`, `animation rotation`, `framing rotation`, `shutter a thrust` and `shutter a angle` (and `b`, `c`, `d`), `shutter 1a`, `shutter 1b` to `shutter 4a`, `shutter 4b` (for fixtures with two insertions per blade, blades clockwise from the top, `a` the counterclockwise corner: both get Thrust, plus and minus Angle), and `spare` (or `none`) for a channel the fixture has but the desk does not drive; it always sends 0.
 
 **16-bit.** Put `pan fine` (any parameter plus `fine`) on the channel that carries the low byte. The coarse and fine channels need not be next to each other. The desk then sends the value as 16 bits: coarse is the high byte, fine the low byte. A fine channel without a coarse channel of the same parameter is treated as `spare` and noted in the log.
 
@@ -109,7 +109,7 @@ The 29ch layout, slot by slot, and how it is mapped (**approximations are marked
 
 | Slots | Extra Lights | StageDesk |
 | --- | --- | --- |
-| 1 | Shutter / Strobe | Strobe |
+| 1 | Shutter / Strobe (0 closed, 255 open) | Strobe (`shutter strobe`) |
 | 2, 3 | Intensity, Dimmer Fine | Intensity, 16-bit |
 | 4-6 | Red, Green, Blue | Red, Green, Blue |
 | 7, 8 | Gobo Wheel, Gobo Rotation | Gobo (with the named positions and pictures), Gobo Rot |

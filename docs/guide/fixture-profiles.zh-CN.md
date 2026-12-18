@@ -33,7 +33,7 @@
 
 其他键(例如 `"comment"`)会被忽略。不支持按灯设置 home 值:所有灯都从 StageDesk 自己的 home 值开始。
 
-**Slot 名称**(不区分大小写,空格、`_`、`-` 无所谓):`intensity`(或 `dimmer`)、`pan`、`tilt`、`red`、`green`、`blue`、`zoom`、`gobo`、`gobo rotation`、`prism`、`iris`、`edge`、`frost`、`strobe`(或 `shutter`)、`prism rotation`、`animation`、`animation rotation`、`framing rotation`、`shutter a thrust` 与 `shutter a angle`(以及 `b`、`c`、`d`)、`shutter 1a`、`shutter 1b` 到 `shutter 4a`、`shutter 4b`(用于每片有两个推入通道的灯,遮片从上方起顺时针,`a` 是逆时针一侧的角:两者都是 Thrust,再加、减 Angle),以及 `spare`(或 `none`),表示灯有这个通道但控台不驱动,始终输出 0。
+**Slot 名称**(不区分大小写,空格、`_`、`-` 无所谓):`intensity`(或 `dimmer`)、`pan`、`tilt`、`red`、`green`、`blue`、`zoom`、`gobo`、`gobo rotation`、`prism`、`iris`、`edge`、`frost`、`strobe`(或 `shutter`;打开时发 0,数值随速度增大)、`shutter strobe`(0 为关闭的快门:打开时发 255,频闪时发 1-254,对应 1 到 10 Hz,Theatrical: Extra Lights 就是这样读的)、`prism rotation`、`animation`、`animation rotation`、`framing rotation`、`shutter a thrust` 与 `shutter a angle`(以及 `b`、`c`、`d`)、`shutter 1a`、`shutter 1b` 到 `shutter 4a`、`shutter 4b`(用于每片有两个推入通道的灯,遮片从上方起顺时针,`a` 是逆时针一侧的角:两者都是 Thrust,再加、减 Angle),以及 `spare`(或 `none`),表示灯有这个通道但控台不驱动,始终输出 0。
 
 **16 位。** 在承载低字节的通道写 `pan fine`(任何参数加 `fine`)。粗调和细调通道不必相邻。控台会按 16 位输出:粗调为高字节,细调为低字节。只有细调、没有同一参数粗调的通道会当作 `spare`,并写入日志。
 
@@ -109,7 +109,7 @@ StageDesk 本体只自带 Mac VIP(`assets/stagedesk/stagedesk/fixtures/theatrica
 
 | 通道 | Extra Lights | StageDesk |
 | --- | --- | --- |
-| 1 | Shutter / Strobe | Strobe |
+| 1 | Shutter / Strobe(0 关闭,255 打开) | Strobe(`shutter strobe`) |
 | 2、3 | Intensity、Dimmer Fine | Intensity,16 位 |
 | 4-6 | Red、Green、Blue | Red、Green、Blue |
 | 7、8 | Gobo Wheel、Gobo Rotation | Gobo(带命名位置和图片)、Gobo Rot |

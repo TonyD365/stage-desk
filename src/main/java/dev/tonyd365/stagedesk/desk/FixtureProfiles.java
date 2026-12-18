@@ -99,6 +99,7 @@ public final class FixtureProfiles {
         Map.entry("green", DeskEngine.GREEN), Map.entry("blue", DeskEngine.BLUE), Map.entry("zoom", DeskEngine.FOCUS),
         Map.entry("gobo", DeskEngine.GOBO), Map.entry("iris", DeskEngine.IRIS), Map.entry("edge", DeskEngine.EDGE),
         Map.entry("frost", DeskEngine.FROST), Map.entry("strobe", DeskEngine.STROBE), Map.entry("shutter", DeskEngine.STROBE),
+        Map.entry("shutterstrobe", DeskEngine.SHUTTER_STROBE),
         Map.entry("goborot", DeskEngine.GOBOROT), Map.entry("goborotate", DeskEngine.GOBOROT), Map.entry("goborotation", DeskEngine.GOBOROT),
         Map.entry("prism", DeskEngine.PRISM),
         Map.entry("prismrot", DeskEngine.PRISMROT), Map.entry("prismrotation", DeskEngine.PRISMROT),
@@ -125,8 +126,9 @@ public final class FixtureProfiles {
             return DeskEngine.SPARE;
         }
         boolean fine = n.endsWith("fine");
-        if (fine && DeskEngine.isPushrod(PARAM_NAMES.getOrDefault(n.substring(0, n.length() - 4), 0))) {
-            throw new IllegalArgumentException("slot \"" + name + "\": frame insertions are 8-bit");
+        if (fine && (DeskEngine.isPushrod(PARAM_NAMES.getOrDefault(n.substring(0, n.length() - 4), 0))
+                || PARAM_NAMES.getOrDefault(n.substring(0, n.length() - 4), 0) == DeskEngine.SHUTTER_STROBE)) {
+            throw new IllegalArgumentException("slot \"" + name + "\": this channel is 8-bit");
         }
         if (fine) {
             n = n.substring(0, n.length() - 4);

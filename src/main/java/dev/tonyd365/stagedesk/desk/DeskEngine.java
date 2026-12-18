@@ -56,6 +56,21 @@ public final class DeskEngine {
     public static boolean isPushrod(int slot) {
         return slot <= PUSHROD && slot > PUSHROD - 8;
     }
+    /**
+     * Strobe on a channel that is a mechanical shutter as Theatrical: Extra Lights reads it: DMX 0 closed, 255 open, 1-254 a
+     * strobe of 0.5 to 10 Hz. The desk's Strobe stays as it is (0 = open, 1-100 = slow to fast); only the DMX differs.
+     */
+    public static final int SHUTTER_STROBE = -60;
+
+    /** The DMX value of a {@link #SHUTTER_STROBE} channel for the desk's Strobe (0-100): the desk's 1-100 is 1 to 10 Hz. */
+    public static int shutterStrobeDmx(float strobe) {
+        if (strobe < 0.5F) {
+            return 255;
+        }
+        double hz = 1 + (Math.min(100F, Math.max(1F, strobe)) - 1) * 9 / 99;
+        return (int) Math.max(1, Math.min(254, Math.round(1 + (hz - 0.5) / 9.5 * 253)));
+    }
+
     /** Framing shutter parameters: the four blades and the framing assembly's rotation. */
     public static boolean isFraming(int q) {
         return q >= THRUST_A && q <= FRAMEROT;
@@ -78,7 +93,7 @@ public final class DeskEngine {
     }
     /** The parameter a slot carries (INT, 0..NP-1) or SPARE: the fine byte of a parameter belongs to that parameter. */
     public static int paramOf(int slot) {
-        return isFine(slot) ? -100 - slot : isPushrod(slot) ? THRUST_A + (PUSHROD - slot) / 2 * 2 : slot;
+        return isFine(slot) ? -100 - slot : slot == SHUTTER_STROBE ? STROBE : isPushrod(slot) ? THRUST_A + (PUSHROD - slot) / 2 * 2 : slot;
     }
     /** Display name of a slot: "Intensity", "Spare", a parameter, or "Pan Fine". */
     public static String slotName(int slot) {
@@ -162,7 +177,7 @@ public final class DeskEngine {
 
         public boolean has(int param) {
             for (int x : slots) {
-                if (x == param || isPushrod(x) && (paramOf(x) == param || paramOf(x) + 1 == param)) {
+                if (x == param || x == SHUTTER_STROBE && param == STROBE || isPushrod(x) && (paramOf(x) == param || paramOf(x) + 1 == param)) {
                     return true;
                 }
             }
@@ -6440,7 +6455,9 @@ public final class DeskEngine {
                 pct = pv;
             }
             int v;
-            if (isFine(sk)) {
+            if (sk == SHUTTER_STROBE) {
+                v = shutterStrobeDmx(pct);
+            } else if (isFine(sk)) {
                 v = Math.round(Math.max(0F, Math.min(100F, pct)) * 65535 / 100F) & 0xFF;
             } else if (ft.hasFine(q0)) {
                 v = Math.round(Math.max(0F, Math.min(100F, pct)) * 65535 / 100F) >> 8;

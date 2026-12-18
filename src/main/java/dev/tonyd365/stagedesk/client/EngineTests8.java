@@ -30,6 +30,7 @@ final class EngineTests8 {
             reload();
             framing();
             oldParams();
+            shutterStrobe();
         } finally {
             DeskEngine.LIBRARY = saved;
         }
@@ -217,7 +218,7 @@ final class EngineTests8 {
         var p10 = pack("Profile 3 Spot (Gobos)", "10-Channel Mode", r);
         var vip = pack("Mac Vip", "7ch - Standard", r);
         expect("RP4 29ch: strobe 1, intensity 2, red 4, gobo 7, zoom 14, pan 16, pan fine 17, tilt 18",
-            p29 != null && p29.slots()[0] == DeskEngine.STROBE && p29.slots()[1] == DeskEngine.INT && p29.slots()[3] == DeskEngine.RED && p29.slots()[6] == DeskEngine.GOBO
+            p29 != null && p29.slots()[0] == DeskEngine.SHUTTER_STROBE && p29.slots()[1] == DeskEngine.INT && p29.slots()[3] == DeskEngine.RED && p29.slots()[6] == DeskEngine.GOBO
             && p29.slots()[13] == DeskEngine.FOCUS && p29.slots()[15] == DeskEngine.PAN && p29.slots()[16] == DeskEngine.fineOf(DeskEngine.PAN) && p29.slots()[17] == DeskEngine.TILT && !p29.gobos().isEmpty());
         expect("RP5 10ch: intensity 1, blue 4, zoom 5, pan 6, tilt 7, three spare; 19ch: the same 10, blades 1a-4b at 11-18, framing rotation 19, 19 channels, no gobo entries",
             p10 != null && p10.slots()[0] == DeskEngine.INT && p10.slots()[3] == DeskEngine.BLUE && p10.slots()[4] == DeskEngine.FOCUS && p10.slots()[5] == DeskEngine.PAN && p10.slots()[6] == DeskEngine.TILT && p10.slots()[9] == DeskEngine.SPARE
@@ -231,6 +232,22 @@ final class EngineTests8 {
             three &= pack(n, "10-Channel Mode", r) != null && pack(n, "19ch - Framing Shutters", r) != null && pack(n, "29ch - Profile 16bit", r) != null;
         }
         expect("RP7 all nine gobo and beam heads have the three modes", three);
+    }
+
+    /** A shutter channel that is closed at DMX 0: Strobe home must open it. */
+    private static void shutterStrobe() {
+        var ft = FixtureProfiles.build(List.of(new FixtureProfiles.Source("s.json",
+            "{\"maker\":\"Acme\",\"model\":\"Shut\",\"mode\":\"2ch\",\"slots\":[\"shutter strobe\",\"intensity\"]}"))).profiles().get(0);
+        DeskEngine.LIBRARY = List.of(DeskEngine.BUILTIN.get(0), ft);
+        DeskEngine e = new DeskEngine();
+        e.type[0] = 1;
+        e.patch[0] = 1;
+        e.selection = new int[] {0};
+        expect("ST1 the channel has Strobe", e.hasParam(0, DeskEngine.STROBE));
+        expect("ST1 Strobe home sends 255, shutter open", out(e, 1) == 255);
+        e.setParam(DeskEngine.STROBE, 50);
+        expect("ST1 Strobe 50 sends a strobe value: " + out(e, 1), out(e, 1) > 1 && out(e, 1) < 254);
+        expect("ST1 the desk's 1-100 is 1-10 Hz", DeskEngine.shutterStrobeDmx(1) == 14 && DeskEngine.shutterStrobeDmx(100) == 254);
     }
 
     private static int out(DeskEngine e, int addr) {

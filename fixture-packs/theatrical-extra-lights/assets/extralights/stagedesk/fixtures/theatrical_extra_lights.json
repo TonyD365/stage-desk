@@ -27,7 +27,7 @@
         "green",
         "blue",
         "zoom",
-        "strobe",
+        "shutter strobe",
         "tilt"
       ]
     },
@@ -103,7 +103,7 @@
         "red",
         "green",
         "blue",
-        "strobe"
+        "shutter strobe"
       ]
     },
     {
@@ -233,7 +233,7 @@
       ],
       "comment": "slot 15 (the mod's Focus, beam sharpness) is Edge; prism rotation, animation wheel/rotation, pan/tilt speed and the framing slots have no StageDesk parameter and are spare; slot order read from the mod's jar",
       "slots": [
-        "strobe",
+        "shutter strobe",
         "intensity",
         "intensity fine",
         "red",
@@ -535,7 +535,7 @@
       ],
       "comment": "slot 15 (the mod's Focus, beam sharpness) is Edge; prism rotation, animation wheel/rotation, pan/tilt speed and the framing slots have no StageDesk parameter and are spare; slot order read from the mod's jar",
       "slots": [
-        "strobe",
+        "shutter strobe",
         "intensity",
         "intensity fine",
         "red",
@@ -705,7 +705,7 @@
       ],
       "comment": "slot 15 (the mod's Focus, beam sharpness) is Edge; prism rotation, animation wheel/rotation, pan/tilt speed and the framing slots have no StageDesk parameter and are spare; slot order read from the mod's jar",
       "slots": [
-        "strobe",
+        "shutter strobe",
         "intensity",
         "intensity fine",
         "red",
@@ -1012,7 +1012,7 @@
       "fixtureId": "theatricalextralights:moving_scan_beams",
       "comment": "slot 15 (the mod's Focus, beam sharpness) is Edge; prism rotation, animation wheel/rotation, pan/tilt speed and the framing slots have no StageDesk parameter and are spare; slot order read from the mod's jar",
       "slots": [
-        "strobe",
+        "shutter strobe",
         "intensity",
         "intensity fine",
         "red",
@@ -1214,7 +1214,7 @@
       "fixtureId": "theatricalextralights:moving_vl2c_beams",
       "comment": "slot 15 (the mod's Focus, beam sharpness) is Edge; prism rotation, animation wheel/rotation, pan/tilt speed and the framing slots have no StageDesk parameter and are spare; slot order read from the mod's jar",
       "slots": [
-        "strobe",
+        "shutter strobe",
         "intensity",
         "intensity fine",
         "red",
@@ -1483,7 +1483,7 @@
       ],
       "comment": "slot 15 (the mod's Focus, beam sharpness) is Edge; prism rotation, animation wheel/rotation, pan/tilt speed and the framing slots have no StageDesk parameter and are spare; slot order read from the mod's jar",
       "slots": [
-        "strobe",
+        "shutter strobe",
         "intensity",
         "intensity fine",
         "red",
@@ -1693,7 +1693,7 @@
       ],
       "comment": "slot 15 (the mod's Focus, beam sharpness) is Edge; prism rotation, animation wheel/rotation, pan/tilt speed and the framing slots have no StageDesk parameter and are spare; slot order read from the mod's jar",
       "slots": [
-        "strobe",
+        "shutter strobe",
         "intensity",
         "intensity fine",
         "red",
@@ -2034,7 +2034,7 @@
       ],
       "comment": "slot 15 (the mod's Focus, beam sharpness) is Edge; prism rotation, animation wheel/rotation, pan/tilt speed and the framing slots have no StageDesk parameter and are spare; slot order read from the mod's jar",
       "slots": [
-        "strobe",
+        "shutter strobe",
         "intensity",
         "intensity fine",
         "red",
@@ -2186,7 +2186,7 @@
         "green",
         "blue",
         "zoom",
-        "strobe"
+        "shutter strobe"
       ]
     },
     {
@@ -2274,7 +2274,7 @@
       ],
       "comment": "slot 15 (the mod's Focus, beam sharpness) is Edge; prism rotation, animation wheel/rotation, pan/tilt speed and the framing slots have no StageDesk parameter and are spare; slot order read from the mod's jar",
       "slots": [
-        "strobe",
+        "shutter strobe",
         "intensity",
         "intensity fine",
         "red",
