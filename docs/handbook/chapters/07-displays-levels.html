@@ -150,8 +150,8 @@ Quick Target Group 1 Thru 5   then tap the first cell</pre>
 <tr><td>Focus</td><td>Pan, Tilt</td><td>Pan/Tilt pad</td><td>Invert Pan, Invert Tilt, Center</td></tr>
 <tr><td>Color</td><td>Red, Green, Blue</td><td>Color picker</td><td>Open White, Gel</td></tr>
 <tr><td>Form</td><td>Zoom, Iris, Edge, Frost</td><td>none</td><td>none</td></tr>
-<tr><td>Image</td><td>Gobo, Gobo Rot, Prism</td><td>Gobo select</td><td>none</td></tr>
-<tr><td>Shutter</td><td>Strobe</td><td>none</td><td>none</td></tr>
+<tr><td>Image</td><td>Gobo, Gobo Rot, Prism, Prism Rot, Animation, Anim Rot</td><td>Gobo select</td><td>none</td></tr>
+<tr><td>Shutter</td><td>Thrust and Angle for A to D, Frame Rot, Strobe</td><td>Shutter graphic</td><td>Thrust Home, Angle Home, A>D</td></tr>
 </table>
 <p>Each header also has a house icon, which homes that category (Intensity goes out), and <code>Fold</code>, which collapses the block to its header to save room; tap the same place to open it again.</p>
 <figure class="small"><img src="../../images/wiki/doc-ml-fold.jpg" alt=""><figcaption>Blocks with their Fold buttons.</figcaption></figure>
@@ -163,11 +163,24 @@ Quick Target Group 1 Thru 5   then tap the first cell</pre>
 <p>In the Color picker, hue runs across and saturation up; a white crosshair marks the first channel's colour. <code>Open White</code> gives full white, and <code>Gel</code> opens the Gel Picker window. In Gobo Select, tap <code>open</code> or one of gobos 1 to 7.</p>
 <h3>Fixtures without a channel for a parameter</h3>
 <p>Every fixture with intensity offers Strobe, and every fixture with a zoom offers Iris. Where the light has no DMX channel for it, the desk creates the effect itself: Strobe flashes the intensity and Iris narrows the zoom. <em>Focus</em> here means pan and tilt, as on the original console; beam size is <em>Zoom</em>.</p>
+<h3>Framing shutters, animation wheel and prism rotation</h3>
+<p>As on Eos, a framing fixture has four shutters: A at the top, then B, C and D clockwise. Each has <b>Thrust</b>, how far the blade is in the beam (home is 0, blade out), and <b>Angle</b> (home is 50, straight). <b>Frame Rot</b> turns the whole assembly (home 50). They sit in the Shutter category, next to Strobe. <b>Prism Rot</b>, <b>Animation</b> and <b>Anim Rot</b> sit in the Image category (home 0). All of them record, update, home and sneak, and go into Beam palettes and presets, like any other parameter.</p>
+<p>The desk has four encoders, so a category with more than four parameters for the selected fixture is split into encoder pages. Press the category key again for the next page; the key shows the page, for example <code>1/3</code>.</p>
+<p><b>Shutter controls.</b> Select a fixture that has framing shutters and press <code>Shutter</code> in the category rail. ML Controls opens with a graphic of the beam and its four blades.</p>
+<ul>
+<li>Tap inside the graphic to push the nearest blade to that depth.</li>
+<li>Tap left or right of a blade's letter (<code>&lt; A &gt;</code>) to turn that blade by 5 %. For B and D, the two halves of the margin beside the blade do the same.</li>
+<li><code>Thrust Home</code> takes all four blades out. <code>Angle Home</code> squares all four.</li>
+<li><code>A&gt;D</code> puts the four Thrusts on one encoder page and the four Angles on the next.</li>
+</ul>
+<p>In a selective Record, the <code>Shutter</code> softkey limits the store to the Shutter category. It is on the softkey page with Intensity, Focus, Color and Beam.</p>
+<p>What the light does with the values is up to the fixture. A fixture with two insertions per blade gets them worked out from Thrust and Angle (see <em>Adding your own fixtures</em> in Part 3). The Eos buttons Pair AC, Pair BD, All, Inverse and Exceed Limits are not in StageDesk yet.</p>
+<div class="note">Theatrical: Extra Lights gives its gobo heads framing shutters in the <em>19ch - Framing Shutters</em> and <em>29ch - Profile 16bit</em> modes; Prism Rot, Animation and Anim Rot are in the 29 channel mode. See <em>Install the Extra Lights fixture pack</em> in Part 3.</div>
 <figure class="small"><img src="../../images/wiki/doc-ml-led.jpg" alt=""><figcaption>An LED fixture: colour blocks only.</figcaption></figure>
 <figure class="small"><img src="../../images/wiki/doc-ml-allnps.jpg" alt=""><figcaption>AllNPs with nothing selected.</figcaption></figure>
 
 <h2>Encoder Mapping (Tab 40)</h2>
-<p>This short reference lists which parameters live on each encoder page, in two columns, <code>Page</code> and <code>Encoders</code>: Intensity has Intensity; Focus has Pan and Tilt; Color has Red, Green and Blue; Shutter has Strobe; Image has Gobo, Gobo Rot and Prism; Form has Zoom, Iris, Edge and Frost. It is the same map ML Controls uses. Nothing on it is tappable. Open it with <code>Tab 40 Enter</code> when you cannot remember where a parameter is.</p>
+<p>This short reference lists which parameters live on each encoder page, in two columns, <code>Page</code> and <code>Encoders</code>: Intensity has Intensity; Focus has Pan and Tilt; Color has Red, Green and Blue; Shutter has Thrust and Angle for A to D, Frame Rot and Strobe; Image has Gobo, Gobo Rot, Prism, Prism Rot, Animation and Anim Rot; Form has Zoom, Iris, Edge and Frost. It is the same map ML Controls uses. Nothing on it is tappable. Open it with <code>Tab 40 Enter</code> when you cannot remember where a parameter is.</p>
 <figure class="small"><img src="../../images/wiki/doc-tab40.jpg" alt=""><figcaption>Encoder Mapping.</figcaption></figure>
 
 <h2>Color Picker (Tab 27)</h2>
