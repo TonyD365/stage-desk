@@ -181,7 +181,7 @@ Setup > Displays 里的 *Pop-up Magic Sheet* 和 *Pop-up Nav Lock* 控制弹出 
 
 ![像 Eos 一样的 Expanded Cue List](../images/wiki/doc-psd-eos.jpg)
 
-**布局:** *Playback Status Display*,采用 Eos 的 *Expanded Cue List* 格式:主播放上的 cue 列表,显示放得下的行数,并跟随当前 cue。顶部:`Cue List n`,中间是 `Tracking` 或 `Cue Only`,右侧是 master 类型(`Proportional`)。第二行表头是分组标题:flag 列上方是 `LTP`(或 `HTP`,即列表的模式),Fw/Hg 到 Rate 上方是 `Analog TX/RX  OSC TX/RX`。列按 Eos 的顺序:Cue | Int Up、Int Down | Focus、Color、Beam | Dur | M、B、A、P、M/V、R | Fw/Hg、Link、Loop、Curve、Rate | Label | Notes。表体是一组深色圆角面板,列之间有竖线。
+**布局:** *Playback Status Display*,采用 Eos 的 *Expanded Cue List* 格式:主播放上的 cue 列表,显示放得下的行数,并跟随当前 cue。顶部:`Cue List n`,中间是 `Tracking` 或 `Cue Only`,右侧是 master 类型(`Proportional`)。第二行表头是分组标题:flag 列上方是 `LTP`(或 `HTP`,即列表的模式),Fw/Hg 到 Rate 上方是 `Analog TX/RX  OSC TX/RX`。列按 Eos 的顺序:Cue | Int Up、Int Down | Focus、Color、Beam | Dur | M、B、A、P、M/V、R | Fw/Hg、Link、Loop、Curve、Rate | Label | Scene | FX | Ext Links(Ext Links:Execute 宏 / cue / 快照、效果覆盖、Show Control 时间)。Notes 在 Ext Links 之后,超出右边缘(Eos 默认也隐藏)。表体是一组深色圆角面板,列之间有竖线。
 
 - **Cue:** 白色大号数字;`>` 表示该 cue 由前一个 cue 的 follow 或 hang 触发。
 - **Int Up、Int Down:** 圆角框。上升和下降时间相同时,一个框横跨两列,只写一个值;不同时每列一个框。`+`:有通道独立时间;`Man`:由 master 推子执行;`TD`:Time Disable。延迟以小字显示在框上方。

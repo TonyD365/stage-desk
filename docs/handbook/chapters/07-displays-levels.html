@@ -66,7 +66,7 @@ Sub 2 Enter
 <p>The PSD is the cue list on the master playback, and monitor 2 shows it from the start. Open it with <code>Tab 2 Enter</code>. It cannot be closed. It shows up to eleven rows and follows the current cue, keeping it in view; the shorter monitor shows fewer and draws a scroll bar.</p>
 <figure><img src="../../images/wiki/doc-psd-eos.jpg" alt=""><figcaption>The expanded cue list on the PSD.</figcaption></figure>
 <h3>Header and columns</h3>
-<p>The PSD draws the cue list as the Eos <em>Expanded Cue List</em>. The header gives the list number, <code>Tracking</code> or <code>Cue Only</code>, and at the right the master fader type (<code>Proportional</code>, <code>Intensity Master</code> or <code>Manual Master</code>). A second header row carries the group titles: <code>LTP</code> (or <code>HTP</code>) over the flag columns and <code>Analog TX/RX  OSC TX/RX</code> over Fw/Hg to Rate. The columns are Cue, Int Up, Int Down, Focus, Color, Beam, Dur, the one-letter flag columns M, B, A, P, M/V and R, then Fw/Hg, Link, Loop, Curve, Rate, Label and Notes, on dark rounded panels with a grid line between columns.</p>
+<p>The PSD draws the cue list as the Eos <em>Expanded Cue List</em>. The header gives the list number, <code>Tracking</code> or <code>Cue Only</code>, and at the right the master fader type (<code>Proportional</code>, <code>Intensity Master</code> or <code>Manual Master</code>). A second header row carries the group titles: <code>LTP</code> (or <code>HTP</code>) over the flag columns and <code>Analog TX/RX  OSC TX/RX</code> over Fw/Hg to Rate. The columns are Cue, Int Up, Int Down, Focus, Color, Beam, Dur, the one-letter flag columns M, B, A, P, M/V and R, then Fw/Hg, Link, Loop, Curve, Rate, Label, Scene, FX and Ext Links (Notes follows past the right edge, hidden by default as on Eos), on dark rounded panels with a grid line between columns.</p>
 <table>
 <tr><th>Column</th><th>What you read</th></tr>
 <tr><td>Cue</td><td>The cue number, large; <code>&gt;</code> marks a cue that the one before it fires by follow or hang.</td></tr>
@@ -79,7 +79,8 @@ Sub 2 Enter
 <tr><td>P, M/V, R</td><td><code>P</code> preheat; <code>L</code> live move, <code>D</code> dark move, <code>+</code> both; R (release) stays empty, as StageDesk removes released data.</td></tr>
 <tr><td>Fw/Hg</td><td><code>F</code> follow or <code>H</code> hang time.</td></tr>
 <tr><td>Link, Loop, Curve, Rate</td><td>Where the cue links, how often it loops, its curve number and rate.</td></tr>
-<tr><td>Label, Notes</td><td>The name and note of the cue.</td></tr>
+<tr><td>Label, Scene, FX</td><td>The name, scene and effects of the cue.</td></tr>
+<tr><td>Ext Links</td><td>Attached actions such as a macro, another cue, a snapshot, effect speed overrides, or the Show Control time.</td></tr>
 </table>
 <p>The current cue has its number in a yellow pill and a lighter band across its row, and turns red while it is fading. Under the list is the Master strip: <code>Master:</code>, <code>List n:</code> and the master level in yellow, and at the right the current cue in yellow next to the cue that comes next. With no cues, the display says <code>No cues. Record Cue 1 Enter</code>.</p>
 <h3>Tapping</h3>

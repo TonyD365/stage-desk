@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **PSD looks like Eos:** the Expanded Cue List (Tab 2) is redrawn after a real Eos: the flags each in their own one-letter column (M, B, A, P, M/V, R) under an `LTP` title, a second header row, two-line Int Up / Int Down headers, one rounded time box across both columns when up and down are equal, Focus / Color / Beam only when the category has its own time, the current cue in a yellow pill on a lighter band, dark rounded panels with grid lines, and the Master strip (list, master level, current and next cue) under the list. The FX and Ext Links columns are gone from the PSD and the Cue List Index.
+- **PSD looks like Eos:** the Expanded Cue List (Tab 2) is redrawn after a real Eos: the flags each in their own one-letter column (M, B, A, P, M/V, R) under an `LTP` title, a second header row, two-line Int Up / Int Down headers, one rounded time box across both columns when up and down are equal, Focus / Color / Beam only when the category has its own time, the current cue in a yellow pill on a lighter band, dark rounded panels with grid lines, and the Master strip (list, master level, current and next cue) under the list. Scene, FX and Ext Links follow Label; Notes is past the right edge, as Eos hides it by default.
 
 ## 2.1.0 (2026-12-15)
 

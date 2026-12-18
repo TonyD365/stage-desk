@@ -962,9 +962,9 @@ final class DisplayRenderer {
             double bottom = (Double) b.data, rowTop = b.s0 - 0.05;
             double[] x = Tabs.cueX();
             rect(0.3, 45.7, bottom - 0.15, b.s1, 0x24232D);
-            int[][] groups = {{1, 5}, {Tabs.CUE_FLAG0, Tabs.CUE_FLAG1}, {Tabs.CUE_FW, Tabs.CUE_LABEL - 1}, {Tabs.CUE_LABEL, Tabs.CUE_LABEL}, {Tabs.CUE_LABEL + 1, Tabs.CUE_W.length - 1}};
+            int[][] groups = {{1, 5}, {Tabs.CUE_FLAG0, Tabs.CUE_FLAG1}, {Tabs.CUE_FW, Tabs.CUE_LABEL - 1}, {Tabs.CUE_LABEL, Tabs.CUE_LABEL}, {Tabs.CUE_LABEL + 1, Tabs.CUE_LABEL + 3}};
             for (int[] g : groups) {
-                rbox(0, x[g[0]] + 0.08, x[g[1] + 1] - 0.08, bottom - 0.05, rowTop, 0.25, 0x14131A);
+                rbox(0, x[g[0]] + 0.08, Math.min(45.6, x[g[1] + 1] - 0.08), bottom - 0.05, rowTop, 0.25, 0x14131A);
                 for (int i = g[0] + 1; i <= g[1]; i++) {
                     if (i < Tabs.CUE_FLAG0 || i > Tabs.CUE_FLAG1) {
                         rl(1, x[i] - 0.03, x[i] + 0.03, bottom - 0.05, rowTop, 0x2E2D3A); // the column's grid line
@@ -975,7 +975,7 @@ final class DisplayRenderer {
                 rl(1, x[i] - 0.04, x[i] + 0.04, bottom - 0.15, b.s1 - 0.6, 0x4A4958); // group dividers, up into the header
             }
             int hc = 0xFFE0E2EA;
-            for (int i = 0; i < Tabs.CUE_HEAD.length; i++) {
+            for (int i = 0; i < Tabs.CUE_HEAD.length && x[i] < Tabs.CUE_EDGE; i++) {
                 String h = Tabs.CUE_HEAD[i];
                 double x0 = x[i], x1 = x[i + 1];
                 if (h.equals("MV")) {
@@ -1065,7 +1065,7 @@ final class DisplayRenderer {
             if (c.delay > 0) {
                 text(time(c.delay), x[1] + 0.3, s - 0.1, 0.34, DIM); // the delay, small
             }
-            for (int i = 3; i < cells.length; i++) {
+            for (int i = 3; i < cells.length && x[i] < Tabs.CUE_EDGE; i++) {
                 int col = color;
                 if (i >= 3 && i <= 6 && manRun) {
                     col = 0xFFFF5050; // the faders are running this cue
@@ -1077,7 +1077,7 @@ final class DisplayRenderer {
                 }
                 double w = x[i + 1] - x[i];
                 if (i >= Tabs.CUE_LABEL) {
-                    text(fit(t, 0.62, w - 0.4), x[i] + 0.2, mid + 0.31, 0.62, col);
+                    text(fit(t, 0.62, Math.min(x[i + 1], 45.6) - x[i] - 0.4), x[i] + 0.2, mid + 0.31, 0.62, col);
                 } else {
                     t = fit(t, 0.62, w - 0.1);
                     textC(t, x[i], x[i + 1], mid + 0.31, 0.62, col);
@@ -2706,6 +2706,7 @@ final class DisplayRenderer {
                 ? (c.linkList == vl || c.linkList < 0 ? "" : c.linkList + "/") + DeskEngine.cueName(c.linkKey) : "*";
         // Man: the master faders run the cue (red while they do), TD: Time Disable, the cue is a cut
         String mt = manRun || c.manualTime ? "Man" : c.timeDis ? "TD" : null;
+        Integer rt = e.rtc.get(k);
         // Focus / Color / Beam: a value only when the category has its own time in the cue (+ = discrete channel times)
         return new String[] {(fired ? ">" : "") + DeskEngine.cueName(k), mt != null ? mt : time(c.up) + (disc[0] ? "+" : ""), mt != null ? mt : time(c.down),
             mt != null ? "" : (c.ftime >= 0 ? time(c.ftime) : "") + (disc[1] ? "+" : ""),
@@ -2715,7 +2716,12 @@ final class DisplayRenderer {
             fM, fB, fA, c.preheat ? "P" : "", e.moveInd(vc, k), "",
             c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "", link,
             c.loop < 0 ? "" : c.loop == 0 ? "Inf" : Integer.toString(c.loop), c.curve < 0 ? "" : Integer.toString(c.curve >= 1000 ? c.curve - 1000 : 901 + c.curve),
-            c.rate == 100 ? "" : c.rate + "%", c.label, c.note};
+            c.rate == 100 ? "" : c.rate + "%", c.label, c.scene, c.fxText(),
+            (c.execMacro >= 0 ? "M" + c.execMacro + " " : "")
+            + (c.execCue >= 0 ? "Q" + (c.execList == vl ? "" : c.execList + "/") + DeskEngine.cueName(c.execCue) + " " : "")
+            + (c.execSnap >= 0 ? "Snap " + c.execSnap + " " : "")
+            + c.fxh.bpm.keySet().stream().map(bk -> bk / 100000L).distinct().map(n -> "E" + n + "* ").collect(java.util.stream.Collectors.joining())
+            + (rt == null ? "" : String.format("%02d:00", (rt / 1000 + 6) % 24)), c.note};
     }
 
     /** Group List [Tab 17] after Eos: blind-blue header, one row per group (number, label, channels in stored or numeric order),
@@ -2849,7 +2855,7 @@ final class DisplayRenderer {
             } else if (idx == nl + 1) {
                 rect(0.3, 45.7, s - LIST_ROW_H, s, 0x161618);
                 double x = 0.4;
-                for (int i = 0; i < Tabs.CUE_HEAD.length; i++) {
+                for (int i = 0; i < Tabs.CUE_HEAD.length && x < Tabs.CUE_EDGE; i++) {
                     text(Tabs.CUE_HEAD[i], x + 0.15, s - 0.3, 0.46, GREY);
                     x += Tabs.CUE_W[i];
                 }
@@ -2864,8 +2870,8 @@ final class DisplayRenderer {
                 }
                 String[] cells = psdCells(e, e.cues, e.list, k, false, false);
                 double x = 0.4;
-                for (int i = 0; i < cells.length; i++) {
-                    text(fit(cells[i].startsWith("_") ? cells[i].substring(1) : cells[i], 0.62, Tabs.CUE_W[i] - 0.2), x + 0.15, s - 0.3, 0.62, isCur ? 0xFFF0B030 : TXT);
+                for (int i = 0; i < cells.length && x < Tabs.CUE_EDGE; i++) {
+                    text(fit(cells[i].startsWith("_") ? cells[i].substring(1) : cells[i], 0.62, Math.min(x + Tabs.CUE_W[i], 45.6) - x - 0.2), x + 0.15, s - 0.3, 0.62, isCur ? 0xFFF0B030 : TXT);
                     x += Tabs.CUE_W[i];
                 }
             }

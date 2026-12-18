@@ -210,7 +210,7 @@ playback, the rows that fit, following the current cue. At the top: `Cue List n`
 the middle, and the master type (`Proportional`) at the right. A second header row has the group titles:
 `LTP` (or `HTP`, the list's mode) over the flag columns and `Analog TX/RX  OSC TX/RX` over Fw/Hg to Rate.
 The columns, in Eos order: Cue | Int Up, Int Down | Focus, Color, Beam | Dur | M, B, A, P, M/V, R | Fw/Hg,
-Link, Loop, Curve, Rate | Label | Notes. The body is a set of dark rounded panels with a grid line between
+Link, Loop, Curve, Rate | Label | Scene | FX | Ext Links (Ext Links: Execute macro / cue / snapshot, effect overrides, the Show Control time). Notes comes after Ext Links, past the right edge (hidden by default on Eos too). The body is a set of dark rounded panels with a grid line between
 columns.
 
 - **Cue:** big white numbers; `>` marks a cue fired by the follow or hang of the cue before.
