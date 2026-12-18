@@ -33,7 +33,7 @@
 
 其他键(例如 `"comment"`)会被忽略。不支持按灯设置 home 值:所有灯都从 StageDesk 自己的 home 值开始。
 
-**Slot 名称**(不区分大小写,空格、`_`、`-` 无所谓):`intensity`(或 `dimmer`)、`pan`、`tilt`、`red`、`green`、`blue`、`zoom`、`gobo`、`gobo rotation`、`prism`、`iris`、`edge`、`frost`、`strobe`(或 `shutter`),以及 `spare`(或 `none`),表示灯有这个通道但控台不驱动,始终输出 0。
+**Slot 名称**(不区分大小写,空格、`_`、`-` 无所谓):`intensity`(或 `dimmer`)、`pan`、`tilt`、`red`、`green`、`blue`、`zoom`、`gobo`、`gobo rotation`、`prism`、`iris`、`edge`、`frost`、`strobe`(或 `shutter`;打开时发 0,数值随速度增大)、`shutter strobe`(0 为关闭的快门:打开时发 255,频闪时发 1-254,对应 1 到 10 Hz,Theatrical: Extra Lights 就是这样读的)、`prism rotation`、`animation`、`animation rotation`、`framing rotation`、`shutter a thrust` 与 `shutter a angle`(以及 `b`、`c`、`d`)、`shutter 1a`、`shutter 1b` 到 `shutter 4a`、`shutter 4b`(用于每片有两个推入通道的灯,遮片从上方起顺时针,`a` 是逆时针一侧的角:两者都是 Thrust,再加、减 Angle),以及 `spare`(或 `none`),表示灯有这个通道但控台不驱动,始终输出 0。
 
 **16 位。** 在承载低字节的通道写 `pan fine`(任何参数加 `fine`)。粗调和细调通道不必相邻。控台会按 16 位输出:粗调为高字节,细调为低字节。只有细调、没有同一参数粗调的通道会当作 `spare`,并写入日志。
 
@@ -102,25 +102,25 @@ StageDesk 本体只自带 Mac VIP(`assets/stagedesk/stagedesk/fixtures/theatrica
 | 模式 | 布局 |
 | --- | --- |
 | 10-Channel Mode | 1 intensity、2 red、3 green、4 blue、5 zoom、6 pan、7 tilt、8-10 spare |
-| 19ch - Framing Shutters | 上面的 10 个,11-18 为遮片 1A 到 4B(spare),19 为遮片旋转(spare) |
+| 19ch - Framing Shutters | 上面的 10 个,11-18 为遮片 `shutter 1a` 到 `shutter 4b`,19 为遮片旋转 |
 | 29ch - Profile 16bit | 见下表 |
 
 29ch 布局逐个通道及映射(**近似的映射已标出**):
 
 | 通道 | Extra Lights | StageDesk |
 | --- | --- | --- |
-| 1 | Shutter / Strobe | Strobe |
+| 1 | Shutter / Strobe(0 关闭,255 打开) | Strobe(`shutter strobe`) |
 | 2、3 | Intensity、Dimmer Fine | Intensity,16 位 |
 | 4-6 | Red、Green、Blue | Red、Green、Blue |
 | 7、8 | Gobo Wheel、Gobo Rotation | Gobo(带命名位置和图片)、Gobo Rot |
 | 9 | Prism | Prism |
-| 10-12 | Prism Rotation、Animation Wheel、Animation Rotation | spare(**StageDesk 没有对应参数**) |
+| 10-12 | Prism Rotation、Animation Wheel、Animation Rotation | Prism Rot、Animation、Anim Rot |
 | 13 | Frost | Frost |
 | 14 | Zoom | Zoom |
 | 15 | Focus(光束锐度) | Edge(**近似**) |
 | 16-19 | Pan、Pan Fine、Tilt、Tilt Fine | Pan、Tilt,均为 16 位 |
 | 20 | Pan/Tilt Speed | spare |
-| 21-29 | Blade 1 A 到 Blade 4 B、Framing Rotation | spare |
+| 21-29 | Blade 1 A 到 Blade 4 B、Framing Rotation | A 到 D 的 Thrust 与 Angle、Frame Rot |
 
 其他模式里,模组的 Focus 通道是光束大小,所以是 **Zoom**;模组不读取的多余 Focus 通道是 spare。包里每盏灯的 gobo 转轮(仅 29ch 模式)来自模组代码:模组选择第 round(DMX / 255 x (位置数 - 1)) 个位置,所以每项占一段 DMX 范围。条目按贴图命名("Gobo 15";模组本身没有名字),图片就是那张贴图,在控台上缩成 16 x 16 黑白,所以只能看出图案的大致形状。
 

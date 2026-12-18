@@ -33,7 +33,7 @@ A file holds one profile (an object), a list of profiles, or `{"profiles": [ ...
 
 Any other key (such as `"comment"`) is ignored. There are no per-fixture home values: every fixture starts from StageDesk's own home values.
 
-**Slot names** (not case sensitive; spaces, `_` and `-` do not matter): `intensity` (or `dimmer`), `pan`, `tilt`, `red`, `green`, `blue`, `zoom`, `gobo`, `gobo rotation`, `prism`, `iris`, `edge`, `frost`, `strobe` (or `shutter`), and `spare` (or `none`) for a channel the fixture has but the desk does not drive; it always sends 0.
+**Slot names** (not case sensitive; spaces, `_` and `-` do not matter): `intensity` (or `dimmer`), `pan`, `tilt`, `red`, `green`, `blue`, `zoom`, `gobo`, `gobo rotation`, `prism`, `iris`, `edge`, `frost`, `strobe` (or `shutter`; sends 0 for open, rising with speed), `shutter strobe` (a shutter that is closed at 0: sends 255 for open and 1-254 for a strobe of 1 to 10 Hz, as Theatrical: Extra Lights reads it), `prism rotation`, `animation`, `animation rotation`, `framing rotation`, `shutter a thrust` and `shutter a angle` (and `b`, `c`, `d`), `shutter 1a`, `shutter 1b` to `shutter 4a`, `shutter 4b` (for fixtures with two insertions per blade, blades clockwise from the top, `a` the counterclockwise corner: both get Thrust, plus and minus Angle), and `spare` (or `none`) for a channel the fixture has but the desk does not drive; it always sends 0.
 
 **16-bit.** Put `pan fine` (any parameter plus `fine`) on the channel that carries the low byte. The coarse and fine channels need not be next to each other. The desk then sends the value as 16 bits: coarse is the high byte, fine the low byte. A fine channel without a coarse channel of the same parameter is treated as `spare` and noted in the log.
 
@@ -102,25 +102,25 @@ The three modes of the nine gobo and beam heads (Profile 3, Pro Spot, Xtreme Spo
 | Mode | Layout |
 | --- | --- |
 | 10-Channel Mode | 1 intensity, 2 red, 3 green, 4 blue, 5 zoom, 6 pan, 7 tilt, 8-10 spare |
-| 19ch - Framing Shutters | the 10 above, 11-18 framing blades 1A to 4B (spare), 19 framing rotation (spare) |
+| 19ch - Framing Shutters | the 10 above, 11-18 framing blades `shutter 1a` to `shutter 4b`, 19 framing rotation |
 | 29ch - Profile 16bit | the table below |
 
 The 29ch layout, slot by slot, and how it is mapped (**approximations are marked**):
 
 | Slots | Extra Lights | StageDesk |
 | --- | --- | --- |
-| 1 | Shutter / Strobe | Strobe |
+| 1 | Shutter / Strobe (0 closed, 255 open) | Strobe (`shutter strobe`) |
 | 2, 3 | Intensity, Dimmer Fine | Intensity, 16-bit |
 | 4-6 | Red, Green, Blue | Red, Green, Blue |
 | 7, 8 | Gobo Wheel, Gobo Rotation | Gobo (with the named positions and pictures), Gobo Rot |
 | 9 | Prism | Prism |
-| 10-12 | Prism Rotation, Animation Wheel, Animation Rotation | spare (**no StageDesk parameter**) |
+| 10-12 | Prism Rotation, Animation Wheel, Animation Rotation | Prism Rot, Animation, Anim Rot |
 | 13 | Frost | Frost |
 | 14 | Zoom | Zoom |
 | 15 | Focus (beam sharpness) | Edge (**approximate**) |
 | 16-19 | Pan, Pan Fine, Tilt, Tilt Fine | Pan, Tilt, both 16-bit |
 | 20 | Pan/Tilt Speed | spare |
-| 21-29 | Blade 1 A to Blade 4 B, Framing Rotation | spare |
+| 21-29 | Blade 1 A to Blade 4 B, Framing Rotation | Thrust and Angle A to D, Frame Rot |
 
 In all other modes the mod's Focus slot is the beam size, so it is **Zoom**; extra Focus slots the mod does not read are spare. In the pack, a light's gobo wheel (29ch mode only) is read from the mod's code: the mod selects position round(DMX / 255 x (positions - 1)), so each entry owns a DMX range. Entries are named after the texture ("Gobo 15"; the mod has no names for them), and the picture is that texture, reduced to 16 x 16 black and white on the desk, so it shows the pattern's shape, not its detail.
 
