@@ -35,6 +35,9 @@ StageDesk 遵循 ETC Eos 的命令语法。如果你会给 Eos 控台编程,在�
 4. 在空词上按 `Backspace` 相当于 `Clear`。`Esc` 结束打字。
 5. 名字由几个词组成的键,就按这几个词输入:`go to cue 5`、`q only`。前面的词会先停在命令行上,等名字打完整再发出,所以打 `go to cue` 时 `go` 不会被当成 `Go` 键;`goto` 照样能用。
 6. `Left` 和 `Right` 在正在输入的词里移动光标(显示为 `|`),`Home` 和 `End` 跳到词首和词尾,`Backspace` 和 `Delete` 删除光标前或后的字母。在空词上按 `Backspace` 会把最后一个等待中的词取回来编辑。
+7. **标签:** 在 `label`(打字输入,或按台面的 `Label` 键)之后,输入的词是标签文字,而不是按键:`sub 1 label Front Wash` 再按 `Enter`,就把 Sub 1 命名为 `Front Wash`。空格、大小写和标点(`- . / ' & ( ) #`)都会保留,输入时命令行显示 `Sub 1 Label Front Wash`。`Left`、`Right`、`Home`、`End`、`Backspace` 和 `Delete` 编辑整段文字。`Enter` 保存并结束命令,不会打开标签键盘。`Esc`(或在没有文字时按 `Backspace`)把 `Label` 从命令行上去掉,旧标签不变。没有文字时按 `Enter` 保留原标签;只输入 `label` 等于 `Label Label`,会清除标签(与 Eos 相同)。所有可命名的对象都适用:Cue、Cue List(`cue 1 / label Main`)、Sub、Group、四种 Palette、Preset、Macro、Effect、Snapshot 和通道,录制命令之后也可以(`record group 6 label Specials`)。标签仍最多 24 个字符。
+
+![在命令行上输入 Sub 1 Label Front Wash](../images/wiki/doc-label-typing.jpg)
 
 不是按键的词会显示 `Error: "thruu" is not a command. Do you mean "Thru"?`,且不会有任何改变。
 

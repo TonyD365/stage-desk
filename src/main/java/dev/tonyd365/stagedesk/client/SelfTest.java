@@ -216,6 +216,7 @@ public final class SelfTest {
             EngineTests6.run();
             EngineTests7.run();
             EngineTests8.run();
+            EngineTests9.run();
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
             if (Boolean.getBoolean("stagedesk.docshots")) {
                 stage = 3;
@@ -517,6 +518,7 @@ public final class SelfTest {
             {"m2-channels", "2", "CLR"},
             {"typing", "2", "CLR"},
             {"type-error", "2", "CLR"},
+            {"label-typing", "2", "CLR"},
             {"macro-edit", "2", "CLR"},
             {"list-props", "2", "CLR"},
             {"home-layout", "0", "CLR"},
@@ -726,6 +728,40 @@ public final class SelfTest {
                                         CommandTyping.charTyped(ch);
                                     }
                                 }
+                            }
+                        });
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("label-typing")) {
+                        // Sub 1 Label Front Wash typed with the keyboard: the label text is on the command line
+                        var en = d.engine;
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.SUBS);
+                        en.tokens.clear();
+                        en.message = "";
+                        en.typeWord("sub");
+                        en.typeWord("1");
+                        var pos = d.getBlockPos();
+                        net.minecraft.client.Minecraft.getInstance().execute(() -> {
+                            var mcc = net.minecraft.client.Minecraft.getInstance();
+                            if (mcc.level != null && mcc.level.getBlockEntity(pos) instanceof DeskBlockEntity cb) {
+                                CommandTyping.start(cb);
+                                for (char ch : "label Front Wsh".toCharArray()) {
+                                    CommandTyping.charTyped(ch);
+                                }
+                                expect("Label typing: words and spaces go into the text " + CommandTyping.word(cb), CommandTyping.labelMode()
+                                        && CommandTyping.word(cb).equals("Front Wsh"));
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT);
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT);
+                                CommandTyping.charTyped('a');
+                                expect("Label typing: Left and insert " + CommandTyping.word(cb), CommandTyping.word(cb).equals("Front Wa|sh"));
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_HOME);
+                                CommandTyping.charTyped('x');
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE);
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE);
+                                CommandTyping.charTyped('F');
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT);
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_END);
+                                expect("Label typing: Home, Backspace, Delete, Right, End " + CommandTyping.word(cb), CommandTyping.word(cb).equals("Front Wash"));
                             }
                         });
                         faceMonitor2(server);

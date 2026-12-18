@@ -4,6 +4,7 @@
 
 ### Fixes
 - **Typing on the command line:** a key name of several words can be typed as its words, `go to cue 5`: `go` waits until the name is complete instead of pressing `Go` and running the next cue. `Left`, `Right`, `Home`, `End` and `Delete` move and edit in the word being typed, in game and on the web mirror.
+- **Labels typed on the command line:** with the computer keyboard, the words after `Label` are the label's text: `Sub 1 Label Front Wash` `Enter` names the sub, keeping spaces, case and punctuation; the editing keys work in the text, `Esc` cancels and leaves the old label, `Enter` with no text keeps it, `label` alone clears it (`Label Label`). The label keyboard no longer opens when typing with the keyboard (the desk's own keys still open it). Every labelled object: Cue, Cue List (new: `Cue 1 / Label`), Sub, Group, palettes, Preset, Macro, Effect, Snapshot, Channel, also after Record. In game and on the web mirror. Saved shows keep their labels.
 
 ## 2.1.0 (2026-12-15)
 

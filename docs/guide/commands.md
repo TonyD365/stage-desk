@@ -36,6 +36,9 @@ You can build the line from your keyboard instead of clicking keys.
 4. `Backspace` on an empty word is `Clear`. `Esc` stops typing.
 5. A key whose name has several words is typed as those words: `go to cue 5`, `q only`. The first words wait on the line until the name is complete, so `go` is not taken as `Go` while you are still typing `go to cue`; `goto` still works.
 6. `Left` and `Right` move the cursor in the word you are typing (shown as `|`), `Home` and `End` jump to its start and end, `Backspace` and `Delete` remove the letter before or after it. `Backspace` on an empty word takes back the last waiting word.
+7. **Labels:** after `label` (typed, or the desk's `Label` key) the words are the label's text, not keys: `sub 1 label Front Wash` and `Enter` names Sub 1 `Front Wash`. Spaces, upper and lower case and punctuation (`- . / ' & ( ) #`) are kept, and the line shows `Sub 1 Label Front Wash` while you type. `Left`, `Right`, `Home`, `End`, `Backspace` and `Delete` edit the whole text. `Enter` stores it and ends the command; no label keyboard opens. `Esc` (or `Backspace` with no text) takes `Label` off the line and leaves the old label. `Enter` with no text keeps the label; the text `label` alone is `Label Label` and clears it (Eos). This works for every labelled object: Cue, Cue List (`cue 1 / label Main`), Sub, Group, the four palettes, Preset, Macro, Effect, Snapshot and Channel, and also after a record command (`record group 6 label Specials`). Labels are cut at 24 characters as before.
+
+![Sub 1 Label Front Wash typed on the command line](../images/wiki/doc-label-typing.jpg)
 
 A word that is not a key shows `Error: "thruu" is not a command. Do you mean "Thru"?` and nothing changes.
 

@@ -17,6 +17,9 @@ import java.util.List;
  * reports that it is not a command. A key whose name has more words ("Go To Cue", "Q Only") is held back while its words
  * come in, so "go" is not taken as [Go] before "to cue" is typed. Left, Right, Home, End and Delete move and edit in the
  * word being typed. Enter also ends the command, Backspace on an empty word is [Clear], Esc stops typing.
+ * <p>After [Label] (typed or pressed) the words are the label's text, not keys: {@code Sub 1 Label Front Wash}. Spaces, case
+ * and punctuation are kept, the editing keys work in the whole text, Enter stores it and ends the command (no label
+ * keyboard opens), Esc takes [Label] back off the line and leaves the old label, Backspace on no text does the same.
  */
 public final class CommandTyping {
 
@@ -29,6 +32,23 @@ public final class CommandTyping {
     private static int cursor;
     /** Words typed so far that start a key name of more words ("go", "go to"), not sent yet. */
     private static final List<String> held = new ArrayList<>();
+    /** Typing a label's text (the line ends with [Label]): {@link #word} holds the text. */
+    private static boolean labelMode;
+    /** The longest label text taken (cue notes are 80, other labels are cut to 24 by the desk). */
+    static final int LABEL_MAX = 80;
+
+    /** True while the words typed are a label's text. */
+    public static boolean labelMode() {
+        checkLabel();
+        return labelMode;
+    }
+
+    /** The line on the desk ends with [Label] (pressed on the desk) and nothing is typed yet: the text starts. */
+    private static void checkLabel() {
+        if (!labelMode && desk != null && word.length() == 0 && held.isEmpty() && desk.engine.labelOnLine()) {
+            labelMode = true;
+        }
+    }
 
     public static boolean active(DeskBlockEntity be) {
         return desk != null && desk == be && !be.isRemoved();
@@ -62,12 +82,22 @@ public final class CommandTyping {
         word.setLength(0);
         cursor = 0;
         held.clear();
+        labelMode = false;
     }
 
     /** A typed character: letters, digits and + - / @ . build the word; a space sends it. */
     public static boolean charTyped(char c) {
         if (!active()) {
             return false;
+        }
+        checkLabel();
+        if (labelMode) {
+            // any printable character, space included, goes into the label text
+            if (c >= ' ' && c != 127 && word.length() < LABEL_MAX) {
+                word.insert(cursor, c);
+                cursor++;
+            }
+            return true;
         }
         if (c == ' ') {
             send(false);
@@ -85,6 +115,43 @@ public final class CommandTyping {
     public static boolean keyPressed(int key) {
         if (!active()) {
             return false;
+        }
+        checkLabel();
+        if (labelMode) {
+            switch (key) {
+                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+                    String text = word.toString();
+                    clear();
+                    sendRaw(text, false, false, true);
+                }
+                case GLFW.GLFW_KEY_ESCAPE -> {
+                    // cancel: [Label] comes off the line, the old label stays
+                    clear();
+                    sendRaw("", false, true);
+                }
+                case GLFW.GLFW_KEY_BACKSPACE -> {
+                    if (cursor > 0) {
+                        word.deleteCharAt(cursor - 1);
+                        cursor--;
+                    } else if (word.length() == 0) {
+                        clear();
+                        sendRaw("", false, true);
+                    }
+                }
+                case GLFW.GLFW_KEY_DELETE -> {
+                    if (cursor < word.length()) {
+                        word.deleteCharAt(cursor);
+                    }
+                }
+                case GLFW.GLFW_KEY_LEFT -> cursor = Math.max(0, cursor - 1);
+                case GLFW.GLFW_KEY_RIGHT -> cursor = Math.min(word.length(), cursor + 1);
+                case GLFW.GLFW_KEY_HOME -> cursor = 0;
+                case GLFW.GLFW_KEY_END -> cursor = word.length();
+                default -> {
+                    return false;
+                }
+            }
+            return true;
         }
         switch (key) {
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> send(true);
@@ -174,13 +241,27 @@ public final class CommandTyping {
     }
 
     private static void sendRaw(String w, boolean enter, boolean clear) {
-        if (Minecraft.getInstance().player == null) {
+        if (enter && "LABEL".equals(DeskEngine.typedKeyOf(w))) {
+            // "... label" and Enter: no text, the label stays (the label keyboard does not open)
+            sendRaw(w, false, false, false);
+            sendRaw("", false, false, true);
+            labelMode = false;
+            return;
+        }
+        sendRaw(w, enter, clear, false);
+        if (!enter && !clear && "LABEL".equals(DeskEngine.typedKeyOf(w))) {
+            labelMode = true; // the next words are the label's text
+        }
+    }
+
+    private static void sendRaw(String w, boolean enter, boolean clear, boolean label) {
+        if (Minecraft.getInstance().player == null || desk == null) {
             return;
         }
         FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         buf.writeBlockPos(desk.getBlockPos());
-        buf.writeUtf(w, 64);
-        buf.writeByte((enter ? 1 : 0) | (clear ? 2 : 0));
+        buf.writeUtf(w, 128);
+        buf.writeByte((enter ? 1 : 0) | (clear ? 2 : 0) | (label ? 4 : 0));
         NetworkManager.sendToServer(StageDesk.TYPE, buf);
     }
 }
