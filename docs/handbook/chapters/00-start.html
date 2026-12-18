@@ -2,24 +2,39 @@
 <p>This chapter takes you from an empty <code>mods</code> folder to a desk that is placed and connected to a DMX network. StageDesk runs on both Fabric and Forge; pick one loader and use the matching files throughout.</p>
 
 <h2>Install the mods</h2>
-<p>StageDesk is a mod for Minecraft 1.20.1. It drives lights through the Theatrical mod, so you need both, plus the libraries they rely on.</p>
+<p>StageDesk is a mod for Minecraft 1.20.1 and 1.19.2. It drives lights through the Theatrical mod, so you need both, plus the libraries they rely on. Pick one Minecraft version and one loader, and use the matching files throughout.</p>
+<table>
+<tr><th>Minecraft</th><th>Loader</th><th>StageDesk jar</th></tr>
+<tr><td>1.20.1</td><td>Fabric</td><td><code>theatrical-stagedesk-fabric-&lt;version&gt;+mc1.20.1.jar</code></td></tr>
+<tr><td>1.20.1</td><td>Forge</td><td><code>theatrical-stagedesk-forge-&lt;version&gt;+mc1.20.1.jar</code></td></tr>
+<tr><td>1.19.2</td><td>Fabric</td><td><code>theatrical-stagedesk-fabric-&lt;version&gt;+mc1.19.2.jar</code></td></tr>
+<tr><td>1.19.2</td><td>Forge</td><td><code>theatrical-stagedesk-forge-&lt;version&gt;+mc1.19.2.jar</code></td></tr>
+</table>
+<p>Besides the StageDesk jar you need these, each built for your Minecraft version and your loader:</p>
 <table>
 <tr><th>You need</th><th>Fabric</th><th>Forge</th></tr>
-<tr><td>Minecraft</td><td>1.20.1</td><td>1.20.1</td></tr>
-<tr><td>Loader</td><td>Fabric Loader 0.15 or newer</td><td>Forge 47 or newer</td></tr>
-<tr><td>Fabric API</td><td>for 1.20.1</td><td>not needed</td></tr>
-<tr><td>Theatrical</td><td>for 1.20.1 (Fabric)</td><td>for 1.20.1 (Forge)</td></tr>
-<tr><td>Architectury API (needed by Theatrical)</td><td>for 1.20.1 (Fabric)</td><td>for 1.20.1 (Forge)</td></tr>
-<tr><td>StageDesk jar</td><td><code>theatrical-stagedesk-fabric-&lt;version&gt;+mc1.20.1.jar</code></td><td><code>theatrical-stagedesk-forge-&lt;version&gt;+mc1.20.1.jar</code></td></tr>
+<tr><td>Loader</td><td>Fabric Loader 0.15 or newer</td><td>Forge 43 or newer (1.19.2), 47 or newer (1.20.1)</td></tr>
+<tr><td>Fabric API</td><td>for your Minecraft version</td><td>not needed</td></tr>
+<tr><td>Theatrical</td><td>for your Minecraft version (Fabric)</td><td>for your Minecraft version (Forge)</td></tr>
+<tr><td>Architectury API (needed by Theatrical)</td><td>for your Minecraft version (Fabric)</td><td>for your Minecraft version (Forge)</td></tr>
 </table>
 <ol>
-<li>Install Fabric Loader or Forge for Minecraft 1.20.1.</li>
-<li>Download the StageDesk jar for your loader from the latest release at <a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest">github.com/TonyD365/theatrical-stagedesk/releases/latest</a>.</li>
-<li>Put it in your <code>mods</code> folder with Theatrical and Architectury API built for the same loader. On Fabric, add Fabric API too.</li>
+<li>Install Fabric Loader or Forge for your Minecraft version.</li>
+<li>Download the StageDesk jar for your loader and version from the latest release at <a href="https://github.com/TonyD365/theatrical-stagedesk/releases/latest">github.com/TonyD365/theatrical-stagedesk/releases/latest</a>.</li>
+<li>Put it in your <code>mods</code> folder with Theatrical and Architectury API built for the same loader and version. On Fabric, add Fabric API too.</li>
 <li>Start the game. The creative inventory now has a tab called <em>Theatrical: StageDesk</em>.</li>
 </ol>
-<div class="warn">A Fabric jar does not load on Forge, and a Forge jar does not load on Fabric. Check that every mod in the folder is the build for your loader.</div>
+<div class="warn">A Fabric jar does not load on Forge, and a Forge jar does not load on Fabric. A <code>+mc1.19.2</code> jar does not load on 1.20.1, or the other way round. Check that every mod in the folder is the build for your loader and version.</div>
 <div class="note">On a server, the server and every player need the same mods. The desk itself runs on the server, so a show keeps playing when nobody is standing at it.</div>
+<h3>Limits on Minecraft 1.19.2</h3>
+<p>Theatrical for 1.19.2 is 1.0.0-alpha.3, an early version of the mod. It has no DMX networks and only one universe. On 1.19.2 this means:</p>
+<ul>
+<li>The desk shows a single network, called <code>Theatrical</code>. There is nothing else to pick in the network dropdown.</li>
+<li>Only universe 1 reaches the fixtures.</li>
+<li>The only fixture that takes DMX is the moving light.</li>
+<li>The desk draws without Sodium's fast vertex path, because Sodium 0.4 for 1.19.2 does not have one.</li>
+</ul>
+<p>Everything else on the desk works as on 1.20.1. Minecraft 1.20.1 has none of these limits.</p>
 
 <h2>Choose and place a desk</h2>
 <p>There are two desks and they run the same software. Pick by the space you have and by how you like to work.</p>
@@ -41,7 +56,7 @@
 <div class="warn">Breaking any part removes the whole desk and the show stored in it. Save to a show file before you move a desk. A first left click on the deck only warns you; a second one within a second breaks it.</div>
 
 <h2>Choose the DMX network</h2>
-<p>The desk sends on one Theatrical DMX network. You pick it on the dropdown at the bottom right of the palm rest.</p>
+<p>On Minecraft 1.19.2 there is only the network <code>Theatrical</code>; see the limits above. The desk sends on one Theatrical DMX network. You pick it on the dropdown at the bottom right of the palm rest.</p>
 <ol>
 <li>Right-click the dark bar that reads <code>DMX: none</code>. The list opens upward and the message says <code>Pick a DMX network</code>.</li>
 <li>Right-click the network your fixtures use. The message reads <code>Output network: name</code> and the bar shows it in orange.</li>
