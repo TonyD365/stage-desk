@@ -83,7 +83,7 @@ public final class SelfTest {
         if (stage == 1) {
             stage = 2;
             tick = 0;
-            server.execute(() -> build(server.overworld()));
+            server.execute(() -> { build(server.overworld()); extraLights(server.overworld()); });
         } else if (stage == 2 && tick == 20) {
             server.execute(() -> step1(server.overworld()));
         } else if (stage == 2 && tick == 30) {
@@ -216,6 +216,7 @@ public final class SelfTest {
             EngineTests6.run();
             EngineTests7.run();
             EngineTests8.run();
+            EngineTests9.run();
             log(FAILS.isEmpty() ? "PASS" : "FAIL {}", FAILS);
             if (Boolean.getBoolean("stagedesk.docshots")) {
                 stage = 3;
@@ -517,6 +518,7 @@ public final class SelfTest {
             {"m2-channels", "2", "CLR"},
             {"typing", "2", "CLR"},
             {"type-error", "2", "CLR"},
+            {"label-typing", "2", "CLR"},
             {"macro-edit", "2", "CLR"},
             {"list-props", "2", "CLR"},
             {"home-layout", "0", "CLR"},
@@ -744,6 +746,40 @@ public final class SelfTest {
                                         CommandTyping.charTyped(ch);
                                     }
                                 }
+                            }
+                        });
+                        faceMonitor2(server);
+                    }
+                    if (c[0].equals("label-typing")) {
+                        // Sub 1 Label Front Wash typed with the keyboard: the label text is on the command line
+                        var en = d.engine;
+                        en.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.SUBS);
+                        en.tokens.clear();
+                        en.message = "";
+                        en.typeWord("sub");
+                        en.typeWord("1");
+                        var pos = d.getBlockPos();
+                        net.minecraft.client.Minecraft.getInstance().execute(() -> {
+                            var mcc = net.minecraft.client.Minecraft.getInstance();
+                            if (mcc.level != null && mcc.level.getBlockEntity(pos) instanceof DeskBlockEntity cb) {
+                                CommandTyping.start(cb);
+                                for (char ch : "label Front Wsh".toCharArray()) {
+                                    CommandTyping.charTyped(ch);
+                                }
+                                expect("Label typing: words and spaces go into the text " + CommandTyping.word(cb), CommandTyping.labelMode()
+                                        && CommandTyping.word(cb).equals("Front Wsh"));
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT);
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT);
+                                CommandTyping.charTyped('a');
+                                expect("Label typing: Left and insert " + CommandTyping.word(cb), CommandTyping.word(cb).equals("Front Wa|sh"));
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_HOME);
+                                CommandTyping.charTyped('x');
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE);
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE);
+                                CommandTyping.charTyped('F');
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT);
+                                CommandTyping.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_END);
+                                expect("Label typing: Home, Backspace, Delete, Right, End " + CommandTyping.word(cb), CommandTyping.word(cb).equals("Front Wash"));
                             }
                         });
                         faceMonitor2(server);
@@ -1146,6 +1182,59 @@ public final class SelfTest {
         empty.serverTick();
         log("desk with no fixtures on its universe ticked: ok");
         keys(d, "CHAN 1 AT FULL ENTER");
+    }
+
+    /**
+     * With Theatrical: Extra Lights loaded (-Pextralights=true): a real Iris 700 in its 29ch mode, fed the desk's DMX of the
+     * pack's profile, must light. Skipped without the mod.
+     */
+    private static void extraLights(ServerLevel level) {
+        var id = new ResourceLocation("theatricalextralights", "iris_700_gobo");
+        java.nio.file.Path dir = java.nio.file.Path.of("../../fixture-packs/theatrical-extra-lights");
+        if (!BuiltInRegistries.BLOCK.containsKey(id) || !java.nio.file.Files.isDirectory(dir)) {
+            log("selftest: Extra Lights block test skipped (mod not loaded)");
+            return;
+        }
+        var saved = dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY;
+        BlockPos at = new BlockPos(-4, 80, 6);
+        try {
+            var found = new dev.tonyd365.stagedesk.desk.FixtureProfiles.Found();
+            dev.tonyd365.stagedesk.desk.FixtureProfiles.addPack(dir, found);
+            var ft = dev.tonyd365.stagedesk.desk.FixtureProfiles.build(found.sources).profiles().stream()
+                    .filter(p -> p.model().equals("Iris 700 Spot (Gobos)") && p.mode().startsWith("29ch")).findFirst().orElseThrow();
+            dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY = java.util.List.of(dev.tonyd365.stagedesk.desk.DeskEngine.BUILTIN.get(0), ft);
+            level.setBlock(at, BuiltInRegistries.BLOCK.get(id).defaultBlockState(), 3);
+            var be = (BaseDMXConsumerLightBlockEntity) level.getBlockEntity(at);
+            be.getClass().getMethod("setActivePersonality", int.class).invoke(be, 2);
+            be.setChannelStartPoint(dev.tonyd365.stagedesk.compat.Dmx.startFor(1));
+            var e = new dev.tonyd365.stagedesk.desk.DeskEngine();
+            e.type[0] = 1;
+            e.patch[0] = 1;
+            for (String k : new String[] {"1", "AT", "6", "4", "ENTER"}) {
+                e.key(k);
+            }
+            e.selection = new int[] {0};
+            e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.RED, 100);
+            e.tick();
+            byte[] d = e.dmxAll();
+            var light = be.getClass().getMethod("getIntensity");
+            be.consume(d);
+            float open = ((Number) light.invoke(be)).floatValue();
+            expect("XL1 Iris 700 29ch lights at Intens 64 % with Strobe home: " + open + " (shutter " + (d[0] & 255) + ")", open > 100);
+            byte[] shut = d.clone();
+            shut[0] = 0;
+            be.consume(shut);
+            expect("XL2 the same with shutter DMX 0 is dark (what was sent before)", ((Number) light.invoke(be)).floatValue() == 0);
+            e.setParam(dev.tonyd365.stagedesk.desk.DeskEngine.STROBE, 50);
+            e.tick();
+            int v = e.dmxAll()[0] & 255;
+            expect("XL3 Strobe 50 is a strobe value for the mod: " + v, v > 0 && v < 255);
+        } catch (ReflectiveOperationException x) {
+            expect("XL0 the Extra Lights block takes the test: " + x, false);
+        } finally {
+            dev.tonyd365.stagedesk.desk.DeskEngine.LIBRARY = saved;
+            level.removeBlock(at, false);
+        }
     }
 
     private static void step1(ServerLevel level) {

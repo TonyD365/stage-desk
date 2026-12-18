@@ -643,7 +643,8 @@ final class DisplayRenderer {
         }
         // Focus, Color, Beam rows: palette reference, the value when the category agrees, "+" when its parameters differ
         int[][] cats = {{DeskEngine.PAN, DeskEngine.TILT}, {DeskEngine.RED, DeskEngine.GREEN, DeskEngine.BLUE},
-            {DeskEngine.FOCUS, DeskEngine.GOBO, DeskEngine.IRIS, DeskEngine.EDGE, DeskEngine.FROST, DeskEngine.STROBE, DeskEngine.GOBOROT, DeskEngine.PRISM}};
+            {DeskEngine.FOCUS, DeskEngine.GOBO, DeskEngine.IRIS, DeskEngine.EDGE, DeskEngine.FROST, DeskEngine.STROBE, DeskEngine.GOBOROT, DeskEngine.PRISM, DeskEngine.PRISMROT, DeskEngine.ANIM, DeskEngine.ANIMROT, DeskEngine.THRUST_A, DeskEngine.ANGLE_A,
+                DeskEngine.THRUST_B, DeskEngine.ANGLE_B, DeskEngine.THRUST_C, DeskEngine.ANGLE_C, DeskEngine.THRUST_D, DeskEngine.ANGLE_D, DeskEngine.FRAMEROT}};
         for (int k = 0; k < 3; k++) {
             String v = null;
             int color = C_DEFAULT, ref = -2;
@@ -1764,7 +1765,7 @@ final class DisplayRenderer {
             String mode = e.patchMode ? "Patch Channel: " : e.groupMode ? (e.groupEdit > 0 ? "BLIND: Group " + e.groupEdit + "  " : "BLIND: ") : e.blind ? "BLIND: " : "LIVE: ";
             text(mode, 0.4, CMD_S1 + o - 0.3, 0.75, blueCmd ? 0xFF4AA8FF : ORANGE);
             String typed = CommandTyping.word(curBe);
-            text(e.commandLine() + (typed.isEmpty() ? "" : (e.commandLine().isEmpty() ? "" : " ") + typed) + "_", 0.4 + PanelDraw.width(mode, 0.75),
+            text(e.commandLine() + (typed.isEmpty() ? "" : (e.commandLine().isEmpty() ? "" : " ") + typed) + (typed.contains("|") ? "" : "_"), 0.4 + PanelDraw.width(mode, 0.75),
                     CMD_S1 + o - 0.3, 0.75, blueCmd ? TXT : ORANGE);
             if (!e.message.isEmpty()) {
                 String msg = fit(e.message, 0.55, 20);
@@ -1796,6 +1797,9 @@ final class DisplayRenderer {
             boolean on = i == e.encPage;
             frame(b.x0 + 0.1, b.x1 - 0.1, b.s0 + 0.05, b.s1 - 0.05, on ? 0xF0A030 : 0x3A3B3E, on ? 0x3A2810 : 0x141518);
             textC(DeskEngine.ENC_PAGES[i], b.x0, b.x1, b.s1 - 0.4, 0.45, on ? ORANGE : TXT);
+            if (on && e.encPageCount() > 1) {
+                textC((Math.min(e.encSub, e.encPageCount() - 1) + 1) + "/" + e.encPageCount(), b.x0, b.x1, b.s0 + 0.42, 0.28, ORANGE);
+            }
         });
         PAINTERS.put("ciaTile", (e, b) -> {
             int i = (Integer) b.data;
@@ -2353,12 +2357,51 @@ final class DisplayRenderer {
     }
 
     /** A block's tool: Pan/Tilt grid (with Home and Flip), color picker, gobo select. */
+    /** The Eos shutter controls: the aperture with the four blades as they are, their letters, and the buttons below. */
+    private static void shutterGraphic(DeskEngine e, DeskLayout.MlCell c, int ch0) {
+        double x0 = c.x0() + 0.2, x1 = c.x1() - 0.2, lo = c.s0() + 0.2, hi = c.s1() - ML_TITLE, g0 = lo + (hi - lo) * DeskLayout.SHUT_BTN;
+        double m = DeskLayout.SHUT_MARGIN, w = x1 - x0, h = hi - g0;
+        double ax0 = x0 + w * m, ax1 = x1 - w * m, a0 = g0 + h * m, a1 = hi - h * m;
+        rl(1, ax0, ax1, a0, a1, 0xC9C2A6);
+        int n = 24;
+        for (int b = 0; b < 4 && ch0 >= 0; b++) {
+            float t = e.paramOut(ch0, DeskEngine.THRUST_A + 2 * b), tilt = e.paramOut(ch0, DeskEngine.ANGLE_A + 2 * b) - 50;
+            double ia = Math.max(0, Math.min(100, t + tilt)) / 100, ib = Math.max(0, Math.min(100, t - tilt)) / 100;
+            for (int i = 0; i < n; i++) {
+                double f = (i + 0.5) / n, depth = ia + (ib - ia) * f, p = (double) i / n, q = (double) (i + 1) / n, aw = ax1 - ax0, ah = a1 - a0;
+                if (depth <= 0.001) {
+                    continue;
+                }
+                // corner a is the counterclockwise end of the edge
+                switch (b) {
+                    case 0 -> rl(2, ax0 + aw * p, ax0 + aw * q, a1 - ah * depth, a1, 0x3A3B3E);
+                    case 1 -> rl(2, ax1 - aw * depth, ax1, a1 - ah * q, a1 - ah * p, 0x3A3B3E);
+                    case 2 -> rl(2, ax1 - aw * q, ax1 - aw * p, a0, a0 + ah * depth, 0x3A3B3E);
+                    default -> rl(2, ax0, ax0 + aw * depth, a0 + ah * p, a0 + ah * q, 0x3A3B3E);
+                }
+            }
+        }
+        double mx = (x0 + x1) / 2, my = (g0 + hi) / 2, ts = 0.38;
+        textC("<  A  >", x0, x1, hi - 0.05, ts, ORANGE);
+        textC("<  C  >", x0, x1, g0 + ts + 0.05, ts, ORANGE);
+        textC("B", x1 - w * m, x1, my + ts / 2, ts, ORANGE);
+        textC("D", x0, x0 + w * m, my + ts / 2, ts, ORANGE);
+        double third = w / 3;
+        String[] bl = {"Thrust Home", "Angle Home", "A>D"};
+        for (int k = 0; k < 3; k++) {
+            boolean on = k == 2 && e.shutterAD;
+            frame(x0 + k * third + 0.04, x0 + (k + 1) * third - 0.04, lo, g0 - 0.06, 0x55575C, on ? 0x3A2A10 : 0x232427);
+            textC(bl[k], x0 + k * third, x0 + (k + 1) * third, (lo + g0) / 2 + 0.14, 0.26, on ? ORANGE : TXT);
+        }
+    }
+
     private static void mlTool(DeskEngine e, DeskLayout.MlCell c, int ch0, int[] sel) {
         frame(c.x0(), c.x1(), c.s0(), c.s1(), 0x3A3B3E, 0x0E0E10);
-        String[] name = {"", "Pan/Tilt", "Color Picker", "", "Gobo Select", ""};
+        String[] name = {"", "Pan/Tilt", "Color Picker", "Shutters", "Gobo Select", ""};
         textC(name[c.page()], c.x0(), c.x1(), c.s1() - 0.12, 0.45, GREY);
         double ix0 = c.x0() + 0.2, ix1 = c.x1() - 0.2, b0 = c.s0() + 0.2 + (c.page() == 1 ? ML_BTN : 0), b1 = c.s1() - ML_TITLE;
         switch (c.page()) {
+            case 3 -> shutterGraphic(e, c, ch0);
             case 1 -> {
                 rl(1, ix0, ix1, b0, b1, 0x050506);
                 double mx = (ix0 + ix1) / 2, my = (b0 + b1) / 2;
@@ -2851,7 +2894,7 @@ final class DisplayRenderer {
                     text(fit(row[i], 0.7, wMax), col[i], s - 0.3, 0.7, listNo == e.list && i == 0 ? ORANGE : TXT);
                 }
             } else if (idx == nl) {
-                text("Cues of list " + e.list, col[0], s - 0.3, 0.6, ORANGE);
+                text("Cues of list " + e.list + (e.labels.containsKey("LIST " + e.list) ? "  " + e.labels.get("LIST " + e.list) : ""), col[0], s - 0.3, 0.6, ORANGE);
             } else if (idx == nl + 1) {
                 rect(0.3, 45.7, s - LIST_ROW_H, s, 0x161618);
                 double x = 0.4;

@@ -40,13 +40,46 @@ public final class DeskEngine {
      * Named as on Eos: Focus is pan/tilt, so the beam size is Zoom ({@link #FOCUS} keeps its old index and
      * is the slot Theatrical calls Focus). Shutter: Strobe; Image: Gobo, Gobo Rotate, Prism; Form: Zoom, Iris, Edge, Frost.
      */
-    public static final String[] PARAMS = {"Pan", "Tilt", "Red", "Green", "Blue", "Zoom", "Gobo", "Iris", "Edge", "Frost", "Strobe", "Gobo Rot", "Prism"};
+    public static final String[] PARAMS = {"Pan", "Tilt", "Red", "Green", "Blue", "Zoom", "Gobo", "Iris", "Edge", "Frost", "Strobe", "Gobo Rot", "Prism",
+        "Prism Rot", "Animation", "Anim Rot", "Thrust A", "Angle A", "Thrust B", "Angle B", "Thrust C", "Angle C", "Thrust D", "Angle D", "Frame Rot"};
     public static final int NP = PARAMS.length, PAN = 0, TILT = 1, RED = 2, GREEN = 3, BLUE = 4, FOCUS = 5, GOBO = 6,
-            IRIS = 7, EDGE = 8, FROST = 9, STROBE = 10, GOBOROT = 11, PRISM = 12;
+            IRIS = 7, EDGE = 8, FROST = 9, STROBE = 10, GOBOROT = 11, PRISM = 12,
+            // added later, appended: shows store parameters by index
+            PRISMROT = 13, ANIM = 14, ANIMROT = 15, THRUST_A = 16, ANGLE_A = 17, THRUST_B = 18, ANGLE_B = 19,
+            THRUST_C = 20, ANGLE_C = 21, THRUST_D = 22, ANGLE_D = 23, FRAMEROT = 24;
+    /**
+     * Pushrod framing shutters (Eos frame a1, b1 ... a4, b4: blades clockwise from the top, a the counterclockwise corner).
+     * The desk holds each blade as Eos Thrust and Angle; a fixture with two insertions per blade gets them worked out on output.
+     * Slot code of insertion i (0 = 1a, 1 = 1b, ... 7 = 4b): PUSHROD - i.
+     */
+    public static final int PUSHROD = -50;
+    public static boolean isPushrod(int slot) {
+        return slot <= PUSHROD && slot > PUSHROD - 8;
+    }
+    /**
+     * Strobe on a channel that is a mechanical shutter as Theatrical: Extra Lights reads it: DMX 0 closed, 255 open, 1-254 a
+     * strobe of 0.5 to 10 Hz. The desk's Strobe stays as it is (0 = open, 1-100 = slow to fast); only the DMX differs.
+     */
+    public static final int SHUTTER_STROBE = -60;
+
+    /** The DMX value of a {@link #SHUTTER_STROBE} channel for the desk's Strobe (0-100): the desk's 1-100 is 1 to 10 Hz. */
+    public static int shutterStrobeDmx(float strobe) {
+        if (strobe < 0.5F) {
+            return 255;
+        }
+        double hz = 1 + (Math.min(100F, Math.max(1F, strobe)) - 1) * 9 / 99;
+        return (int) Math.max(1, Math.min(254, Math.round(1 + (hz - 0.5) / 9.5 * 253)));
+    }
+
+    /** Framing shutter parameters: the four blades and the framing assembly's rotation. */
+    public static boolean isFraming(int q) {
+        return q >= THRUST_A && q <= FRAMEROT;
+    }
     /** Shows saved before 1.6.0 held 7 parameters per channel. */
     static final int OLD_NP = 7;
     /** Iris 100 = open, Strobe 0 = shutter open, Gobo Rot 50 = stopped. */
-    public static final int[] HOME = {50, 50, 100, 100, 100, 50, 0, 100, 50, 0, 0, 50, 0};
+    public static final int[] HOME = {50, 50, 100, 100, 100, 50, 0, 100, 50, 0, 0, 50, 0,
+        0, 0, 0, 0, 50, 0, 50, 0, 50, 0, 50, 50};
     /** A DMX slot that carries intensity rather than a parameter. */
     public static final int INT = -1;
     /** A DMX slot the fixture has but the desk does not drive (always 0). */
@@ -60,12 +93,16 @@ public final class DeskEngine {
     }
     /** The parameter a slot carries (INT, 0..NP-1) or SPARE: the fine byte of a parameter belongs to that parameter. */
     public static int paramOf(int slot) {
-        return isFine(slot) ? -100 - slot : slot;
+        return isFine(slot) ? -100 - slot : slot == SHUTTER_STROBE ? STROBE : isPushrod(slot) ? THRUST_A + (PUSHROD - slot) / 2 * 2 : slot;
     }
     /** Display name of a slot: "Intensity", "Spare", a parameter, or "Pan Fine". */
     public static String slotName(int slot) {
         if (slot == SPARE) {
             return "Spare";
+        }
+        if (isPushrod(slot)) {
+            int i = PUSHROD - slot;
+            return "Frame " + "ab".charAt(i % 2) + (i / 2 + 1);
         }
         int q = paramOf(slot);
         return (q == INT ? "Intensity" : q == FOCUS ? "Zoom" : PARAMS[q]) + (isFine(slot) ? " Fine" : "");
@@ -140,7 +177,7 @@ public final class DeskEngine {
 
         public boolean has(int param) {
             for (int x : slots) {
-                if (x == param) {
+                if (x == param || x == SHUTTER_STROBE && param == STROBE || isPushrod(x) && (paramOf(x) == param || paramOf(x) + 1 == param)) {
                     return true;
                 }
             }
@@ -279,7 +316,25 @@ public final class DeskEngine {
 
     /** Encoder pages and the parameters on each (INT = intensity). */
     public static final String[] ENC_PAGES = {"Intensity", "Focus", "Color", "Shutter", "Image", "Form"};
-    public static final int[][] ENC_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {STROBE}, {GOBO, GOBOROT, PRISM}, {FOCUS, IRIS, EDGE, FROST}};
+    public static final int[][] ENC_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {THRUST_A, ANGLE_A, THRUST_B, ANGLE_B, THRUST_C, ANGLE_C, THRUST_D, ANGLE_D, FRAMEROT, STROBE},
+        {GOBO, GOBOROT, PRISM, PRISMROT, ANIM, ANIMROT}, {FOCUS, IRIS, EDGE, FROST}};
+    /** Encoders in the CIA. A category with more parameters is paged by pressing its key again, as Eos. */
+    public static final int ENCODERS = 4;
+    /** The page within the encoder category. */
+    public int encSub;
+    /** Eos {A>D}: the shutter encoders show every Thrust on one page and every Angle on the next. */
+    public boolean shutterAD;
+
+    /** An encoder category key: opens the category, or turns to its next page when it is open already. */
+    public void encKey(int page) {
+        encSub = page == encPage ? (encSub + 1) % encPageCount() : 0;
+        encPage = page;
+        if (page == 3 && selection.length > 0 && hasParam(selection[0], THRUST_A)) {
+            // Eos: [Shutter] shows the shutter controls when a fixture with framing shutters is selected
+            mlStart = 3;
+            displays.open(0, Displays.MLCTRL);
+        }
+    }
 
     static int[] newMinus(int n) {
         int[] a = new int[n];
@@ -523,8 +578,8 @@ public final class DeskEngine {
     /** Palette kinds (and presets) and the parameters each stores; INT = intensity. */
     public static final String[] PAL_KINDS = {"IP", "FP", "CP", "BP", "PRESET"};
     public static final String[] PAL_NAMES = {"Intensity Palette", "Focus Palette", "Color Palette", "Beam Palette", "Preset"};
-    static final int[][] PAL_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {FOCUS, GOBO, IRIS, EDGE, FROST, STROBE, GOBOROT, PRISM},
-        {INT, PAN, TILT, RED, GREEN, BLUE, FOCUS, GOBO, IRIS, EDGE, FROST, STROBE, GOBOROT, PRISM}};
+    static final int[][] PAL_PARAMS = {{INT}, {PAN, TILT}, {RED, GREEN, BLUE}, {FOCUS, GOBO, IRIS, EDGE, FROST, STROBE, GOBOROT, PRISM, PRISMROT, ANIM, ANIMROT, THRUST_A, ANGLE_A, THRUST_B, ANGLE_B, THRUST_C, ANGLE_C, THRUST_D, ANGLE_D, FRAMEROT},
+        {INT, PAN, TILT, RED, GREEN, BLUE, FOCUS, GOBO, IRIS, EDGE, FROST, STROBE, GOBOROT, PRISM, PRISMROT, ANIM, ANIMROT, THRUST_A, ANGLE_A, THRUST_B, ANGLE_B, THRUST_C, ANGLE_C, THRUST_D, ANGLE_D, FRAMEROT}};
     /** Palettes by kind and number: values [channel * (NP + 1) + 1 + param] (slot 0 = intensity), -1 = not stored. */
     public final java.util.Map<String, TreeMap<Integer, int[]>> palettes = new java.util.LinkedHashMap<>();
 
@@ -1818,6 +1873,11 @@ public final class DeskEngine {
                 case "CATFOCUS" -> m = catMask(0);
                 case "CATCOLOR" -> m = catMask(1);
                 case "CATBEAM" -> m = catMask(2);
+                case "CATSHUTTER" -> {
+                    for (int q : ENC_PARAMS[3]) {
+                        m |= bitOf(q);
+                    }
+                }
                 case "IP" -> m = bare ? 1 : 0;
                 case "FP" -> m = bare ? catMask(0) : 0;
                 case "CP" -> m = bare ? catMask(1) : 0;
@@ -3113,6 +3173,117 @@ public final class DeskEngine {
         return wordKeys;
     }
 
+    /** Key names of two or more words ("Go To Cue", "Q Only"), as lists of lower-case words. */
+    private static java.util.List<String[]> phrases;
+
+    private static java.util.List<String[]> phrases() {
+        if (phrases == null) {
+            java.util.Set<String> keys = new java.util.HashSet<>(DeskLayout.WORKING);
+            for (DeskLayout.Key k : DeskLayout.KEYS) {
+                keys.add(k.key());
+            }
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            java.util.List<String[]> l = new java.util.ArrayList<>();
+            for (String k : keys) {
+                for (String name : new String[] {label(k), DeskLayout.keyLabel(k)}) {
+                    if (name == null) {
+                        continue;
+                    }
+                    String[] ws = name.toLowerCase(java.util.Locale.ROOT).trim().split("[\\s\n]+");
+                    if (ws.length > 1 && seen.add(String.join(" ", ws))) {
+                        l.add(ws);
+                    }
+                }
+            }
+            phrases = l;
+        }
+        return phrases;
+    }
+
+    /** True when these typed words are the start (not the whole) of a key name of more words: "go", "go to" for
+     * "Go To Cue". The keyboard holds them back until the name is complete. */
+    public static boolean typedPhraseStart(java.util.List<String> words) {
+        for (String[] p : phrases()) {
+            if (p.length > words.size()) {
+                boolean ok = true;
+                for (int i = 0; i < words.size() && ok; i++) {
+                    ok = p[i].equals(words.get(i).toLowerCase(java.util.Locale.ROOT));
+                }
+                if (ok) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** True when the typed text (words joined) names a key. */
+    public static boolean typedKey(String w) {
+        return wordKeys().containsKey(norm(w));
+    }
+
+    /** The key a typed word presses ("label" -> "LABEL"), or null. */
+    public static String typedKeyOf(String w) {
+        return wordKeys().get(norm(w));
+    }
+
+    /** The command line ends with [Label]: words typed with the keyboard now are the label's text. */
+    public boolean labelOnLine() {
+        return !tokens.isEmpty() && tokens.get(tokens.size() - 1).equals("LABEL");
+    }
+
+    /**
+     * Keyboard typing after [Label] (the label is typed on the command line, {@code Sub 1 Label Front Wash}): Enter ends the
+     * command with that text as the label, without the label keyboard. Empty text keeps the label (Eos shows the old label
+     * for editing); the text "label" alone is [Label] [Label] and clears it (Eos). A record command still records.
+     */
+    public void typedLabel(String text) {
+        if (!labelOnLine()) {
+            message = "Error: no Label on the command line";
+            return;
+        }
+        text = text.strip();
+        boolean clear = text.equalsIgnoreCase("label");
+        String prev = message;
+        message = "";
+        List<String> line = new ArrayList<>(tokens);
+        int r = Math.max(line.indexOf("REC"), line.indexOf("RECONLY"));
+        if (r >= 0) {
+            // a record command: record without [Label], then name what was recorded
+            tokens.remove(tokens.size() - 1);
+            key("ENTER");
+            if (labelTarget.isEmpty() && !message.startsWith("Error")) {
+                String rec = message;
+                try {
+                    startLabel(line.subList(r + 1, line.size() - 1));
+                } catch (IllegalArgumentException x) {
+                    labelTarget = "";
+                }
+                message = rec;
+            }
+        } else {
+            key("ENTER");
+        }
+        if (!labelTarget.isEmpty()) {
+            if (text.isEmpty()) {
+                labelTarget = "";
+                message = message.startsWith("Recorded") ? message : "Label unchanged";
+            } else {
+                String rec = message.startsWith("Recorded") ? message : null;
+                int max = labelTarget.startsWith("CUENOTE") ? 80 : 24;
+                labelBuf = clear ? "" : text.length() > max ? text.substring(0, max) : text;
+                labelKey("ENTER");
+                if (rec != null) {
+                    message = rec + (clear ? ", label cleared" : ": " + labelBuf);
+                } else if (clear) {
+                    message = "Label cleared";
+                }
+            }
+        } else if (message.isEmpty()) {
+            message = prev;
+        }
+    }
+
     /** A word typed with the keyboard: a number goes in digit by digit, a key's name presses that key; anything else is an
      * error (nothing changes). True when it was taken. */
     public boolean typeWord(String w) {
@@ -3242,6 +3413,7 @@ public final class DeskEngine {
         java.util.Map.entry("CATINT", new String[] {"Intensity: a category for a selective store.", "1 Thru 5 Intensity Record Cue 4 Enter"}),
         java.util.Map.entry("CATFOCUS", new String[] {"Focus: a category for a selective store.", "1 Thru 5 Focus Color Record Cue 4 Enter"}),
         java.util.Map.entry("CATCOLOR", new String[] {"Color: a category for a selective store, or - Color Record leaves it out.", "- Color Record Cue 4 Enter"}),
+        java.util.Map.entry("CATSHUTTER", new String[] {"Shutter: the framing shutters and strobe, a category for a selective store.", "1 Thru 5 Shutter Record Cue 4 Enter"}),
         java.util.Map.entry("CATBEAM", new String[] {"Beam: a category for a selective store.", "1 Thru 5 Beam Record Cue 4 Enter"}),
         java.util.Map.entry("NOTEKEY", new String[] {"Shift & Label: the note of the selected cue (or of the cue on the line).", "Shift Label"}),
         java.util.Map.entry("CUTGO", new String[] {"Shift & Go: the next cue runs in no time.", "Shift Go"}),
@@ -3435,6 +3607,9 @@ public final class DeskEngine {
             case "LIST" -> {
                 int n = Integer.parseInt(k[1]);
                 l.add("Cue list " + n + ": " + (lists.containsKey(n) ? lists.get(n).size() + " cues" : "empty"));
+                if (labels.containsKey("LIST " + n)) {
+                    l.add("Label: " + labels.get("LIST " + n));
+                }
                 Playback pb = n == list ? null : playbackOf(n);
                 l.add("Playback: " + (n == list ? "Master" : pb == null ? "none" : pb.slot >= 0 ? "Fader " + (pb.slot + 1) : "Background"));
                 l.add("Priority: " + priority(n) + "   (a higher priority owns a channel whatever the order)");
@@ -6272,7 +6447,7 @@ public final class DeskEngine {
             }
             if (sel && !held && q != PAN && q != TILT && q != FOCUS && q != STROBE) {
                 // Eos default highlight: intensity full, colour and image at home, focus / shutter / form unchanged
-                if (q == RED || q == GREEN || q == BLUE || q == GOBO || q == GOBOROT || q == PRISM) {
+                if (q == RED || q == GREEN || q == BLUE || q == GOBO || q == GOBOROT || q == PRISM || q == PRISMROT || q == ANIM || q == ANIMROT) {
                     return HOME[q];
                 }
             }
@@ -6370,7 +6545,11 @@ public final class DeskEngine {
             }
             int q0 = paramOf(sk);
             float pct;
-            if (q0 == INT) {
+            if (isPushrod(sk)) {
+                // Thrust pushes both corners in, Angle pushes one in further than the other
+                float tilt = paramLive(ch, q0 + 1) - 50;
+                pct = Math.max(0F, Math.min(100F, paramLive(ch, q0) + ((PUSHROD - sk) % 2 == 0 ? tilt : -tilt)));
+            } else if (q0 == INT) {
                 pct = lvl;
             } else if (!ft.has(INT) && category(q0) == 1) {
                 // no dimmer channel: the colour is scaled by the channel's intensity (virtual intensity)
@@ -6390,7 +6569,9 @@ public final class DeskEngine {
                 pct = pv;
             }
             int v;
-            if (isFine(sk)) {
+            if (sk == SHUTTER_STROBE) {
+                v = shutterStrobeDmx(pct);
+            } else if (isFine(sk)) {
                 v = Math.round(Math.max(0F, Math.min(100F, pct)) * 65535 / 100F) & 0xFF;
             } else if (ft.hasFine(q0)) {
                 v = Math.round(Math.max(0F, Math.min(100F, pct)) * 65535 / 100F) >> 8;
@@ -6503,7 +6684,21 @@ public final class DeskEngine {
     /** One encoder on the current page: moves that parameter of the selected channels. */
     /** The parameters on the current encoder page that the first selected fixture has. */
     public int[] encParams() {
+        int[] ps = encAll();
+        int from = Math.min(encSub, encPageCount() - 1) * ENCODERS;
+        return Arrays.copyOfRange(ps, from, Math.min(ps.length, from + ENCODERS));
+    }
+
+    /** How many encoder pages the category has for the selection. */
+    public int encPageCount() {
+        return Math.max(1, (encAll().length + ENCODERS - 1) / ENCODERS);
+    }
+
+    private int[] encAll() {
         int[] ps = ENC_PARAMS[Math.max(0, Math.min(ENC_PARAMS.length - 1, encPage))];
+        if (encPage == 3 && shutterAD) {
+            ps = new int[] {THRUST_A, THRUST_B, THRUST_C, THRUST_D, ANGLE_A, ANGLE_B, ANGLE_C, ANGLE_D, FRAMEROT, STROBE};
+        }
         if (selection.length == 0) {
             return ps;
         }
@@ -6609,6 +6804,51 @@ public final class DeskEngine {
         mlTool(page, u, v, System.currentTimeMillis());
     }
 
+    /**
+     * A tap on the Eos shutter controls (u across, v up, 0-1). Bottom band: Thrust Home, Angle Home, A>D. Above it the graphic:
+     * a tap inside pushes the nearest blade to that depth; the two buttons beside a blade's letter turn that blade.
+     */
+    public void shutterTool(double u, double v) {
+        double g0 = DeskLayout.SHUT_BTN;
+        if (v < g0) {
+            if (u < 1.0 / 3) {
+                for (int q = THRUST_A; q < FRAMEROT; q += 2) {
+                    setParam(q, HOME[q]);
+                }
+                message = "Thrust Home";
+            } else if (u < 2.0 / 3) {
+                for (int q = ANGLE_A; q < FRAMEROT; q += 2) {
+                    setParam(q, HOME[q]);
+                }
+                message = "Angle Home";
+            } else {
+                shutterAD = !shutterAD;
+                encPage = 3;
+                encSub = 0;
+                message = shutterAD ? "A>D: Thrust on one encoder page, Angle on the next" : "A>D off";
+            }
+            return;
+        }
+        double x = u, y = (v - g0) / (1 - g0), m = DeskLayout.SHUT_MARGIN;
+        // distance from each edge, clockwise from the top
+        double[] d = {1 - y, 1 - x, y, x};
+        int b = 0;
+        for (int i = 1; i < 4; i++) {
+            b = d[i] < d[b] ? i : b;
+        }
+        int thrust = THRUST_A + 2 * b;
+        if (d[b] < m) {
+            double along = b == 0 ? x : b == 1 ? 1 - y : b == 2 ? 1 - x : y;
+            int step = along < 0.5 ? -5 : 5, now = selection.length == 0 ? 50 : Math.round(paramOut(selection[0], thrust + 1));
+            setParam(thrust + 1, now + step);
+            message = PARAMS[thrust + 1] + " " + Math.max(0, Math.min(100, now + step)) + "%";
+            return;
+        }
+        int t = (int) Math.round(Math.max(0, Math.min(1, (d[b] - m) / (1 - 2 * m))) * 100);
+        setParam(thrust, t);
+        message = PARAMS[thrust] + " " + t + "%";
+    }
+
     /** A tap in ML Controls' tool area (u across, v up, 0-1) for the page shown. */
     public void mlTool(int page, double u, double v, long nowMs) {
         if (page == 1 && mlVirtEnc) {
@@ -6643,7 +6883,7 @@ public final class DeskEngine {
                 java.awt.Color c = java.awt.Color.getHSBColor((float) u, (float) v, 1F);
                 setColor(c.getRed() / 2.55, c.getGreen() / 2.55, c.getBlue() / 2.55);
             }
-            case 3 -> setParam(STROBE, u < 0.08 ? 0 : pu);
+            case 3 -> shutterTool(u, v);
             case 4 -> {
                 FixtureType gft = selection.length > 0 ? fixture(selection[0]) : null;
                 if (gft != null && !gft.gobos().isEmpty()) {
@@ -8115,6 +8355,7 @@ public final class DeskEngine {
             case "CATFOCUS" -> "Focus";
             case "CATCOLOR" -> "Color";
             case "CATBEAM" -> "Beam";
+            case "CATSHUTTER" -> "Shutter";
             case "NOTEKEY" -> "Note";
             case "CUTGO" -> "Cut Go";
             case "CUTBACK" -> "Cut Back";
@@ -8385,7 +8626,7 @@ public final class DeskEngine {
                 String what = labelTarget;
                 labelBuf = "";
                 labelKey("ENTER");
-                if (what.startsWith("CHAN ") || what.startsWith("GROUP ") || what.startsWith("SUB ") || what.startsWith("MACRO ")
+                if (what.startsWith("CHAN ") || what.startsWith("GROUP ") || what.startsWith("SUB ") || what.startsWith("MACRO ") || what.startsWith("LIST ")
                         || palKind(what.split(" ")[0]) >= 0) {
                     labels.remove(what);
                 }
@@ -10010,8 +10251,8 @@ public final class DeskEngine {
                 message = selection.length + " ch selected";
             } else if (t.size() >= 3 && t.get(0).equals("CUE") && t.get(t.size() - 1).equals("NOTE")) {
                 startNote(t.subList(0, t.size() - 1));
-            } else if (!t.isEmpty() && t.get(t.size() - 1).equals("LABEL")) {
-                startLabel(t.subList(0, t.size() - 1));
+            } else if (!t.isEmpty() && t.get(t.size() - 1).equals("LABEL") && !t.contains("REC") && !t.contains("RECONLY")) {
+                startLabel(t.subList(0, t.size() - 1)); // Record ... Label records first (below), then names
             } else if (t.contains("QUERY")) {
                 int qi = t.indexOf("QUERY");
                 int[] within = qi > 0 ? parseSelection(new ArrayList<>(t.subList(0, qi))) : null;
@@ -10549,6 +10790,14 @@ public final class DeskEngine {
             };
             if (bit != 0) {
                 mask |= bit;
+                head.remove(j);
+            } else if (x.equals("CATSHUTTER")) {
+                if (ps == null) {
+                    ps = new boolean[NP + 1];
+                }
+                for (int q : ENC_PARAMS[3]) {
+                    ps[q + 1] = true;
+                }
                 head.remove(j);
             } else if (x.startsWith("PARAM")) {
                 if (ps == null) {
@@ -14735,6 +14984,7 @@ public final class DeskEngine {
         java.util.function.Consumer<CompoundTag> cue = c -> {
             restrideBytes(c, "params", os, ns, HOME);
             restrideBits(c, "explP", os, ns);
+            restrideBits(c, "autoBlk", os + 1, ns + 1);
             restrideInts(c, "refs", os, ns);
         };
         CompoundTag ls = tag.getCompound("lists");
@@ -15032,7 +15282,15 @@ public final class DeskEngine {
             message = "Label: type on the keyboard display, Enter to keep";
             return;
         }
-        if (t.size() >= 2 && t.get(0).equals("CUE")) {
+        if (t.size() == 3 && t.get(0).equals("CUE") && isNumber(t.get(1)) && t.get(2).equals("SLASH")) {
+            // [Cue] n [/] [Label]: the cue list's label
+            int n = (int) number(t, 1);
+            if (!lists.containsKey(n)) {
+                throw new IllegalArgumentException("no cue list " + n);
+            }
+            labelTarget = "LIST " + n;
+            labelBuf = labels.getOrDefault(labelTarget, "");
+        } else if (t.size() >= 2 && t.get(0).equals("CUE")) {
             cueRef(t, 1);
             Cue c = lists.get(refList).get(refKey);
             if (c == null) {
