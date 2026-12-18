@@ -135,7 +135,9 @@ Setup > Displays 里的 *Pop-up Magic Sheet* 和 *Pop-up Nav Lock* 控制弹出 
 
 **Table 视图(同 Eos Live/Blind Table):** Live 里按 `Format` 在 Summary 和 Table 之间切换(Blind 里依次是 Summary、Table、Spreadsheet)。Table 视图里只有亮度的通道仍是方块;其他灯按灯具类型各成一个表格,按通道顺序穿插:灯具类型名、表头 `Ch | Intens | Focus: Pan Tilt | Color: Red Green Blue | Beam: Zoom Gobo …`,一个通道一行,数值颜色和调色板引用同 Eos,选中的行是金色。点一行或方块选中,滚轮滚动。
 
-**推子状态栏(右屏最下方):** 同 Eos(Element 2),显示推子模式旋钮当前放在台面上的 40 个推子,两行各 20 个,在软键下面。通道模式(Channels 1-40 / 41-80 / 81-120):`Ch n`、通道号和推子电平。推子模式:推子号、Sub 的 Label(`Sub n Label`)、电平(左侧竖条和百分比);普通 Sub 黄框,抑制型 Sub 红框,空推子灰框。
+**推子状态栏(右屏最下方):** 同 Eos(Element 2),显示推子模式旋钮当前放在台面上的 40 个推子,两行各 20 个,在软键下面。通道模式(Channels 1-40 / 41-80 / 81-120):`Ch n`、通道号和推子电平。推子模式:推子号、Sub 的 Label(`Sub n Label`)、电平(左侧竖条和百分比);普通 Sub 黄框,抑制型 Sub 红框,空推子灰框。SD-1 的推子不是电动的:还没到达其电平的推子(换页之后,或用键盘设了电平之后)会在百分比右侧显示 Eos 的匹配箭头,电平高于推子时**向上**(推上去匹配),低于推子时**向下**(拉下来)。推子到达或越过电平后才接管(见[推子匹配](desk.zh-CN.md#推子匹配非电动推子))。PSD 的 Fader Display 还会在推子帽旁用一条细灰线画出推子本身的位置,并显示同样的箭头。
+
+![推子状态栏:推子 2 和 10 尚未匹配](../images/wiki/doc-fsb-match.jpg)
 
 **显示器上的鼠标操作(同 Eos):** 左键点显示器就是点屏幕,手里拿什么都行,不会拆掉控台;其他地方右键和左键一样。**标签工具菜单**(同 Eos):点标签栏最左边的齿轮,或在标签上右键 / 双击,菜单从标签上方弹出:Close Tab、Replace Tab(Tab 1 Live 和 Tab 2 PSD 不能关,是灰的)、Close All Tabs But This、Close All Tabs、Reset Columns(灰:这里的列宽固定)、Lock Frame(新标签不再开在这块屏,除非在浏览器里选)、Open New Tabs In This Frame、Zoom Out / Zoom In(Live:每行 30、25、20、15 或 10 个方块)。Live 标签的最后一行("Live Summary >")打开 Live / Blind 设置:Suppress Target Status Bar、MC Line Wrap、Suppress Target Labels、Show Reference Labels、Group Channels By 5、High Contrast、100 通道模式(关、5x20、4x25)、Reset to Default、Set Current as Default、Reset to Eos Default。点菜单外关闭。**Shift + 右键**显示器进入屏幕模式:视角移到两块屏幕正前方,鼠标解锁,左右键和滚轮直接操作屏幕;按 **Esc** 退出。要拆控台,左键点台面(按键、推子):第一下会弹出提示,1 秒内再点一下才拆除。
 

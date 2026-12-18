@@ -47,6 +47,8 @@ let info = { bound: false, here: false, w: 96, typing: false };
 const ops = { m0: [], m1: [], deck: [] };
 const cv = {};
 // optimistic fader cap: while a fader/master/rate is dragged the page draws its cap at the pointer at once, and falls back to the game's cap once the game has caught up (or after a short grace)
+// the cap is the fader's physical position: on the SD-1 (not motorised) a mismatched fader moves without changing the level until it
+// reaches or passes it (the game decides; its orange mark beside the track shows the level), so the cap always follows the pointer
 let opt = null;
 const GRACE = 600;
 const isTrack = o => o[0] === 2 && Math.abs(o[2] - o[1] - 0.3) < 0.02 && Math.abs(o[6] - o[5] - 0.05) < 0.02;

@@ -34,8 +34,73 @@ final class EngineTests7 {
         clicks();
         gels();
         faderSnapshot();
+        faderMatch();
         batch6();
         typePicker();
+    }
+
+    /** Non-motorised SD-1 faders (Eos fader mismatch, manual p.369-370) against the motorised SD-X. */
+    private static void faderMatch() {
+        DeskEngine e = new DeskEngine();
+        e.faderMode = 3;
+        e.handFader(0, 70);
+        expect("FM1 a matched fader controls its sub", e.subLevel[0] == 70 && e.faderPhys[0] == 70 && e.faderMismatch(0) == 0);
+        e.setSub(40, 30); // fader 1 of page 2 runs sub 41 at 30
+        e.faderMode = 4;
+        expect("FM2 a page change leaves the fader where it is", e.faderPhys[0] == 70 && e.faderPos(0) == 70);
+        expect("FM2 and shows a down arrow (lower it to 30)", e.faderMismatch(0) == -1);
+        e.handFader(0, 50);
+        expect("FM3 moved down without reaching the level: no output change", e.subLevel[40] == 30 && e.faderPhys[0] == 50);
+        e.handFader(0, 90);
+        expect("FM3 moved up away from it: still nothing", e.subLevel[40] == 30 && e.faderMismatch(0) == -1);
+        e.handFader(0, 20);
+        expect("FM4 passing through the level picks it up", e.subLevel[40] == 20 && e.faderMismatch(0) == 0);
+        e.handFader(0, 45);
+        expect("FM4 then the fader controls", e.subLevel[40] == 45);
+        e.faderMode = 3;
+        expect("FM5 back on page 1: sub 1 at 70, fader at 45: up arrow", e.faderMismatch(0) == 1 && e.subLevel[0] == 70);
+        e.handFader(0, 70);
+        expect("FM5 reaching the level exactly picks it up", e.subLevel[0] == 70 && e.faderMismatch(0) == 0);
+        e.handFader(0, 10);
+        expect("FM5 and controls", e.subLevel[0] == 10);
+        // channel banks of the Fader Mode Switch: the same rule
+        e.faderMode = 0;
+        e.chanFader[0] = 60;
+        e.handFader(0, 40);
+        expect("FM6 channel fader below its level: no change", e.chanFader[0] == 60);
+        e.handFader(0, 65);
+        expect("FM6 crossing it takes the channel", e.chanFader[0] == 65);
+        // the level set by a command: mismatched until matched
+        e.faderMode = 3;
+        e.handFader(2, 0);
+        e.setSub(2, 80);
+        e.handFader(2, 40);
+        expect("FM7 a sub set from the keypad waits for its fader", e.subLevel[2] == 80 && e.faderMismatch(2) == 1);
+        // saving keeps the fader positions; an older show without them starts matched
+        CompoundTag t = new CompoundTag();
+        e.save(t, true);
+        DeskEngine e2 = new DeskEngine();
+        e2.load(t);
+        expect("FM8 fader positions survive saving", e2.faderPhys[2] == 40 && e2.faderMismatch(2) == 1);
+        t.remove("faderPhys");
+        DeskEngine e3 = new DeskEngine();
+        e3.load(t);
+        expect("FM8 an older show loads with every fader at its level", e3.faderPhys[2] == 80 && e3.faderMismatch(2) == 0);
+        // SD-X: motorised, the fader is always at the level and every move takes effect
+        DeskEngine x = new DeskEngine();
+        x.motorized = true;
+        x.faderMode = 3;
+        x.handFader(0, 70);
+        x.setSub(40, 30);
+        x.faderMode = 4;
+        expect("FM9 SD-X: a page change moves the fader to the level", x.faderPos(0) == 30 && x.faderMismatch(0) == 0);
+        x.handFader(0, 50);
+        expect("FM9 SD-X: the move takes effect at once", x.subLevel[40] == 50);
+        // the master pair is not paged (Eos p.634): it is always where its level is
+        DeskEngine m = new DeskEngine();
+        m.setMaster(0, 40);
+        m.setMaster(1, 60);
+        expect("FM10 the master pair follows its handles", m.master == 40 && m.masterB == 60);
     }
 
     private static void faderSnapshot() {

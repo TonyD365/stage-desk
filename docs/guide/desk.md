@@ -77,7 +77,23 @@ and above it **Select**. What a fader controls is chosen by the
 | Channel positions | The fader is a direct manual level for one channel (see the table below). It is combined with the channel's other levels by taking the highest. |
 | Faders positions | The fader is submaster `n`. Submasters are additive by default; Fader Config can make one inhibitive, which limits its channels to the fader level. In the Sub List a sub can also be given a fader type: Effect Rate, Effect Size, Rate Master (50 % = the cues' own times, 100 % twice as fast, 0 % stopped; for every cue list) or Effect Master (rate and size together). A sub whose level was set by a command, a macro or a Sneak (not by hand) blinks its bump LED until its fader is moved (S9). |
 | Readout | Channel positions: `Fader 3 (Chan 43): 75%`. Faders positions: `Fader 3: 75%` (the number is the submaster number). |
-| Visual | The cap's position is the level. While the fader's bump is on, the cap sits at 100. |
+| Visual | The cap is where you last moved it. The faders are not motorised, so the cap stays put when the page, the wheel position or the level changes (a bump does not move it either). |
+| Not in control yet | See [Fader match](#fader-match-not-motorised) below. The readout then adds `(fader at 40%: raise it to match)`. |
+
+### Fader match (not motorised)
+
+The SD-1's faders are not motorised, as on ETC Element 2 and the non-motorised Eos fader wings. When the
+fader selection wheel changes page or bank, or a snapshot, a command, a macro, a Sneak or a Load sets a level, a fader can sit
+somewhere other than the level of what it now controls. That fader does not take over yet:
+
+- Moving it changes nothing until it **reaches or passes through** the current level. From there it picks the level up and
+  controls it as usual. Moving it the wrong way, or not far enough, changes no output.
+- The [fader status bar](displays.md) shows an arrow next to the level, as Eos does: **up** means the level is higher than
+  the fader, so raise the fader to match; **down** means it is lower, so lower the fader.
+- The master pair (A and B) is never paged, so it always controls at once.
+
+The SD-X has motorised faders: they move to the level on a page change and always control at once.
+Fader positions are saved with the desk; older shows load with every fader at its level.
 
 ### Select button
 
