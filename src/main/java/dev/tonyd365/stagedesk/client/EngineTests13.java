@@ -44,6 +44,7 @@ final class EngineTests13 {
         data();
         tabConfig();
         shortcuts();
+        xfer();
     }
 
     /** G1: Staging Mode in Blind, orange parameters, the Stage LED. */
@@ -173,5 +174,75 @@ final class EngineTests13 {
 
     private static String S_lookup(String combo, boolean hot) {
         return dev.tonyd365.stagedesk.desk.Shortcuts.lookup(combo, hot);
+    }
+
+    /** X4: CSV patch, CSV cues and USITT ASCII cues. */
+    private static void xfer() {
+        DeskEngine e = fresh();
+        e.patch[0] = DeskEngine.absAddr(1, 1);
+        e.patch[1] = DeskEngine.absAddr(2, 20);
+        e.labels.put("CHAN 1", "Front, \"wash\"");
+        String csv = e.g4.patchCsv();
+        expect("X4a the patch CSV has a header and one row per patched channel " + csv.replace("\n", "|"), csv.startsWith("Channel,Address,Type,Label\n") && csv.contains("2/20") && csv.lines().count() >= 3);
+        DeskEngine f = fresh();
+        var errs = new java.util.ArrayList<String>();
+        int n = f.g4.importPatchCsv(csv, errs);
+        expect("X4b the CSV reads back the same patch " + n + " " + errs, n >= 2 && f.patch[0] == e.patch[0] && f.patch[1] == e.patch[1] && f.type[0] == e.type[0]);
+        expect("X4c a label with a comma and quotes survives " + f.chanLabel(0), f.chanLabel(0).equals("Front, \"wash\""));
+        errs.clear();
+        int bad = f.g4.importPatchCsv("Channel,Address,Type,Label\n5000,1/1,,\n3,9/9,Nothing Such,\nx,,,\n4,1/5,,Ok\n", errs);
+        expect("X4d bad rows are reported and skipped " + bad + " " + errs, bad == 1 && errs.size() == 3 && f.patch[3] == DeskEngine.absAddr(1, 5));
+        // cues
+        fk(e, "1 AT 5 0 ENTER REC CUE 1 ENTER");
+        e.cues.get(1000).label = "Opening";
+        fk(e, "1 THRU 2 AT 8 0 ENTER REC CUE 2 ENTER");
+        e.cues.get(2000).up = 25;
+        e.cues.get(2000).follow = 40;
+        e.selection = new int[] {1};
+        e.setParam(DeskEngine.PAN, 61);
+        fk(e, "REC CUE 3 ENTER");
+        String cc = e.g4.cuesCsv();
+        expect("X4e the cue CSV lists every cue " + cc.replace("\n", "|"), cc.startsWith("List,Cue,Label") && cc.contains("1,1,Opening,") && cc.lines().count() == 4);
+        String asc = e.g4.asciiCues();
+        expect("X4f the ASCII file has the USITT header and the cue blocks " + asc.lines().limit(8).toList(), asc.startsWith("Ident 3:0\nManufacturer ETC") && asc.contains("Cue 2\n") && asc.contains("$$Text Opening")
+                && asc.contains("Chan 1@80"));
+        DeskEngine g = fresh();
+        errs.clear();
+        int nc = g.g4.importAscii(asc, errs);
+        DeskEngine.Cue c2 = g.lists.get(1).get(2000);
+        expect("X4g the ASCII reads back: 3 cues, times, levels " + nc + " " + errs, nc == 3 && errs.isEmpty() && c2 != null && c2.up == 25 && c2.follow == 40 && Math.round(c2.levels[0]) == 80 && c2.expl[1]);
+        expect("X4h label and parameter come back", g.lists.get(1).get(1000).label.equals("Opening") && g.lists.get(1).get(3000).explP[1 * DeskEngine.NP + DeskEngine.PAN]
+                && g.lists.get(1).get(3000).params[1 * DeskEngine.NP + DeskEngine.PAN] == 61);
+        e.g4.asciiHex = false;
+        e.g4.asciiMixed = false;
+        e.g4.asciiManuf = false;
+        e.g4.asciiStdDelim = false;
+        String plain = e.g4.asciiCues();
+        expect("X4i decimal, upper case, no manufacturer data, commas " + plain.lines().limit(10).toList(), plain.contains("CUE 2\n") && plain.contains("CHAN 1@80,2@80") && !plain.contains("$$PARAM") && !plain.contains("$$FOLLOW"));
+        DeskEngine h = fresh();
+        errs.clear();
+        h.g4.importAscii(plain, errs);
+        expect("X4j the plain file reads back too " + errs, errs.isEmpty() && Math.round(h.lists.get(1).get(2000).levels[1]) == 80);
+        errs.clear();
+        fresh().g4.importAscii("Chan 1@FF\n", errs);
+        expect("X4k data before a Cue line is a reported problem " + errs, errs.size() == 1);
+        // the files
+        try {
+            java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("sdx");
+            Gap4.exportDirOverride = dir;
+            e.g4.asciiHex = true;
+            e.g4.xfer("xc_asc", "My Show");
+            e.g4.xfer("xp_patch", "My Show");
+            expect("X4l the files are written " + e.message, java.nio.file.Files.isRegularFile(dir.resolve("My Show.asc")) && java.nio.file.Files.isRegularFile(dir.resolve("My Show-patch.csv")));
+            DeskEngine k = fresh();
+            k.g4.xfer("ic_asc", "My Show");
+            expect("X4m the browser's Import reads the file " + k.message, k.lists.containsKey(1) && k.lists.get(1).size() == 3 && k.message.startsWith("Imported 3 cues"));
+            k.g4.xfer("ip_patch", "Missing");
+            expect("X4n a missing file is an error " + k.message, k.message.startsWith("Error"));
+        } catch (java.io.IOException x) {
+            expect("X4l temp dir " + x, false);
+        } finally {
+            Gap4.exportDirOverride = null;
+        }
     }
 }

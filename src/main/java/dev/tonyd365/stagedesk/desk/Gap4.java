@@ -247,6 +247,351 @@ public final class Gap4 {
         return cfg(Displays.SHEET, "lock") != 0;
     }
 
+
+    // ---- CSV and USITT ASCII import / export (Eos p.404-407) ----
+
+    /** Where the exports go and the imports are read from; null: {@code config/stagedesk/exports} of the game. */
+    public static volatile java.nio.file.Path exportDirOverride;
+    /** ASCII export options (Eos {Hexadecimal Levels}, {Mixed Case}, {Manufctr Data}, Standard Delimiter). */
+    public boolean asciiHex = true, asciiMixed = true, asciiManuf = true, asciiStdDelim = true;
+
+    public static java.nio.file.Path exportDir() {
+        if (exportDirOverride != null) {
+            return exportDirOverride;
+        }
+        try {
+            return dev.architectury.platform.Platform.getConfigFolder().resolve("stagedesk").resolve("exports");
+        } catch (Throwable t) {
+            return java.nio.file.Path.of("config", "stagedesk", "exports");
+        }
+    }
+
+    private static String csv(String v) {
+        return v.contains(",") || v.contains("\"") || v.contains("\n") ? "\"" + v.replace("\"", "\"\"") + "\"" : v;
+    }
+
+    /** One CSV line split into its fields (quotes and doubled quotes as Excel writes them). */
+    static List<String> csvFields(String line) {
+        List<String> r = new ArrayList<>();
+        StringBuilder b = new StringBuilder();
+        boolean q = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (q) {
+                if (c == '"' && i + 1 < line.length() && line.charAt(i + 1) == '"') {
+                    b.append('"');
+                    i++;
+                } else if (c == '"') {
+                    q = false;
+                } else {
+                    b.append(c);
+                }
+            } else if (c == '"') {
+                q = true;
+            } else if (c == ',') {
+                r.add(b.toString());
+                b.setLength(0);
+            } else {
+                b.append(c);
+            }
+        }
+        r.add(b.toString());
+        return r;
+    }
+
+    /** The patch as CSV: Channel, Address (universe/address), Type, Label, Part. A channel is listed when it is patched or labelled. */
+    public String patchCsv() {
+        StringBuilder sb = new StringBuilder("Channel,Address,Type,Label\n");
+        for (int ch = 0; ch < CH; ch++) {
+            String lb = e.chanLabel(ch);
+            if (e.patch[ch] <= 0 && lb.isEmpty()) {
+                continue;
+            }
+            sb.append(ch + 1).append(',').append(e.patch[ch] > 0 ? DeskEngine.addrStr(e.patch[ch]) : "").append(',')
+                    .append(csv(e.fixture(ch).name())).append(',').append(csv(lb)).append('\n');
+        }
+        return sb.toString();
+    }
+
+    /** Reads a patch CSV (as {@link #patchCsv} writes it; the header row is optional). Returns the number of channels set; problems are
+     * listed in {@code errors}. Nothing is changed for a row with a bad channel, address or type. */
+    public int importPatchCsv(String text, List<String> errors) {
+        int n = 0, row = 0;
+        for (String line : text.split("\\r?\\n")) {
+            row++;
+            if (line.isBlank()) {
+                continue;
+            }
+            List<String> f = csvFields(line);
+            String c0 = f.get(0).trim();
+            if (row == 1 && !c0.isEmpty() && !Character.isDigit(c0.charAt(0))) {
+                continue; // the header
+            }
+            try {
+                int ch = Integer.parseInt(c0) - 1;
+                if (ch < 0 || ch >= CH) {
+                    throw new IllegalArgumentException("channel " + c0 + " is out of range");
+                }
+                int abs = 0;
+                String a = f.size() > 1 ? f.get(1).trim() : "";
+                if (!a.isEmpty()) {
+                    if (a.contains("/")) {
+                        String[] p = a.split("/");
+                        abs = DeskEngine.absAddr(Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim()));
+                    } else {
+                        abs = Integer.parseInt(a);
+                    }
+                    if (abs < 1 || abs > DeskEngine.UNIVERSES * 512) {
+                        throw new IllegalArgumentException("address " + a + " is out of range");
+                    }
+                }
+                int type = e.type[ch];
+                String tn = f.size() > 2 ? f.get(2).trim() : "";
+                if (!tn.isEmpty()) {
+                    type = -1;
+                    for (int i = 0; i < DeskEngine.LIBRARY.size(); i++) {
+                        var ft = DeskEngine.LIBRARY.get(i);
+                        if (ft.name().equalsIgnoreCase(tn) || tn.equalsIgnoreCase(ft.fixtureId())) {
+                            type = i;
+                            break;
+                        }
+                    }
+                    if (type < 0) {
+                        throw new IllegalArgumentException("no fixture type " + tn);
+                    }
+                }
+                e.type[ch] = type;
+                e.patch[ch] = abs;
+                if (f.size() > 3 && !f.get(3).isBlank()) {
+                    e.labels.put("CHAN " + (ch + 1), f.get(3).trim());
+                }
+                n++;
+            } catch (IllegalArgumentException x) {
+                errors.add("Line " + row + ": " + x.getMessage());
+            }
+        }
+        return n;
+    }
+
+    /** The cues of every list as CSV (the Cue List Index: list, cue, label, times, flags). */
+    public String cuesCsv() {
+        StringBuilder sb = new StringBuilder("List,Cue,Label,Up,Down,Delay,Follow,Hang,Scene,Notes,Moves\n");
+        for (var lst : e.lists.entrySet()) {
+            for (var en : lst.getValue().entrySet()) {
+                Cue c = en.getValue();
+                int mv = 0;
+                for (boolean b : c.expl) {
+                    mv += b ? 1 : 0;
+                }
+                sb.append(lst.getKey()).append(',').append(DeskEngine.cueName(en.getKey())).append(',').append(csv(c.label)).append(',').append(c.up / 10.0)
+                        .append(',').append(c.down / 10.0).append(',').append(c.delay / 10.0).append(',').append(c.follow >= 0 ? Double.toString(c.follow / 10.0) : "")
+                        .append(',').append(c.hang >= 0 ? Double.toString(c.hang / 10.0) : "").append(',').append(csv(c.scene)).append(',').append(csv(c.note))
+                        .append(',').append(mv).append('\n');
+            }
+        }
+        return sb.toString();
+    }
+
+    private String kw(String w) {
+        return asciiMixed ? w : w.toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private String time(int tenths) {
+        return tenths % 10 == 0 ? Integer.toString(tenths / 10) : Double.toString(tenths / 10.0);
+    }
+
+    /**
+     * The cues of every list as USITT ASCII 3.0 (Eos export, p.405): {@code Cue}, {@code Up}, {@code Down}, {@code Wait} and the cue's
+     * tracking channel levels on {@code Chan} lines (hex 00-FF or decimal 0-100); with manufacturer data also the non-intensity values
+     * ({@code $$Param}), labels, {@code $$Text}, follow and hang times. Only a cue's own moves are written (the file tracks).
+     */
+    public String asciiCues() {
+        String d = asciiStdDelim ? " " : ",";
+        StringBuilder sb = new StringBuilder();
+        sb.append(kw("Ident")).append(" 3:0\n").append(kw("Manufacturer")).append(" ETC\n").append(kw("Console")).append(" StageDesk\n");
+        sb.append("$$").append(kw("Levels")).append(' ').append(asciiHex ? "Hex" : "Decimal").append('\n');
+        sb.append(kw("Clear")).append(' ').append(kw("Cues")).append('\n');
+        for (var lst : e.lists.entrySet()) {
+            sb.append("$").append(kw("CueList")).append(' ').append(lst.getKey()).append('\n');
+            for (var en : lst.getValue().entrySet()) {
+                Cue c = en.getValue();
+                sb.append(kw("Cue")).append(' ').append(DeskEngine.cueName(en.getKey())).append('\n');
+                sb.append(kw("Down")).append(' ').append(time(c.down)).append('\n');
+                sb.append(kw("Up")).append(' ').append(time(c.up)).append('\n');
+                sb.append(kw("Wait")).append(' ').append(time(c.delay)).append('\n');
+                if (!c.label.isEmpty()) {
+                    sb.append("$$").append(kw("Text")).append(' ').append(c.label).append('\n');
+                }
+                if (asciiManuf) {
+                    if (c.follow >= 0) {
+                        sb.append("$$").append(kw("Follow")).append(' ').append(time(c.follow)).append('\n');
+                    }
+                    if (c.hang >= 0) {
+                        sb.append("$$").append(kw("Hang")).append(' ').append(time(c.hang)).append('\n');
+                    }
+                    if (!c.note.isEmpty()) {
+                        sb.append("$$").append(kw("Note")).append(' ').append(c.note).append('\n');
+                    }
+                }
+                StringBuilder line = new StringBuilder();
+                for (int ch = 0; ch < CH; ch++) {
+                    if (!c.expl[ch]) {
+                        continue;
+                    }
+                    if (line.length() > 60) {
+                        sb.append(kw("Chan")).append(' ').append(line).append('\n');
+                        line.setLength(0);
+                    }
+                    int lv = c.levels[ch];
+                    line.append(line.length() > 0 ? d : "").append(ch + 1).append('@').append(asciiHex ? String.format("%02X", Math.round(lv * 2.55F)) : Integer.toString(lv));
+                }
+                if (line.length() > 0) {
+                    sb.append(kw("Chan")).append(' ').append(line).append('\n');
+                }
+                if (asciiManuf) {
+                    for (int ch = 0; ch < CH; ch++) {
+                        for (int q = 0; q < NP; q++) {
+                            if (c.explP[ch * NP + q]) {
+                                sb.append("$$").append(kw("Param")).append(' ').append(ch + 1).append(' ').append(DeskEngine.PARAMS[q].replace(' ', '_')).append(' ')
+                                        .append(c.params[ch * NP + q]).append('\n');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        sb.append(kw("EndData")).append('\n');
+        return sb.toString();
+    }
+
+    /** Reads USITT ASCII as {@link #asciiCues} writes it (hex or decimal levels, any case, space / comma / slash / semicolon / at
+     * delimiters). Cues are added to their lists (an existing cue is replaced). Returns the number of cues read. */
+    public int importAscii(String text, List<String> errors) {
+        int n = 0, row = 0, list = 1;
+        boolean hex = true;
+        Cue c = null;
+        TreeMap<Integer, Cue> target = null;
+        for (String raw : text.split("\\r?\\n")) {
+            row++;
+            String line = raw.strip();
+            if (line.isEmpty()) {
+                continue;
+            }
+            String[] w = line.split("[\\s]+", 2);
+            String k = w[0].toUpperCase(java.util.Locale.ROOT), rest = w.length > 1 ? w[1].strip() : "";
+            try {
+                switch (k) {
+                    case "$$LEVELS" -> hex = !rest.equalsIgnoreCase("Decimal");
+                    case "$CUELIST" -> {
+                        list = Integer.parseInt(rest.trim());
+                        target = e.lists.computeIfAbsent(list, x -> new TreeMap<>());
+                        c = null;
+                    }
+                    case "CUE" -> {
+                        if (target == null) {
+                            target = e.lists.computeIfAbsent(list, x -> new TreeMap<>());
+                        }
+                        int key = (int) Math.round(Double.parseDouble(rest.trim()) * 1000);
+                        c = new Cue();
+                        c.up = 0;
+                        c.down = 0;
+                        target.put(key, c);
+                        if (list == e.list) {
+                            e.cues = e.lists.get(list);
+                        }
+                        n++;
+                    }
+                    case "DOWN" -> need(c).down = (int) Math.round(Double.parseDouble(rest.split("[\\s,/;]+")[0]) * 10);
+                    case "UP" -> need(c).up = (int) Math.round(Double.parseDouble(rest.split("[\\s,/;]+")[0]) * 10);
+                    case "WAIT" -> need(c).delay = (int) Math.round(Double.parseDouble(rest.split("[\\s,/;]+")[0]) * 10);
+                    case "$$TEXT" -> need(c).label = rest;
+                    case "$$FOLLOW" -> need(c).follow = (int) Math.round(Double.parseDouble(rest) * 10);
+                    case "$$HANG" -> need(c).hang = (int) Math.round(Double.parseDouble(rest) * 10);
+                    case "$$NOTE" -> need(c).note = rest;
+                    case "CHAN" -> {
+                        Cue cc = need(c);
+                        for (String tok : rest.split("[\\s,;/<=>]+")) {
+                            if (tok.isEmpty()) {
+                                continue;
+                            }
+                            String[] p = tok.split("@");
+                            if (p.length != 2) {
+                                throw new IllegalArgumentException("bad channel level " + tok);
+                            }
+                            int ch = Integer.parseInt(p[0]) - 1;
+                            if (ch < 0 || ch >= CH) {
+                                throw new IllegalArgumentException("channel " + p[0] + " is out of range");
+                            }
+                            int lv = hex ? (int) Math.round(Integer.parseInt(p[1], 16) / 2.55) : Integer.parseInt(p[1]);
+                            cc.levels[ch] = (byte) Math.max(0, Math.min(100, lv));
+                            cc.expl[ch] = true;
+                        }
+                    }
+                    case "$$PARAM" -> {
+                        String[] p = rest.split("\\s+");
+                        int ch = Integer.parseInt(p[0]) - 1, q = -1;
+                        for (int i = 0; i < NP; i++) {
+                            if (DeskEngine.PARAMS[i].replace(' ', '_').equalsIgnoreCase(p[1])) {
+                                q = i;
+                            }
+                        }
+                        if (q < 0 || ch < 0 || ch >= CH) {
+                            throw new IllegalArgumentException("bad parameter line");
+                        }
+                        Cue cc = need(c);
+                        cc.params[ch * NP + q] = (byte) Math.max(0, Math.min(100, Integer.parseInt(p[2])));
+                        cc.explP[ch * NP + q] = true;
+                    }
+                    default -> { } // IDENT, MANUFACTURER, CONSOLE, CLEAR, ENDDATA, other $$ lines: nothing to read
+                }
+            } catch (RuntimeException x) {
+                errors.add("Line " + row + ": " + x.getMessage());
+            }
+        }
+        return n;
+    }
+
+    private static Cue need(Cue c) {
+        if (c == null) {
+            throw new IllegalArgumentException("data before any Cue line");
+        }
+        return c;
+    }
+
+    /** The file browser's Export and Import rows: writes or reads {@code <show>-patch.csv}, {@code <show>-cues.csv}, {@code <show>.asc}. */
+    public void xfer(String what, String show) {
+        String base = (show == null || show.isBlank() ? "show" : show.replaceAll("[^A-Za-z0-9._ -]", "_"));
+        java.nio.file.Path dir = exportDir();
+        try {
+            switch (what) {
+                case "xp_patch" -> write(dir.resolve(base + "-patch.csv"), patchCsv(), "Exported the patch");
+                case "xc_csv" -> write(dir.resolve(base + "-cues.csv"), cuesCsv(), "Exported the cues");
+                case "xc_asc" -> write(dir.resolve(base + ".asc"), asciiCues(), "Exported USITT ASCII");
+                case "ip_patch", "ic_asc" -> {
+                    java.nio.file.Path f = dir.resolve(what.equals("ip_patch") ? base + "-patch.csv" : base + ".asc");
+                    if (!java.nio.file.Files.isRegularFile(f)) {
+                        e.message = "Error: no file " + f;
+                        return;
+                    }
+                    String text = java.nio.file.Files.readString(f, java.nio.charset.StandardCharsets.UTF_8);
+                    List<String> errs = new ArrayList<>();
+                    int n = what.equals("ip_patch") ? importPatchCsv(text, errs) : importAscii(text, errs);
+                    e.message = (what.equals("ip_patch") ? "Imported " + n + " channels from " : "Imported " + n + " cues from ") + f.getFileName()
+                            + (errs.isEmpty() ? "" : " (" + errs.size() + " problems: " + errs.get(0) + ")");
+                }
+                default -> { }
+            }
+        } catch (java.io.IOException x) {
+            e.message = "Error: " + x.getMessage();
+        }
+    }
+
+    private void write(java.nio.file.Path f, String text, String what) throws java.io.IOException {
+        java.nio.file.Files.createDirectories(f.getParent());
+        java.nio.file.Files.writeString(f, text, java.nio.charset.StandardCharsets.UTF_8);
+        e.message = what + ": " + f;
+    }
+
     // ---- save / load ----
 
     void save(CompoundTag tag) {
