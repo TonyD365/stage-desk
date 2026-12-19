@@ -336,8 +336,8 @@ public final class DeskLayout {
     public static final double TILT_DEG = Math.toDegrees(Math.atan2(SCR_DD, SCR_DH));
     public static final double S1_U0 = 1.2, S1_U1 = 47.2, S2_U0 = 48.8, S2_U1 = 94.8, GLASS_S0 = 0.8, GLASS_S1 = 26.6;
     // monitor regions, in s (up the glass)
-    public static final double TOP_S0 = 25.2, CONTENT_S0 = 2.45, CONTENT_S1 = 25.0, TAB_S0 = 1.5, TAB_S1 = 2.36, CMD_S0 = 0.8, CMD_S1 = 1.45; // Eos: 24 px tab bar, 18 px command line
-    public static final double TAB_X0 = 1.4, TAB_W = 8, PLUS_W = 1.6;
+    public static final double TOP_S0 = 25.81, CONTENT_S0 = 2.45, CONTENT_S1 = 25.75, TAB_S0 = 1.5, TAB_S1 = 2.37, CMD_S0 = 0.8, CMD_S1 = 1.45; // Eos: 24 px tab bar, 18 px command line
+    public static final double TAB_X0 = 0.9, TAB_W = 8, PLUS_W = 1.6;
 
     /** Width of one tab when {@code n} tabs share the bar: shrinks so every tab and the "+" stay on the monitor. */
     public static double tabW(int n) {
@@ -352,7 +352,7 @@ public final class DeskLayout {
         double sum = 0;
         for (int i = 0; i < n; i++) {
             String l = Displays.number(tabs.get(i)) + " " + Displays.tabLabel(e, tabs.get(i));
-            w[i] = 0.9 + 0.205 * l.length() + 0.7; // padding, label, room for the close mark
+            w[i] = 0.6 + 0.2 * l.length() + (i == Math.min(e.displays.active[m], n - 1) ? 0.45 : 0); // padding, label, close mark
             sum += w[i];
         }
         double k = Math.min(1, (46 - TAB_X0 - PLUS_W - 0.2) / Math.max(0.01, sum));
@@ -369,7 +369,7 @@ public final class DeskLayout {
     public static final int LAYOUT_CELLS = DeskEngine.CHANNELS, LAYOUT_ROWS = 8;
     /** The Magic Sheet has room past the channels for its objects (8 more rows). */
     public static final int SHEET_CELLS = LAYOUT_CELLS + 15 * 8;
-    public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, STRIP_S0 = 2.6, STRIP_S1 = 5.45;
+    public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 25.05, STRIP_S0 = 2.6, STRIP_S1 = 5.45;
     // PSD cue rows and the softkey row
     public static final int CUE_ROWS = 11;
     /** Monitor 2 has the softkey row under its command line; its bottom bars sit this much higher. */
@@ -534,8 +534,12 @@ public final class DeskLayout {
      * the command line. */
     public static final double CIA_H = 3.3, CIA_S0 = 2.1 + 3.0 + 0.05, CIA_S1 = CIA_S0 + CIA_H, CIA_CAT_H = 1.15, CIA_ENC_X0 = 25.5;
 
+    /** Monitor 1, under the tab bar as on Eos: the triangle row, the command line and the softkey row (Eos sizes, MEASURE-home.md). */
+    public static final double M1_SK_S0 = 0.85, M1_SK_S1 = 1.88, M1_CMD_S0 = 1.98, M1_CMD_S1 = 2.58, M1_ROW_S0 = 2.69, M1_ROW_S1 = 3.41,
+            M1_SK_W = 1.755, M1_SK_PITCH = 1.827;
+
     public static double off(int m) {
-        return m == 1 ? SK_H + FB_H + CIA_H : 0;
+        return m == 1 ? SK_H + FB_H + CIA_H : 3.45 - TAB_S0;
     }
 
     /** Rows of a list display that fit above the tab bar of monitor {@code m}. */
@@ -732,7 +736,7 @@ public final class DeskLayout {
     public static final double[] FADER_COLS = {0.8, 6.3, 10.3, 17, 21, 26.5, 35, 40.5};
     // list displays
     public static final int LIST_ROWS = 28;
-    public static final double LIST_HEAD = 24.0, LIST_TOP = 23.4, LIST_ROW_H = 0.8; // Eos: 20 px rows
+    public static final double LIST_HEAD = 24.75, LIST_TOP = 24.15, LIST_ROW_H = 0.8; // Eos: 20 px rows
     // Faders display: two banks of twenty strips
     public static final double FD_TOP0 = 15.2, FD_TOP1 = 5.2, FD_H = 7.6;
 
@@ -773,7 +777,7 @@ public final class DeskLayout {
     /** What a click hits. kind: fader, select, bump, master, rate, wheel, key, grid, cue, soft, none. */
     /** First grid row shown on the Live table of display {@code m}, clamped to the channels Flexi shows. */
     /** Live summary as on Eos: 20 tiles a row in groups of 5, a row of intensity-only channels short, one with F/C/B rows tall. */
-    public static final double GRID_GAP = 0.7, GRID_BOTTOM = 5.6, TILE_SHORT = 2.1, TILE_TALL = 3.3, ROW_GAP = 0.14;
+    public static final double GRID_GAP = 0.7, GRID_BOTTOM = 5.6, TILE_SHORT = 1.90, TILE_TALL = 3.0, ROW_GAP = 0.096, COL_GAP = 0.072;
 
     public static double tileW() {
         return (GRID_X1 - GRID_X0 - 3 * GRID_GAP) / GRID_COLS;
@@ -789,12 +793,12 @@ public final class DeskLayout {
         if (e.hundredMode > 0) {
             return e.hundredMode == 1 ? 20 : 25;
         }
-        return new int[] {40, 35, 29, 20, 15}[e.displays.zoomOf(m) + 2]; // Eos: 29 a row at the normal size
+        return new int[] {44, 38, 32, 22, 16}[e.displays.zoomOf(m) + 2]; // Eos cell size (1.30 u wide): 32 a row
     }
 
     /** Size of tiles and their text relative to the normal view. */
     public static double scale(DeskEngine e, int m) {
-        return Math.min(1.6, 29.0 / cols(e, m));
+        return Math.min(1.6, 32.0 / cols(e, m));
     }
 
     /** As {@link #colX(int)}, for the zoom / mode of monitor m and the Live config "Group Channels By 5" (off: no gaps). */

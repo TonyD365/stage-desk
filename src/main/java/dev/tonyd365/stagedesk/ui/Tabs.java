@@ -13,6 +13,11 @@ import dev.tonyd365.stagedesk.desk.Displays;
  * {@link DeskLayout#screen} hit-tests. A tab that has no builder yet gives null and still uses the old hand-made geometry.
  */
 public final class Tabs {
+    /** Eos monitor 1 right-hand keys: sub label, main label, key. */
+    public static final String[] M1_KEYS = {"ADDRESS", "QUERY", "SNAPSHOT", "HILITE", "ASSERT", "PATH", "MORESK"};
+    public static final String[][] M1_LABELS = {{"Preview", "Address"}, {"Fader", "Query"}, {"Offset", "Snapshot"}, {"", "Highlight"},
+        {"", "Assert"}, {"", "Color Path"}, {"", "More SK"}};
+
     private Tabs() {
     }
 
@@ -530,7 +535,7 @@ public final class Tabs {
             root.add(Box.at(0.2, 2.8, TOP_S0, GLASS_S1).noClip().hit(new Hit("key", 0, "LIVE", 0)));
         }
         for (int i = 0; i < 3; i++) {
-            root.add(Box.at(37.3 + i * 1.38, 38.2 + i * 1.38, TOP_S0 + 0.25, GLASS_S1 - 0.25).noClip().paint("qaIcon", i).hit(new Hit("qa", m * 10 + i, null, 0)));
+            root.add(Box.at(37.45 + i * 1.38, 38.05 + i * 1.38, TOP_S0 + 0.16, GLASS_S1 - 0.16).noClip().paint("qaIcon", i).hit(new Hit("qa", m * 10 + i, null, 0)));
         }
         // tab bar: the tab tools gear, the tabs, the plus
         Box bar = Box.at(0, 46, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabBar", null).hit(new Hit("none", 0, null, 0));
@@ -548,6 +553,23 @@ public final class Tabs {
         double p0 = tx[n];
         bar.add(Box.at(p0, p0 + PLUS_W, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabPlus", null).hit(new Hit("dplus", m, null, 0)));
         root.add(bar);
+        if (m == 0) {
+            // Eos monitor 1: the triangle row, the command line with the user boxes, the softkey row
+            root.add(Box.at(0, 46, M1_ROW_S0, M1_ROW_S1).noClip().paint("m1Row", null));
+            root.add(Box.at(0, 46, M1_CMD_S0, M1_CMD_S1).noClip().paint("cmdLine", null).hit(new Hit("cmdline", m, null, 0)));
+            int[] cat = {-1, 0, 1, 2, 5, 4, 3};
+            for (int i = 0; i < 7; i++) {
+                double x0 = 0.05 + i * M1_SK_PITCH;
+                Box k = Box.at(x0, x0 + M1_SK_W, M1_SK_S0, M1_SK_S1).noClip().paint("m1Key", i);
+                root.add(cat[i] < 0 ? k : k.hit(new Hit("encpage", cat[i], null, 0)));
+            }
+            for (int i = 0; i < 7; i++) {
+                double x1 = 46 - 0.05 - (6 - i) * M1_SK_PITCH;
+                root.add(Box.at(x1 - M1_SK_W, x1, M1_SK_S0, M1_SK_S1).noClip().paint("m1Key", 7 + i).hit(new Hit("soft", i, M1_KEYS[i], 0)));
+            }
+            root.add(Box.at(21.9, 24.1, M1_SK_S0, M1_SK_S1).noClip().paint("m1Cl", null));
+            return root;
+        }
         root.add(Box.at(0, 46, CMD_S0 + o, CMD_S1 + o).noClip().paint("cmdLine", null).hit(new Hit("cmdline", m, null, 0)));
         if (m != 1) {
             return root;
@@ -1080,7 +1102,7 @@ public final class Tabs {
                     int ch = shown[idx];
                     double x0 = DeskLayout.colX(e, m, col) + 0.05;
                     boolean gap = idx > 0 && col > 0 && shown[idx - 1] != ch - 1;
-                    grid.add(Box.at(x0, x0 + tw - 0.1, tops[row + 1] + DeskLayout.ROW_GAP, tops[row]).noClip().paint("chTile", new int[] {ch, gap ? 1 : 0})
+                    grid.add(Box.at(x0, x0 + tw - DeskLayout.COL_GAP, tops[row + 1] + DeskLayout.ROW_GAP, tops[row]).noClip().paint("chTile", new int[] {ch, gap ? 1 : 0})
                             .hit(new Hit("grid", ch, Integer.toString(m), 0)));
                 }
             }

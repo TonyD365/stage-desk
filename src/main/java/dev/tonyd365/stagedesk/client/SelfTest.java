@@ -1990,7 +1990,7 @@ public final class SelfTest {
             e.menuPick("eosdef");
             expect("Live config: Reset to Eos Default", !e.groupBy5 && e.hundredMode == 0 && !e.suppressStatus);
             e.menuPick("zoomin");
-            expect("Zoom In: fewer, bigger tiles", DeskLayout.cols(e, 0) == 20);
+            expect("Zoom In: fewer, bigger tiles", DeskLayout.cols(e, 0) == 22);
             e.menuPick("zoomout");
             e.menuPick("close");
             expect("Close Tab does not close Tab 1", e.displays.current(0) == dev.tonyd365.stagedesk.desk.Displays.CHANNELS && e.menuMon == -1);

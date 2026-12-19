@@ -7,6 +7,8 @@
 
 - **Eos look, step 2:** Eos-height command line (one thin line) and tab bar; tabs as wide as their label, the close mark only on the front tab; the cue table and channel grid fill the screen as on Eos; smooth line icons (gear, +, wand, fixture, camera). All screens use shared Eos colours (amber, panels, edges, labels) and Eos list density (20 px rows, Eos text size).
 
+- **Eos look, step 3 (Home):** Eos-size channel cells (rounded edge, number band, line, black level band, foot; 32 a row), boxed rounded tabs with the gear in its own box, a thin Eos top bar, and monitor 1's Eos bottom rows: the triangle row, the command line with search icon, User / Offline boxes and status circle, and the softkey row (encoder categories, CL graphic, Preview Address ... More SK).
+
 ### Credits
 - Inter typeface, Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1 (assets/stagedesk/font/inter-ofl.txt).
 

@@ -69,7 +69,7 @@ final class EngineTests6 {
         double mid = (DeskLayout.TOP_S0 + DeskLayout.GLASS_S1) / 2;
         var h = DeskLayout.screen(DeskLayout.S1_U0 + 37.75, mid, e);
         expect("B5 the first Quick Access icon is a button", h != null && h.kind().equals("qa") && h.index() == 0);
-        h = DeskLayout.screen(DeskLayout.S2_U0 + 37.3 + 2.76 + 0.45, mid, e);
+        h = DeskLayout.screen(DeskLayout.S2_U0 + 37.45 + 2.76 + 0.3, mid, e);
         expect("B5 the third icon of monitor 2 is the camera", h != null && h.kind().equals("qa") && h.index() == 12);
         e.displays.togglePop(0, 0);
         expect("B5 the wand pops the Magic Sheet up over the front tab", e.displays.current(0) == Displays.SHEET && e.displays.tabs.get(0).size() == 1);

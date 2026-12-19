@@ -156,15 +156,15 @@ final class DisplayRenderer {
         rect(0, 46, TOP_S0, GLASS_S1, blue ? 0x10283C : BAR);
         double ix = 0.4;
         if (blue) {
-            text("BLIND", 0.4, GLASS_S1 - 0.35, 0.6, 0xFF4AA8FF);
+            text("BLIND", 0.4, GLASS_S1 - 0.2, 0.43, 0xFF4AA8FF);
             ix = 3.0;
         }
         pageButtons(ix, m);
         // the open show's name, with "*" while it has unsaved changes (Eos)
-        textC((be.showName.isEmpty() ? "(new show)" : be.showName) + (be.dirty() ? "*" : ""), 0, 46, GLASS_S1 - 0.45, 0.46, blue ? 0xFF4AA8FF : 0xFFFFFFFF);
+        textC((be.showName.isEmpty() ? "(new show)" : be.showName) + (be.dirty() ? "*" : ""), 0, 46, GLASS_S1 - 0.2, 0.43, blue ? 0xFF4AA8FF : 0xFFFFFFFF);
         long t = Minecraft.getInstance().level == null ? 0 : (Minecraft.getInstance().level.getDayTime() + 6000) % 24000;
         keypadIcon(41.5, (TOP_S0 + GLASS_S1) / 2);
-        textR(String.format("%d:%02d", t / 1000, (t % 1000) * 60 / 1000), 45.6, GLASS_S1 - 0.45, 0.5, 0xFFFFFFFF);
+        textR(String.format("%d:%02d", t / 1000, (t % 1000) * 60 / 1000), 45.6, GLASS_S1 - 0.2, 0.46, 0xFFFFFFFF);
         p.box(u0, u0 + 46, Z - 0.012, Z, TOP_S0 - 0.04, TOP_S0, 0xC78B07, FB);
         // everything a tab draws stays inside the area between the top bar and the tab bar
         double[] area = Tabs.area(m);
@@ -365,16 +365,16 @@ final class DisplayRenderer {
 
     /** Eos top bar, left: the four page buttons (this monitor's number boxed in amber, then the layout pages). */
     private static void pageButtons(double ix, int m) {
-        double y0 = TOP_S0 + 0.38, y1 = GLASS_S1 - 0.42;
+        double y0 = TOP_S0 + 0.2, y1 = GLASS_S1 - 0.18;
         for (int i = 0; i < 4; i++) {
             double x0 = ix + i * 1.4, x1 = x0 + 0.7;
             int c = i == 0 ? 0xC78B07 : 0xFFFFFF;
             if (i < 2) {
                 face(x0, x1, y0, y1, Z - 0.014, c);
                 face(x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, Z - 0.018, 0x141414);
-                textC(i == 0 ? Integer.toString(m + 1) : "1", x0, x1, y1 - 0.1, 0.36, 0xFF000000 | c);
+                textC(i == 0 ? Integer.toString(m + 1) : "1", x0, x1, y1 - 0.07, 0.3, 0xFF000000 | c);
                 if (i == 0) {
-                    face(x0 - 0.12, x1 + 0.12, y0 - 0.16, y0 - 0.11, Z - 0.014, c);
+                    face(x0 - 0.1, x1 + 0.1, y0 - 0.1, y0 - 0.06, Z - 0.014, c);
                 }
             } else { // a dashed box
                 for (double d = 0; d < 0.7; d += 0.2) {
@@ -402,10 +402,10 @@ final class DisplayRenderer {
     /** A small gear: a ring with eight teeth. */
     private static void gear(double cx, double cy, int rgb) {
         // Eos gear: a ring with eight square teeth and an open centre, drawn with smooth strokes
-        ring(cx, cy, 0.17, 0.08, rgb);
+        ring(cx, cy, 0.11, 0.06, rgb);
         for (int i = 0; i < 8; i++) {
             double a = i * Math.PI / 4;
-            ln(cx + Math.cos(a) * 0.19, cy + Math.sin(a) * 0.19, cx + Math.cos(a) * 0.29, cy + Math.sin(a) * 0.29, 0.1, rgb);
+            ln(cx + Math.cos(a) * 0.12, cy + Math.sin(a) * 0.12, cx + Math.cos(a) * 0.2, cy + Math.sin(a) * 0.2, 0.07, rgb);
         }
     }
 
@@ -650,10 +650,13 @@ final class DisplayRenderer {
     private static void tile(DeskEngine e, int ch, double x0, double x1, double s0, double s1, boolean sel) {
         double z = ts;
         boolean patched = e.patch[ch] > 0;
-        fl(0, x0, x1, s0, s1, sel ? 0xC78B07 : 0x5E586B, 0x141414);
-        rl(1, x0 + 0.06, x1 - 0.06, Math.max(s0 + 0.06, s1 - 1.35 * z), s1 - 0.70 * z, 0x000000); // Eos: number band, black level band, foot
+        // Eos cell (MEASURE-home.md): rounded hairline edge, number band, a thin line, the black level band, the foot band
+        rbox(0, x0, x1, s0, s1, 0.07, sel ? EOS_AMBER : EOS_EDGE);
+        rbox(1, x0 + 0.04, x1 - 0.04, s0 + 0.04, s1 - 0.04, 0.05, EOS_PANEL);
+        rl(2, x0 + 0.04, x1 - 0.04, Math.max(s0 + 0.05, s1 - 1.15 * z), s1 - 0.57 * z, 0x000000);
+        rl(2, x0 + 0.04, x1 - 0.04, s1 - 0.567 * z, s1 - 0.543 * z, 0x504A5E);
         int num = sel ? 0xFFFFFFFF : e.parked[ch] >= 0 ? 0xFFFFFFFF : e.captured[ch] ? 0xFFC78B07 : patched ? 0xFF8A8296 : 0xFF3A3642;
-        textC(Integer.toString(ch + 1), x0, x1, s1 - 0.17 * z, 0.42 * z, num);
+        textC(Integer.toString(ch + 1), x0, x1, s1 - 0.13 * z, 0.36 * z, num);
         int out = level(e, ch);
         boolean data = out > 0 || e.prog[ch] >= 0 || e.playCue() != null && e.playCue().expl[ch];
         if (data) {
@@ -663,12 +666,12 @@ final class DisplayRenderer {
             if (!e.blind && e.fadingCh(ch)) {
                 ic = lighter(ic); // data in transition: a lighter shade
             }
-            textC(v, x0, x1, s1 - 0.78 * z, (ref >= 0 ? 0.40 : 0.50) * z, ic);
+            textC(v, x0, x1, s1 - 0.68 * z, (ref >= 0 ? 0.36 : 0.43) * z, ic);
             DeskEngine.Cue ac = e.blind && e.blindKind.equals("CUE") ? e.blindCues().get(e.blindKey) : e.blind ? null : e.playCue();
             if (ac != null && e.prog[ch] < 0 && ac.autoBlk[ch * (DeskEngine.NP + 1)] && ac.expl[ch]) {
                 // an AutoBlock: white with an underscore
-                double w = PanelDraw.width(v, (ref >= 0 ? 0.40 : 0.50) * z), cx = (x0 + x1) / 2;
-                rect(cx - w / 2, cx + w / 2, s1 - 0.78 * z - 0.48 * z, s1 - 0.78 * z - 0.44 * z, 0xFFFFFFFF);
+                double w = PanelDraw.width(v, (ref >= 0 ? 0.36 : 0.43) * z), cx = (x0 + x1) / 2;
+                rect(cx - w / 2, cx + w / 2, s1 - 0.68 * z - 0.42 * z, s1 - 0.68 * z - 0.38 * z, 0xFFFFFFFF);
             }
         }
         if (e.anyCaptured(ch)) {
@@ -1520,8 +1523,8 @@ final class DisplayRenderer {
                 }
             }
             String mode = e.trackMode ? "Tracking" : "Cue Only";
-            text(mode, 0.15, top, 0.36, ORANGE);
-            double hx = 0.15 + PanelDraw.width(mode, 0.36);
+            text(mode, 0.15, top, 0.32, ORANGE);
+            double hx = 0.15 + PanelDraw.width(mode, 0.32);
             if (manualAny(e)) {
                 text(" | ", hx, top, 0.36, 0xFF7D7382);
                 text("Manual Channels", hx + PanelDraw.width(" | ", 0.36), top, 0.36, C_MANUAL);
@@ -1831,7 +1834,11 @@ final class DisplayRenderer {
             }
         });
         PAINTERS.put("tabBar", (e, b) -> rect(0, 46, b.s0 - 0.15, b.s1 + 0.15, BAR));
-        PAINTERS.put("tabGear", (e, b) -> gear(0.7, (b.s0 + b.s1) / 2, e.menuMon == curM ? 0xFFFFFF : 0xC78B07));
+        PAINTERS.put("tabGear", (e, b) -> {
+            rbox(0, 0.08, TAB_X0 - 0.08, b.s0 + 0.03, b.s1 - 0.03, 0.07, 0x3F3B47);
+            rbox(1, 0.11, TAB_X0 - 0.11, b.s0 + 0.06, b.s1 - 0.06, 0.05, EOS_PANEL);
+            gear(TAB_X0 / 2, (b.s0 + b.s1) / 2, e.menuMon == curM ? 0xFFFFFF : 0xC88C04);
+        });
         PAINTERS.put("tab", (e, b) -> {
             Displays ds = e.displays;
             List<Integer> tabs = ds.tabs.get(curM);
@@ -1843,11 +1850,16 @@ final class DisplayRenderer {
             int tb = tabs.get(i);
             boolean popup = CONTROL_TABS.contains(tb);
             // Eos: flat #141414 tabs, a thin purple-grey edge, the focused one edged and lettered in amber
-            frame(x0, x1, TAB_S0 + o, TAB_S1 + o, act ? 0xC78B07 : front ? 0x7D7382 : 0x3A3642, 0x141414);
+            rbox(0, x0, x1, TAB_S0 + o + 0.03, TAB_S1 + o - 0.03, 0.07, act ? EOS_AMBER : 0x3F3B47);
+            rbox(1, x0 + 0.03, x1 - 0.03, TAB_S0 + o + 0.06, TAB_S1 + o - 0.06, 0.05, EOS_PANEL);
             String name = Displays.number(tb) + " " + Displays.tabLabel(e, tb);
-            text(fit(name, 0.4, tw - 1.0), x0 + 0.3, TAB_S1 + o - 0.22, 0.4, act ? ORANGE : popup ? 0xFFC040A0 : front ? 0xFFD0CCD4 : 0xFF7D7382);
+            double ty = TAB_S1 + o - 0.28;
+            if (act) { // Eos: the focused tab's label is bold
+                text(fit(name, 0.36, tw - 0.5), x0 + 0.262, ty, 0.36, ORANGE);
+            }
+            text(fit(name, 0.36, tw - 0.5), x0 + 0.25, ty, 0.36, act ? ORANGE : popup ? 0xFFC040A0 : front ? 0xFFD0CCD4 : 0xFF7D7382);
             if (front) {
-                text("x", x1 - 0.5, TAB_S1 + o - 0.22, 0.4, 0xFF504A5E);
+                text("x", x1 - 0.38, ty, 0.31, 0xFF504A5E);
             }
         });
         PAINTERS.put("tabPlus", (e, b) -> { // Eos "+": a thin grey cross, drawn rather than a glyph
@@ -1856,22 +1868,83 @@ final class DisplayRenderer {
             ln(cx, cy - 0.22, cx, cy + 0.22, 0.05, 0x7D7382);
         });
         PAINTERS.put("cmdLine", (e, b) -> {
-            double o = b.s0 - CMD_S0;
-            // command line (blue in Blind and Patch)
-            boolean blueCmd = e.blind || e.patchMode || e.groupMode;
-            // keyboard typing on: the box edge is drawn bright
-            frame(0, 46, CMD_S0 + o, CMD_S1 + o, CommandTyping.active(curBe) ? 0xFFE080 : blueCmd ? 0x2A6AB0 : 0xC78B07, 0x000000);
+            // command line (blue in Blind and Patch); on monitor 1 as Eos: search icon inside, User / Offline boxes and the circle after it
+            boolean m1 = curM == 0, blueCmd = e.blind || e.patchMode || e.groupMode;
+            double s0 = b.s0, s1 = b.s1, h = s1 - s0, xe = m1 ? 41.75 : 46, ty = s1 - (h - 0.27) / 2;
+            int edge = CommandTyping.active(curBe) ? 0xFFE080 : blueCmd ? 0x2A6AB0 : EOS_AMBER;
+            rbox(0, 0.05, xe, s0, s1, 0.05, edge);
+            rbox(1, 0.08, xe - 0.03, s0 + 0.03, s1 - 0.03, 0.04, 0x000000);
             String mode = e.patchMode ? "Patch Channel: " : e.groupMode ? (e.groupEdit > 0 ? "BLIND: Group " + e.groupEdit + "  " : "BLIND: ") : e.blind ? "BLIND: " : "LIVE: ";
-            text(mode, 0.3, CMD_S1 + o - 0.1, 0.44, blueCmd ? 0xFF4AA8FF : ORANGE);
+            text(mode, 0.2, ty, 0.33, blueCmd ? 0xFF4AA8FF : ORANGE);
             String typed = CommandTyping.word(curBe);
-            text(e.commandLine() + (typed.isEmpty() ? "" : (e.commandLine().isEmpty() ? "" : " ") + typed) + (typed.contains("|") ? "" : "_"), 0.3 + PanelDraw.width(mode, 0.44),
-                    CMD_S1 + o - 0.1, 0.44, blueCmd ? TXT : ORANGE);
+            text(e.commandLine() + (typed.isEmpty() ? "" : (e.commandLine().isEmpty() ? "" : " ") + typed) + (typed.contains("|") ? "" : "_"), 0.2 + PanelDraw.width(mode, 0.33),
+                    ty, 0.33, blueCmd ? TXT : ORANGE);
+            double mx = xe - 0.3;
             if (!e.message.isEmpty()) {
-                String msg = fit(e.message, 0.55, 20);
-                textR(msg, 45.6, CMD_S1 + o - 0.1, 0.44, e.message.startsWith("Error") ? 0xFFFF5050 : DIM);
-            } else {
-                textR("User 1", 45.6, CMD_S1 + o - 0.1, 0.44, 0xFF24C177); // Eos: the user at the right of the command line
+                textR(fit(e.message, 0.33, 18), mx - 0.4, ty, 0.33, e.message.startsWith("Error") ? 0xFFFF5050 : DIM);
             }
+            if (m1) {
+                double cy = (s0 + s1) / 2; // the search magnifier
+                ring(mx, cy + 0.04, 0.1, 0.035, EOS_LABEL);
+                ln(mx + 0.07, cy - 0.03, mx + 0.17, cy - 0.14, 0.04, EOS_LABEL);
+                rbox(0, 41.85, 43.12, s0, s1, 0.03, 0x282828);
+                textC("User 1", 41.85, 43.12, ty, 0.34, 0xFF24C177);
+                rbox(0, 43.17, 45.28, s0, s1, 0.03, 0x282828);
+                textC("Offline w/viz", 43.17, 45.28, ty, 0.34, 0xFF24C177);
+                ring(45.63, cy, 0.15, 0.04, EOS_GREEN);
+            } else {
+                textR("User 1", 45.6, ty, 0.33, 0xFF24C177);
+            }
+        });
+        PAINTERS.put("m1Row", (e, b) -> {
+            // Eos: a box with the white triangle (Home), then four empty boxes
+            double x = 0.05, w0 = 1.8, w = (46 - 0.05 - x - w0) / 4;
+            for (int i = 0; i < 5; i++) {
+                double x0 = i == 0 ? x : x + w0 + (i - 1) * w, x1 = i == 0 ? x + w0 : x0 + w;
+                rbox(0, x0, x1, b.s0, b.s1, 0.03, i == 0 ? 0x484452 : 0x504A5E);
+                rbox(1, x0 + 0.05, x1 - 0.05, b.s0 + 0.05, b.s1 - 0.05, 0.02, EOS_PANEL);
+            }
+            double cx = x + w0 / 2, cy = (b.s0 + b.s1) / 2;
+            ln(cx - 0.17, cy - 0.13, cx + 0.17, cy - 0.13, 0.04, 0xFFFFFF);
+            ln(cx + 0.17, cy - 0.13, cx, cy + 0.17, 0.04, 0xFFFFFF);
+            ln(cx, cy + 0.17, cx - 0.17, cy - 0.13, 0.04, 0xFFFFFF);
+        });
+        PAINTERS.put("m1Key", (e, b) -> {
+            int i = (Integer) b.data;
+            boolean on = false;
+            String sub = "", main;
+            if (i < 7) {
+                int[] cat = {-1, 0, 1, 2, 5, 4, 3};
+                main = cat[i] < 0 ? "" : DeskEngine.ENC_PAGES[cat[i]];
+                on = cat[i] >= 0 && cat[i] == e.encPage;
+            } else {
+                String[] l = dev.tonyd365.stagedesk.ui.Tabs.M1_LABELS[i - 7];
+                sub = l[0];
+                main = l[1];
+                on = i == 10 && e.highlight;
+            }
+            rbox(0, b.x0, b.x1, b.s0, b.s1, 0.05, on ? EOS_AMBER : 0x484452);
+            rbox(1, b.x0 + 0.05, b.x1 - 0.05, b.s0 + 0.05, b.s1 - 0.05, 0.03, EOS_PANEL);
+            double mid = (b.s0 + b.s1) / 2;
+            if (!sub.isEmpty()) {
+                textC(sub, b.x0, b.x1, b.s1 - 0.1, 0.32, 0xFFA59BAA);
+                textC(main, b.x0, b.x1, mid - 0.02, 0.36, on ? ORANGE : 0xFFFFFFFF);
+            } else {
+                textC(main, b.x0, b.x1, mid + 0.15, 0.36, on ? ORANGE : 0xFFFFFFFF);
+            }
+            if (i >= 7 && i < 13) {
+                textR(Integer.toString(i - 6), b.x1 - 0.06, b.s0 + 0.26, 0.24, 0xFFA59BAA);
+            }
+            if (i == 13) { // More SK: the green LED
+                ring((b.x0 + b.x1) / 2, b.s1 - 0.17, 0.06, 0.09, 0x30D040);
+            }
+        });
+        PAINTERS.put("m1Cl", (e, b) -> {
+            // Eos: the CL fader graphic, green level bars left of a black box with "CL 1"
+            rl(0, b.x0 + 0.1, b.x0 + 0.17, b.s0 + 0.05, b.s1 - 0.05, 0x004A26);
+            rl(0, b.x0 + 0.27, b.x0 + 0.34, b.s0 + 0.05, b.s1 - 0.05, 0x004A26);
+            rl(0, b.x0 + 0.45, b.x1 - 0.1, b.s0 + 0.05, b.s1 - 0.05, 0x000000);
+            textC("CL 1", b.x0 + 0.45, b.x1 - 0.1, b.s1 - 0.08, 0.26, 0xFFA59BAA);
         });
         PAINTERS.put("faderStatus", (e, b) -> faderStatusBar(e));
         PAINTERS.put("softKey", (e, b) -> {
