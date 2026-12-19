@@ -46,7 +46,10 @@ Everything is operated with **right-click** while aiming at the control.
 
 - **Mouse wheel.** Scrolling while aiming at certain controls changes them (see each control below).
   Only the controls named below react to the wheel. Lists on the monitors scroll with the wheel too
-  (see [The displays](displays.md)).
+  (see [The displays](displays.md)), and so do the Patch type picker and every area of ML Controls.
+- **Drag to scroll.** Hold the use or attack button on a list (or anything the wheel scrolls) and move the
+  crosshair up or down: the list follows, one notch per 1.5 degrees. On the web mirror, drag with the
+  mouse or a finger.
 - **Zoom.** Hold the middle mouse button while looking at the desk to zoom the view in; it eases back
   when you release.
 - **Click sound.** Each accepted press plays a soft button click.

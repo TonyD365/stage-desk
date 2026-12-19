@@ -388,6 +388,21 @@ public class DeskBlock extends BaseEntityBlock {
             case "fader" -> e.handFader(h.index(), e.faderPos(h.index()) + 5 * dir);
             case "tpick", "tpscroll", "tpclose" -> e.pickScroll(-dir * 3);
             case "fswitch" -> e.faderMode = Math.floorMod(e.faderMode + dir, 5);
+            case "vfpage", "vfbank" -> {
+                for (int mm = 0; mm < e.displays.scroll.length; mm++) {
+                    if (e.displays.current(mm) == Displays.FADERS) {
+                        e.displays.scroll[mm] = Math.max(0, Math.min(DeskEngine.FADERS / 10 - 1, e.displays.scroll[mm] - dir));
+                    }
+                }
+            }
+            case "ciafile", "ciatree" -> e.ciaScroll = Math.max(0, Math.min(Math.max(0, be.fileRows().size() - DeskLayout.CIA_TREE_ROWS), e.ciaScroll - dir));
+            case "fcpage", "fcfg" -> {
+                for (int mm = 0; mm < e.displays.scroll.length; mm++) {
+                    if (e.displays.current(mm) == Displays.FADERCFG) {
+                        e.displays.scroll[mm] = Math.max(0, Math.min((DeskEngine.SUBS + 9) / 10 - 1, e.displays.scroll[mm] - dir));
+                    }
+                }
+            }
             case "xpage" -> be.xPage = Math.floorMod(be.xPage + dir, DeskEngine.FADERS / SdxLayout.FADERS);
             case "fscroll" -> {
                 return scroll(be, new DeskLayout.Hit("fader", h.index(), null, 0), dir);
@@ -396,7 +411,7 @@ public class DeskBlock extends BaseEntityBlock {
             case "rate" -> e.setMaster(1, e.masterB + 5 * dir);
             case "wheel" -> e.wheel(2 * dir);
             case "enc" -> e.encoder(h.index(), 2 * dir);
-            case "mlwheel", "mlrail", "mlhome", "mlbtn", "mlset", "mlslide", "mltool", "mlall", "mlfold" -> {
+            case "mlwheel", "mlrail", "mlhome", "mlbtn", "mlset", "mlslide", "mltool", "mlall", "mlfold", "mlact" -> {
                 // ML Controls: the wheel moves the first category block
                 var pages = DeskLayout.mlPages(e);
                 int at = Math.max(0, pages.indexOf(e.mlStart));
@@ -661,7 +676,46 @@ public class DeskBlock extends BaseEntityBlock {
                 int m = (int) h.value(), vc = DeskLayout.sheetCols(e, m);
                 e.displays.panX[m] = Math.max(0, Math.min(DeskLayout.SHEET_COLS - vc, e.displays.panX[m] + h.index()));
             }
-            case "dstype" -> e.dsBanks[h.index()] = (e.dsBanks[h.index()] + 1) % DeskEngine.DS_TYPES.length;
+            case "dstype" -> e.dsChoose = h.index(); // Eos: the bank's header opens the row of category buttons
+            case "dspick" -> {
+                if (e.dsChoose >= 0 && e.dsChoose < 3) {
+                    e.dsBanks[e.dsChoose] = h.index();
+                    e.dsPage[e.dsChoose] = 0;
+                }
+                e.dsChoose = -1;
+            }
+            case "dsclose" -> e.dsChoose = -1;
+            case "vfpage", "vfbank" -> {
+                // Virtual Faders: which ten of the page's faders show
+                for (int mm = 0; mm < e.displays.scroll.length; mm++) {
+                    if (e.displays.current(mm) == Displays.FADERS) {
+                        int v = h.kind().equals("vfbank") ? h.index() : e.displays.scroll[mm] + h.index();
+                        e.displays.scroll[mm] = Math.max(0, Math.min(DeskEngine.FADERS / 10 - 1, v));
+                    }
+                }
+            }
+            case "fcpage" -> {
+                int pages = (DeskEngine.SUBS + 9) / 10, m = h.index() == 0 ? 0 : -1;
+                for (int mm = 0; mm < e.displays.scroll.length; mm++) {
+                    if (e.displays.current(mm) == Displays.FADERCFG) {
+                        e.displays.scroll[mm] = Math.max(0, Math.min(pages - 1, e.displays.scroll[mm] + h.index()));
+                    }
+                }
+            }
+            case "fcfg" -> {
+                // Fader Configuration card: the same edits as the old table's columns
+                int sub = h.index() / 10;
+                switch (h.index() % 10) {
+                    case 0 -> e.selectSub(sub);
+                    case 1 -> e.subInhibit[sub] = !e.subInhibit[sub];
+                    case 3 -> e.assignSub(sub);
+                    case 4 -> e.cycleFader(sub, 0);
+                    case 5 -> e.cycleFader(sub, -1);
+                    case 6 -> e.cycleFader(sub, -2);
+                    case 7 -> e.subBumpMode[sub] = (e.subBumpMode[sub] + 1) % DeskEngine.SUB_BTN.length;
+                    default -> e.selectSub(sub);
+                }
+            }
             case "dspage" -> {
                 int b = h.index() / 2;
                 e.dsPage[b] = Math.max(0, e.dsPage[b] + (h.index() % 2 == 0 ? -1 : 1));
@@ -837,7 +891,21 @@ public class DeskBlock extends BaseEntityBlock {
                     default -> e.pickXY(xy[0], h.value() * ColorPicker.YMAX);
                 }
             }
-            case "encpage" -> e.encKey(h.index());
+            case "encpage" -> {
+                e.encKey(h.index());
+                e.ciaEnc = true; // Eos: a category shows the encoders in the CIA
+            }
+            case "ciacat" -> {
+                e.encKey(h.index());
+                e.ciaEnc = true;
+            }
+            case "ciabrowse" -> e.ciaEnc = false;
+            case "ciafile" -> {
+                be.fileTap(h.index(), h.value());
+                if (!be.fileDialog.isEmpty()) {
+                    e.displays.openCia(); // the dialog shows on monitor 2's display, as the Browser tab
+                }
+            }
             case "mlwheel" -> { }
             case "mlfold" -> e.mlFold ^= 1 << h.index();
             case "mlrail" -> {
@@ -958,7 +1026,7 @@ public class DeskBlock extends BaseEntityBlock {
                     while (f + 1 < x.length && col >= x[f + 1]) {
                         f++;
                     }
-                    switch (f) {
+                    switch (DeskLayout.FX_FIELD[f]) {
                         case 0 -> {
                             e.tokens.add("EFFECT");
                             e.tokens.add(Integer.toString(n));

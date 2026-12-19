@@ -67,9 +67,9 @@ final class EngineTests6 {
     private static void topBar() {
         DeskEngine e = new DeskEngine();
         double mid = (DeskLayout.TOP_S0 + DeskLayout.GLASS_S1) / 2;
-        var h = DeskLayout.screen(DeskLayout.S1_U0 + 0.4 + 1.8 + 0.6, mid, e);
+        var h = DeskLayout.screen(DeskLayout.S1_U0 + 37.75, mid, e);
         expect("B5 the first Quick Access icon is a button", h != null && h.kind().equals("qa") && h.index() == 0);
-        h = DeskLayout.screen(DeskLayout.S2_U0 + 0.4 + 1.8 + 1.6 + 1.6 + 0.6, mid, e);
+        h = DeskLayout.screen(DeskLayout.S2_U0 + 37.45 + 2.76 + 0.3, mid, e);
         expect("B5 the third icon of monitor 2 is the camera", h != null && h.kind().equals("qa") && h.index() == 12);
         e.displays.togglePop(0, 0);
         expect("B5 the wand pops the Magic Sheet up over the front tab", e.displays.current(0) == Displays.SHEET && e.displays.tabs.get(0).size() == 1);
@@ -105,8 +105,14 @@ final class EngineTests6 {
         box = dev.tonyd365.stagedesk.ui.Tabs.root(e, 1, Displays.PSD);
         var fd = dev.tonyd365.stagedesk.ui.Tabs.find(box, "psdFaders");
         expect("B5 Fader Display draws ten faders", fd != null);
-        h = box.hit(fd.x1 - 1, (fd.s0 + fd.s1) / 2);
-        expect("B5 the right arrow pages the faders", h != null && h.kind().equals("psdpage") && h.index() == 1);
+        // Eos: the Fader Display shows all ten pages; the Master strip's page number pages its fader row
+        var listBox = dev.tonyd365.stagedesk.ui.Tabs.root(e, 1, Displays.PSD);
+        e.psdFormat = 0;
+        listBox = dev.tonyd365.stagedesk.ui.Tabs.root(e, 1, Displays.PSD);
+        var ms = dev.tonyd365.stagedesk.ui.Tabs.find(listBox, "psdMaster");
+        h = ms == null ? null : listBox.hit(1.5, ms.s1 - 2.4);
+        expect("B5 the strip's page number pages the faders", h != null && h.kind().equals("psdpage") && h.index() == 1);
+        e.psdFormat = 2;
         fk(e, "FORMAT");
         expect("B5 [Format] a third time: back to the Expanded Cue List", e.psdFormat == 0);
         expect("B5 PSD Time Countdown is a Setup item", java.util.Arrays.stream(DeskEngine.SETUP).anyMatch(x -> x[0].equals("psdCountdown")));

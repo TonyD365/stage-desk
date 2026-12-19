@@ -338,6 +338,10 @@ public final class SelfTest {
                     }
                 }
                 {
+                    // monitor 2's lower band starts as Eos's Browser: its Intens key brings the encoders
+                    web.apply(1, new double[] {DeskLayout.CIA_GX0 + DeskLayout.CIA_GPITCH + DeskLayout.CIA_GW / 2,
+                        DeskLayout.CIA_S1 - 0.05 - 5 * DeskLayout.CIA_GROW - DeskLayout.CIA_GH / 2});
+                    expect("Web click on the Browser's Intens key shows the encoders", await(() -> ce.ciaEnc));
                     // monitor 2's encoders: the Focus page (a category key), then [+] of the first encoder
                     var cats = dev.tonyd365.stagedesk.ui.Tabs.layoutChrome(dev.tonyd365.stagedesk.ui.Tabs.chrome(ce, 1));
                     var cat = dev.tonyd365.stagedesk.ui.Tabs.find(cats, "ciaCat");
@@ -495,6 +499,10 @@ public final class SelfTest {
             {"magic-sheet", "1", "CLR"},
             {"pal-opts", "1", "CLR"},
             {"ds-gold", "1", "CLR"},
+            {"ds-chooser", "1", "CLR"},
+            {"fx-editor", "1", "CLR"},
+            {"m2-cia", "1", "CLR"},
+            {"m2-cia-enc", "1", "CLR"},
             {"about-target", "2", "CLR"},
             {"file-browser", "2", "CLR"},
             {"file-unsaved", "2", "CLR"},
@@ -923,7 +931,32 @@ public final class SelfTest {
                         en.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.CP);
                         faceMonitor(server);
                     }
+                    if (c[0].startsWith("m2-cia")) {
+                        // Eos lower band on monitor 2: the Browser, then the encoders after a category
+                        d.engine.ciaEnc = c[0].equals("m2-cia-enc");
+                        d.engine.ciaScroll = 0;
+                        faceMonitor2(server);
+                    } else {
+                        d.engine.ciaEnc = false;
+                    }
+                    if (c[0].equals("fx-editor")) {
+                        // Eos 052 (lower half): the editor of the first effect
+                        var fxs = d.engine.fx.effects.keySet().stream().filter(fxn -> !dev.tonyd365.stagedesk.desk.Effects.isTrack(fxn)).findFirst();
+                        d.engine.fxEdit = fxs.orElse(-1);
+                        d.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.EFFECTS);
+                        faceMonitor(server);
+                    }
+                    if (!c[0].equals("fx-editor")) {
+                        d.engine.fxEdit = -1;
+                    }
+                    if (c[0].equals("ds-chooser")) {
+                        // Eos 073: the bank's category chooser
+                        d.engine.dsChoose = 0;
+                        d.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.DIRECT);
+                        faceMonitor(server);
+                    }
                     if (c[0].equals("ds-gold")) {
+                        d.engine.dsChoose = -1;
                         // Group 1 selected: its direct select is gold; palettes without data for it grey
                         keys(d, "GROUP 1 ENTER");
                         d.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.DIRECT);
@@ -1331,11 +1364,14 @@ public final class SelfTest {
         e.patch[46] = 47;
         DeskBlock.apply(d, new DeskLayout.Hit("dclose", 32 + e.displays.active[1], null, 0));
         expect("Close Patch tab -> live", !e.patchMode && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.PSD);
-        double fs = DeskLayout.fdTop(1, 1) + 1.2 + (DeskLayout.fdH(1) - 2.95) / 2;
-        DeskLayout.Hit fh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 20 * 4.5, fs, e);
+        // Eos fader cards: ten a bank (the third bank holds faders 21-30), the track's middle is 50 %
+        double fb = dev.tonyd365.stagedesk.ui.Tabs.area(1)[2] + 0.2, ft = DeskLayout.CONTENT_S1 - 0.2;
+        double fs = fb + 1.2 + (ft - fb - 1.2 - dev.tonyd365.stagedesk.ui.Tabs.FD_HEAD) / 2, fx = DeskLayout.S2_U0 + 7.2 + 4.5 * 2.72;
+        DeskLayout.Hit fh = DeskLayout.screen(fx, fs, e);
         expect("Faders display hidden until opened", fh != null && !fh.kind().equals("fader"));
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FADERS);
-        fh = DeskLayout.screen(DeskLayout.S2_U0 + 46.0 / 20 * 4.5, fs, e);
+        DeskBlock.apply(d, new DeskLayout.Hit("vfbank", 2, null, 0));
+        fh = DeskLayout.screen(fx, fs, e);
         expect("Faders display: fader 25 at 50%", fh != null && fh.kind().equals("fader") && fh.index() == 24 && Math.round(fh.value()) == 50);
         e.displays.close(1, e.displays.active[1]);
         expect("History recorded", e.history.stream().anyMatch(l -> l.contains("Chan 47 @ 101")));
@@ -1838,6 +1874,7 @@ public final class SelfTest {
                     expect("Click on Invert Pan of " + mn, Math.round(e.paramOut(99, PAN)) == 70);
                     // the encoders of the CIA band (monitor 2): the [+] half of the first one
                     if (mm == 1) {
+                        e.ciaEnc = true; // the encoders show in the lower band once a category is picked
                         e.encPage = 1;
                         int[] eps = e.encParams();
                         int before = Math.round(e.paramOut(99, eps[0]));
@@ -1984,13 +2021,13 @@ public final class SelfTest {
             e.menuTab = e.displays.active[0];
             e.menuPick("sub");
             e.menuPick("group5");
-            expect("Live config: Group Channels By 5 off, the menu stays open", !e.groupBy5 && e.menuMon == 0 && e.menuSub);
+            expect("Live config: Group Channels By 5 on, the menu stays open", e.groupBy5 && e.menuMon == 0 && e.menuSub);
             e.menuPick("h1");
             expect("Live config: 100 Channel Display Mode 5x20", e.hundredMode == 1 && DeskLayout.cols(e, 0) == 20);
             e.menuPick("eosdef");
-            expect("Live config: Reset to Eos Default", e.groupBy5 && e.hundredMode == 0 && !e.suppressStatus);
+            expect("Live config: Reset to Eos Default", !e.groupBy5 && e.hundredMode == 0 && !e.suppressStatus);
             e.menuPick("zoomin");
-            expect("Zoom In: fewer, bigger tiles", DeskLayout.cols(e, 0) == 15);
+            expect("Zoom In: fewer, bigger tiles", DeskLayout.cols(e, 0) == 22);
             e.menuPick("zoomout");
             e.menuPick("close");
             expect("Close Tab does not close Tab 1", e.displays.current(0) == dev.tonyd365.stagedesk.desk.Displays.CHANNELS && e.menuMon == -1);
@@ -2334,7 +2371,11 @@ public final class SelfTest {
             e.key("PARAM" + dev.tonyd365.stagedesk.desk.DeskEngine.RED);
             keys(d, "AT 2 5 ENTER");
             expect("CIA parameter: 1 {Red} At 25", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 25);
-            DeskLayout.Hit catH = DeskLayout.screen(DeskLayout.S2_U0 + 2 * (DeskLayout.CIA_ENC_X0 / 6) + 1, DeskLayout.CIA_S1 - 0.5, e);
+            e.ciaEnc = false;
+            DeskLayout.Hit ib = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.CIA_GX0 + DeskLayout.CIA_GPITCH + 0.5, DeskLayout.CIA_S1 - 0.05 - 5 * DeskLayout.CIA_GROW - 0.5, e);
+            expect("CIA Browser: the Intens key picks a category", ib != null && ib.kind().equals("ciacat") && ib.index() == 0);
+            e.ciaEnc = true;
+            DeskLayout.Hit catH = DeskLayout.screen(DeskLayout.S2_U0 + 2 * ((DeskLayout.CIA_ENC_X0 - 2.6) / 6) + 1, DeskLayout.CIA_S1 - 0.5, e);
             expect("CIA category key: Color", catH != null && catH.kind().equals("encpage") && catH.index() == 2);
             DeskBlock.apply(d, catH);
             DeskLayout.Hit plus = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 1.4, e);
@@ -2907,7 +2948,8 @@ public final class SelfTest {
         expect("Effect Channels tap stops it on that channel", e.fx.channelRows().size() == 1 && e.fx.channelRows().get(0)[0] == 3);
         e.fx.stop(-1, null);
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FADERCFG);
-        DeskBlock.apply(d, new DeskLayout.Hit("drow", 1000 + 9, null, 18));
+        // the Load row of fader 10's card (Eos fader cards)
+        DeskBlock.apply(d, new DeskLayout.Hit("fcfg", 9 * 10 + 3, null, 0));
         expect("Fader Config assigns the selection to fader 10", e.subContent[9][2] == 100 && e.subContent[9][3] == 100 && e.subContent[9][0] == 0);
         e.displays.close(1, e.displays.active[1]);
         e.displays.close(1, e.displays.active[1]);
