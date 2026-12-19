@@ -5,6 +5,8 @@
 ### Changes
 - **Eos look, step 1 (Home / Live screen):** the desk screens use the Inter typeface instead of the Minecraft font (characters it lacks, such as Chinese, still come from the Minecraft font). The Home screen is redrawn to Eos sizes: one continuous 29-column channel grid (Group Channels By 5 is now off by default), Eos text sizes in Inter Medium, the Eos top bar (page buttons, wand, fixture, camera and keypad icons, clock), the List / Proportional cue table with two-line headers, the tab bar and the command line ("User 1" at the right).
 
+- **Eos look, step 2:** Eos-height command line (one thin line) and tab bar; tabs as wide as their label, the close mark only on the front tab; the cue table and channel grid fill the screen as on Eos; smooth line icons (gear, +, wand, fixture, camera). All screens use shared Eos colours (amber, panels, edges, labels) and Eos list density (20 px rows, Eos text size).
+
 ### Credits
 - Inter typeface, Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1 (assets/stagedesk/font/inter-ofl.txt).
 

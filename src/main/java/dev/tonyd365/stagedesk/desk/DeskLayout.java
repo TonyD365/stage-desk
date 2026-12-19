@@ -336,12 +336,32 @@ public final class DeskLayout {
     public static final double TILT_DEG = Math.toDegrees(Math.atan2(SCR_DD, SCR_DH));
     public static final double S1_U0 = 1.2, S1_U1 = 47.2, S2_U0 = 48.8, S2_U1 = 94.8, GLASS_S0 = 0.8, GLASS_S1 = 26.6;
     // monitor regions, in s (up the glass)
-    public static final double TOP_S0 = 25.2, CONTENT_S0 = 3.9, CONTENT_S1 = 25.0, TAB_S0 = 2.3, TAB_S1 = 3.6, CMD_S0 = 0.8, CMD_S1 = 2.1;
+    public static final double TOP_S0 = 25.2, CONTENT_S0 = 2.45, CONTENT_S1 = 25.0, TAB_S0 = 1.5, TAB_S1 = 2.36, CMD_S0 = 0.8, CMD_S1 = 1.45; // Eos: 24 px tab bar, 18 px command line
     public static final double TAB_X0 = 1.4, TAB_W = 8, PLUS_W = 1.6;
 
     /** Width of one tab when {@code n} tabs share the bar: shrinks so every tab and the "+" stay on the monitor. */
     public static double tabW(int n) {
         return Math.min(TAB_W, (46 - TAB_X0 - PLUS_W - 0.2) / Math.max(1, n));
+    }
+
+    /** Eos tabs are as wide as their label (estimated per character, the same on server and client), the row shrunk to fit. */
+    public static double[] tabXs(DeskEngine e, int m) {
+        java.util.List<Integer> tabs = e.displays.tabs.get(m);
+        int n = tabs.size();
+        double[] w = new double[n];
+        double sum = 0;
+        for (int i = 0; i < n; i++) {
+            String l = Displays.number(tabs.get(i)) + " " + Displays.tabLabel(e, tabs.get(i));
+            w[i] = 0.9 + 0.205 * l.length() + 0.7; // padding, label, room for the close mark
+            sum += w[i];
+        }
+        double k = Math.min(1, (46 - TAB_X0 - PLUS_W - 0.2) / Math.max(0.01, sum));
+        double[] x = new double[n + 1];
+        x[0] = TAB_X0;
+        for (int i = 0; i < n; i++) {
+            x[i + 1] = x[i] + w[i] * k;
+        }
+        return x;
     }
     // Channels (Table): tiles, and the cue strip under them
     public static final int GRID_COLS = 20;
@@ -349,7 +369,7 @@ public final class DeskLayout {
     public static final int LAYOUT_CELLS = DeskEngine.CHANNELS, LAYOUT_ROWS = 8;
     /** The Magic Sheet has room past the channels for its objects (8 more rows). */
     public static final int SHEET_CELLS = LAYOUT_CELLS + 15 * 8;
-    public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, STRIP_S0 = 4.2, STRIP_S1 = 8.6;
+    public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 23.4, STRIP_S0 = 2.6, STRIP_S1 = 5.45;
     // PSD cue rows and the softkey row
     public static final int CUE_ROWS = 11;
     /** Monitor 2 has the softkey row under its command line; its bottom bars sit this much higher. */
@@ -711,8 +731,8 @@ public final class DeskLayout {
     /** Fader Configuration columns: Fader, Level, Mode, Chans, Bump, Type, Button A, Button B. */
     public static final double[] FADER_COLS = {0.8, 6.3, 10.3, 17, 21, 26.5, 35, 40.5};
     // list displays
-    public static final int LIST_ROWS = 13;
-    public static final double LIST_HEAD = 23.6, LIST_TOP = 22.6, LIST_ROW_H = 1.3;
+    public static final int LIST_ROWS = 28;
+    public static final double LIST_HEAD = 24.0, LIST_TOP = 23.4, LIST_ROW_H = 0.8; // Eos: 20 px rows
     // Faders display: two banks of twenty strips
     public static final double FD_TOP0 = 15.2, FD_TOP1 = 5.2, FD_H = 7.6;
 
@@ -753,7 +773,7 @@ public final class DeskLayout {
     /** What a click hits. kind: fader, select, bump, master, rate, wheel, key, grid, cue, soft, none. */
     /** First grid row shown on the Live table of display {@code m}, clamped to the channels Flexi shows. */
     /** Live summary as on Eos: 20 tiles a row in groups of 5, a row of intensity-only channels short, one with F/C/B rows tall. */
-    public static final double GRID_GAP = 0.7, GRID_BOTTOM = 9.0, TILE_SHORT = 2.1, TILE_TALL = 3.3, ROW_GAP = 0.14;
+    public static final double GRID_GAP = 0.7, GRID_BOTTOM = 5.6, TILE_SHORT = 2.1, TILE_TALL = 3.3, ROW_GAP = 0.14;
 
     public static double tileW() {
         return (GRID_X1 - GRID_X0 - 3 * GRID_GAP) / GRID_COLS;
@@ -1048,7 +1068,7 @@ public final class DeskLayout {
     /** The menu box above its tab: {x0, bottom, top}. */
     public static double[] menuBox(DeskEngine e) {
         int n = menuRows(e).size();
-        double x0 = Math.max(0.2, Math.min(TAB_X0 + e.menuTab * tabW(e.displays.tabs.get(e.menuMon).size()) - 0.5, 46 - MENU_W - (e.menuSub ? SUB_W + 0.3 : 0) - 0.2));
+        double x0 = Math.max(0.2, Math.min(tabXs(e, e.menuMon)[Math.min(e.menuTab, e.displays.tabs.get(e.menuMon).size())] - 0.5, 46 - MENU_W - (e.menuSub ? SUB_W + 0.3 : 0) - 0.2));
         double bot = TAB_S1 + off(e.menuMon) + 0.35;
         return new double[] {x0, bot, bot + n * MENU_ROW};
     }

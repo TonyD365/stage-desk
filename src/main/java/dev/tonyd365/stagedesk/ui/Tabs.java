@@ -485,11 +485,11 @@ public final class Tabs {
                 // Eos: the record target lists are Blind-type displays, with the blue header
                 root.add(Box.at(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05).style(0x10283C, -1));
             }
-            root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.7, 0, blueList(tab) ? 0x4AA8FF : ORANGE, d.title));
+            root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.46, 0, blueList(tab) ? 0x4AA8FF : ORANGE, d.title));
             for (int i = 0; i < d.head.length; i++) {
-                root.add(text(d.col[i], 45.7, LIST_HEAD, 0.6, 0, GREY, d.head[i]));
+                root.add(text(d.col[i], 45.7, LIST_HEAD, 0.4, 0, GREY, d.head[i]));
             }
-            root.add(Box.at(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8).style(0x3A3B3E, -1));
+            root.add(Box.at(0.3, 45.7, LIST_HEAD - 0.6, LIST_HEAD - 0.56).style(0x3A3642, -1));
         }
         int vis = DeskLayout.listRows(m), off = e.displays.scroll[m];
         Box list = Box.list(LIST_ROW_H, 0, vis, 0);
@@ -536,14 +536,16 @@ public final class Tabs {
         Box bar = Box.at(0, 46, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabBar", null).hit(new Hit("none", 0, null, 0));
         bar.add(Box.at(0, TAB_X0, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabGear", null).hit(new Hit("dgear", m, null, 0)));
         int n = e.displays.tabs.get(m).size();
-        double tw = DeskLayout.tabW(n);
+        double[] tx = DeskLayout.tabXs(e, m);
         for (int i = 0; i < n; i++) {
-            double t0 = TAB_X0 + i * tw, t1 = t0 + tw - 0.2;
+            double t0 = tx[i], t1 = tx[i + 1] - 0.15;
             int idx = m * 32 + i;
+            // the close mark shows on the front tab only (Eos has none on the others)
+            boolean front = i == Math.min(e.displays.active[m], n - 1);
             bar.add(Box.at(t0, t1, TAB_S0 + o, TAB_S1 + o).noClip().paint("tab", i)
-                    .hit((x, s) -> new Hit(x >= t1 - 1.2 ? "dclose" : "dtab", idx, null, 0)));
+                    .hit((x, s) -> new Hit(front && x >= t1 - 0.7 ? "dclose" : "dtab", idx, null, 0)));
         }
-        double p0 = TAB_X0 + n * tw;
+        double p0 = tx[n];
         bar.add(Box.at(p0, p0 + PLUS_W, TAB_S0 + o, TAB_S1 + o).noClip().paint("tabPlus", null).hit(new Hit("dplus", m, null, 0)));
         root.add(bar);
         root.add(Box.at(0, 46, CMD_S0 + o, CMD_S1 + o).noClip().paint("cmdLine", null).hit(new Hit("cmdline", m, null, 0)));
