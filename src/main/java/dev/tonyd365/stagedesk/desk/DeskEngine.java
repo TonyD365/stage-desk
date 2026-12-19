@@ -3284,7 +3284,7 @@ public final class DeskEngine {
             // common spellings
             String[][] alias = {{"record", "REC"}, {"delete", "DEL"}, {"clear", "CLR"}, {"channel", "CHAN"}, {"ch", "CHAN"}, {"@", "AT"},
                 {"+", "PLUS"}, {"-", "MINUS"}, {"/", "SLASH"}, {"*", "FULL"}, {"goto", "GOTOCUE"}, {"highlight", "HILITE"}, {"escape", "ESC"},
-                {"stop", "BACK"}, {"back", "BACK"}, {"enter", "ENTER"}, {"go", "GO"}};
+                {"stop", "BACK"}, {"back", "BACK"}, {"enter", "ENTER"}, {"go", "GO"}, {"stage", "STAGE"}, {"staging", "STAGE"}, {"filter", "FILTER"}};
             for (String[] a : alias) {
                 m.put(a[0], a[1]);
             }
@@ -4215,6 +4215,11 @@ public final class DeskEngine {
             case "lock" -> displays.locked[m] = !displays.locked[m];
             case "newtabs" -> displays.newTabsMon = displays.newTabsMon == m ? -1 : m;
             case "zoomin", "zoomout" -> {
+                if (tab == Displays.SHEET && g4.sheetLocked()) {
+                    message = "The Magic Sheet is locked";
+                    keepOpen = true;
+                    break;
+                }
                 int key = m * 1000 + tab, z = displays.zoom.getOrDefault(key, 0) + (k.equals("zoomin") ? 1 : -1);
                 displays.zoom.put(key, Math.max(-2, Math.min(2, z)));
                 keepOpen = true;
@@ -4248,7 +4253,12 @@ public final class DeskEngine {
                 setLiveBits(LIVE_EOS_DEFAULT);
                 keepOpen = true;
             }
-            default -> { }
+            default -> {
+                if (k.startsWith("cfg:")) {
+                    g4.cfgPick(k);
+                    keepOpen = true;
+                }
+            }
         }
         if (!keepOpen) {
             menuMon = -1;

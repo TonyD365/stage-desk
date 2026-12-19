@@ -1137,6 +1137,9 @@ final class DisplayRenderer {
         });
         // Eos PSD foot: "Master:" with the list and its master level, and on the right the current and the next cue
         PAINTERS.put("psdMaster", (e, b) -> {
+            if (!e.g4.cfgOn(Displays.PSD, "master")) {
+                return; // PSD configuration: Display Master Playback Status off
+            }
             rbox(0, b.x0, b.x1, b.s0, b.s1, 0.25, 0x5A5968);
             rbox(1, b.x0 + 0.08, b.x1 - 0.08, b.s0 + 0.08, b.s1 - 0.08, 0.2, 0x24232D);
             double mid = (b.s0 + b.s1) / 2;
@@ -2932,6 +2935,9 @@ final class DisplayRenderer {
         col[10] = 28.0; col[11] = 32.8; col[12] = 36.3; col[13] = 39.3; col[14] = 41.4;
         Tabs.Table d = new Tabs.Table("Cue List Index", INDEX_HEAD, col, null);
         int nl = lists.size();
+        if (!e.g4.cfgOn(Displays.CUES, "cues")) {
+            keys.clear(); // Cue List Index configuration: Display Cues off leaves only the cue lists
+        }
         d.total = nl + 2 + keys.size();
         d.countX = 40;
         d.rowDraw = (b, idx) -> {
@@ -3256,7 +3262,7 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
             int v = Math.round(e.output(ch));
-            if (v > 0) {
+            if (v > 0 && e.g4.inUseShown(ch)) {
                 r.add(new String[] {Integer.toString(ch + 1), v + "%", e.fixture(ch).name()});
             }
         }

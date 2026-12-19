@@ -1056,6 +1056,8 @@ public final class DeskLayout {
         r.add(new MenuRow("zoom", "zoomout", "Zoom Out", false, true, "zoomin", "Zoom In"));
         if (tab == Displays.CHANNELS) {
             r.add(new MenuRow("sub", "sub", (e.blind ? "Blind" : "Live") + (e.tableView ? " Table" : " Summary"), e.menuSub, true, null, null));
+        } else if (tab >= 0 && Gap4.hasConfig(Displays.base(tab))) {
+            r.add(new MenuRow("sub", "sub", Displays.tabName(tab) + " Configuration", e.menuSub, true, null, null)); // Eos: a Tab Configuration menu per display
         }
         return r;
     }
@@ -1063,6 +1065,14 @@ public final class DeskLayout {
     /** The Live / Blind configuration submenu. */
     public static List<MenuRow> subRows(DeskEngine e) {
         List<MenuRow> r = new ArrayList<>();
+        List<Integer> mt = e.displays.tabs.get(Math.max(0, e.menuMon));
+        int mtab = e.menuTab < mt.size() ? mt.get(e.menuTab) : -1;
+        if (mtab >= 0 && mtab != Displays.CHANNELS && Gap4.hasConfig(Displays.base(mtab))) {
+            for (String[] c : e.g4.cfgRows(Displays.base(mtab))) {
+                r.add(new MenuRow(c[0], c[1], c[2], c[3].equals("1"), true, null, null));
+            }
+            return r;
+        }
         r.add(new MenuRow("check", "statusbar", "Suppress Target Status Bar", e.suppressStatus, true, null, null));
         r.add(new MenuRow("check", "mcwrap", "MC Line Wrap", e.mcWrap, true, null, null));
         r.add(new MenuRow("check", "suppresslabels", "Suppress Target Labels", e.suppressLabels, true, null, null));
