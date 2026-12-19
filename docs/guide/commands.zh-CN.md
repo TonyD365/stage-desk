@@ -183,6 +183,7 @@ Cue 编号范围是 0.001 到 9999.999(`Cue 5.05`)。`Go`、`Stop/Back` 和 mast
 - **导入/导出**:文件浏览器的 `Export / Import` 把 CSV 灯位表、CSV Cue 列表和 USITT ASCII Cue 文件(`.asc`)写到 `config/stagedesk/exports`,并可读回 CSV 灯位表与 ASCII Cue。
 - **盲编表(Blind Spreadsheet)**(Blind 下按 `Format`):左边是目标(Cue、预设、调色板、子推),上面是通道及其参数。点击单元格选中,直接输入数值即时修改该目标。`Shift+Format` 只显示亮度。
 - **Cue 列表与子推的过滤器**:About 里的 `Chan Filter` / `Param Filter`(带选择点击设置,或按住 Filter 键选参数,再点一次清除),推子上显示 `C`、`F`。Cue 列表还有 `Exclude From Record`、`Grandmaster`、`Inhibitive Sub`、`Solo`。
+- **多部件与复合通道**(Patch):对已有灯位的通道再次设置地址,会自动增加 Part 2;`1 Part 2 At 5 Type <配置文件>` 给部件指定自己的灯具类型,例如部件 1 为调光器、部件 2 为 RGB 灯,整体是一个通道:亮度来自部件 1,颜色来自部件 2(Live 里编码轮和拾色器可用)。`1 Part 1 Thru 5` 选择部件;灯位表把部件显示为子行。
 - **标记(Mark)**:`1 Mark Cue 9 Enter` 指向不存在的 Cue 时会提示 `Create Mark Cue?`,再按 Enter 创建。`Cue 5 Mark High Priority` / `Low Priority` 标记高/低优先级标记 Cue(`mh` / `ml`,被使用后大写)。
 
 ## 与 Eos 的差别

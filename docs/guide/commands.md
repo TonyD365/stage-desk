@@ -184,6 +184,7 @@ See [Patch](displays.md#patch-tab-12) for the columns, and [Getting started](get
 - **Import / Export**: in the File browser, `Export / Import` writes a CSV patch, a CSV cue list and a USITT ASCII cue file (`.asc`) to `config/stagedesk/exports`, and reads the CSV patch and the ASCII cues back.
 - **Blind Spreadsheet** (`Format` in Blind): targets (cues, presets, palettes, subs) down the side, channels and their parameters across. Tap a cell to select it; typed values edit that target at once. `Shift+Format` shows intensity only.
 - **Cue list and sub filters**: About a cue list or a sub has `Chan Filter` and `Param Filter` rows (tap with a selection, or with Filter keys held, to set; tap again to clear). `C` and `F` show on the fader. Cue lists also have `Exclude From Record`, `Grandmaster`, `Inhibitive Sub` and `Solo`.
+- **Multipart and compound channels** (Patch): `9 At 540 Enter` on a patched channel adds part 2; `1 Part 2 At 5 Type <profile>` gives a part its own fixture type, so a dimmer in part 1 plus an RGB part 2 is one channel whose intensity comes from part 1 and color from part 2 (encoders and color picker work in Live). `1 Part 1 Thru 5` selects parts; the Patch table lists parts as sub-rows.
 - **Marks**: `1 Mark Cue 9 Enter` for a cue that does not exist asks `Create Mark Cue?`; Enter again makes it. `Cue 5 Mark High Priority` / `Low Priority` flag a mark cue (`mh` / `ml`, capital once used).
 
 ## Differences from Eos

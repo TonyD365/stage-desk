@@ -48,6 +48,7 @@ final class EngineTests13 {
         sheet();
         filters();
         marks();
+        compound();
     }
 
     /** G1: Staging Mode in Blind, orange parameters, the Stage LED. */
@@ -436,5 +437,52 @@ final class EngineTests13 {
         DeskEngine k = fresh();
         k.load(t);
         expect("M4h priorities save and load", k.cues.get(2000).markPri == 2);
+    }
+
+    /** P4: multipart and compound channels (Eos p.417). */
+    private static void compound() {
+        DeskEngine e = fresh();
+        e.patchMode = true;
+        int dim = 0;
+        for (int i = 0; i < DeskEngine.LIBRARY.size(); i++) {
+            if (DeskEngine.LIBRARY.get(i).has(DeskEngine.INT) && !DeskEngine.LIBRARY.get(i).has(DeskEngine.RED) && DeskEngine.LIBRARY.get(i).slots().length == 1) {
+                dim = i;
+                break;
+            }
+        }
+        int rgb = -1;
+        for (int i = 0; i < DeskEngine.LIBRARY.size() && rgb < 0; i++) {
+            var f = DeskEngine.LIBRARY.get(i);
+            if (f.has(DeskEngine.RED) && f.has(DeskEngine.GREEN) && f.has(DeskEngine.BLUE) && !f.has(DeskEngine.PAN)) {
+                rgb = i;
+            }
+        }
+        e.type[30] = dim;
+        e.patch[30] = 31;
+        fk(e, "3 1 PART 2 AT 1 0 0 TYPE " + (rgb + 1) + " ENTER");
+        expect("P4a part 2 has its own type and address " + e.chParts.get(30), e.chParts.get(30) != null && e.chParts.get(30).get(2)[0] == rgb && e.chParts.get(30).get(2)[1] == 100);
+        e.patchMode = false;
+        expect("P4b the channel is one compound channel: color parameters from part 2 " + e.hasParam(30, DeskEngine.RED), e.hasParam(30, DeskEngine.RED) && e.hasParam(30, DeskEngine.INT) && !e.hasParam(30, DeskEngine.PAN));
+        expect("P4c part 1 keeps its footprint " + e.fixtureOwn(30).slots().length, e.fixtureOwn(30).slots().length == 1 && e.channelAt(31) == 30);
+        fk(e, "3 1 AT 5 0 ENTER");
+        e.setParam(DeskEngine.RED, 100);
+        byte[] d = e.dmx();
+        int redSlot = -1;
+        int[] sl = DeskEngine.LIBRARY.get(rgb).slots();
+        for (int i = 0; i < sl.length; i++) {
+            if (sl[i] == DeskEngine.RED) {
+                redSlot = i;
+            }
+        }
+        expect("P4d intensity goes out on part 1, the color on part 2 " + (d[30] & 255) + " " + (d[99 + redSlot] & 255), (d[30] & 255) > 120 && (d[30] & 255) < 135 && redSlot >= 0 && (d[99 + redSlot] & 255) > 120);
+        e.patchMode = true;
+        fk(e, "CLR CLR 3 1 PART 1 THRU 5");
+        e.key("ENTER");
+        expect("P4e Part 1 Thru 5 only selects, nothing is removed " + e.chParts.get(30), e.chParts.get(30) != null && e.chParts.get(30).containsKey(2));
+        CompoundTag t = new CompoundTag();
+        e.save(t, true);
+        DeskEngine k = fresh();
+        k.load(t);
+        expect("P4f the compound channel saves and loads", k.hasParam(30, DeskEngine.RED) && k.chParts.get(30).get(2)[1] == 100);
     }
 }

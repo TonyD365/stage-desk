@@ -2120,7 +2120,7 @@ public final class DeskEngine {
             }
             case 4 -> {
                 r.add("Type: " + ft.name());
-                r.add(patch[ch] > 0 ? "Address: " + addrStr(patch[ch]) + " to " + addrStr(patch[ch] + ft.slots().length - 1) : "Unpatched");
+                r.add(patch[ch] > 0 ? "Address: " + addrStr(patch[ch]) + " to " + addrStr(patch[ch] + fixtureOwn(ch).slots().length - 1) : "Unpatched");
                 var parts = chParts.get(ch);
                 if (parts != null) {
                     parts.forEach((pn, v) -> r.add("Part " + pn + ": " + LIBRARY.get(v[0]).name() + (v[1] > 0 ? "  address " + addrStr(v[1]) : "  unpatched")));
@@ -2160,11 +2160,11 @@ public final class DeskEngine {
             case "LIVE" -> {
                 r.add("DMX output of channel " + (ch + 1) + (patch[ch] > 0 ? "" : " (unpatched)"));
                 byte[] d = dmxAll();
-                for (int i = 0; i < ft.slots().length && patch[ch] > 0 && patch[ch] + i <= d.length; i++) {
+                for (int i = 0; i < fixtureOwn(ch).slots().length && patch[ch] > 0 && patch[ch] + i <= d.length; i++) {
                     r.add(addrStr(patch[ch] + i) + "  " + Byte.toUnsignedInt(d[patch[ch] + i - 1]));
                 }
             }
-            case "ADDRESS" -> r.add(patch[ch] > 0 ? "Address " + addrStr(patch[ch]) + " to " + addrStr(patch[ch] + ft.slots().length - 1) : "Unpatched");
+            case "ADDRESS" -> r.add(patch[ch] > 0 ? "Address " + addrStr(patch[ch]) + " to " + addrStr(patch[ch] + fixtureOwn(ch).slots().length - 1) : "Unpatched");
             case "PARK" -> {
                 r.add(parked[ch] >= 0 ? "Intensity parked at " + parked[ch] + "%" : parkScale[ch] >= 0 ? "Intensity scaled to " + parkScale[ch] + "%" : "Intensity not parked");
                 for (int q = 0; q < NP; q++) {
@@ -6726,8 +6726,45 @@ public final class DeskEngine {
         return fx.active() ? fx.apply(ch, q, paramOut(ch, q)) : paramOut(ch, q);
     }
 
-    public FixtureType fixture(int ch) {
+    /** The channel's own (part 1) fixture type: its footprint at {@code patch[ch]}. */
+    public FixtureType fixtureOwn(int ch) {
         return LIBRARY.get(Math.max(0, Math.min(LIBRARY.size() - 1, type[ch])));
+    }
+
+    /**
+     * The fixture type the desk works with: a compound channel (Eos p.417, "1 Part 2 At 5 Type scroller") has every parameter of all its
+     * parts, so the encoders and the color picker work on a channel whose intensity is part 1 and whose color is part 2. Without parts
+     * it is the channel's own type.
+     */
+    public FixtureType fixture(int ch) {
+        FixtureType own = fixtureOwn(ch);
+        var ps = chParts.get(ch);
+        if (ps == null || ps.isEmpty()) {
+            return own;
+        }
+        List<Integer> extra = new ArrayList<>();
+        for (int[] v : ps.values()) {
+            FixtureType pt = LIBRARY.get(Math.max(0, Math.min(LIBRARY.size() - 1, v[0])));
+            for (int sk : pt.slots()) {
+                if (sk != SPARE && !own.has(paramOf(sk)) && !extra.contains(sk) && !isPushrod(sk)) {
+                    boolean dup = false;
+                    for (int x : extra) {
+                        dup |= paramOf(x) == paramOf(sk);
+                    }
+                    if (!dup) {
+                        extra.add(sk);
+                    }
+                }
+            }
+        }
+        if (extra.isEmpty()) {
+            return own;
+        }
+        int[] sl = Arrays.copyOf(own.slots(), own.slots().length + extra.size());
+        for (int i = 0; i < extra.size(); i++) {
+            sl[own.slots().length + i] = extra.get(i);
+        }
+        return new FixtureType(own.name(), own.fixtureId(), sl, own.maker(), own.model(), own.mode(), own.ranges(), own.gobos(), own.aliases());
     }
 
     /** Whether channel {@code ch}'s DMX footprint shares an address with another patched channel. */
@@ -6739,10 +6776,10 @@ public final class DeskEngine {
         if (patch[ch] < 1) {
             return new int[0];
         }
-        int a0 = patch[ch], a1 = a0 + fixture(ch).slots().length;
+        int a0 = patch[ch], a1 = a0 + fixtureOwn(ch).slots().length;
         List<Integer> r = new ArrayList<>();
         for (int i = 0; i < CHANNELS; i++) {
-            if (i != ch && patch[i] >= 1 && patch[i] < a1 && patch[i] + fixture(i).slots().length > a0) {
+            if (i != ch && patch[i] >= 1 && patch[i] < a1 && patch[i] + fixtureOwn(i).slots().length > a0) {
                 r.add(i);
             }
         }
@@ -6861,7 +6898,7 @@ public final class DeskEngine {
     public byte[] dmxAll() {
         byte[] out = new byte[UNIVERSES * 512];
         for (int ch = 0; ch < CHANNELS; ch++) {
-            writeSlots(out, ch, fixture(ch), patch[ch]);
+            writeSlots(out, ch, fixtureOwn(ch), patch[ch]);
         }
         chParts.forEach((ch, ps) -> ps.values().forEach(v -> writeSlots(out, ch, LIBRARY.get(v[0]), v[1])));
         // {Address} n At level in Live: the address itself, until the command line moves on
@@ -7453,7 +7490,7 @@ public final class DeskEngine {
         byte[] out = dmxAll();
         boolean[] moving = new boolean[UNIVERSES * 512];
         for (int ch = 0; ch < CHANNELS; ch++) {
-            int[] slots = fixture(ch).slots();
+            int[] slots = fixtureOwn(ch).slots();
             for (int k = 0; k < slots.length; k++) {
                 int a = patch[ch] + k - 1;
                 if (patch[ch] >= 1 && a < moving.length && (slots[k] == PAN || slots[k] == TILT)) {
@@ -10688,7 +10725,7 @@ public final class DeskEngine {
                     int nx = a;
                     for (int ch : pc) {
                         patch[ch] = nx;
-                        nx += fixture(ch).slots().length;
+                        nx += fixtureOwn(ch).slots().length;
                     }
                     int cl = 0;
                     for (int ch : pc) {
@@ -11776,7 +11813,12 @@ public final class DeskEngine {
                 message = "Part type " + LIBRARY.get(ptype).full();
                 return;
             }
-            if (at < 0 || at == t.size() - 1) {
+            if (at < 0) {
+                // Eos p.417: [1] [Part] [1] [Thru] [5] selects those parts for editing (delete or a new address); nothing changes yet
+                message = "Selected Chan " + channelRange(sel) + " Part " + p0 + (p1 > p0 ? " Thru " + p1 : "");
+                return;
+            }
+            if (at == t.size() - 1) {
                 for (int ch : sel) {
                     var m = chParts.get(ch);
                     if (m != null) {
@@ -12006,7 +12048,7 @@ public final class DeskEngine {
                 }
                 int need = 0;
                 for (int c : chans) {
-                    need += fixture(c).slots().length;
+                    need += fixtureOwn(c).slots().length;
                 }
                 addr = nextFreeAddress(need, chans, uni);
                 if (addr < 0) {
@@ -12049,7 +12091,7 @@ public final class DeskEngine {
                     throw new IllegalArgumentException("past the last universe");
                 }
                 patch[chans[i]] = next;
-                next += pOff > 0 ? pOff : fixture(chans[i]).slots().length;
+                next += pOff > 0 ? pOff : fixtureOwn(chans[i]).slots().length;
             }
             for (int c : chans) {
                 cleared += clearOverlaps(c);
@@ -16077,7 +16119,7 @@ public final class DeskEngine {
         boolean[] used = new boolean[UNIVERSES * 512 + 1];
         for (int c = 0; c < CHANNELS; c++) {
             if (patch[c] > 0 && !contains(moving, c)) {
-                for (int i = 0; i < fixture(c).slots().length && patch[c] + i < used.length; i++) {
+                for (int i = 0; i < fixtureOwn(c).slots().length && patch[c] + i < used.length; i++) {
                     used[patch[c] + i] = true;
                 }
             }
@@ -16112,7 +16154,7 @@ public final class DeskEngine {
             return pa[0];
         }
         for (int c = 0; c < CHANNELS; c++) {
-            if (patch[c] > 0 && a >= patch[c] && a < patch[c] + fixture(c).slots().length) {
+            if (patch[c] > 0 && a >= patch[c] && a < patch[c] + fixtureOwn(c).slots().length) {
                 return c;
             }
         }

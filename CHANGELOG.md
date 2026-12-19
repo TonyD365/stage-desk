@@ -12,6 +12,7 @@ Eos gap batch 4 (builds on batch 3): Staging in Blind, Data and tile hiding, Tab
 - **Import / Export** in the File browser: CSV patch, CSV cues, USITT ASCII cues (export and import).
 - **Blind Spreadsheet**: targets down, channels and parameters across, immediate edits, `Shift+Format` for intensity only.
 - **Cue list / sub Chan Filter and Param Filter**, cue list **Exclude From Record / Grandmaster / Inhibitive Sub / Solo**.
+- **Compound channels:** a part's own fixture type adds its parameters to the channel (dimmer + RGB part works as one channel); `Part 1 Thru 5` selects parts.
 - **Create Mark Cue?** prompt and **High / Low Priority** mark cues (`mh`, `ml`).
 
 ### Not done in batch 4

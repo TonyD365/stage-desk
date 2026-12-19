@@ -1201,7 +1201,7 @@ final class DisplayRenderer {
             int ubase = e.universe * 512;
             for (int c = 0; c < DeskEngine.CHANNELS; c++) {
                 if (e.patch[c] > 0) {
-                    for (int i = 0; i < e.fixture(c).slots().length; i++) {
+                    for (int i = 0; i < e.fixtureOwn(c).slots().length; i++) {
                         int rel = e.patch[c] + i - ubase;
                         if (rel >= 1 && rel <= 512) {
                             owner[rel] = c;
@@ -2705,7 +2705,7 @@ final class DisplayRenderer {
         List<String[]> r = new ArrayList<>();
         byte[] all = e.dmxAll();
         for (int ch = 0; ch < DeskEngine.CHANNELS; ch++) {
-            int len = e.fixture(ch).slots().length;
+            int len = e.fixtureOwn(ch).slots().length;
             String addr = e.patch[ch] == 0 ? "-" : (e.addrView == 1 ? Integer.toString(e.patch[ch])
                     : e.addrView == 2 ? Integer.toString(DeskEngine.addrOf(e.patch[ch])) : DeskEngine.addrStr(e.patch[ch]))
                     + (len > 1 ? "-" + DeskEngine.addrOf(e.patch[ch] + len - 1) : "");
@@ -3268,7 +3268,7 @@ final class DisplayRenderer {
                 int ch = e.channelAt(a);
                 String aff = "";
                 if (ch >= 0) {
-                    int[] sl = e.fixture(ch).slots();
+                    int[] sl = e.fixtureOwn(ch).slots();
                     int q = sl[Math.max(0, Math.min(sl.length - 1, a - e.patch[ch]))];
                     aff = "Chan " + (ch + 1) + (sl.length > 1 ? " " + DeskEngine.slotName(q) : "");
                 }
