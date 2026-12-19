@@ -1673,14 +1673,18 @@ final class DisplayRenderer {
         });
         PAINTERS.put("blindHead", (e, b) -> {
             Object[] d = (Object[]) b.data;
-            int[] shown = (int[]) d[0];
-            int first = (Integer) d[1], cols = (Integer) d[2];
-            double cw = 2.6, x0 = 4.2;
+            @SuppressWarnings("unchecked")
+            List<int[]> cols = (List<int[]>) d[0];
+            int first = (Integer) d[1], n = (Integer) d[2];
+            double cw = dev.tonyd365.stagedesk.desk.Gap4.SHEET_CW, x0 = dev.tonyd365.stagedesk.desk.Gap4.SHEET_X0;
             rect(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05, 0x10283C);
             text("Blind Spreadsheet: " + e.blindTitle(), 0.6, CONTENT_S1 - 0.1, 0.65, 0xFF4AA8FF);
-            text("Cue", 0.8, LIST_HEAD, 0.55, GREY);
-            for (int i = 0; i < cols && first + i < shown.length; i++) {
-                textC(Integer.toString(shown[first + i] + 1), x0 + i * cw, x0 + (i + 1) * cw, LIST_HEAD, 0.5, GREY);
+            text(e.blindKind.equals("CUE") ? "Cue" : e.blindKind.equals("SUB") ? "Sub" : "Target", 0.5, LIST_HEAD, 0.5, GREY);
+            for (int i = 0; i < n && first + i < cols.size(); i++) {
+                int ch = cols.get(first + i)[0], q = cols.get(first + i)[1];
+                // the channel number over its intensity column, the parameter's name over the others
+                String h = q == DeskEngine.INT ? Integer.toString(ch + 1) : DeskEngine.PARAMS[q].length() > 4 ? DeskEngine.PARAMS[q].substring(0, 4) : DeskEngine.PARAMS[q];
+                textC(h, x0 + i * cw, x0 + (i + 1) * cw, LIST_HEAD, q == DeskEngine.INT ? 0.5 : 0.36, q == DeskEngine.INT ? TXT : GREY);
             }
             rect(0.3, 45.7, LIST_HEAD - 0.85, LIST_HEAD - 0.8, 0x3A3B3E);
         });
@@ -3139,36 +3143,48 @@ final class DisplayRenderer {
     }
 
     private static void blindSpreadsheet(DeskEngine e, int m) {
-        var bcs = e.blindCues();
-        List<Integer> keys = new ArrayList<>(bcs.keySet());
-        int[] shown = e.flexiChans();
-        int first = Math.min(e.displays.scroll[m] * 5, Math.max(0, shown.length - 1));
-        double cw = 2.6, x0 = 4.2;
-        int cols = (int) ((45.4 - x0) / cw);
+        // Eos: targets (cues, presets, palettes, submasters) down the side, channels and parameters across; edits are immediate
+        var g = e.g4;
+        List<Integer> keys = g.sheetKeys();
+        List<int[]> cols = g.sheetCols();
+        int first = g.sheetFirst(e.displays.scroll[m]);
+        double cw = dev.tonyd365.stagedesk.desk.Gap4.SHEET_CW, x0 = dev.tonyd365.stagedesk.desk.Gap4.SHEET_X0;
+        int ncol = (int) ((45.4 - x0) / cw);
         Tabs.Table d = new Tabs.Table("", new String[0], new double[0], null);
         d.total = Integer.MAX_VALUE;
         d.count = false;
-        d.extra.add(Box.at(0.3, 45.7, LIST_HEAD - 0.85, CONTENT_S1 + 0.05).noClip().paint("blindHead", new Object[] {shown, first, cols}));
+        d.extra.add(Box.at(0.3, 45.7, LIST_HEAD - 0.85, CONTENT_S1 + 0.05).noClip().paint("blindHead", new Object[] {cols, first, ncol}));
         d.rowDraw = (b, idx) -> {
             if (b.row >= keys.size()) {
                 return;
             }
             int k = keys.get(b.row);
-            DeskEngine.Cue c = bcs.get(k);
-            Integer pk = bcs.lowerKey(k);
             double s = b.s1;
-            if (e.blindKind.equals("CUE") && k == e.blindKey) {
+            if (k == e.blindKey) {
                 fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, 0xD8A020, 0x2A2010);
             }
-            text(e.cueLabel(k), 0.8, s - 0.3, 0.6, TXT);
-            for (int i = 0; i < cols && first + i < shown.length; i++) {
-                int ch = shown[first + i];
-                int v = e.trackedLevel(bcs, k, ch), prev = pk == null ? 0 : e.trackedLevel(bcs, pk, ch);
-                if (v == 0 && !c.expl[ch]) {
+            text(fit(g.sheetName(k), 0.55, x0 - 0.9), 0.5, s - 0.3, 0.55, TXT);
+            DeskEngine.Cue c = e.blindKind.equals("CUE") ? e.blindCues().get(k) : null;
+            Integer pk = c == null ? null : e.blindCues().lowerKey(k);
+            for (int i = 0; i < ncol && first + i < cols.size(); i++) {
+                int ch = cols.get(first + i)[0], q = cols.get(first + i)[1];
+                int stv = k == e.blindKey ? (q == DeskEngine.INT ? e.stagedLevel(ch) : e.stagedParam(ch, q)) : DeskEngine.STG_NONE;
+                if (stv != DeskEngine.STG_NONE) {
+                    textC(stv < 0 ? "" : stv >= 100 && q == DeskEngine.INT ? "FL" : Integer.toString(stv), x0 + i * cw, x0 + (i + 1) * cw, s - 0.3, 0.5, C_STAGED); // Staging Mode
                     continue;
                 }
-                int col = c.blockedCh[ch] || c.autoBlk[ch * (DeskEngine.NP + 1)] && c.expl[ch] ? C_BLOCK : !c.expl[ch] ? C_TRACK : v > prev ? C_UP : v < prev ? C_DOWN : C_TRACK;
-                textC(v >= 100 ? "FL" : Integer.toString(v), x0 + i * cw, x0 + (i + 1) * cw, s - 0.3, 0.55, col);
+                int v = g.sheetValue(k, ch, q);
+                if (v < 0 && q != DeskEngine.INT || v <= 0 && q == DeskEngine.INT && !g.sheetOwn(k, ch, q)) {
+                    continue;
+                }
+                boolean own = g.sheetOwn(k, ch, q);
+                int col = own ? C_UP : C_TRACK;
+                if (c != null && q == DeskEngine.INT) {
+                    int prev = pk == null ? 0 : e.trackedLevel(e.blindCues(), pk, ch);
+                    col = c.blockedCh[ch] || c.autoBlk[ch * (DeskEngine.NP + 1)] && c.expl[ch] ? C_BLOCK : !c.expl[ch] ? C_TRACK : v > prev ? C_UP : v < prev ? C_DOWN : C_TRACK;
+                }
+                String txt = q == DeskEngine.INT ? (v >= 100 ? "FL" : Integer.toString(v)) : Integer.toString(v);
+                textC(txt, x0 + i * cw, x0 + (i + 1) * cw, s - 0.3, 0.5, col);
             }
         };
         drawTable(e, m, d);

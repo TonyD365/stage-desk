@@ -45,6 +45,7 @@ final class EngineTests13 {
         tabConfig();
         shortcuts();
         xfer();
+        sheet();
     }
 
     /** G1: Staging Mode in Blind, orange parameters, the Stage LED. */
@@ -244,5 +245,52 @@ final class EngineTests13 {
         } finally {
             Gap4.exportDirOverride = null;
         }
+    }
+
+    /** B4: the Blind Spreadsheet over many targets. */
+    private static void sheet() {
+        DeskEngine e = fresh();
+        fk(e, "1 THRU 2 AT 5 0 ENTER REC CUE 1 ENTER");
+        fk(e, "1 AT 8 0 ENTER");
+        e.selection = new int[] {0};
+        e.setParam(DeskEngine.PAN, 40);
+        fk(e, "REC CUE 2 ENTER");
+        fk(e, "2 AT 2 0 ENTER REC CUE 3 ENTER");
+        fk(e, "CLR CLR BLIND CUE 1 ENTER FORMAT");
+        expect("B4a Blind and the format steps to the spreadsheet " + e.format + e.tableView, e.blind && (e.format || e.tableView));
+        while (!e.format) {
+            fk(e, "FORMAT");
+        }
+        var keys = e.g4.sheetKeys();
+        expect("B4b the rows are the cues " + keys, keys.equals(List.of(1000, 2000, 3000)));
+        var cols = e.g4.sheetCols();
+        expect("B4c the columns are channels, each with its intensity and parameters " + cols.size(), cols.size() > 20 && cols.get(0)[0] == 0 && cols.get(0)[1] == DeskEngine.INT && cols.get(1)[0] == 0 && cols.get(1)[1] >= 0);
+        expect("B4d cells read each target: ch 1 is 50, 80, 80 (tracked) and ch 2 is 50, 50, 20 " + e.g4.sheetValue(1000, 0, DeskEngine.INT) + e.g4.sheetValue(2000, 0, DeskEngine.INT) + e.g4.sheetValue(3000, 0, DeskEngine.INT),
+                e.g4.sheetValue(1000, 0, DeskEngine.INT) == 50 && e.g4.sheetValue(2000, 0, DeskEngine.INT) == 80 && e.g4.sheetValue(3000, 0, DeskEngine.INT) == 80
+                && e.g4.sheetValue(3000, 1, DeskEngine.INT) == 20);
+        expect("B4e own data against tracking", e.g4.sheetOwn(2000, 0, DeskEngine.INT) && !e.g4.sheetOwn(3000, 0, DeskEngine.INT) && e.g4.sheetValue(2000, 0, DeskEngine.PAN) == 40);
+        int before = e.blindKey;
+        expect("B4f a cell of another cue is set at once, the Blind cue stays " + e.blindKey, e.g4.sheetSet(3000, 1, DeskEngine.INT, 65) && e.g4.sheetValue(3000, 1, DeskEngine.INT) == 65 && e.blindKey == before);
+        expect("B4g and taken out again (At Enter)", e.g4.sheetSet(3000, 1, DeskEngine.INT, -1) && e.g4.sheetValue(3000, 1, DeskEngine.INT) == 50);
+        e.g4.sheetPick(1, dev.tonyd365.stagedesk.desk.Gap4.SHEET_X0 + 0.5, 0);
+        expect("B4h a tap picks the row's cue and the column's channel " + e.blindKey + " " + java.util.Arrays.toString(e.selection), e.blindKey == 2000 && java.util.Arrays.equals(e.selection, new int[] {0}));
+        fk(e, "AT 3 3 ENTER");
+        expect("B4i typing then edits that cue at once " + e.g4.sheetValue(2000, 0, DeskEngine.INT), e.g4.sheetValue(2000, 0, DeskEngine.INT) == 33);
+        fk(e, "SHIFT FORMAT");
+        expect("B4j Shift Format: intensity only " + e.g4.sheetCols().size(), e.g4.sheetIntOnly && e.g4.sheetCols().stream().allMatch(c -> c[1] == DeskEngine.INT) && e.format);
+        fk(e, "SHIFT FORMAT");
+        expect("B4k and back", !e.g4.sheetIntOnly && e.g4.sheetCols().size() > 20);
+        e.g4.toggleHidden(DeskEngine.PAN);
+        expect("B4l a hidden parameter is not a column", e.g4.sheetCols().stream().noneMatch(c -> c[1] == DeskEngine.PAN));
+        e.g4.toggleHidden(DeskEngine.PAN);
+        e.foldCategory(2);
+        expect("B4m a folded category hides its parameters", e.g4.sheetCols().stream().noneMatch(c -> c[1] == DeskEngine.RED));
+        e.foldCategory(2);
+        // presets and subs
+        fk(e, "CLR CLR LIVE");
+        fk(e, "1 AT 7 0 ENTER REC PRESET 1 ENTER");
+        fk(e, "2 AT 4 0 ENTER REC PRESET 2 ENTER");
+        fk(e, "BLIND PRESET 1 ENTER");
+        expect("B4n presets list as rows too " + e.blindKind + " " + e.g4.sheetKeys(), e.g4.sheetKeys().size() == 2 && e.g4.sheetValue(e.g4.sheetKeys().get(1), 1, DeskEngine.INT) == 40);
     }
 }

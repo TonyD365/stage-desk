@@ -592,6 +592,128 @@ public final class Gap4 {
         e.message = what + ": " + f;
     }
 
+
+    // ---- Blind Spreadsheet (Eos p.334): targets down, channels and parameters across ----
+
+    public static final double SHEET_X0 = 4.2, SHEET_CW = 2.1;
+
+    /** The keys of the targets the spreadsheet lists: the cues of the Blind list, the palettes or presets of the Blind kind, the
+     * submasters that hold anything. */
+    public List<Integer> sheetKeys() {
+        List<Integer> r = new ArrayList<>();
+        if (DeskEngine.palKind(e.blindKind) >= 0) {
+            r.addAll(e.palettes.get(e.blindKind).keySet());
+        } else if (e.blindKind.equals("SUB")) {
+            for (int s = 0; s < DeskEngine.SUBS; s++) {
+                boolean any = false;
+                for (int ch = 0; ch < CH && !any; ch++) {
+                    any = e.subContent[s][ch] != 0;
+                }
+                if (any) {
+                    r.add(s);
+                }
+            }
+        } else {
+            r.addAll(e.blindCues().keySet());
+        }
+        return r;
+    }
+
+    /** The name of a spreadsheet row. */
+    public String sheetName(int key) {
+        if (DeskEngine.palKind(e.blindKind) >= 0) {
+            return DeskEngine.tname(key);
+        }
+        return e.blindKind.equals("SUB") ? "Sub " + (key + 1) : e.blindCueLabelOf(key);
+    }
+
+    /** The columns, as {channel, parameter} (parameter {@link DeskEngine#INT} for the intensity): each channel of the Flexi view, its
+     * intensity, then the parameters its fixture has that are not hidden (with [Data] and a parameter or category button, or all
+     * but the intensity with [Shift] [Format]). */
+    public List<int[]> sheetCols() {
+        List<int[]> r = new ArrayList<>();
+        for (int ch : e.flexiChans()) {
+            r.add(new int[] {ch, DeskEngine.INT});
+            if (sheetIntOnly) {
+                continue;
+            }
+            for (int q = 0; q < NP; q++) {
+                if (e.fixture(ch).has(q) && !hidden(q) && (e.collapsedCats & (1 << DeskEngine.categoryOf(q))) == 0) {
+                    r.add(new int[] {ch, q});
+                }
+            }
+        }
+        return r;
+    }
+
+    /** What a spreadsheet cell holds in the target {@code key} of the Blind kind (a cue: what tracks into it), -1 none. */
+    public int sheetValue(int key, int ch, int q) {
+        int was = e.blindKey;
+        e.blindKey = key;
+        try {
+            return e.blindValue(ch, q);
+        } finally {
+            e.blindKey = was;
+        }
+    }
+
+    /** Whether the target itself holds the cell (a move in a cue, data in a palette), not just tracking it. */
+    public boolean sheetOwn(int key, int ch, int q) {
+        int was = e.blindKey;
+        e.blindKey = key;
+        try {
+            return e.blindHas(ch, q);
+        } finally {
+            e.blindKey = was;
+        }
+    }
+
+    /** Sets (v >= 0) or removes (v < 0) a cell of any target: changes in the spreadsheet are immediate, nothing is recorded. */
+    public boolean sheetSet(int key, int ch, int q, int v) {
+        int was = e.blindKey;
+        e.blindKey = key;
+        try {
+            e.blindSet(ch, q, v);
+            return true;
+        } catch (IllegalArgumentException x) {
+            return false;
+        } finally {
+            e.blindKey = was;
+        }
+    }
+
+    /** The first column shown for a scroll position (five columns a step). */
+    public int sheetFirst(int scroll) {
+        return Math.max(0, Math.min(scroll * 5, sheetCols().size() - 1));
+    }
+
+    /** A tap on the spreadsheet: row {@code row} becomes the Blind target and the column's channel is selected. */
+    public void sheetPick(int row, double x, int firstCol) {
+        List<Integer> keys = sheetKeys();
+        if (row < 0 || row >= keys.size()) {
+            return;
+        }
+        e.blindKey = keys.get(row);
+        List<int[]> cols = sheetCols();
+        int c = firstCol + (int) Math.floor((x - SHEET_X0) / SHEET_CW);
+        if (x >= SHEET_X0 && c >= 0 && c < cols.size()) {
+            e.selection = new int[] {cols.get(c)[0]};
+            e.message = "Blind: " + e.blindTitle() + "  Chan " + (cols.get(c)[0] + 1) + " " + (cols.get(c)[1] == DeskEngine.INT ? "Intensity" : DeskEngine.PARAMS[cols.get(c)[1]]);
+        } else {
+            e.message = "Blind: " + e.blindTitle();
+        }
+    }
+
+    /** Keys of this batch that act before the normal handling. */
+    boolean key(String k) {
+        if (k.equals("SHEETINT")) {
+            sheetIntOnly = !sheetIntOnly;
+            e.message = sheetIntOnly ? "Blind Spreadsheet: intensity only" : "Blind Spreadsheet: intensity and parameters";
+            return true;
+        }
+        return false;
+    }
+
     // ---- save / load ----
 
     void save(CompoundTag tag) {

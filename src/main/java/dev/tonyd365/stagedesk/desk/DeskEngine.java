@@ -2774,6 +2774,16 @@ public final class DeskEngine {
         return lists.getOrDefault(l, new TreeMap<>());
     }
 
+    String blindCueLabelOf(int key) {
+        int bk = blindKey;
+        blindKey = key;
+        try {
+            return blindCueLabel(key);
+        } finally {
+            blindKey = bk;
+        }
+    }
+
     private String blindCueLabel(int key) {
         int l = blindList > 0 ? blindList : list;
         return (l == 1 ? "" : l + "/") + cueName(key);
@@ -9042,11 +9052,12 @@ public final class DeskEngine {
                 case "AT" -> "LASTCHANS";
                 case "TAB" -> "CLEARTABS";
                 case "STAGE" -> "STAGECLR";
+                case "FORMAT" -> blind && format ? "SHEETINT" : "FORMAT"; // Eos: [Shift] & [Format] in the Blind Spreadsheet: intensity only
                 case "FLEXI" -> "FLEXIALL";
                 default -> k;
             };
         }
-        if (g3.key(k) || gap2Key(k)) {
+        if (g3.key(k) || g4.key(k) || gap2Key(k)) {
             return;
         }
         if (tempLoad >= 0) {

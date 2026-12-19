@@ -1014,6 +1014,10 @@ public class DeskBlock extends BaseEntityBlock {
                 }
             }
             case Displays.CHANNELS -> {
+                if (e.blind && e.format) {
+                    e.g4.sheetPick(row, col, e.g4.sheetFirst(e.displays.scroll[m]));
+                    return;
+                }
                 int[] shown = e.flexiChans();
                 if (row < shown.length) {
                     e.touchChannel(shown[row]);
