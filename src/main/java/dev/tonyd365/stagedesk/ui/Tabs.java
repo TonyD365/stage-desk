@@ -165,14 +165,12 @@ public final class Tabs {
         double bottom = TAB_S1 + off(m) + 0.2;
         int[] sel = e.selection;
         int ch0 = sel.length == 0 ? -1 : sel[0];
-        sc.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "ML Controls"));
-        sc.add(text(14, 45.5, CONTENT_S1 - 0.05, 0.6, 2, GREY, sel.length == 0 ? "No channels selected"
-                : "Chan " + (ch0 + 1) + (sel.length > 1 ? " + " + (sel.length - 1) : "") + "   " + e.fixture(ch0).name()));
+
         java.util.List<Integer> shown = mlPages(e);
         for (MlCell c : mlCells(e, m)) {
             Box b = Box.at(c.x0(), c.x1(), c.s0(), c.s1()).paint("ml" + c.kind(), c).noClip();
             b.hit = switch (c.kind()) {
-                case "rail" -> (x, s) -> new Hit("mlrail", c.page(), null, 0);
+                case "rail", "cat" -> (x, s) -> new Hit("mlrail", c.page(), null, 0);
                 case "homeall" -> (x, s) -> new Hit("mlhome", -1, null, 0);
                 case "allnps" -> (x, s) -> new Hit("mlall", 0, null, 0);
                 case "head" -> (x, s) -> {
@@ -229,10 +227,6 @@ public final class Tabs {
         if (start > 0 || start + heads < shown.size()) {
             sc.add(Box.at(45.78, 45.98, bottom, 23.9).noClip().paint("mlBar", new int[] {start, heads, shown.size()}));
         }
-        if (shown.isEmpty()) {
-            sc.add(text(ML_X0, ML_X1, (ML_ROW1_S1 + bottom) / 2, 0.55, 1, 0x6E737B,
-                    sel.length == 0 ? "Select channels to see their parameters (or AllNPs)" : "The selection has no non-intensity parameters"));
-        }
         return root;
     }
 
@@ -269,9 +263,9 @@ public final class Tabs {
         }
         Box root = rootBox(new Hit("none", 0, null, 0));
         double top = ColorPicker.CH_S1, bottom = area(m)[2] + 0.1, fieldsH = 3 * ColorPicker.FIELD_ROW;
-        double spaceH = 1.0, chH = top - bottom - fieldsH - 0.14 - spaceH - 0.1;
+        double spaceH = 1.0, chH = Math.min(ColorPicker.CH_S1 - ColorPicker.CH_S0, top - bottom - fieldsH - 0.14 - spaceH - 0.1);
         double chW = Math.min(ColorPicker.CH_X1 - ColorPicker.CH_X0, chH * (ColorPicker.CH_X1 - ColorPicker.CH_X0) / (ColorPicker.CH_S1 - ColorPicker.CH_S0));
-        double cx0 = ColorPicker.CH_X0, cx1 = cx0 + chW, bx0 = cx1 + 0.2, bx1 = bx0 + 1.0, tx0 = bx1 + 0.2, tx1 = tx0 + 2.2, sx0 = tx1 + 0.6, sx1 = 45.6;
+        double cx0 = ColorPicker.CH_X0, cx1 = cx0 + chW, bx0 = cx1 + 0.12, bx1 = bx0 + 0.72, tx0 = bx1 + 0.19, tx1 = tx0 + 1.45, sx0 = tx1 + 0.6, sx1 = 45.6;
         double chS0 = top - chH;
         // the chart
         int space = e.cpSpace;
@@ -368,8 +362,9 @@ public final class Tabs {
         Box fields = Box.col();
         fields.x0 = 0.2;
         fields.x1 = bx1;
-        fields.s0 = bottom;
-        fields.s1 = bottom + fieldsH;
+        // Eos: the fields sit right under the chart's space row
+        fields.s1 = chS0 - spaceH - 0.15;
+        fields.s0 = fields.s1 - fieldsH;
         for (int f = 0; f < 3; f++) {
             int ff = f;
             Box fb = Box.at(0, 0, 0, 0).fixed(ColorPicker.FIELD_ROW).paint("cpField", f).noClip();
@@ -490,22 +485,27 @@ public final class Tabs {
                 // Eos: the record target lists are Blind-type displays, with the blue header
                 root.add(Box.at(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05).style(0x10283C, -1));
             }
-            if (tab != Displays.PATCH) { // Eos's Patch display has no title over the table
+            if (tab != Displays.PATCH && tab != Displays.EFFECTS && tab != Displays.FADERCFG) { // Eos has no title over these tables
                 root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.46, 0, blueList(tab) ? 0x4AA8FF : ORANGE, d.title));
             }
             // Eos: the header band on the panel colour (navy in Blind / Patch)
             root.add(Box.at(0.3, 45.7, LIST_TOP, LIST_HEAD + 0.15).style(e.blind || e.patchMode ? 0x0F1923 : 0x141414, -1));
             for (int i = 0; i < d.head.length; i++) {
+                // Eos: the header row has the black column cells too
+                double c1 = i + 1 < d.col.length ? d.col[i + 1] - 0.4 : 45.6;
+                root.add(Box.at(d.col[i] - 0.3, c1, LIST_TOP + 0.05, LIST_HEAD + 0.1).style(0x000000, -1));
                 root.add(text(d.col[i], 45.7, LIST_HEAD, 0.4, 0, GREY, d.head[i]));
             }
             root.add(Box.at(0.3, 45.7, LIST_HEAD - 0.6, LIST_HEAD - 0.56).style(0x3A3642, -1));
         }
-        int vis = DeskLayout.listRows(m), off = e.displays.scroll[m];
-        Box list = Box.list(LIST_ROW_H, 0, vis, 0);
+        // Eos's Patch rows are 30 px (0.72), the other tables 33 px
+        double rh = tab == Displays.PATCH ? 0.72 : LIST_ROW_H;
+        int vis = tab == Displays.PATCH ? Math.min(60, (int) Math.floor(DeskLayout.listRows(m) * LIST_ROW_H / rh)) : DeskLayout.listRows(m), off = e.displays.scroll[m];
+        Box list = Box.list(rh, 0, vis, 0);
         list.x0 = 0;
         list.x1 = 46;
         list.s1 = LIST_TOP;
-        list.s0 = LIST_TOP - vis * LIST_ROW_H;
+        list.s0 = LIST_TOP - vis * rh;
         for (int r = 0; r < vis; r++) {
             Box b = Box.at(0, 0, 0, 0).cell(r, 0).paint("tblRow", r + off);
             if (tap) {
@@ -516,6 +516,11 @@ public final class Tabs {
         }
         root.add(list);
         if (d != null) {
+            // Eos frames the table (header and rows) with a thin #5E586B outline
+            double f0 = list.s0 - 0.05, f1 = LIST_HEAD + 0.15, t = 0.035;
+            for (double[] r : new double[][] {{0.3, 45.7, f1 - t, f1}, {0.3, 45.7, f0, f0 + t}, {0.3, 0.3 + t, f0, f1}, {45.7 - t, 45.7, f0, f1}}) {
+                root.add(Box.at(r[0], r[1], r[2], r[3]).style(0x5E586B, -1));
+            }
             root.add(Box.at(0, 46, 0, 0).paint("tblCount", null));
         }
         return root;
@@ -809,7 +814,6 @@ public final class Tabs {
 
     public static Box faders(DeskEngine e, int m) {
         Box root = rootBox(new Hit("none", 0, null, 0));
-        root.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Virtual Faders"));
         int page = Math.max(0, e.faderMode - 3);
         root.add(text(25, 45.5, CONTENT_S1 - 0.05, 0.6, 2, GREY, "Page " + (page + 1) + " (faders " + (page * 40 + 1) + "-" + (page * 40 + 40) + ")"));
         double w = 46.0 / PER_ROW, fh = DeskLayout.fdH(m);
@@ -828,7 +832,17 @@ public final class Tabs {
     /** Direct Selects (Tab 4): three banks, each a grid of buttons under the bank's type button, with page arrows. */
     public static Box directSelects(DeskEngine e, int m) {
         Box root = rootBox(new Hit("none", 0, null, 0));
-        root.add(text(0.5, 20, CONTENT_S1 - 0.05, 0.7, 0, ORANGE, "Direct Selects"));
+        if (e.dsChoose >= 0) {
+            // Eos's category chooser (MEASURE-directselects.md): 13 buttons 98 x 88 L at a 100 L pitch from x 168 L, top 239 L
+            // under the top bar; Close at the right
+            double k = 0.02404, top = CONTENT_S1 - 239 * k;
+            for (int i = 0; i < DeskEngine.DS_CHOOSER.length; i++) {
+                double x0 = (168 + i * 100) * k;
+                root.add(Box.at(x0, x0 + 98 * k, top - 88 * k, top).paint("dsChoice", i).hit(new Hit("dspick", DeskEngine.DS_CHOOSER[i], null, 0)));
+            }
+            root.add(Box.at(1630 * k, 1700 * k, CONTENT_S1 - 215 * k, CONTENT_S1 - 175 * k).paint("dsClose", null).hit(new Hit("dsclose", 0, null, 0)));
+            return root;
+        }
         double bottom = area(m)[2] + 0.1, cellH = 1.7, top = 22.6;
         int rows = Math.max(1, (int) Math.floor((top - (bottom + 1.55)) / cellH));
         for (int b = 0; b < 3; b++) {

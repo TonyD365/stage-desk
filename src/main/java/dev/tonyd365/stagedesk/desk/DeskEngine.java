@@ -4868,6 +4868,12 @@ public final class DeskEngine {
     /** U3: the buttons of a Custom bank: any object, put on by {@code <target> Record <button>} (a command word list: "Group 5", "Cue 3 ...").*/
     public final TreeMap<Integer, String> customDs = new TreeMap<>();
     public final int[] dsBanks = {0, 1, 2};
+    /** The bank whose type chooser (Eos's row of coloured category buttons) is open, -1 none. */
+    public int dsChoose = -1;
+    /** The chooser's buttons in Eos's order (indices into {@link #DS_TYPES}) and their Eos colours. */
+    public static final int[] DS_CHOOSER = {6, 0, 3, 4, 1, 5, 2, 7, 8, 10, 11, 9, 12};
+    public static final int[] DS_CHOOSER_RGB = {0x13202E, 0x364757, 0x6E2A15, 0x003824, 0x31313D, 0x0E1A4A, 0x0A3742, 0x403837, 0x36154A,
+        0x621111, 0x570D28, 0x004A26, 0x000000};
 
     /** The buttons of a Direct Selects bank: label and the keys a tap sends. */
     public List<String[]> dsItems(int bank) {
@@ -14152,6 +14158,7 @@ public final class DeskEngine {
         tag.put("subParams", sp);
         tag.putIntArray("dsBanks", dsBanks);
         tag.putIntArray("dsPage", dsPage);
+        tag.putInt("dsChoose", dsChoose);
         CompoundTag rt = new CompoundTag();
         rtc.forEach((k, v) -> rt.putInt(Integer.toString(k), v));
         tag.put("rtc", rt);
@@ -14718,6 +14725,7 @@ public final class DeskEngine {
         if (tag.contains("dsBanks")) {
             copy(tag.getIntArray("dsBanks"), dsBanks);
         }
+        dsChoose = tag.contains("dsChoose") ? tag.getInt("dsChoose") : -1;
         if (tag.contains("dsPage")) {
             copy(tag.getIntArray("dsPage"), dsPage);
         }

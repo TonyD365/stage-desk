@@ -495,6 +495,7 @@ public final class SelfTest {
             {"magic-sheet", "1", "CLR"},
             {"pal-opts", "1", "CLR"},
             {"ds-gold", "1", "CLR"},
+            {"ds-chooser", "1", "CLR"},
             {"about-target", "2", "CLR"},
             {"file-browser", "2", "CLR"},
             {"file-unsaved", "2", "CLR"},
@@ -923,7 +924,14 @@ public final class SelfTest {
                         en.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.CP);
                         faceMonitor(server);
                     }
+                    if (c[0].equals("ds-chooser")) {
+                        // Eos 073: the bank's category chooser
+                        d.engine.dsChoose = 0;
+                        d.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.DIRECT);
+                        faceMonitor(server);
+                    }
                     if (c[0].equals("ds-gold")) {
+                        d.engine.dsChoose = -1;
                         // Group 1 selected: its direct select is gold; palettes without data for it grey
                         keys(d, "GROUP 1 ENTER");
                         d.engine.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.DIRECT);

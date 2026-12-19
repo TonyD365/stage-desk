@@ -377,7 +377,7 @@ public final class DeskLayout {
     public static final double MASTER_S0 = 4.0, MASTER_S1 = 6.0;
     // ML Controls, as Eos's Tab 5: category keys down the left, then every category as a block of
     // a header column, its tool, and one fader strip per parameter, flowing over two rows
-    public static final double ML_RAIL_X1 = 3.2, ML_X0 = 3.5, ML_X1 = 45.7, ML_ROW1_S1 = 23.9, ML_ROW_H = 9.0, ML_ROW_GAP = 0.3;
+    public static final double ML_RAIL_X1 = 1.78, ML_X0 = 1.92, ML_X1 = 45.7, ML_ROW1_S1 = 24.65, ML_ROW_H = 9.0, ML_ROW_GAP = 0.3;
     public static final double ML_HEAD_W = 2.5, ML_STRIP_W = 2.3, ML_TOOL_W = 7.6, ML_GOBO_W = 9.0;
     /** Eos's rail order: Intens, Focus, Color, Form, Image, Shutter (indices into ENC_PAGES). */
     public static final int[] ML_RAIL = {0, 1, 2, 5, 4, 3};
@@ -445,14 +445,16 @@ public final class DeskLayout {
     public static List<MlCell> mlCells(DeskEngine e, int m) {
         List<MlCell> c = new ArrayList<>();
         double bottom = TAB_S1 + off(m) + 0.2, avail = ML_ROW1_S1 - bottom;
-        double rh = Math.min(1.4, avail / (ML_RAIL.length + 2));
+        // Eos (MEASURE-ml.md): rail keys 65 x 37 L at a 40 L pitch from 11 L under the top; the category row 65 x 26 L, 71 L pitch
+        double top = CONTENT_S1 - 0.27, rh = Math.min(0.96, (top - bottom) / (ML_RAIL.length + 2));
         for (int i = 0; i < ML_RAIL.length; i++) {
-            double t = ML_ROW1_S1 - i * rh;
-            c.add(new MlCell("rail", ML_RAIL[i], -1, 0.3, ML_RAIL_X1, t - rh + 0.1, t));
+            double t = top - i * rh;
+            c.add(new MlCell("rail", ML_RAIL[i], -1, 0.22, ML_RAIL_X1, t - rh + 0.07, t));
+            c.add(new MlCell("cat", ML_RAIL[i], -1, ML_X0 + i * 1.71, ML_X0 + i * 1.71 + 1.56, top - 0.68, top - 0.05));
         }
-        double t2 = ML_ROW1_S1 - ML_RAIL.length * rh;
-        c.add(new MlCell("homeall", -1, -1, 0.3, ML_RAIL_X1, t2 - rh + 0.1, t2));
-        c.add(new MlCell("allnps", -1, -1, 0.3, ML_RAIL_X1, t2 - 2 * rh + 0.1, t2 - rh));
+        double t2 = top - ML_RAIL.length * rh - 0.3;
+        c.add(new MlCell("homeall", -1, -1, 0.22, ML_RAIL_X1, t2 - rh + 0.07, t2));
+        c.add(new MlCell("allnps", -1, -1, 0.22, ML_RAIL_X1, t2 - 2 * rh + 0.07, t2 - rh));
         List<Integer> pages = mlPages(e);
         int start = Math.max(0, pages.indexOf(e.mlStart));
         // which blocks go in which row (a block that does not fit what is left of a row wraps)

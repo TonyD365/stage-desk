@@ -661,7 +661,15 @@ public class DeskBlock extends BaseEntityBlock {
                 int m = (int) h.value(), vc = DeskLayout.sheetCols(e, m);
                 e.displays.panX[m] = Math.max(0, Math.min(DeskLayout.SHEET_COLS - vc, e.displays.panX[m] + h.index()));
             }
-            case "dstype" -> e.dsBanks[h.index()] = (e.dsBanks[h.index()] + 1) % DeskEngine.DS_TYPES.length;
+            case "dstype" -> e.dsChoose = h.index(); // Eos: the bank's header opens the row of category buttons
+            case "dspick" -> {
+                if (e.dsChoose >= 0 && e.dsChoose < 3) {
+                    e.dsBanks[e.dsChoose] = h.index();
+                    e.dsPage[e.dsChoose] = 0;
+                }
+                e.dsChoose = -1;
+            }
+            case "dsclose" -> e.dsChoose = -1;
             case "dspage" -> {
                 int b = h.index() / 2;
                 e.dsPage[b] = Math.max(0, e.dsPage[b] + (h.index() % 2 == 0 ? -1 : 1));
