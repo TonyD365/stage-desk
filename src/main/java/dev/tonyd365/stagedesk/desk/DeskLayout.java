@@ -907,13 +907,13 @@ public final class DeskLayout {
     }
 
     /** As above, without the categories collapsed in {@code collapsed} (bit per category: Focus 1, Color 2, Beam 4). */
-    public static int[] tableParams(DeskEngine.FixtureType ft, int collapsed) {
+    public static int[] tableParams(DeskEngine.FixtureType ft, long collapsed) {
         // a collapsed category keeps one summary column (marker SUM - category) in place of its parameters
         List<Integer> r = new ArrayList<>();
         boolean[] done = new boolean[3];
         for (int q : TB_ORDER) {
-            if (!ft.has(q)) {
-                continue;
+            if (!ft.has(q) || ((collapsed >> (q + 3)) & 1) != 0) {
+                continue; // not on the fixture, or hidden with [Data] and its tile
             }
             int c = DeskEngine.categoryOf(q);
             if ((collapsed & (1 << c)) == 0) {
@@ -939,7 +939,7 @@ public final class DeskLayout {
         return tableCols(ft, 0);
     }
 
-    public static double[] tableCols(DeskEngine.FixtureType ft, int collapsed) {
+    public static double[] tableCols(DeskEngine.FixtureType ft, long collapsed) {
         int[] ps = tableParams(ft, collapsed);
         double[] x = new double[ps.length + 3];
         x[0] = GRID_X0;
@@ -978,7 +978,7 @@ public final class DeskLayout {
             } else {
                 // a run of one fixture type: its name, the column heads, one row per channel
                 int type = e.type[shown[i]];
-                double[] cols = tableCols(e.fixture(shown[i]), e.collapsedCats);
+                double[] cols = tableCols(e.fixture(shown[i]), e.g4.tableFold());
                 double x1 = cols[cols.length - 1];
                 r.add(new TItem("title", -1, type, GRID_X0, x1, s - TB_TITLE, s));
                 s -= TB_TITLE;

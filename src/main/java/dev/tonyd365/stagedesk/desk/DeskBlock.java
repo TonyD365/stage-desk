@@ -876,6 +876,7 @@ public class DeskBlock extends BaseEntityBlock {
             case "encbtn" -> e.encButton(h.index() / 8, h.index() % 8);
             case "ciaparam" -> e.key("PARAM" + h.index());
             case "catfold" -> e.foldCategory(h.index());
+            case "parhide" -> e.g4.toggleHidden(h.index());
             case "ledit" -> {
                 e.layoutEdit = !e.layoutEdit;
                 e.msPick = -1;

@@ -1031,6 +1031,8 @@ public final class DeskEngine {
     public int fxEdit = -1, fxStep;
     /** Eos gap batch 3: triggers, Effect Status, Setup, macros, Update dialog (see {@link Gap3}). */
     public final Gap3 g3 = new Gap3(this);
+    /** Eos gap batch 4: staging in Blind, parameter hiding, Tab Configuration, filters, Exclude flags, import / export (see {@link Gap4}). */
+    public final Gap4 g4 = new Gap4(this);
     private static final java.util.Set<String> FX_FIELDS = java.util.Set.of("CHAN", "STEPPAR", "STEPTIME", "INTIME", "DWELL", "DECAY", "ONSTATE",
         "OFFSTATE", "LEVELK", "INSBEFORE", "DEL");
     private static final java.util.Map<String, String> FX_TOOLS = java.util.Map.of("FORM", "FORM", "SCALE", "SCALE", "GAMMA", "GAMMA",
@@ -2727,6 +2729,10 @@ public final class DeskEngine {
 
     /** Sets the selected channels' colour (RGB 0-100, scaled by the picker brightness). */
     public void setColor(double r, double g, double b) {
+        if (staging && !inStage) {
+            runStaged(() -> setColor(r, g, b));
+            return;
+        }
         cpPicked = new float[] {(float) r * cpBright / 100F, (float) g * cpBright / 100F, (float) b * cpBright / 100F};
         int n = 0;
         for (int ch : selection) {
@@ -6948,6 +6954,10 @@ public final class DeskEngine {
 
     /** Sets one parameter of the selected channels (ML Controls). */
     public void setParam(int q, int v) {
+        if (staging && !inStage) {
+            runStaged(() -> setParam(q, v));
+            return;
+        }
         if (blind) {
             for (int ch : selection) {
                 if (q == INT || hasParam(ch, q)) {
@@ -7245,6 +7255,11 @@ public final class DeskEngine {
     }
 
     public void encoder(int i, int delta) {
+        if (staging && !inStage) {
+            int d0 = delta;
+            runStaged(() -> encoder(i, d0));
+            return;
+        }
         if (encFine) {
             delta = Integer.signum(delta);
         }
@@ -8976,7 +8991,7 @@ public final class DeskEngine {
 
     /** Presses one key of the command keypad, the screens' softkeys or the playback. */
     public void key(String k) {
-        if (staging && !inStage && labelTarget.isEmpty() && !blind) {
+        if (staging && !inStage && labelTarget.isEmpty()) {
             stagedKey(k);
         } else {
             key0(k);
@@ -14750,6 +14765,7 @@ public final class DeskEngine {
         tag.putInt("updateMode", updateMode);
         tag.putIntArray("recDef", new int[] {autoPlayback ? 1 : 0, recFxInPresets ? 1 : 0, breakNested ? 1 : 0, updateLastRef ? 1 : 0, intCueOnly ? 1 : 0});
         g3.save(tag);
+        g4.save(tag);
         tag.putInt("recFilter", recFilter);
         tag.putBoolean("emgEarliest", emergencyEarliest);
         tag.putInt("psdFormat", psdFormat);
@@ -15353,6 +15369,7 @@ public final class DeskEngine {
         popupMagic = tag.getInt("popupMagic");
         g3.load(tag);
         g3.loaded();
+        g4.load(tag);
         int[] st = tag.getIntArray("setupTimes");
         if (st.length == 4) {
             cueTime = st[0];
@@ -16520,10 +16537,6 @@ public final class DeskEngine {
                 return true;
             }
             case "STAGE" -> {
-                if (blind) {
-                    message = "Staging Mode works in Live in this version";
-                    return true;
-                }
                 staging = !staging;
                 tokens.clear();
                 message = staging ? "Staging Mode: changes show in orange, [Copy To] [Enter] commits" + (stagedCount() > 0 ? " (buffer: " + stagedCount() + " ch)" : "")
@@ -16672,11 +16685,13 @@ public final class DeskEngine {
                     continue;
                 }
                 n++;
+                if (blind) {
+                    stagedToBlind(ch);
+                    continue;
+                }
                 if (stgI[ch] != STG_NONE) {
                     prog[ch] = stgI[ch];
-                    for (int j = 0; j < 1; j++) {
-                        progRef[ch][0] = stgRef[ch][0] == STG_NONE ? -1 : stgRef[ch][0];
-                    }
+                    progRef[ch][0] = stgRef[ch][0] == STG_NONE ? -1 : stgRef[ch][0];
                 }
                 for (int q = 0; q < NP; q++) {
                     if (stgP[ch][q] != STG_NONE) {
@@ -16686,12 +16701,42 @@ public final class DeskEngine {
                 }
             }
             clearStaging();
-            message = "Staging Mode: " + n + " ch committed to Live (manual)";
+            message = "Staging Mode: " + n + " ch committed to " + (blind ? "Blind" : "Live (manual)");
             return;
         }
         if (k.equals("ENTER") && tokens.stream().anyMatch(x -> x.equals("REC") || x.equals("RECONLY") || x.equals("UPDATE") || x.equals("DEL"))) {
             tokens.clear();
             message = "Error: not in Staging Mode, press Stage first";
+            return;
+        }
+        runStaged(() -> key0(k));
+    }
+
+    /** Puts a staged channel into the Blind target. */
+    private void stagedToBlind(int ch) {
+        try {
+            if (stgI[ch] != STG_NONE) {
+                blindSet(ch, INT, stgI[ch] < 0 ? -1 : stgI[ch]);
+            }
+            for (int q = 0; q < NP; q++) {
+                if (stgP[ch][q] != STG_NONE) {
+                    blindSet(ch, q, stgP[ch][q]);
+                }
+            }
+        } catch (IllegalArgumentException x) {
+            message = "Error: " + x.getMessage();
+        }
+    }
+
+    /** Runs an edit with the staged values laid over the manual ones (Live) or over the Blind target; what it changed goes
+     * back into the buffer while the real data stays as it was. */
+    private void runStaged(Runnable action) {
+        if (inStage) {
+            action.run();
+            return;
+        }
+        if (blind) {
+            runStagedBlind(action);
             return;
         }
         int[] rp = prog.clone();
@@ -16713,7 +16758,7 @@ public final class DeskEngine {
         }
         inStage = true;
         try {
-            key0(k);
+            action.run();
         } finally {
             inStage = false;
             for (int ch = 0; ch < CHANNELS; ch++) {
@@ -16727,6 +16772,38 @@ public final class DeskEngine {
                 System.arraycopy(rpp[ch], 0, progP[ch], 0, NP);
                 System.arraycopy(rr[ch], 0, progRef[ch], 0, NP + 1);
             }
+        }
+    }
+
+    /** Staging in Blind: the target's data is copied, the buffer laid over it, the edit run, then the differences go into the
+     * buffer and the target goes back to what it was. */
+    private void runStagedBlind(Runnable action) {
+        g4.blindSnapshot();
+        for (int ch = 0; ch < CHANNELS; ch++) {
+            if (stagedAny(ch)) {
+                stagedToBlind(ch);
+            }
+        }
+        int[] before = g4.blindRaw();
+        inStage = true;
+        try {
+            action.run();
+        } finally {
+            inStage = false;
+            int[] after = g4.blindRaw();
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                for (int sl = 0; sl <= NP; sl++) {
+                    int i = ch * (NP + 1) + sl;
+                    if (before[i] != after[i]) {
+                        if (sl == 0) {
+                            stgI[ch] = after[i];
+                        } else {
+                            stgP[ch][sl - 1] = after[i];
+                        }
+                    }
+                }
+            }
+            g4.blindRestore();
         }
     }
 
