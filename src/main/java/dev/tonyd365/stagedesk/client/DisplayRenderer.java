@@ -965,34 +965,24 @@ final class DisplayRenderer {
         });
         // Fader Display: ten faders of the page
         PAINTERS.put("psdFaders", (e, b) -> {
-            double x0 = b.x0 + 3.0, cw = (b.x1 - b.x0 - 6.0) / 10, h = b.s1 - b.s0;
-            textC("<", b.x0, b.x0 + 3, (b.s0 + b.s1) / 2 + 0.5, 1.2, TXT);
-            textC(">", b.x1 - 3, b.x1, (b.s0 + b.s1) / 2 + 0.5, 1.2, TXT);
-            textC("Page " + (e.psdFaderPage + 1), x0, x0 + cw * 10, b.s1 - 0.05, 0.5, GREY);
-            for (int k = 0; k < 10; k++) {
-                int f = e.psdFaderPage * 10 + k;
-                Object[] fi = faderInfo(e, f);
-                int lvl = (Integer) fi[2], edge = (Integer) fi[3];
-                double x = x0 + k * cw, top = b.s1 - 0.9, bot = b.s0 + 0.2;
-                frame(x + 0.1, x + cw - 0.1, bot, top, edge, EOS_PANEL);
-                text(fit((String) fi[0], 0.6, cw - 0.5), x + 0.3, top - 0.1, 0.6, TXT);
-                text(fit((String) fi[1], 0.5, cw - 0.5), x + 0.3, top - 0.8, 0.5, GREY);
-                double t0 = bot + 1.1, t1 = top - 1.7;
-                if (t1 > t0 + 0.5) {
-                    rectOver(x + cw / 2 - 0.08, x + cw / 2 + 0.08, t0, t1, EOS_EDGE_DIM);
-                    double c = t0 + (t1 - t0) * lvl / 100.0;
-                    face(x + 0.3, x + cw - 0.3, c - 0.2, c + 0.2, Z - 0.018, 0xFF000000 | edge);
-                }
-                textC(lvl + "%", x, x + cw, bot + 0.9, 0.55, TXT);
-                if (e.faderMismatch(f) != 0) {
-                    // not motorised (SD-1): the fader's own position beside the level, and the arrow toward it
-                    double pc = t0 + (t1 - t0) * e.faderPhys[f] / 100.0;
-                    if (t1 > t0 + 0.5) {
-                        rectOver(x + 0.3, x + cw / 2 - 0.2, pc - 0.06, pc + 0.06, 0xD8D8DC);
+            double rh = Math.min(DisplayRenderer.PSD_ROW_H, (b.s1 - b.s0 - 0.8) / 10);
+            int keep = e.faderMode;
+            for (int r = 0; r < 10; r++) {
+                double s1 = b.s1 - 0.2 - r * rh;
+                textC(Integer.toString(r + 1), b.x0, b.x0 + DisplayRenderer.PSD_CARD_X0, s1 - rh / 2 - 0.17, 0.42, ORANGE);
+                for (int k = 0; k < 10; k++) {
+                    int g = r * 10 + k, pg = g / DeskEngine.FADERS;
+                    double x = b.x0 + DisplayRenderer.PSD_CARD_X0 + k * DisplayRenderer.PSD_CARD_PITCH;
+                    if (pg < 2) {
+                        e.faderMode = 3 + pg; // the card of fader g on its own fader page
+                        psdCard(e, g % DeskEngine.FADERS, x, x + DisplayRenderer.PSD_CARD_W, s1 - rh + 0.06, s1);
+                        e.faderMode = keep;
+                    } else {
+                        frame(x, x + DisplayRenderer.PSD_CARD_W, s1 - rh + 0.06, s1, 0x3A3320, 0x000000);
                     }
-                    matchArrow(2, x + cw - 0.6, bot + 0.9 - 0.27, 0.25, e.faderMismatch(f));
                 }
             }
+            psdFLabels(b.x0, b.s1 - 0.2 - 10 * rh - 0.45);
         });
         // Direct Selects: gold outline = the target is on the command line, solid grey = it holds all the selected channels
         PAINTERS.put("vfKey", (e, b) -> {
@@ -1264,25 +1254,73 @@ final class DisplayRenderer {
         });
         // Eos PSD foot: "Master:" with the list and its master level, and on the right the current and the next cue
         PAINTERS.put("psdMaster", (e, b) -> {
+            // Eos Master strip (MEASURE-psd-faders.md): "Master:", the list and its level, the current and next cue, then the page's
+            // ten fader cards with the fader page at the left and F1..F10 under them
             rbox(0, b.x0, b.x1, b.s0, b.s1, 0.25, 0x5A5968);
             rbox(1, b.x0 + 0.08, b.x1 - 0.08, b.s0 + 0.08, b.s1 - 0.08, 0.2, 0x24232D);
-            double mid = (b.s0 + b.s1) / 2;
-            text("Master:", b.x0 + 0.5, mid + 0.2, 0.4, 0xFFA59BAA);
+            double t = b.s1, mid = t - 0.75;
+            text("Master:", b.x0 + 1.4, mid - 0.05, 0.4, 0xFFA59BAA);
             int vl = e.viewList();
             String ll = e.labels.getOrDefault("LIST " + vl, "");
-            text("List " + vl + ":" + (ll.isEmpty() ? "" : " " + ll), b.x0 + 4.0, mid + 0.5, 0.36, 0xFFA59BAA);
-            text(e.master + "%", b.x0 + 5.0, mid + 0.02, 0.42, 0xFFF4CC30);
+            text("List " + vl + (ll.isEmpty() ? "" : ": " + ll), b.x0 + 6.6, mid + 0.25, 0.3, 0xFFA59BAA);
+            text(e.master + "%", b.x0 + 6.6, mid - 0.22, 0.42, 0xFFF4CC30);
             int cur = e.viewCurrent();
             Integer pend = vl == e.list ? e.pending() : null;
             boolean running = e.fading() && !e.fades.paused;
-            double px0 = b.x1 - 11.0, px1 = b.x1 - 6.2, r0 = mid - 0.4, r1 = mid + 0.4;
+            double px0 = b.x0 + 18.86, px1 = b.x0 + 22.4, r0 = mid - 0.4, r1 = mid + 0.34;
             rbox(2, px0, px1, r0, r1, 0.2, running ? 0xE04040 : 0xF2C82A);
-            rbox(2, px1 + 0.1, b.x1 - 1.0, r0, r1, 0.2, 0x34333F);
-            text(cur >= 0 ? DeskEngine.cueName(cur) : "", px0 + 0.4, mid + 0.22, 0.45, running ? 0xFFFFFFFF : 0xFF2A2200);
-            text(pend != null ? DeskEngine.cueName(pend) : "", px1 + 0.5, mid + 0.22, 0.45, 0xFFF4F4F8);
+            rbox(2, px1 + 0.1, b.x0 + 26.0, r0, r1, 0.2, 0x000000);
+            text(cur >= 0 ? DeskEngine.cueName(cur) : "", px0 + 0.4, mid + 0.12, 0.42, running ? 0xFFFFFFFF : 0xFF2A2200);
+            text(pend != null ? DeskEngine.cueName(pend) : "", px1 + 0.5, mid + 0.12, 0.42, 0xFFF4F4F8);
+            double c1 = t - 1.76, c0 = t - 3.01;
+            rl(2, b.x0 + 0.3, b.x1 - 0.3, c0 - 0.05, c1 + 0.05, 0x000000);
+            textC(Integer.toString(e.psdFaderPage + 1), b.x0, b.x0 + DisplayRenderer.PSD_CARD_X0, (c0 + c1) / 2 - 0.17, 0.42, ORANGE);
+            for (int k = 0; k < 10; k++) {
+                double x = b.x0 + DisplayRenderer.PSD_CARD_X0 + k * DisplayRenderer.PSD_CARD_PITCH;
+                psdCard(e, e.psdFaderPage * 10 + k, x, x + DisplayRenderer.PSD_CARD_W, c0, c1);
+            }
+            psdFLabels(b.x0, t - 3.45);
         });
     }
 
+    /** Eos PSD fader cards, in display units (0.0568 u per manual pixel): page column 3.07 wide, cards 3.41 at a 3.69 pitch. */
+    static final double PSD_CARD_X0 = 3.18, PSD_CARD_W = 3.41, PSD_CARD_PITCH = 3.69, PSD_ROW_H = 1.16;
+
+    private static void psdFLabels(double x0, double s) {
+        for (int k = 0; k < 10; k++) {
+            double x = x0 + PSD_CARD_X0 + k * PSD_CARD_PITCH;
+            textC("F" + (k + 1), x, x + PSD_CARD_W, s, 0.42, TXT); // Eos: white, larger
+        }
+    }
+
+    /** One PSD fader card: coloured by type (green playback, yellow sub, red inhibitive, orange palette / preset), the left bar,
+     * S / CL number at the top right, the label, the small level bar and the level; SD-1's mismatch arrow when the fader is away. */
+    private static void psdCard(DeskEngine e, int f, double x0, double x1, double s0, double s1) {
+        Object[] fi = faderInfo(e, f);
+        String head = (String) fi[0], label = (String) fi[1];
+        int lvl = (Integer) fi[2], col = (Integer) fi[3];
+        boolean used = col != EOS_EDGE_DIM;
+        boolean pb = col == 0x30C048, inh = col == 0xC02020;
+        int fill = !used ? 0x000000 : pb ? 0x0C2412 : inh ? 0x4A1010 : 0x0C0C0C;
+        fl(3, x0, x1, s0, s1, used ? col : 0x3A3320, fill);
+        if (used) {
+            rl(4, x0, x0 + 0.1, s0, s1, col);
+        }
+        if (!head.isEmpty()) {
+            String h = pb ? "CL " + head : e.faderMode < 3 ? head : "S " + head;
+            textR(h, x1 - 0.1, s1 - 0.22, 0.24, used ? TXT : DIM);
+        }
+        if (!label.isEmpty()) {
+            textC(fit(label, 0.28, x1 - x0 - 0.4), x0, x1, (s0 + s1) / 2 - 0.05, 0.28, TXT);
+        }
+        if (used) {
+            rl(4, x0 + 0.25, x0 + 0.25 + (x1 - x0 - 0.5) * lvl / 100.0, s0 + 0.08, s0 + 0.16, col);
+            text(lvl + "%", x0 + 0.2, s0 + 0.42, 0.22, 0xFF000000 | col);
+        }
+        if (e.faderMismatch(f) != 0) {
+            matchArrow(2, x1 - 0.35, s0 + 0.3, 0.2, e.faderMismatch(f));
+        }
+    }
 
     static {
         PAINTERS.put("fader", (e, b) -> {

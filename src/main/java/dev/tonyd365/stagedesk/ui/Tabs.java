@@ -738,7 +738,7 @@ public final class Tabs {
     /** Column indexes: first flag column (M), last flag column (R), first of Fw/Hg..Rate. */
     public static final int CUE_FLAG0 = 7, CUE_FLAG1 = 12, CUE_FW = 13, CUE_LABEL = 18;
     /** Height of the Master strip under the PSD (list, master level, current and next cue). */
-    public static final double PSD_MASTER = 1.9;
+    public static final double PSD_MASTER = 4.43; // Eos (MEASURE-psd-faders.md): Master row, one fader row, F labels
 
     /** Left edge of each cue column (and the right edge of the last one at the end). */
     public static double[] cueX() {
@@ -776,9 +776,8 @@ public final class Tabs {
         if (fmt == 2) {
             // Fader Display: ten faders of the page, with page arrows
             double bot = area(m)[2] + 0.2;
+            // Fader Display (Eos): ten page rows of ten fader cards, page numbers at the left, F1..F10 under them
             root.add(Box.at(0.3, 45.7, bot, CONTENT_S1 - 0.9).noClip().paint("psdFaders", null));
-            root.add(Box.at(0.3, 3, bot, CONTENT_S1 - 0.9).noClip().hit(new Hit("psdpage", -1, null, 0)));
-            root.add(Box.at(43, 45.7, bot, CONTENT_S1 - 0.9).noClip().hit(new Hit("psdpage", 1, null, 0)));
             return root;
         }
         double top0 = fmt == 1 ? CUE_TOP - PSD_PANEL : CUE_TOP;
@@ -794,6 +793,9 @@ public final class Tabs {
         double mb = area(m)[2];
         root.add(Box.at(0.3, 45.7, top0 + 0.05, top0 + 1.3).noClip().paint("cueHead", mb + PSD_MASTER + 0.1));
         root.add(Box.at(0.3, 45.7, mb, mb + PSD_MASTER - 0.1).noClip().paint("psdMaster", null));
+        // the fader page number at the left of the strip's fader row: a tap shows the next page
+        double mt = mb + PSD_MASTER - 0.1;
+        root.add(Box.at(0.3, 3.4, mt - 3.01, mt - 1.76).noClip().hit(new Hit("psdpage", 1, null, 0)));
         // the list: rows that fit; the scroll bar shows on the shorter monitor
         Box list = Box.list(CUE_ROW_H, 0, all.size(), start);
         list.x0 = 0.3;

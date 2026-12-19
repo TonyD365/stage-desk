@@ -105,8 +105,14 @@ final class EngineTests6 {
         box = dev.tonyd365.stagedesk.ui.Tabs.root(e, 1, Displays.PSD);
         var fd = dev.tonyd365.stagedesk.ui.Tabs.find(box, "psdFaders");
         expect("B5 Fader Display draws ten faders", fd != null);
-        h = box.hit(fd.x1 - 1, (fd.s0 + fd.s1) / 2);
-        expect("B5 the right arrow pages the faders", h != null && h.kind().equals("psdpage") && h.index() == 1);
+        // Eos: the Fader Display shows all ten pages; the Master strip's page number pages its fader row
+        var listBox = dev.tonyd365.stagedesk.ui.Tabs.root(e, 1, Displays.PSD);
+        e.psdFormat = 0;
+        listBox = dev.tonyd365.stagedesk.ui.Tabs.root(e, 1, Displays.PSD);
+        var ms = dev.tonyd365.stagedesk.ui.Tabs.find(listBox, "psdMaster");
+        h = ms == null ? null : listBox.hit(1.5, ms.s1 - 2.4);
+        expect("B5 the strip's page number pages the faders", h != null && h.kind().equals("psdpage") && h.index() == 1);
+        e.psdFormat = 2;
         fk(e, "FORMAT");
         expect("B5 [Format] a third time: back to the Expanded Cue List", e.psdFormat == 0);
         expect("B5 PSD Time Countdown is a Setup item", java.util.Arrays.stream(DeskEngine.SETUP).anyMatch(x -> x[0].equals("psdCountdown")));
