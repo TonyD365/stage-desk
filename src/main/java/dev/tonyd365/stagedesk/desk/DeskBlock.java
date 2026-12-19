@@ -388,6 +388,20 @@ public class DeskBlock extends BaseEntityBlock {
             case "fader" -> e.handFader(h.index(), e.faderPos(h.index()) + 5 * dir);
             case "tpick", "tpscroll", "tpclose" -> e.pickScroll(-dir * 3);
             case "fswitch" -> e.faderMode = Math.floorMod(e.faderMode + dir, 5);
+            case "vfpage", "vfbank" -> {
+                for (int mm = 0; mm < e.displays.scroll.length; mm++) {
+                    if (e.displays.current(mm) == Displays.FADERS) {
+                        e.displays.scroll[mm] = Math.max(0, Math.min(DeskEngine.FADERS / 10 - 1, e.displays.scroll[mm] - dir));
+                    }
+                }
+            }
+            case "fcpage", "fcfg" -> {
+                for (int mm = 0; mm < e.displays.scroll.length; mm++) {
+                    if (e.displays.current(mm) == Displays.FADERCFG) {
+                        e.displays.scroll[mm] = Math.max(0, Math.min((DeskEngine.SUBS + 9) / 10 - 1, e.displays.scroll[mm] - dir));
+                    }
+                }
+            }
             case "xpage" -> be.xPage = Math.floorMod(be.xPage + dir, DeskEngine.FADERS / SdxLayout.FADERS);
             case "fscroll" -> {
                 return scroll(be, new DeskLayout.Hit("fader", h.index(), null, 0), dir);
@@ -670,6 +684,37 @@ public class DeskBlock extends BaseEntityBlock {
                 e.dsChoose = -1;
             }
             case "dsclose" -> e.dsChoose = -1;
+            case "vfpage", "vfbank" -> {
+                // Virtual Faders: which ten of the page's faders show
+                for (int mm = 0; mm < e.displays.scroll.length; mm++) {
+                    if (e.displays.current(mm) == Displays.FADERS) {
+                        int v = h.kind().equals("vfbank") ? h.index() : e.displays.scroll[mm] + h.index();
+                        e.displays.scroll[mm] = Math.max(0, Math.min(DeskEngine.FADERS / 10 - 1, v));
+                    }
+                }
+            }
+            case "fcpage" -> {
+                int pages = (DeskEngine.SUBS + 9) / 10, m = h.index() == 0 ? 0 : -1;
+                for (int mm = 0; mm < e.displays.scroll.length; mm++) {
+                    if (e.displays.current(mm) == Displays.FADERCFG) {
+                        e.displays.scroll[mm] = Math.max(0, Math.min(pages - 1, e.displays.scroll[mm] + h.index()));
+                    }
+                }
+            }
+            case "fcfg" -> {
+                // Fader Configuration card: the same edits as the old table's columns
+                int sub = h.index() / 10;
+                switch (h.index() % 10) {
+                    case 0 -> e.selectSub(sub);
+                    case 1 -> e.subInhibit[sub] = !e.subInhibit[sub];
+                    case 3 -> e.assignSub(sub);
+                    case 4 -> e.cycleFader(sub, 0);
+                    case 5 -> e.cycleFader(sub, -1);
+                    case 6 -> e.cycleFader(sub, -2);
+                    case 7 -> e.subBumpMode[sub] = (e.subBumpMode[sub] + 1) % DeskEngine.SUB_BTN.length;
+                    default -> e.selectSub(sub);
+                }
+            }
             case "dspage" -> {
                 int b = h.index() / 2;
                 e.dsPage[b] = Math.max(0, e.dsPage[b] + (h.index() % 2 == 0 ? -1 : 1));
@@ -966,7 +1011,7 @@ public class DeskBlock extends BaseEntityBlock {
                     while (f + 1 < x.length && col >= x[f + 1]) {
                         f++;
                     }
-                    switch (f) {
+                    switch (DeskLayout.FX_FIELD[f]) {
                         case 0 -> {
                             e.tokens.add("EFFECT");
                             e.tokens.add(Integer.toString(n));

@@ -39,6 +39,7 @@ public final class Tabs {
             case Displays.FADERS -> faders(e, m);
             case Displays.CUSTOMDS -> customDirect(e, m);
             case Displays.DIRECT -> directSelects(e, m);
+            case Displays.FADERCFG -> faderCards(e, m);
             case Displays.OUTPUT -> output(e, m);
             case Displays.ABOUT -> about(e, m);
             case Displays.VIEW3D -> view3d(e, m);
@@ -461,7 +462,7 @@ public final class Tabs {
             case Displays.PATCH, Displays.CUES, Displays.GROUPS, Displays.CURVES, Displays.SUBS, Displays.HISTORY, Displays.EFFECTS,
                     Displays.FXSTATUS, Displays.FXCHANS, Displays.PARK, Displays.SNAPSHOTS, Displays.MACROS,
                     Displays.INUSE, Displays.FILE, Displays.PIXMAPS, Displays.SHOWCTRL, Displays.DIAG, Displays.MANUAL,
-                    Displays.ENCMAPS, Displays.FADERCFG, Displays.FADERLIST, Displays.PATHS, Displays.SHEETLIST, Displays.LAMP,
+                    Displays.ENCMAPS, Displays.FADERLIST, Displays.PATHS, Displays.SHEETLIST, Displays.LAMP,
                     Displays.IP, Displays.FP, Displays.CP, Displays.BP, Displays.PRESETS, Displays.FOCUSPTS, Displays.TRACKABLES -> true;
             default -> false;
         };
@@ -474,6 +475,8 @@ public final class Tabs {
      */
     public static Box table(DeskEngine e, int m, int tab, Table d) {
         boolean tap = tab != Displays.FXCHANS;
+        // Eos's Patch table starts 56 L under the top bar (room for its group titles), 0.5 lower than the other tables
+        double dy = tab == Displays.PATCH ? 0.5 : 0, lt = LIST_TOP - dy, lh = LIST_HEAD - dy;
         Box root = rootBox(tap ? new Hit("dlist", m, null, 0) : new Hit("none", 0, null, 0));
         if (tap) {
             root.flags(Box.WHEEL);
@@ -489,23 +492,23 @@ public final class Tabs {
                 root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.46, 0, blueList(tab) ? 0x4AA8FF : ORANGE, d.title));
             }
             // Eos: the header band on the panel colour (navy in Blind / Patch)
-            root.add(Box.at(0.3, 45.7, LIST_TOP, LIST_HEAD + 0.15).style(e.blind || e.patchMode ? 0x0F1923 : 0x141414, -1));
+            root.add(Box.at(0.3, 45.7, lt, lh + 0.15).style(e.blind || e.patchMode ? 0x0F1923 : 0x141414, -1));
             for (int i = 0; i < d.head.length; i++) {
                 // Eos: the header row has the black column cells too
                 double c1 = i + 1 < d.col.length ? d.col[i + 1] - 0.4 : 45.6;
-                root.add(Box.at(d.col[i] - 0.3, c1, LIST_TOP + 0.05, LIST_HEAD + 0.1).style(0x000000, -1));
-                root.add(text(d.col[i], 45.7, LIST_HEAD, 0.4, 0, GREY, d.head[i]));
+                root.add(Box.at(d.col[i] - 0.3, c1, lt + 0.05, lh + 0.1).style(0x000000, -1));
+                root.add(text(d.col[i], 45.7, lh, 0.4, 0, GREY, d.head[i]));
             }
-            root.add(Box.at(0.3, 45.7, LIST_HEAD - 0.6, LIST_HEAD - 0.56).style(0x3A3642, -1));
+            root.add(Box.at(0.3, 45.7, lh - 0.6, lh - 0.56).style(0x3A3642, -1));
         }
         // Eos's Patch rows are 30 px (0.72), the other tables 33 px
         double rh = tab == Displays.PATCH ? 0.72 : LIST_ROW_H;
-        int vis = tab == Displays.PATCH ? Math.min(60, (int) Math.floor(DeskLayout.listRows(m) * LIST_ROW_H / rh)) : DeskLayout.listRows(m), off = e.displays.scroll[m];
+        int vis = tab == Displays.PATCH ? Math.min(60, (int) Math.floor((DeskLayout.listRows(m) * LIST_ROW_H - dy) / rh)) : DeskLayout.listRows(m), off = e.displays.scroll[m];
         Box list = Box.list(rh, 0, vis, 0);
         list.x0 = 0;
         list.x1 = 46;
-        list.s1 = LIST_TOP;
-        list.s0 = LIST_TOP - vis * rh;
+        list.s1 = lt;
+        list.s0 = lt - vis * rh;
         for (int r = 0; r < vis; r++) {
             Box b = Box.at(0, 0, 0, 0).cell(r, 0).paint("tblRow", r + off);
             if (tap) {
@@ -517,7 +520,7 @@ public final class Tabs {
         root.add(list);
         if (d != null) {
             // Eos frames the table (header and rows) with a thin #5E586B outline
-            double f0 = list.s0 - 0.05, f1 = LIST_HEAD + 0.15, t = 0.035;
+            double f0 = list.s0 - 0.05, f1 = lh + 0.15, t = 0.035;
             for (double[] r : new double[][] {{0.3, 45.7, f1 - t, f1}, {0.3, 45.7, f0, f0 + t}, {0.3, 0.3 + t, f0, f1}, {45.7 - t, 45.7, f0, f1}}) {
                 root.add(Box.at(r[0], r[1], r[2], r[3]).style(0x5E586B, -1));
             }
@@ -813,16 +816,67 @@ public final class Tabs {
     // ---- Faders: two banks of twenty strips ----
 
     public static Box faders(DeskEngine e, int m) {
-        Box root = rootBox(new Hit("none", 0, null, 0));
-        int page = Math.max(0, e.faderMode - 3);
-        root.add(text(25, 45.5, CONTENT_S1 - 0.05, 0.6, 2, GREY, "Page " + (page + 1) + " (faders " + (page * 40 + 1) + "-" + (page * 40 + 40) + ")"));
-        double w = 46.0 / PER_ROW, fh = DeskLayout.fdH(m);
-        for (int f = 0; f < DeskEngine.FADERS; f++) {
-            double x = (f % PER_ROW) * w, s0 = DeskLayout.fdTop(f < PER_ROW ? 0 : 1, m);
-            Box b = Box.at(x, x + w, s0, s0 + fh).noClip().paint("fader", f).flags(Box.DRAG);
-            int idx = f;
-            b.hit = (hx, hs) -> new Hit("fader", idx, null, Math.max(0, Math.min(100, (hs - b.s0 - 1.2) / (fh - 2.95) * 100)));
+        // Eos (MEASURE-faders.md): ten fader cards, the page keys in a column at the right
+        Box root = rootBox(new Hit("vfpage", 0, null, 0)).flags(Box.WHEEL);
+        int banks = DeskEngine.FADERS / 10, bank = Math.max(0, Math.min(banks - 1, e.displays.scroll[m]));
+        double top = CONTENT_S1 - 0.2, bottom = area(m)[2] + 0.2, kx0 = 43.4, w = (kx0 - 0.4) / 10, fh = top - bottom;
+        for (int i = 0; i < 10; i++) {
+            int f = bank * 10 + i;
+            double x = 0.2 + i * w;
+            Box b = Box.at(x, x + w, bottom, top).noClip().paint("fader", f).flags(Box.DRAG);
+            b.hit = (hx, hs) -> new Hit("fader", f, null, Math.max(0, Math.min(100, (hs - b.s0 - 1.2) / (fh - 2.95) * 100)));
             root.add(b);
+        }
+        double kh = 0.95;
+        root.add(Box.at(kx0, 45.8, top - kh, top).paint("vfKey", "^").hit(new Hit("vfpage", -1, null, 0)));
+        for (int p = 0; p < banks; p++) {
+            double s1 = top - (p + 1) * (kh + 0.1);
+            root.add(Box.at(kx0, 45.8, s1 - kh, s1).paint("vfKey", p == bank ? "*Page " + (p + 1) : "Page " + (p + 1)).hit(new Hit("vfbank", p, null, 0)));
+        }
+        double s1 = top - (banks + 1) * (kh + 0.1);
+        root.add(Box.at(kx0, 45.8, s1 - kh, s1).paint("vfKey", "v").hit(new Hit("vfpage", 1, null, 0)));
+        return root;
+    }
+
+    // ---- Fader Configuration: Eos's fader cards, ten a page row (MEASURE-faderconfig.md) ----
+
+    /** Card zones from the top: header (S n + label; bump mode at the right), mode, level ticks, Load, type, Button A, Button B. */
+    public static final double[] FC_ZONE = {0.6, 0.6, 0.9, 1.2, 1.3, 1.1, 1.1};
+
+    public static Box faderCards(DeskEngine e, int m) {
+        Box root = rootBox(new Hit("fcpage", 0, null, 0)).flags(Box.WHEEL);
+        double k = 0.02404, top = CONTENT_S1 - 0.15, bottom = area(m)[2] + 0.1;
+        int pages = (DeskEngine.SUBS + 9) / 10, first = Math.max(0, Math.min(pages - 1, e.displays.scroll[m]));
+        // the page bar: Page << < n > >>, Main Fader at the right
+        root.add(Box.at(0.2, 45.8, top - 0.75, top).paint("fcBar", first + 1).noClip());
+        root.add(Box.at(2.0, 3.0, top - 0.7, top - 0.05).hit(new Hit("fcpage", -10, null, 0)));
+        root.add(Box.at(3.0, 4.0, top - 0.7, top - 0.05).hit(new Hit("fcpage", -1, null, 0)));
+        root.add(Box.at(6.6, 7.6, top - 0.7, top - 0.05).hit(new Hit("fcpage", 1, null, 0)));
+        root.add(Box.at(7.6, 8.6, top - 0.7, top - 0.05).hit(new Hit("fcpage", 10, null, 0)));
+        double cardH = 0;
+        for (double z : FC_ZONE) {
+            cardH += z;
+        }
+        double rowH = 0.75 + cardH + 0.3, s = top - 0.85;
+        double w = 45.6 / 10;
+        for (int p = first; p < pages && s - rowH >= bottom; p++, s -= rowH) {
+            root.add(Box.at(0.2, 45.8, s - 0.7, s).paint("fcPage", p + 1).noClip());
+            double c1 = s - 0.75;
+            for (int i = 0; i < 10 && p * 10 + i < DeskEngine.SUBS; i++) {
+                int sub = p * 10 + i;
+                double x0 = 0.2 + i * w + 0.05, x1 = x0 + w - 0.1, cs1 = c1;
+                root.add(Box.at(x0, x1, c1 - cardH, c1).paint("fcCard", sub).noClip().hit((x, y) -> {
+                    double d = cs1 - y;
+                    int zone = 0;
+                    while (zone < FC_ZONE.length - 1 && d > FC_ZONE[zone]) {
+                        d -= FC_ZONE[zone++];
+                    }
+                    if (zone == 0 && x > x1 - 1.0) {
+                        zone = 7; // the bump mode in the header's corner
+                    }
+                    return new Hit("fcfg", sub * 10 + zone, null, 0);
+                }));
+            }
         }
         return root;
     }

@@ -203,7 +203,7 @@ final class DisplayRenderer {
             }
         } else switch (tab) {
             case Displays.BROWSER, Displays.MLCTRL, Displays.COLOR, Displays.VKEY, Displays.PSD, Displays.FADERS, Displays.CUSTOMDS,
-                    Displays.OUTPUT, Displays.ABOUT, Displays.VIEW3D, Displays.DIRECT -> tree(e, m, tab);
+                    Displays.OUTPUT, Displays.ABOUT, Displays.VIEW3D, Displays.DIRECT, Displays.FADERCFG -> tree(e, m, tab);
             case Displays.CHANNELS -> {
                 if (e.format && e.blind) {
                     blindSpreadsheet(e, m);
@@ -244,8 +244,8 @@ final class DisplayRenderer {
                 if (e.fxEdit >= 0 && e.fx.effects.containsKey(e.fxEdit)) {
                     fxEditor(e, m);
                 } else {
-                    list(e, m, "Effect List", new String[] {"Effect", "Label", "Type", "Pattern",
-                        "Param", "Scale", "Cycle", "Entry", "Exit", "Grp", "Trail", "Attributes", "Dur"}, DeskLayout.FX_COLS, effectRows(e));
+                    list(e, m, "Effect List", new String[] {"Effect", "Label", "Icon", "Type", "Entry",
+                        "Exit", "Dur/Cyc", "Scale", "Pattern", "Param", "Cycle", "Grp", "Trail", "Attributes"}, DeskLayout.FX_COLS, effectRows(e));
                 }
             }
             case Displays.FXSTATUS -> list(e, m, "Effect Status", new String[] {"Effect", "Type", "Source", "Chans", "Rate", "Size", "Shape", "Running"},
@@ -303,7 +303,7 @@ final class DisplayRenderer {
             case Displays.DIAG -> list(e, m, "Diagnostics", new String[] {"Item", "Value"}, new double[] {1, 18}, diagRows(be));
             case Displays.MANUAL -> list(e, m, "User Manual", new String[] {"Command", "Does"}, new double[] {1, 21}, MANUAL_ROWS);
             case Displays.ENCMAPS -> list(e, m, "Encoder Mapping", new String[] {"Page", "Encoders"}, new double[] {1, 10}, encMapRows());
-            case Displays.FADERCFG, Displays.FADERLIST -> list(e, m, tab == Displays.FADERCFG ? "Fader Configuration" : "Fader List",
+            case Displays.FADERLIST -> list(e, m, "Fader List",
                     new String[] {"Fader", "Level", "Mode", "Chans", "Bump", "Type", "Button A", "Button B"}, DeskLayout.FADER_COLS, faderRows(e));
             case Displays.PATHS -> pathsTab(e, m);
             case Displays.SHEETLIST -> list(e, m, "Magic Sheet List", new String[] {"#", "Label", "Objects", "Open"}, new double[] {1, 5, 24, 32},
@@ -995,6 +995,65 @@ final class DisplayRenderer {
             }
         });
         // Direct Selects: gold outline = the target is on the command line, solid grey = it holds all the selected channels
+        PAINTERS.put("vfKey", (e, b) -> {
+            String t = (String) b.data;
+            boolean on = t.startsWith("*");
+            frame(b.x0, b.x1, b.s0, b.s1, on ? EOS_AMBER : EOS_EDGE, 0x141414);
+            String l = on ? t.substring(1) : t.equals("^") ? "\u25B3" : t.equals("v") ? "\u25BD" : t;
+            textC(l, b.x0, b.x1, (b.s0 + b.s1) / 2 + 0.14, t.length() == 1 ? 0.5 : 0.32, on ? ORANGE : TXT);
+        });
+        PAINTERS.put("fcBar", (e, b) -> {
+            double s = b.s1;
+            text("Page", b.x0 + 0.1, s - 0.25, 0.36, TXT);
+            textC("<<", 1.8, 3.0, s - 0.25, 0.4, TXT);
+            textC("<", 3.0, 4.0, s - 0.25, 0.4, TXT);
+            frame(4.2, 6.4, s - 0.65, s - 0.05, EOS_EDGE, 0x000000);
+            textC(Integer.toString((Integer) b.data), 4.2, 6.4, s - 0.22, 0.36, TXT);
+            textC(">", 6.6, 7.6, s - 0.25, 0.4, TXT);
+            textC(">>", 7.6, 8.6, s - 0.25, 0.4, TXT);
+            frame(38.0, 45.6, s - 0.65, s - 0.05, 0x141414, 0x141414);
+            textC("Main Fader", 38.0, 45.6, s - 0.22, 0.36, TXT);
+        });
+        PAINTERS.put("fcPage", (e, b) -> textC("Page " + b.data, b.x0, b.x1, b.s1 - 0.2, 0.4, TXT));
+        PAINTERS.put("fcCard", (e, b) -> {
+            int sub = (Integer) b.data;
+            double x0 = b.x0, x1 = b.x1, s = b.s1;
+            double[] z = dev.tonyd365.stagedesk.ui.Tabs.FC_ZONE;
+            boolean pb = sub < e.fpb.length && e.fpb[sub] != null;
+            int on = 0;
+            for (byte v : e.subContent[sub]) {
+                on += v != 0 ? 1 : 0;
+            }
+            boolean mapped = on > 0 || pb || e.subPal.containsKey(sub) || !e.subLabel(sub).isEmpty();
+            int edge = mapped ? 0x99731A : EOS_EDGE_DIM;
+            frame(x0, x1, b.s0, s, edge, 0x000000);
+            // header: "S n label", bump mode at the right
+            rect(x0 + 0.03, x1 - 0.03, s - z[0], s - 0.03, mapped ? 0x2A2010 : 0x141414);
+            text(fit("S " + (sub + 1) + " " + e.subLabel(sub), 0.3, x1 - x0 - 1.2), x0 + 0.12, s - 0.18, 0.3, TXT);
+            textR(DeskEngine.SUB_BTN[Math.max(0, Math.min(DeskEngine.SUB_BTN.length - 1, e.subBumpMode[sub]))], x1 - 0.12, s - 0.18, 0.28, TXT);
+            double y = s - z[0];
+            text(mapped ? (e.subInhibit[sub] ? "Inhib" : "Add HTP") : "unmapped", x0 + 0.12, y - 0.18, 0.3, mapped ? TXT : DIM);
+            y -= z[1];
+            // level ticks with the level
+            for (int t = 0; t <= 10; t++) {
+                double tx = x0 + 0.15 + (x1 - x0 - 0.3) * t / 10;
+                rect(tx - 0.015, tx + 0.015, y - z[2] + 0.2, y - z[2] + (t % 5 == 0 ? 0.55 : 0.4), EOS_EDGE_DIM);
+            }
+            double lx = x0 + 0.15 + (x1 - x0 - 0.3) * e.subLevel[sub] / 100.0;
+            rect(x0 + 0.15, lx, y - z[2] + 0.12, y - z[2] + 0.18, mapped ? 0xC8901E : EOS_EDGE_DIM);
+            y -= z[2];
+            frame(x0 + 0.08, x1 - 0.08, y - z[3] + 0.08, y - 0.08, EOS_EDGE_DIM, 0x10161F);
+            textC((on > 0 ? on + " ch  " : "") + "Load", x0, x1, y - z[3] / 2 + 0.14, 0.32, TXT);
+            y -= z[3];
+            String type = DeskEngine.FT_NAMES[pb ? e.pbType(e.fpb[sub]) : e.fType[sub]];
+            textC(type, x0, x1, y - z[4] / 2 + 0.14, 0.32, TXT);
+            y -= z[4];
+            frame(x0 + 0.08, x1 - 0.08, y - z[5] + 0.08, y - 0.08, EOS_EDGE_DIM, 0x10161F);
+            textC(DeskEngine.FB_NAMES[e.fBtnA[sub]], x0, x1, y - z[5] / 2 + 0.14, 0.32, TXT);
+            y -= z[5];
+            frame(x0 + 0.08, x1 - 0.08, y - z[6] + 0.08, y - 0.08, EOS_EDGE_DIM, 0x10161F);
+            textC(DeskEngine.FB_NAMES[e.fBtnB[sub]], x0, x1, y - z[6] / 2 + 0.14, 0.32, TXT);
+        });
         PAINTERS.put("dsChoice", (e, b) -> {
             int i = (Integer) b.data, t = DeskEngine.DS_CHOOSER[i];
             if (t == 12) {
@@ -1226,23 +1285,23 @@ final class DisplayRenderer {
             boolean has = !sl.isEmpty() || e.subPal.containsKey(i) || i < e.fpb.length && e.fpb[i] != null || lvl > 0;
             double s1 = s0 + fdh, t0 = s0 + 1.2, t1 = s0 + fdh - 1.75;
             frame(x + 0.06, x + w - 0.06, s1 - 1.0, s1 - 0.05, has ? 0x99731A : EOS_EDGE_DIM, 0x000000);
-            textR("S " + (i + 1), x + w - 0.15, s1 - 0.3, 0.24, TXT);
+            textR("S " + (i + 1), x + w - 0.15, s1 - 0.3, 0.3, TXT);
             if (!sl.isEmpty()) {
-                textC(fit(sl, 0.3, w - 0.3), x, x + w, s1 - 0.62, 0.3, TXT);
+                textC(fit(sl, 0.36, w - 0.3), x, x + w, s1 - 0.68, 0.36, TXT);
             }
-            textC(lvl + "%", x, x + w, s1 - 1.28, 0.34, TXT);
-            rect(x + w / 2 - 0.2, x + w / 2 + 0.2, t0, t1, 0x13243A);
+            textC(lvl + "%", x, x + w, s1 - 1.3, 0.42, TXT);
+            rect(x + w / 2 - 0.3, x + w / 2 + 0.3, t0, t1, 0x13243A);
             double c = t0 + (t1 - t0) * lvl / 100.0;
             if (has && lvl > 0) {
-                rectOver(x + w / 2 - 0.2, x + w / 2 + 0.2, t0, c, 0x6B4A10);
+                rectOver(x + w / 2 - 0.3, x + w / 2 + 0.3, t0, c, 0x6B4A10);
             }
             // Eos fader colours: red inhibitive subs, amber additive subs, green playbacks, orange presets and palettes; grey-blue unmapped
             int knob = !has ? 0x2E4A66 : e.subPal.containsKey(i) ? 0xE07820 : i < e.fpb.length && e.fpb[i] != null ? 0x30C048 : e.subInhibit[i] ? 0xE03030 : 0xC8901E;
-            face(x + w / 2 - 0.32, x + w / 2 + 0.32, c - 0.18, c + 0.18, Z - 0.018, knob);
+            face(x + w / 2 - 0.45, x + w / 2 + 0.45, c - 0.22, c + 0.22, Z - 0.018, knob);
             frame(x + 0.06, x + w - 0.06, s0 + 0.62, s0 + 1.1, has ? 0x99731A : EOS_EDGE_DIM, 0x000000);
-            textC("Group/Assert", x, x + w, s0 + 0.98, 0.24, has ? TXT : DIM);
+            textC("Group/Assert", x, x + w, s0 + 1.0, 0.34, has ? TXT : DIM);
             frame(x + 0.06, x + w - 0.06, s0 + 0.05, s0 + 0.55, has ? 0x99731A : EOS_EDGE_DIM, 0x000000);
-            textC("Bump", x, x + w, s0 + 0.42, 0.26, has ? TXT : DIM);
+            textC("Bump", x, x + w, s0 + 0.43, 0.34, has ? TXT : DIM);
         });
         PAINTERS.put("cdsCell", (e, b) -> {
             int ch = (Integer) b.data;
@@ -2244,18 +2303,29 @@ final class DisplayRenderer {
                 rl(2, x0 + i * w + (n > 50 ? 0 : 0.05), x0 + (i + 1) * w - (n > 50 ? 0 : 0.05), s0 + 0.1, s0 + 0.1 + Math.max(0.03, h), EOS_AMBER);
             }
         });
+        PAINTERS.put("fxTitle", (e, b) -> text((String) b.data, b.x0, b.s1 - 0.12, 0.5, ORANGE));
         PAINTERS.put("fxGraph", (e, b) -> {
+            // Eos: a grey grid on black, the pattern as a blue path (each sample against the one a quarter cycle later), TILT / PAN axes
             var ef = (dev.tonyd365.stagedesk.desk.Effects.Effect) b.data;
-            double x0 = b.x0, x1 = b.x1, s0 = b.s0, s1 = b.s1, mid = (s0 + s1) / 2;
-            fl(0, x0, x1, s0, s1, EOS_EDGE, 0x141416);
-            rl(1, x0, x1, mid - 0.02, mid + 0.02, EOS_EDGE_DIM);
-            int[] g = dev.tonyd365.stagedesk.desk.Effects.graphOf(ef);
-            double w = (x1 - x0) / g.length;
-            for (int i = 0; i < g.length; i++) {
-                double h = g[i] / 100.0 * (s1 - s0) / 2 * 0.92;
-                rl(2, x0 + i * w + 0.05, x0 + (i + 1) * w - 0.05, Math.min(mid, mid + h), Math.max(mid, mid + h) + 0.02, EOS_AMBER);
+            double x0 = b.x0, x1 = b.x1, s0 = b.s0, s1 = b.s1, cx = (x0 + x1) / 2, cs = (s0 + s1) / 2, r = (x1 - x0) / 2 * 0.78;
+            rect(x0, x1, s0, s1, 0x000000);
+            for (int k = 0; k <= 16; k++) {
+                double gx = x0 + (x1 - x0) * k / 16, gs = s0 + (s1 - s0) * k / 16;
+                rl(1, gx - 0.01, gx + 0.01, s0, s1, 0x3A3F48);
+                rl(1, x0, x1, gs - 0.01, gs + 0.01, 0x3A3F48);
             }
-            textC(dev.tonyd365.stagedesk.desk.Effects.PATTERNS[ef.pattern] + " pattern", x0, x1, s1 - 0.1, 0.45, GREY);
+            rl(1, cx - 0.025, cx + 0.025, s0, s1, 0x6E7FA0);
+            rl(1, x0, x1, cs - 0.025, cs + 0.025, 0x6E7FA0);
+            int[] g = dev.tonyd365.stagedesk.desk.Effects.graphOf(ef);
+            int n = g.length;
+            for (int i = 0; i < n * 4; i++) {
+                double a = g[(i / 4) % n] / 100.0, q = g[((i / 4) + n / 4) % n] / 100.0;
+                double px = cx + q * r, ps = cs + a * r;
+                rl(2, px - 0.09, px + 0.09, ps - 0.09, ps + 0.09, 0x1E7BFF);
+            }
+            text("TILT", cx + 0.15, s1 - 0.2, 0.36, TXT);
+            textR("PAN", x1 - 0.2, cs + 0.5, 0.36, TXT);
+            text(dev.tonyd365.stagedesk.desk.Effects.PATTERNS[ef.pattern], x0 + 0.2, s0 + 0.3, 0.36, GREY);
         });
         PAINTERS.put("mlallnps", (e, b) -> {
             DeskLayout.MlCell c = (DeskLayout.MlCell) b.data;
@@ -3630,10 +3700,13 @@ final class DisplayRenderer {
         double[] col;
         Tabs.Table d;
         if (dev.tonyd365.stagedesk.desk.Effects.relative(ef.type)) {
+            // Eos's editor: the pattern drawn on a grid at the left, "Effect n :Label" in amber over the settings at the right
             head = new String[] {"Setting", "Value"};
-            col = new double[] {1, 8};
+            col = new double[] {30, 36.5};
             d = new Tabs.Table("Effect Editor: Effect " + e.fxEdit + " " + ef.label, head, col, rows);
-            d.extra.add(Box.at(17, 45.4, LIST_TOP - 11.5, LIST_TOP - 0.2).noClip().paint("fxGraph", ef));
+            double g1 = LIST_TOP - 0.2, g0 = Math.max(Tabs.area(m)[2] + 0.3, g1 - 14);
+            d.extra.add(Box.at(0.5, 0.5 + (g1 - g0), g0, g1).noClip().paint("fxGraph", ef));
+            d.extra.add(Box.at(30, 45.5, CONTENT_S1 - 0.75, CONTENT_S1 - 0.05).noClip().paint("fxTitle", "Effect  " + e.fxEdit + " :" + ef.label));
         } else {
             head = new String[] {"Step", "Chans", "Param", "Step Time", ef.type == dev.tonyd365.stagedesk.desk.Effects.STEP ? "In" : "Time", "Dwell",
                 "Decay", ef.type == dev.tonyd365.stagedesk.desk.Effects.STEP ? "On" : "Level", "Off"};
@@ -3695,11 +3768,16 @@ final class DisplayRenderer {
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.BREAK_MODE) != 0 ? "Break " : "")
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.BOUNCE_CHANNELS) != 0 ? "BncCh " : "")
                     + ((f.attrs & dev.tonyd365.stagedesk.desk.Effects.FORWARD) != 0 ? "Fwd" : "");
-            r.add(new String[] {Integer.toString(n), f.label, dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
+            String[] o = {Integer.toString(n), f.label, dev.tonyd365.stagedesk.desk.Effects.TYPES[f.type],
                 dev.tonyd365.stagedesk.desk.Effects.relative(f.type) ? dev.tonyd365.stagedesk.desk.Effects.PATTERNS[f.pattern] : (f.chart.isEmpty() ? f.steps : f.chart.size()) + " steps",
                 dev.tonyd365.stagedesk.desk.Effects.PARAMS[f.param], f.size + "%", time(f.cycle), ent[f.entry], ent[f.exit],
                 f.grouping == 0 ? "Spr" : Integer.toString(f.grouping), f.trail < 0 ? "Even" : f.trail + "%", attr.trim(),
-                f.cycles == 0 ? "Inf" : Integer.toString(f.cycles)});
+                f.cycles == 0 ? "Inf" : Integer.toString(f.cycles)};
+            String[] row = new String[DeskLayout.FX_FIELD.length];
+            for (int c = 0; c < row.length; c++) {
+                row[c] = DeskLayout.FX_FIELD[c] < 0 ? "" : o[DeskLayout.FX_FIELD[c]]; // Eos's column order
+            }
+            r.add(row);
         });
         return r;
     }

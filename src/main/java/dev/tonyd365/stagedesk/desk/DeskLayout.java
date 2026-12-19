@@ -652,7 +652,11 @@ public final class DeskLayout {
 
     /** Cue {Attributes} softkeys, while a cue is on the command line (as Eos after [Cue] n). */
     /** Effect List column starts (Eos effect editor fields). */
-    public static final double[] FX_COLS = {0.8, 3, 7.6, 12.4, 16.6, 21.6, 24.2, 27, 30, 33, 35.3, 38.3, 43.2};
+    /** Effect List columns in Eos's order (Effect, Label, Icon, Type, Entry, Exit, Dur/Cyc, Scale), then ours (Pattern, Param,
+     * Cycle, Grp, Trail, Attributes). */
+    public static final double[] FX_COLS = {0.8, 3, 10.5, 12.6, 16.0, 18.4, 20.8, 23.2, 25.6, 29.4, 33.0, 35.6, 37.6, 40.0};
+    /** The field each Effect List column edits (the old column order; -1: the Icon column, nothing to edit). */
+    public static final int[] FX_FIELD = {0, 1, -1, 2, 7, 8, 12, 5, 3, 4, 6, 9, 10, 11};
         public static final String[] CUE_SOFT = {"LINK", "RATE", "CURVE", "ALLFADE", "SCENE", "EXECUTE"};
     /** Cue attributes, two pages (More SK): the second holds Note, Manual time, Time Disable, Scene End. */
     public static final String[][] CUE_PAGES = {CUE_SOFT, {"NOTE", "MANUAL", "TIMEDIS", "SCENEEND", "PREHEAT", "STOPFX"}};
