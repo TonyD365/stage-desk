@@ -599,16 +599,50 @@ public final class Tabs {
         }
         root.add(keys);
         Box cia = Box.at(0, 46, CIA_S0, CIA_S1).noClip().paint("ciaBg", null);
+        if (!e.ciaEnc) {
+            // Eos lower band, Browser view (MEASURE-monitor2.md): the category grid at the left, the Browser tree at the right
+            String[][] grid = DeskLayout.CIA_GRID;
+            for (int r = 0; r < 6; r++) {
+                for (int c = 0; c < 7; c++) {
+                    String g = grid[r][c];
+                    if (g.equals("-")) {
+                        continue; // covered by the wide key to its left
+                    }
+                    int span = c + 1 < 7 && grid[r][c + 1].equals("-") ? (c + 2 < 7 && grid[r][c + 2].equals("-") ? 3 : 2) : 1;
+                    double x0 = DeskLayout.CIA_GX0 + c * DeskLayout.CIA_GPITCH, x1 = x0 + (span - 1) * DeskLayout.CIA_GPITCH + DeskLayout.CIA_GW;
+                    double s1 = CIA_S1 - 0.05 - r * DeskLayout.CIA_GROW, s0 = s1 - DeskLayout.CIA_GH;
+                    Hit hit = switch (g) {
+                        case "Intens" -> new Hit("ciacat", 0, null, 0);
+                        case "Beam" -> new Hit("ciacat", 3, null, 0);
+                        case "AllNPs" -> new Hit("mlall", 0, null, 0);
+                        default -> new Hit("none", 0, null, 0);
+                    };
+                    cia.add(Box.at(x0, x1, s0, s1).noClip().paint("ciaGrid", g).hit(hit));
+                }
+            }
+            double tx0 = DeskLayout.CIA_TX0, top = CIA_S1 - 0.05 - DeskLayout.CIA_THEAD;
+            Box tree = Box.at(tx0, 45.9, CIA_S0 + 0.05, CIA_S1 - 0.05).noClip().paint("ciaTree", null).flags(Box.WHEEL).hit(new Hit("ciatree", 0, null, 0));
+            for (int r = 0; r < DeskLayout.CIA_TREE_ROWS; r++) {
+                int idx = e.ciaScroll + r;
+                double s1 = top - r * DeskLayout.CIA_TROW;
+                tree.add(Box.at(tx0, 45.4, s1 - DeskLayout.CIA_TROW, s1).noClip().flags(Box.WHEEL).hit((x, y) -> new Hit("ciafile", idx, null, x - DeskLayout.CIA_TX0)));
+            }
+            cia.add(tree);
+            root.add(cia);
+            return root;
+        }
         int np = DeskEngine.ENC_PAGES.length;
         Box cats = Box.row().noClip();
         cats.x0 = 0;
-        cats.x1 = CIA_ENC_X0;
+        cats.x1 = CIA_ENC_X0 - 2.6;
         cats.s0 = CIA_S1 - CIA_CAT_H;
         cats.s1 = CIA_S1;
         for (int i = 0; i < np; i++) {
             cats.add(Box.at(0, 0, 0, 0).grow(1).noClip().paint("ciaCat", i).hit(new Hit(e.dataShown() ? "catfold" : "encpage", i, null, 0)));
         }
         cia.add(cats);
+        // back to the Browser
+        cia.add(Box.at(CIA_ENC_X0 - 2.5, CIA_ENC_X0 - 0.1, CIA_S1 - CIA_CAT_H + 0.05, CIA_S1 - 0.05).noClip().paint("ciaGrid", "Browser").hit(new Hit("ciabrowse", 0, null, 0)));
         int[] ps = e.encParams();
         Box tiles = Box.row().noClip();
         tiles.x0 = 0;

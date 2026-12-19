@@ -4870,6 +4870,9 @@ public final class DeskEngine {
     public final int[] dsBanks = {0, 1, 2};
     /** The bank whose type chooser (Eos's row of coloured category buttons) is open, -1 none. */
     public int dsChoose = -1;
+    /** Monitor 2's CIA (Eos lower band): the encoders (true, after a category is picked) or the Browser; the Browser's scroll. */
+    public boolean ciaEnc;
+    public int ciaScroll;
     /** The chooser's buttons in Eos's order (indices into {@link #DS_TYPES}) and their Eos colours. */
     public static final int[] DS_CHOOSER = {6, 0, 3, 4, 1, 5, 2, 7, 8, 10, 11, 9, 12};
     public static final int[] DS_CHOOSER_RGB = {0x13202E, 0x364757, 0x6E2A15, 0x003824, 0x31313D, 0x0E1A4A, 0x0A3742, 0x403837, 0x36154A,
@@ -14159,6 +14162,8 @@ public final class DeskEngine {
         tag.putIntArray("dsBanks", dsBanks);
         tag.putIntArray("dsPage", dsPage);
         tag.putInt("dsChoose", dsChoose);
+        tag.putBoolean("ciaEnc", ciaEnc);
+        tag.putInt("ciaScroll", ciaScroll);
         tag.putIntArray("fxEdit", new int[] {fxEdit, fxStep}); // the open effect editor reaches the screens
         CompoundTag rt = new CompoundTag();
         rtc.forEach((k, v) -> rt.putInt(Integer.toString(k), v));
@@ -14727,6 +14732,8 @@ public final class DeskEngine {
             copy(tag.getIntArray("dsBanks"), dsBanks);
         }
         dsChoose = tag.contains("dsChoose") ? tag.getInt("dsChoose") : -1;
+        ciaEnc = tag.getBoolean("ciaEnc");
+        ciaScroll = tag.getInt("ciaScroll");
         int[] fe = tag.getIntArray("fxEdit");
         if (fe.length == 2) {
             fxEdit = fe[0];

@@ -2102,7 +2102,7 @@ final class DisplayRenderer {
             boolean on = k.equals("PATCH") && e.patchMode || k.equals("HILITE") && e.highlight
                     || k.equals("BLIND") && e.blind || k.equals("FORMAT") && e.format;
             double sb = SOFT_S0 + DeskLayout.FB_H;
-            frame(b.x0 + 0.15, b.x1 - 0.15, sb, sb + SOFT_S1 - SOFT_S0 - 0.1, on ? EOS_AMBER : EOS_EDGE_DIM, on ? 0x3A2810 : 0x141518);
+            frame(b.x0 + 0.15, b.x1 - 0.15, sb, sb + SOFT_S1 - SOFT_S0 - 0.1, on ? EOS_AMBER : 0x484452, on ? 0x3A2810 : 0x141414); // Eos softkey
             // Eos two-row softkey window: the active page white below, the other page grey above
             String[][] pgs = DeskLayout.pages(e);
             boolean paged = sk == pgs[Math.max(0, Math.min(pgs.length - 1, e.softPage))];
@@ -2112,7 +2112,65 @@ final class DisplayRenderer {
             }
             textC(DeskLayout.keyLabel(k).replace("\n", " "), b.x0, b.x1, sb + (paged ? 0.66 : 0.75), 0.5, on ? ORANGE : TXT);
         });
-        PAINTERS.put("ciaBg", (e, b) -> rect(0, 46, b.s0, b.s1, 0x0A0B0E));
+        PAINTERS.put("ciaBg", (e, b) -> rect(0, 46, b.s0, b.s1, e.ciaEnc ? 0x0A0B0E : 0x000000));
+        // Eos lower band: grid keys (named ones filled #1E1E1E, the rest black with a #3A3A3A edge)
+        PAINTERS.put("ciaGrid", (e, b) -> {
+            String g = (String) b.data;
+            boolean named = !g.isEmpty();
+            if (!named && b.x0 < 1) {
+                return; // the first column has no key where it has no name
+            }
+            fl(1, b.x0, b.x1, b.s0, b.s1, named ? 0x1E1E1E : 0x3A3A3A, named ? 0x1E1E1E : 0x000000);
+            if (named) {
+                boolean on = g.equals("AllNPs") && e.mlAllNps;
+                textC(g, b.x0, b.x1, (b.s0 + b.s1) / 2 + 0.13, 0.36, on ? ORANGE : TXT);
+            }
+        });
+        // Eos Browser: grey-edged panel, "Browser: <section>" header, the tree in 0.6 rows (chevrons, bold nodes, grey leaves)
+        PAINTERS.put("ciaTree", (e, b) -> {
+            DeskBlockEntity be = curBe;
+            fl(1, b.x0, b.x1, b.s0, b.s1, 0x5E586B, 0x141414);
+            double top = b.s1 - DeskLayout.CIA_THEAD;
+            rl(2, b.x0 + 0.06, b.x1 - 0.06, top, b.s1 - 0.06, 0x2A2A2A);
+            if (be == null) {
+                return;
+            }
+            var rows = be.fileRows();
+            String sec = "File";
+            for (var fr : rows) {
+                if (fr.kind().equals("hdr") && fr.expanded() && !fr.text().equals("File")) {
+                    sec = fr.text();
+                }
+            }
+            text("Browser: " + sec, b.x0 + 0.12, b.s1 - 0.32, 0.3, TXT);
+            for (int r = 0; r < DeskLayout.CIA_TREE_ROWS; r++) {
+                int idx = e.ciaScroll + r;
+                if (idx >= rows.size()) {
+                    break;
+                }
+                var fr = rows.get(idx);
+                double s1 = top - r * DeskLayout.CIA_TROW, x = b.x0 + 0.37 + fr.depth() * 0.79;
+                if (idx == be.fileSel) {
+                    rl(2, x + 0.2, b.x1 - 0.5, s1 - DeskLayout.CIA_TROW + 0.04, s1 - 0.02, 0x2A2A2A);
+                }
+                if (fr.expandable()) {
+                    text(fr.expanded() ? "v" : ">", x, s1 - 0.4, 0.3, TXT);
+                }
+                boolean node = fr.expandable();
+                String t = fr.text();
+                text(fit(t, 0.34, b.x1 - x - 1.2), x + 0.26, s1 - 0.4, 0.34, node ? TXT : 0xFFB4B4B4);
+                if (node) {
+                    text(fit(t, 0.34, b.x1 - x - 1.2), x + 0.29, s1 - 0.4, 0.34, TXT); // bold
+                }
+            }
+            if (rows.size() > DeskLayout.CIA_TREE_ROWS) {
+                // the scroll bar, as Eos, with its arrows
+                double h = top - b.s0 - 0.1, th = Math.max(0.6, h * DeskLayout.CIA_TREE_ROWS / rows.size());
+                double tt = top - 0.05 - (h - th) * e.ciaScroll / Math.max(1, rows.size() - DeskLayout.CIA_TREE_ROWS);
+                rl(2, b.x1 - 0.42, b.x1 - 0.08, b.s0 + 0.05, top - 0.05, 0x1E1E1E);
+                rl(3, b.x1 - 0.4, b.x1 - 0.1, tt - th, tt, 0x5A5A5A);
+            }
+        });
         PAINTERS.put("ciaCat", (e, b) -> {
             int i = (Integer) b.data;
             boolean on = i == e.encPage;

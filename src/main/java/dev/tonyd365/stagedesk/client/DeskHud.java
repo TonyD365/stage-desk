@@ -159,7 +159,7 @@ public final class DeskHud {
         return switch (h.kind()) {
             case "fader", "master", "rate", "wheel", "enc", "drow", "dlist", "dopen", "fswitch", "lmove", "xpage" -> true;
             // the Patch type picker and every ML Controls area scroll as well
-            case "tpick", "tpscroll", "tpclose", "mlwheel", "mlrail", "mlhome", "mlbtn", "mlset", "mlslide", "mltool", "mlall", "mlfold", "mlact", "fcpage", "fcfg", "vfpage", "vfbank" -> true;
+            case "tpick", "tpscroll", "tpclose", "mlwheel", "mlrail", "mlhome", "mlbtn", "mlset", "mlslide", "mltool", "mlall", "mlfold", "mlact", "fcpage", "fcfg", "vfpage", "vfbank", "ciafile", "ciatree" -> true;
             case "grid" -> h.key() != null;
             default -> false;
         };

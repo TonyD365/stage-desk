@@ -395,6 +395,7 @@ public class DeskBlock extends BaseEntityBlock {
                     }
                 }
             }
+            case "ciafile", "ciatree" -> e.ciaScroll = Math.max(0, Math.min(Math.max(0, be.fileRows().size() - DeskLayout.CIA_TREE_ROWS), e.ciaScroll - dir));
             case "fcpage", "fcfg" -> {
                 for (int mm = 0; mm < e.displays.scroll.length; mm++) {
                     if (e.displays.current(mm) == Displays.FADERCFG) {
@@ -890,7 +891,21 @@ public class DeskBlock extends BaseEntityBlock {
                     default -> e.pickXY(xy[0], h.value() * ColorPicker.YMAX);
                 }
             }
-            case "encpage" -> e.encKey(h.index());
+            case "encpage" -> {
+                e.encKey(h.index());
+                e.ciaEnc = true; // Eos: a category shows the encoders in the CIA
+            }
+            case "ciacat" -> {
+                e.encKey(h.index());
+                e.ciaEnc = true;
+            }
+            case "ciabrowse" -> e.ciaEnc = false;
+            case "ciafile" -> {
+                be.fileTap(h.index(), h.value());
+                if (!be.fileDialog.isEmpty()) {
+                    e.displays.openCia(); // the dialog shows on monitor 2's display, as the Browser tab
+                }
+            }
             case "mlwheel" -> { }
             case "mlfold" -> e.mlFold ^= 1 << h.index();
             case "mlrail" -> {

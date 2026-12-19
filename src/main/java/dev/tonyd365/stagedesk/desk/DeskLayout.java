@@ -534,11 +534,20 @@ public final class DeskLayout {
     public static final double FB_H = 3.0;
     /** The CIA band of monitor 2 (Eos Central Information Area): parameter display and encoders, between the softkeys and
      * the command line. */
-    public static final double CIA_H = 3.3, CIA_S0 = 2.1 + 3.0 + 0.05, CIA_S1 = CIA_S0 + CIA_H, CIA_CAT_H = 1.15, CIA_ENC_X0 = 25.5;
+    public static final double CIA_H = 6.85, CIA_S0 = 2.1 + 3.0 + 0.05, CIA_S1 = CIA_S0 + CIA_H, CIA_CAT_H = 1.15, CIA_ENC_X0 = 25.5;
 
     /** Monitor 1, under the tab bar as on Eos: the triangle row, the command line and the softkey row (Eos sizes, MEASURE-home.md). */
     public static final double M1_SK_S0 = 0.85, M1_SK_S1 = 1.88, M1_CMD_S0 = 1.98, M1_CMD_S1 = 2.58, M1_ROW_S0 = 2.69, M1_ROW_S1 = 3.41,
             M1_SK_W = 1.755, M1_SK_PITCH = 1.827;
+
+    /** Monitor 2's Browser view, as the lower half of Eos's screen (MEASURE-monitor2.md, 1.5 L per measured px, k = 0.02404):
+     * a grid of 7 x 6 keys 1.69 x 1.01 at a 1.84 x 1.14 pitch, the tree from x 12.85 with a 0.43 header and 0.6 rows. */
+    public static final double CIA_GX0 = 0.05, CIA_GPITCH = 1.84, CIA_GW = 1.69, CIA_GROW = 1.14, CIA_GH = 1.01;
+    public static final double CIA_TX0 = 12.85, CIA_THEAD = 0.43, CIA_TROW = 0.6;
+    public static final int CIA_TREE_ROWS = 10;
+    public static final String[][] CIA_GRID = {
+        {"", "", "", "", "", "", ""}, {"Filters", "", "", "", "", "", ""}, {"", "", "", "", "", "", ""},
+        {"All Speed", "", "", "", "", "", ""}, {"AllNPs", "", "", "", "", "", ""}, {"", "Intens", "", "", "Beam", "-", "-"}};
 
     public static double off(int m) {
         return m == 1 ? SK_H + FB_H + CIA_H : 3.45 - TAB_S0;

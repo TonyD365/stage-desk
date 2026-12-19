@@ -338,6 +338,10 @@ public final class SelfTest {
                     }
                 }
                 {
+                    // monitor 2's lower band starts as Eos's Browser: its Intens key brings the encoders
+                    web.apply(1, new double[] {DeskLayout.CIA_GX0 + DeskLayout.CIA_GPITCH + DeskLayout.CIA_GW / 2,
+                        DeskLayout.CIA_S1 - 0.05 - 5 * DeskLayout.CIA_GROW - DeskLayout.CIA_GH / 2});
+                    expect("Web click on the Browser's Intens key shows the encoders", await(() -> ce.ciaEnc));
                     // monitor 2's encoders: the Focus page (a category key), then [+] of the first encoder
                     var cats = dev.tonyd365.stagedesk.ui.Tabs.layoutChrome(dev.tonyd365.stagedesk.ui.Tabs.chrome(ce, 1));
                     var cat = dev.tonyd365.stagedesk.ui.Tabs.find(cats, "ciaCat");
@@ -497,6 +501,8 @@ public final class SelfTest {
             {"ds-gold", "1", "CLR"},
             {"ds-chooser", "1", "CLR"},
             {"fx-editor", "1", "CLR"},
+            {"m2-cia", "1", "CLR"},
+            {"m2-cia-enc", "1", "CLR"},
             {"about-target", "2", "CLR"},
             {"file-browser", "2", "CLR"},
             {"file-unsaved", "2", "CLR"},
@@ -924,6 +930,14 @@ public final class SelfTest {
                         keys(d, "CP 1 2 ABSOLUTE ENTER");
                         en.displays.open(0, dev.tonyd365.stagedesk.desk.Displays.CP);
                         faceMonitor(server);
+                    }
+                    if (c[0].startsWith("m2-cia")) {
+                        // Eos lower band on monitor 2: the Browser, then the encoders after a category
+                        d.engine.ciaEnc = c[0].equals("m2-cia-enc");
+                        d.engine.ciaScroll = 0;
+                        faceMonitor2(server);
+                    } else {
+                        d.engine.ciaEnc = false;
                     }
                     if (c[0].equals("fx-editor")) {
                         // Eos 052 (lower half): the editor of the first effect
@@ -1860,6 +1874,7 @@ public final class SelfTest {
                     expect("Click on Invert Pan of " + mn, Math.round(e.paramOut(99, PAN)) == 70);
                     // the encoders of the CIA band (monitor 2): the [+] half of the first one
                     if (mm == 1) {
+                        e.ciaEnc = true; // the encoders show in the lower band once a category is picked
                         e.encPage = 1;
                         int[] eps = e.encParams();
                         int before = Math.round(e.paramOut(99, eps[0]));
@@ -2356,7 +2371,11 @@ public final class SelfTest {
             e.key("PARAM" + dev.tonyd365.stagedesk.desk.DeskEngine.RED);
             keys(d, "AT 2 5 ENTER");
             expect("CIA parameter: 1 {Red} At 25", e.progP[0][dev.tonyd365.stagedesk.desk.DeskEngine.RED] == 25);
-            DeskLayout.Hit catH = DeskLayout.screen(DeskLayout.S2_U0 + 2 * (DeskLayout.CIA_ENC_X0 / 6) + 1, DeskLayout.CIA_S1 - 0.5, e);
+            e.ciaEnc = false;
+            DeskLayout.Hit ib = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.CIA_GX0 + DeskLayout.CIA_GPITCH + 0.5, DeskLayout.CIA_S1 - 0.05 - 5 * DeskLayout.CIA_GROW - 0.5, e);
+            expect("CIA Browser: the Intens key picks a category", ib != null && ib.kind().equals("ciacat") && ib.index() == 0);
+            e.ciaEnc = true;
+            DeskLayout.Hit catH = DeskLayout.screen(DeskLayout.S2_U0 + 2 * ((DeskLayout.CIA_ENC_X0 - 2.6) / 6) + 1, DeskLayout.CIA_S1 - 0.5, e);
             expect("CIA category key: Color", catH != null && catH.kind().equals("encpage") && catH.index() == 2);
             DeskBlock.apply(d, catH);
             DeskLayout.Hit plus = DeskLayout.screen(DeskLayout.S2_U0 + DeskLayout.CIA_ENC_X0 + (46 - DeskLayout.CIA_ENC_X0) / 4 * 0.75, DeskLayout.CIA_S0 + 1.4, e);
