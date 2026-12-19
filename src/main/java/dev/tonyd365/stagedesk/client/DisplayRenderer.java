@@ -153,7 +153,7 @@ final class DisplayRenderer {
         curM = m;
         // top bar: monitor number, layout icons, show name, clock
         boolean blue = e.blind || e.patchMode;
-        rect(0, 46, TOP_S0, GLASS_S1, blue ? 0x10283C : BAR);
+        rect(0, 46, TOP_S0, GLASS_S1, blue ? 0x243C54 : BAR);
         double ix = 0.4;
         if (blue) {
             text("BLIND", 0.4, GLASS_S1 - 0.2, 0.43, 0xFF4AA8FF);
@@ -165,7 +165,7 @@ final class DisplayRenderer {
         long t = Minecraft.getInstance().level == null ? 0 : (Minecraft.getInstance().level.getDayTime() + 6000) % 24000;
         keypadIcon(41.5, (TOP_S0 + GLASS_S1) / 2);
         textR(String.format("%d:%02d", t / 1000, (t % 1000) * 60 / 1000), 45.6, GLASS_S1 - 0.2, 0.46, 0xFFFFFFFF);
-        p.box(u0, u0 + 46, Z - 0.012, Z, TOP_S0 - 0.04, TOP_S0, 0xC78B07, FB);
+        p.box(u0, u0 + 46, Z - 0.012, Z, TOP_S0 - 0.04, TOP_S0, blue ? 0x82B4FF : 0xC78B07, FB);
         // everything a tab draws stays inside the area between the top bar and the tab bar
         double[] area = Tabs.area(m);
         cr = new double[] {area[0], area[1], area[2], area[3]};
@@ -2037,8 +2037,14 @@ final class DisplayRenderer {
             } else if (hist && e.undoPending && idx < e.undoCount) {
                 // the commands [Enter] will undo, in gold
                 fl(0, 0.3, 45.7, s - LIST_ROW_H + 0.05, s - 0.05, EOS_AMBER, 0x2A2010);
-            } else if (r % 2 == 1) {
-                rect(0.3, 45.7, s - LIST_ROW_H, s, EOS_PANEL);
+            } else {
+                // Eos tables: black column cells on the panel colour (navy in Blind / Patch), no row stripes
+                boolean navy = e.blind || e.patchMode;
+                rect(0.3, 45.7, s - LIST_ROW_H, s, navy ? 0x0F1923 : EOS_PANEL);
+                for (int i = 0; i < d.col.length; i++) {
+                    double c1 = i + 1 < d.col.length ? d.col[i + 1] - 0.4 : 45.6;
+                    rl(1, d.col[i] - 0.3, c1, s - LIST_ROW_H, s, 0x000000);
+                }
             }
             double[] col = d.col;
             for (int i = 0; i < row.length && i < col.length; i++) {
