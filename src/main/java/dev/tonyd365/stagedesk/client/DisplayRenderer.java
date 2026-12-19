@@ -1870,7 +1870,7 @@ final class DisplayRenderer {
         PAINTERS.put("cmdLine", (e, b) -> {
             // command line (blue in Blind and Patch); on monitor 1 as Eos: search icon inside, User / Offline boxes and the circle after it
             boolean m1 = curM == 0, blueCmd = e.blind || e.patchMode || e.groupMode;
-            double s0 = b.s0, s1 = b.s1, h = s1 - s0, xe = m1 ? 41.75 : 46, ty = s1 - (h - 0.27) / 2;
+            double s0 = b.s0, s1 = b.s1, h = s1 - s0, xe = m1 ? 44.5 : 46, ty = s1 - (h - 0.27) / 2;
             int edge = CommandTyping.active(curBe) ? 0xFFE080 : blueCmd ? 0x2A6AB0 : EOS_AMBER;
             rbox(0, 0.05, xe, s0, s1, 0.05, edge);
             rbox(1, 0.08, xe - 0.03, s0 + 0.03, s1 - 0.03, 0.04, 0x000000);
@@ -1887,11 +1887,8 @@ final class DisplayRenderer {
                 double cy = (s0 + s1) / 2; // the search magnifier
                 ring(mx, cy + 0.04, 0.1, 0.035, EOS_LABEL);
                 ln(mx + 0.07, cy - 0.03, mx + 0.17, cy - 0.14, 0.04, EOS_LABEL);
-                rbox(0, 41.85, 43.12, s0, s1, 0.03, 0x282828);
-                textC("User 1", 41.85, 43.12, ty, 0.34, 0xFF24C177);
-                rbox(0, 43.17, 45.28, s0, s1, 0.03, 0x282828);
-                textC("Offline w/viz", 43.17, 45.28, ty, 0.34, 0xFF24C177);
-                ring(45.63, cy, 0.15, 0.04, EOS_GREEN);
+                rbox(0, 44.6, 45.95, s0, s1, 0.03, 0x282828);
+                textC("User 1", 44.6, 45.95, ty, 0.34, 0xFF24C177);
             } else {
                 textR("User 1", 45.6, ty, 0.33, 0xFF24C177);
             }
