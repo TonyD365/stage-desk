@@ -490,7 +490,9 @@ public final class Tabs {
                 // Eos: the record target lists are Blind-type displays, with the blue header
                 root.add(Box.at(0.3, 45.7, CONTENT_S1 - 0.95, CONTENT_S1 + 0.05).style(0x10283C, -1));
             }
-            root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.46, 0, blueList(tab) ? 0x4AA8FF : ORANGE, d.title));
+            if (tab != Displays.PATCH) { // Eos's Patch display has no title over the table
+                root.add(text(0.5, 32, CONTENT_S1 - 0.05, 0.46, 0, blueList(tab) ? 0x4AA8FF : ORANGE, d.title));
+            }
             // Eos: the header band on the panel colour (navy in Blind / Patch)
             root.add(Box.at(0.3, 45.7, LIST_TOP, LIST_HEAD + 0.15).style(e.blind || e.patchMode ? 0x0F1923 : 0x141414, -1));
             for (int i = 0; i < d.head.length; i++) {

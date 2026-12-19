@@ -396,7 +396,7 @@ public class DeskBlock extends BaseEntityBlock {
             case "rate" -> e.setMaster(1, e.masterB + 5 * dir);
             case "wheel" -> e.wheel(2 * dir);
             case "enc" -> e.encoder(h.index(), 2 * dir);
-            case "mlwheel", "mlrail", "mlhome", "mlbtn", "mlset", "mlslide", "mltool", "mlall", "mlfold" -> {
+            case "mlwheel", "mlrail", "mlhome", "mlbtn", "mlset", "mlslide", "mltool", "mlall", "mlfold", "mlact" -> {
                 // ML Controls: the wheel moves the first category block
                 var pages = DeskLayout.mlPages(e);
                 int at = Math.max(0, pages.indexOf(e.mlStart));

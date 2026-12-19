@@ -464,6 +464,10 @@ final class EngineTests7 {
         expect("PK-1 the picker opens on the channel, the current type in view", e.pickMon == 0 && e.pickCh == 4 && e.pickCurrent() == e.type[4]);
         double rows0 = DeskLayout.PK_TOP - DeskLayout.PK_HEAD;
         var h = DeskLayout.screen(DeskLayout.monitorU0(0) + 20, rows0 - 0.5 * DeskLayout.PK_ROW, e);
+        expect("PK-2b the mouse wheel and a drag reach the picker rows in game and on the web page", h != null && DeskHud.scrollable(h)
+                && DeskHud.scrollable(new DeskLayout.Hit("tpscroll", 0, null, 0)));
+        expect("PK-2c every ML Controls area takes the wheel", java.util.stream.Stream.of("mlwheel", "mlrail", "mlhome", "mlbtn", "mlset", "mlslide", "mltool", "mlall", "mlfold", "mlact")
+                .allMatch(k -> DeskHud.scrollable(new DeskLayout.Hit(k, 0, null, 0))));
         expect("PK-2 the first row hits its library entry [" + (h == null ? "null" : h.kind() + h.index()) + "]", h != null && h.kind().equals("tpick") && h.index() == e.pickFirst);
         int pick = Math.min(3, n - 1);
         e.pickType(pick);

@@ -9,6 +9,8 @@
 
 - **Eos look, step 3 (Home):** Eos-size channel cells (rounded edge, number band, line, black level band, foot; 32 a row), boxed rounded tabs with the gear in its own box, a thin Eos top bar, and monitor 1's Eos bottom rows: the triangle row, the command line with search icon, User / Offline boxes and status circle, and the softkey row (encoder categories, CL graphic, Preview Address ... More SK).
 
+- **Scrolling:** the Patch type picker and every ML Controls area now scroll with the mouse wheel in game (they did only on the web page), and lists scroll by dragging: hold the button and move the crosshair in game, or drag on the web mirror. The Patch display drops the orange "Patch" title Eos does not have.
+
 ### Credits
 - Inter typeface, Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1 (assets/stagedesk/font/inter-ofl.txt).
 
