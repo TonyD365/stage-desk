@@ -14159,6 +14159,7 @@ public final class DeskEngine {
         tag.putIntArray("dsBanks", dsBanks);
         tag.putIntArray("dsPage", dsPage);
         tag.putInt("dsChoose", dsChoose);
+        tag.putIntArray("fxEdit", new int[] {fxEdit, fxStep}); // the open effect editor reaches the screens
         CompoundTag rt = new CompoundTag();
         rtc.forEach((k, v) -> rt.putInt(Integer.toString(k), v));
         tag.put("rtc", rt);
@@ -14726,6 +14727,11 @@ public final class DeskEngine {
             copy(tag.getIntArray("dsBanks"), dsBanks);
         }
         dsChoose = tag.contains("dsChoose") ? tag.getInt("dsChoose") : -1;
+        int[] fe = tag.getIntArray("fxEdit");
+        if (fe.length == 2) {
+            fxEdit = fe[0];
+            fxStep = fe[1];
+        }
         if (tag.contains("dsPage")) {
             copy(tag.getIntArray("dsPage"), dsPage);
         }

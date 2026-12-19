@@ -1005,12 +1005,16 @@ final class DisplayRenderer {
         PAINTERS.put("fcBar", (e, b) -> {
             double s = b.s1;
             text("Page", b.x0 + 0.1, s - 0.25, 0.36, TXT);
-            textC("<<", 1.8, 3.0, s - 0.25, 0.4, TXT);
-            textC("<", 3.0, 4.0, s - 0.25, 0.4, TXT);
+            // Eos: the arrows are boxed keys
+            for (double[] k : new double[][] {{2.0, 2.95}, {3.05, 4.0}, {6.6, 7.55}, {7.65, 8.6}}) {
+                frame(k[0], k[1], s - 0.7, s - 0.05, 0x2A2E36, 0x1E222A);
+            }
+            textC("<<", 2.0, 2.95, s - 0.22, 0.42, TXT);
+            textC("<", 3.05, 4.0, s - 0.22, 0.42, TXT);
             frame(4.2, 6.4, s - 0.65, s - 0.05, EOS_EDGE, 0x000000);
             textC(Integer.toString((Integer) b.data), 4.2, 6.4, s - 0.22, 0.36, TXT);
-            textC(">", 6.6, 7.6, s - 0.25, 0.4, TXT);
-            textC(">>", 7.6, 8.6, s - 0.25, 0.4, TXT);
+            textC(">", 6.6, 7.55, s - 0.22, 0.42, TXT);
+            textC(">>", 7.65, 8.6, s - 0.22, 0.42, TXT);
             frame(38.0, 45.6, s - 0.65, s - 0.05, 0x141414, 0x141414);
             textC("Main Fader", 38.0, 45.6, s - 0.22, 0.36, TXT);
         });
@@ -1028,11 +1032,13 @@ final class DisplayRenderer {
             int edge = mapped ? 0x99731A : EOS_EDGE_DIM;
             frame(x0, x1, b.s0, s, edge, 0x000000);
             // header: "S n label", bump mode at the right
-            rect(x0 + 0.03, x1 - 0.03, s - z[0], s - 0.03, mapped ? 0x2A2010 : 0x141414);
-            text(fit("S " + (sub + 1) + " " + e.subLabel(sub), 0.3, x1 - x0 - 1.2), x0 + 0.12, s - 0.18, 0.3, TXT);
+            // Eos: the header is two boxes, name and bump mode
+            frame(x0 + 0.04, x1 - 1.0, s - z[0] + 0.02, s - 0.04, edge, 0x1E1E1E);
+            frame(x1 - 0.96, x1 - 0.04, s - z[0] + 0.02, s - 0.04, edge, 0x1E1E1E);
+            textC(fit((mapped ? "S " + (sub + 1) + " " + e.subLabel(sub) : "unmapped").trim(), 0.3, x1 - x0 - 1.2), x0, x1 - 1.0, s - 0.18, 0.3, TXT);
             textR(DeskEngine.SUB_BTN[Math.max(0, Math.min(DeskEngine.SUB_BTN.length - 1, e.subBumpMode[sub]))], x1 - 0.12, s - 0.18, 0.28, TXT);
             double y = s - z[0];
-            text(mapped ? (e.subInhibit[sub] ? "Inhib" : "Add HTP") : "unmapped", x0 + 0.12, y - 0.18, 0.3, mapped ? TXT : DIM);
+            text(e.subInhibit[sub] ? "Inhib" : "Add HTP", x0 + 0.12, y - 0.18, 0.3, TXT);
             y -= z[1];
             // level ticks with the level
             for (int t = 0; t <= 10; t++) {
@@ -1043,10 +1049,14 @@ final class DisplayRenderer {
             rect(x0 + 0.15, lx, y - z[2] + 0.12, y - z[2] + 0.18, mapped ? 0xC8901E : EOS_EDGE_DIM);
             y -= z[2];
             frame(x0 + 0.08, x1 - 0.08, y - z[3] + 0.08, y - 0.08, EOS_EDGE_DIM, 0x10161F);
+            // a padlock at the left, as Eos
+            frame(x0 + 0.2, x0 + 0.5, y - z[3] / 2 - 0.2, y - z[3] / 2 + 0.05, TXT, TXT);
+            frame(x0 + 0.26, x0 + 0.44, y - z[3] / 2 + 0.05, y - z[3] / 2 + 0.25, TXT, 0x10161F);
             textC((on > 0 ? on + " ch  " : "") + "Load", x0, x1, y - z[3] / 2 + 0.14, 0.32, TXT);
             y -= z[3];
             String type = DeskEngine.FT_NAMES[pb ? e.pbType(e.fpb[sub]) : e.fType[sub]];
-            textC(type, x0, x1, y - z[4] / 2 + 0.14, 0.32, TXT);
+            text((sub / 10 + 1) + "/" + (sub % 10 + 1), x0 + 0.12, y - 0.3, 0.3, TXT);
+            textC(type, x0, x1, y - z[4] + 0.3, 0.32, TXT);
             y -= z[4];
             frame(x0 + 0.08, x1 - 0.08, y - z[5] + 0.08, y - 0.08, EOS_EDGE_DIM, 0x10161F);
             textC(DeskEngine.FB_NAMES[e.fBtnA[sub]], x0, x1, y - z[5] / 2 + 0.14, 0.32, TXT);
@@ -1278,30 +1288,42 @@ final class DisplayRenderer {
         PAINTERS.put("fader", (e, b) -> {
             int f = (Integer) b.data, i = Math.max(0, e.faderMode - 3) * DeskEngine.FADERS + f;
             double x = b.x0, w = b.x1 - b.x0, s0 = b.s0, fdh = b.s1 - b.s0;
-            // Eos fader card (MEASURE-faders.md): label box on top (amber edge when the fader holds something, "S n" in its corner),
-            // the level in %, a navy track with the handle, then Group/Assert and Bump
+            // Eos fader card (MEASURE-faders.md): label box ("S n" top right, label, amber tick at the left when loaded), the load
+            // button with its triangle, the level in %, a navy track on grid lines with a grey-edged handle, Group/Assert and Bump
             int lvl = e.subBump[i] ? 100 : e.subLevel[i];
             String sl = e.subLabel(i);
             boolean has = !sl.isEmpty() || e.subPal.containsKey(i) || i < e.fpb.length && e.fpb[i] != null || lvl > 0;
-            double s1 = s0 + fdh, t0 = s0 + 1.2, t1 = s0 + fdh - 1.75;
-            frame(x + 0.06, x + w - 0.06, s1 - 1.0, s1 - 0.05, has ? 0x99731A : EOS_EDGE_DIM, 0x000000);
-            textR("S " + (i + 1), x + w - 0.15, s1 - 0.3, 0.3, TXT);
-            if (!sl.isEmpty()) {
-                textC(fit(sl, 0.36, w - 0.3), x, x + w, s1 - 0.68, 0.36, TXT);
+            double s1 = s0 + fdh, t0 = s0 + Tabs.FD_FOOT, t1 = s1 - Tabs.FD_HEAD, cx = x + w / 2;
+            int edge = has ? 0x99731A : EOS_EDGE_DIM;
+            frame(x, x + w, s1 - 1.35, s1, edge, 0x000000);
+            if (has) {
+                rect(x + 0.06, x + 0.18, s1 - 1.3, s1 - 0.9, 0xC8901E);
             }
-            textC(lvl + "%", x, x + w, s1 - 1.3, 0.42, TXT);
-            rect(x + w / 2 - 0.3, x + w / 2 + 0.3, t0, t1, 0x13243A);
+            textR("S " + (i + 1), x + w - 0.08, s1 - 0.3, 0.3, TXT);
+            if (!sl.isEmpty()) {
+                textC(fit(sl, 0.36, w - 0.3), x, x + w, s1 - 0.82, 0.36, TXT);
+            }
+            frame(x, x + w, s1 - 2.6, s1 - 1.4, edge, 0x10161F);
+            textC("\u25BD", x, x + w, s1 - 1.75, 0.6, TXT);
+            textC(lvl + "%", x, x + w, s1 - 2.95, 0.45, TXT);
+            for (int g = 1; g < 4; g++) {
+                double gy = t0 + (t1 - t0) * g / 4;
+                rl(1, x, x + w, gy - 0.01, gy + 0.01, 0x2A2E36);
+            }
+            rect(cx - 0.27, cx + 0.27, t0, t1, 0x1E3048);
             double c = t0 + (t1 - t0) * lvl / 100.0;
             if (has && lvl > 0) {
-                rectOver(x + w / 2 - 0.3, x + w / 2 + 0.3, t0, c, 0x6B4A10);
+                rectOver(cx - 0.27, cx + 0.27, t0, c, 0x9A6A14);
             }
-            // Eos fader colours: red inhibitive subs, amber additive subs, green playbacks, orange presets and palettes; grey-blue unmapped
+            // Eos fader colours: red inhibitive subs, amber additive subs, green playbacks, orange presets and palettes; blue-grey unmapped
             int knob = !has ? 0x2E4A66 : e.subPal.containsKey(i) ? 0xE07820 : i < e.fpb.length && e.fpb[i] != null ? 0x30C048 : e.subInhibit[i] ? 0xE03030 : 0xC8901E;
-            face(x + w / 2 - 0.45, x + w / 2 + 0.45, c - 0.22, c + 0.22, Z - 0.018, knob);
-            frame(x + 0.06, x + w - 0.06, s0 + 0.62, s0 + 1.1, has ? 0x99731A : EOS_EDGE_DIM, 0x000000);
-            textC("Group/Assert", x, x + w, s0 + 1.0, 0.34, has ? TXT : DIM);
-            frame(x + 0.06, x + w - 0.06, s0 + 0.05, s0 + 0.55, has ? 0x99731A : EOS_EDGE_DIM, 0x000000);
-            textC("Bump", x, x + w, s0 + 0.43, 0.34, has ? TXT : DIM);
+            face(cx - 0.47, cx + 0.47, c - 0.34, c + 0.34, Z - 0.017, 0x9A9AA0);
+            face(cx - 0.42, cx + 0.42, c - 0.29, c + 0.29, Z - 0.018, knob);
+            rl(3, cx - 0.2, cx + 0.2, c - 0.02, c + 0.02, 0x9A9AA0);
+            frame(x, x + w, s0 + 0.62, s0 + 1.15, edge, 0x000000);
+            textC("Group/Assert", x, x + w, s0 + 1.02, 0.34, has ? TXT : DIM);
+            frame(x, x + w, s0 + 0.05, s0 + 0.57, edge, 0x000000);
+            textC("Bump", x, x + w, s0 + 0.45, 0.34, has ? TXT : DIM);
         });
         PAINTERS.put("cdsCell", (e, b) -> {
             int ch = (Integer) b.data;
@@ -2318,10 +2340,16 @@ final class DisplayRenderer {
             rl(1, x0, x1, cs - 0.025, cs + 0.025, 0x6E7FA0);
             int[] g = dev.tonyd365.stagedesk.desk.Effects.graphOf(ef);
             int n = g.length;
-            for (int i = 0; i < n * 4; i++) {
-                double a = g[(i / 4) % n] / 100.0, q = g[((i / 4) + n / 4) % n] / 100.0;
+            java.util.function.DoubleUnaryOperator at = t -> {
+                // the pattern between its samples, so the path is continuous
+                double u = ((t % n) + n) % n;
+                int j = (int) u;
+                return (g[j] + (g[(j + 1) % n] - g[j]) * (u - j)) / 100.0;
+            };
+            for (int i = 0; i < n * 12; i++) {
+                double a = at.applyAsDouble(i / 12.0), q = at.applyAsDouble(i / 12.0 + n / 4.0);
                 double px = cx + q * r, ps = cs + a * r;
-                rl(2, px - 0.09, px + 0.09, ps - 0.09, ps + 0.09, 0x1E7BFF);
+                rl(2, px - 0.11, px + 0.11, ps - 0.11, ps + 0.11, 0x1E7BFF);
             }
             text("TILT", cx + 0.15, s1 - 0.2, 0.36, TXT);
             textR("PAN", x1 - 0.2, cs + 0.5, 0.36, TXT);

@@ -1352,7 +1352,7 @@ public final class SelfTest {
         expect("Close Patch tab -> live", !e.patchMode && e.displays.current(1) == dev.tonyd365.stagedesk.desk.Displays.PSD);
         // Eos fader cards: ten a bank (the third bank holds faders 21-30), the track's middle is 50 %
         double fb = dev.tonyd365.stagedesk.ui.Tabs.area(1)[2] + 0.2, ft = DeskLayout.CONTENT_S1 - 0.2;
-        double fs = fb + 1.2 + (ft - fb - 2.95) / 2, fx = DeskLayout.S2_U0 + 0.2 + 4.5 * (43.4 - 0.4) / 10;
+        double fs = fb + 1.2 + (ft - fb - 1.2 - dev.tonyd365.stagedesk.ui.Tabs.FD_HEAD) / 2, fx = DeskLayout.S2_U0 + 7.2 + 4.5 * 2.72;
         DeskLayout.Hit fh = DeskLayout.screen(fx, fs, e);
         expect("Faders display hidden until opened", fh != null && !fh.kind().equals("fader"));
         e.displays.open(1, dev.tonyd365.stagedesk.desk.Displays.FADERS);

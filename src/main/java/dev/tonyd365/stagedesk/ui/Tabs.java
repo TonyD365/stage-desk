@@ -815,26 +815,30 @@ public final class Tabs {
 
     // ---- Faders: two banks of twenty strips ----
 
+    /** Virtual fader card: label box, load button and level above the track (FD_HEAD), Group/Assert and Bump under it (FD_FOOT). */
+    public static final double FD_HEAD = 3.5, FD_FOOT = 1.2;
+
     public static Box faders(DeskEngine e, int m) {
         // Eos (MEASURE-faders.md): ten fader cards, the page keys in a column at the right
         Box root = rootBox(new Hit("vfpage", 0, null, 0)).flags(Box.WHEEL);
         int banks = DeskEngine.FADERS / 10, bank = Math.max(0, Math.min(banks - 1, e.displays.scroll[m]));
-        double top = CONTENT_S1 - 0.2, bottom = area(m)[2] + 0.2, kx0 = 43.4, w = (kx0 - 0.4) / 10, fh = top - bottom;
+        // Eos: 113 L pitch (2.72) from x 300 L (7.2), page keys 67 L wide at x 1638 L (39.4)
+        double top = CONTENT_S1 - 0.2, bottom = area(m)[2] + 0.2, kx0 = 39.4, w = 2.72, fh = top - bottom;
         for (int i = 0; i < 10; i++) {
             int f = bank * 10 + i;
-            double x = 0.2 + i * w;
-            Box b = Box.at(x, x + w, bottom, top).noClip().paint("fader", f).flags(Box.DRAG);
-            b.hit = (hx, hs) -> new Hit("fader", f, null, Math.max(0, Math.min(100, (hs - b.s0 - 1.2) / (fh - 2.95) * 100)));
+            double x = 7.2 + i * w;
+            Box b = Box.at(x, x + w - 0.06, bottom, top).noClip().paint("fader", f).flags(Box.DRAG);
+            b.hit = (hx, hs) -> new Hit("fader", f, null, Math.max(0, Math.min(100, (hs - b.s0 - FD_FOOT) / (fh - FD_FOOT - FD_HEAD) * 100)));
             root.add(b);
         }
         double kh = 0.95;
-        root.add(Box.at(kx0, 45.8, top - kh, top).paint("vfKey", "^").hit(new Hit("vfpage", -1, null, 0)));
+        root.add(Box.at(kx0, kx0 + 1.6, top - kh, top).paint("vfKey", "^").hit(new Hit("vfpage", -1, null, 0)));
         for (int p = 0; p < banks; p++) {
             double s1 = top - (p + 1) * (kh + 0.1);
-            root.add(Box.at(kx0, 45.8, s1 - kh, s1).paint("vfKey", p == bank ? "*Page " + (p + 1) : "Page " + (p + 1)).hit(new Hit("vfbank", p, null, 0)));
+            root.add(Box.at(kx0, kx0 + 1.6, s1 - kh, s1).paint("vfKey", p == bank ? "*Page " + (p + 1) : "Page " + (p + 1)).hit(new Hit("vfbank", p, null, 0)));
         }
         double s1 = top - (banks + 1) * (kh + 0.1);
-        root.add(Box.at(kx0, 45.8, s1 - kh, s1).paint("vfKey", "v").hit(new Hit("vfpage", 1, null, 0)));
+        root.add(Box.at(kx0, kx0 + 1.6, s1 - kh, s1).paint("vfKey", "v").hit(new Hit("vfpage", 1, null, 0)));
         return root;
     }
 
