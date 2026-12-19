@@ -758,9 +758,9 @@ public final class Tabs {
         Box root = rootBox(new Hit("none", 0, null, 0));
         double top = CONTENT_S1 - 0.05;
         int fmt = e.psdFormat;
-        root.add(text(0.5, 20, top, 0.6, 0, TXT, fmt == 0 ? "Cue List " + e.viewList() : DeskEngine.PSD_FORMATS[fmt]));
-        root.add(text(0, 46, top, 0.55, 1, GREY, e.trackMode ? "Tracking" : "Cue Only"));
-        root.add(text(0, 45.5, top, 0.55, 2, GREY, DeskEngine.LC_MASTER_NAMES[e.masterType(e.viewList())]));
+        root.add(text(0.4, 20, top, 0.38, 0, 0xA59BAA, fmt == 0 ? "List " + e.viewList() : DeskEngine.PSD_FORMATS[fmt]));
+        root.add(text(0, 46, top, 0.32, 1, GREY, e.trackMode ? "Tracking" : "Cue Only"));
+        root.add(text(0, 45.5, top, 0.32, 2, GREY, DeskEngine.LC_MASTER_NAMES[e.masterType(e.viewList())]));
         if (fmt == 2) {
             // Fader Display: ten faders of the page, with page arrows
             double bot = area(m)[2] + 0.2;
@@ -780,7 +780,7 @@ public final class Tabs {
         boolean compact = rows < CUE_ROWS;
         // Eos: the Master strip under the cue list (list, master level, the current and the next cue); the panels reach down to it
         double mb = area(m)[2];
-        root.add(Box.at(0.3, 45.7, top0 + 0.05, top0 + 1.95).noClip().paint("cueHead", mb + PSD_MASTER + 0.1));
+        root.add(Box.at(0.3, 45.7, top0 + 0.05, top0 + 1.3).noClip().paint("cueHead", mb + PSD_MASTER + 0.1));
         root.add(Box.at(0.3, 45.7, mb, mb + PSD_MASTER - 0.1).noClip().paint("psdMaster", null));
         // the list: rows that fit; the scroll bar shows on the shorter monitor
         Box list = Box.list(CUE_ROW_H, 0, all.size(), start);
@@ -796,7 +796,7 @@ public final class Tabs {
         }
         root.add(list);
         if (all.isEmpty()) {
-            root.add(text(1, 40, top0 - 0.3, 0.7, 0, DIM, "No cues. Record Cue 1 Enter"));
+            root.add(text(1, 40, top0 - 0.2, 0.42, 0, DIM, "No cues. Record Cue 1 Enter"));
         }
         return root;
     }

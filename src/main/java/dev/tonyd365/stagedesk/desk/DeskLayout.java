@@ -371,7 +371,7 @@ public final class DeskLayout {
     public static final int SHEET_CELLS = LAYOUT_CELLS + 15 * 8;
     public static final double GRID_X0 = 0.6, GRID_X1 = 45.4, GRID_TOP = 25.05, STRIP_S0 = 2.6, STRIP_S1 = 5.45;
     // PSD cue rows and the softkey row
-    public static final int CUE_ROWS = 11;
+    public static final int CUE_ROWS = 24;
     /** Monitor 2 has the softkey row under its command line; its bottom bars sit this much higher. */
     public static final double SK_H = 1.45;
     public static final double MASTER_S0 = 4.0, MASTER_S1 = 6.0;
@@ -560,7 +560,7 @@ public final class DeskLayout {
     public static final double ENC_S0 = 11.0, ENC_S1 = 19.0, ENC_PAGE_W = 4.6, ENC_X0 = 19.6, ENC_W = 6.5;
     // Patch display: the Type column (tap to change the type)
     public static final double TYPE_X0 = 10, TYPE_X1 = 22;
-    public static final double CUE_TOP = 22.4, CUE_ROW_H = 1.3, SOFT_S0 = 0.8, SOFT_S1 = 2.1;
+    public static final double CUE_TOP = 24.3, CUE_ROW_H = 0.84, SOFT_S0 = 0.8, SOFT_S1 = 2.1;
     /** Softkey pages (More SK steps through them). */
     public static final String[][] SOFT_PAGES = {
         {"PATCH", "HILITE", "HOME", "SELMAN", "SELACT", "QUERY"},

@@ -1041,10 +1041,10 @@ final class DisplayRenderer {
             // two-line headers, and the group titles above (LTP over the flags, show control status over Fw/Hg..Rate)
             double bottom = (Double) b.data, rowTop = b.s0 - 0.05;
             double[] x = Tabs.cueX();
-            rect(0.3, 45.7, bottom - 0.15, b.s1, 0x24232D);
+            rect(0.3, 45.7, b.s0 - 0.02, rowTop + 0.9, EOS_PANEL); // Eos: #141414 header band over a black body
             int[][] groups = {{1, 5}, {Tabs.CUE_FLAG0, Tabs.CUE_FLAG1}, {Tabs.CUE_FW, Tabs.CUE_LABEL - 1}, {Tabs.CUE_LABEL, Tabs.CUE_LABEL}, {Tabs.CUE_LABEL + 1, Tabs.CUE_LABEL + 3}};
             for (int[] g : groups) {
-                rbox(0, x[g[0]] + 0.08, Math.min(45.6, x[g[1] + 1] - 0.08), bottom - 0.05, rowTop, 0.25, 0x14131A);
+                rbox(0, x[g[0]] + 0.08, Math.min(45.6, x[g[1] + 1] - 0.08), bottom - 0.05, rowTop, 0.08, 0x000000);
                 for (int i = g[0] + 1; i <= g[1]; i++) {
                     if (i < Tabs.CUE_FLAG0 || i > Tabs.CUE_FLAG1) {
                         rl(1, x[i] - 0.03, x[i] + 0.03, bottom - 0.05, rowTop, 0x2E2D3A); // the column's grid line
@@ -1052,26 +1052,26 @@ final class DisplayRenderer {
                 }
             }
             for (int i : new int[] {1, 6, Tabs.CUE_FLAG0, Tabs.CUE_FW, Tabs.CUE_LABEL}) {
-                rl(1, x[i] - 0.04, x[i] + 0.04, bottom - 0.15, b.s1 - 0.6, 0x4A4958); // group dividers, up into the header
+                rl(1, x[i] - 0.04, x[i] + 0.04, bottom - 0.15, rowTop + 0.9, 0x5E586B); // group dividers, up into the header
             }
-            int hc = 0xFFE0E2EA;
+            int hc = 0xFFA59BAA;
             for (int i = 0; i < Tabs.CUE_HEAD.length && x[i] < Tabs.CUE_EDGE; i++) {
                 String h = Tabs.CUE_HEAD[i];
                 double x0 = x[i], x1 = x[i + 1];
                 if (h.equals("MV")) {
-                    textC("M", x0, x1, rowTop + 1.35, 0.42, hc); // M over V, as Eos
-                    textC("V", x0, x1, rowTop + 0.8, 0.42, hc);
+                    textC("M", x0, x1, rowTop + 0.66, 0.3, hc); // M over V, as Eos
+                    textC("V", x0, x1, rowTop + 0.36, 0.3, hc);
                 } else if (h.startsWith("Int ")) {
-                    textC("Int", x0, x1, rowTop + 1.35, 0.5, hc);
-                    textC(h.substring(4), x0, x1, rowTop + 0.8, 0.5, hc);
+                    textC("Int", x0, x1, rowTop + 0.68, 0.36, hc);
+                    textC(h.substring(4), x0, x1, rowTop + 0.34, 0.36, hc);
                 } else if (i == 0 || i >= Tabs.CUE_LABEL) {
-                    text(h, x0 + 0.2, rowTop + 1.05, 0.5, hc);
+                    text(h, x0 + 0.2, rowTop + 0.5, 0.36, hc);
                 } else {
-                    textC(h, x0, x1, rowTop + 1.05, 0.5, hc);
+                    textC(h, x0, x1, rowTop + 0.5, 0.36, hc);
                 }
             }
-            textC(e.listProp(e.viewList(), DeskEngine.L_HTP) ? "HTP" : "LTP", x[Tabs.CUE_FLAG0], x[Tabs.CUE_FLAG1 + 1], b.s1 - 0.05, 0.45, hc);
-            textC("Analog TX/RX  OSC TX/RX", x[Tabs.CUE_FW], x[Tabs.CUE_LABEL], b.s1 - 0.05, 0.45, hc);
+            textC(e.listProp(e.viewList(), DeskEngine.L_HTP) ? "HTP" : "LTP", x[Tabs.CUE_FLAG0], x[Tabs.CUE_FLAG1 + 1], b.s1 - 0.02, 0.32, hc);
+            textC("Analog TX/RX  OSC TX/RX", x[Tabs.CUE_FW], x[Tabs.CUE_LABEL], b.s1 - 0.02, 0.32, hc);
         });
         PAINTERS.put("cueRow", (e, b) -> {
             var vc = e.viewCues();
@@ -1124,9 +1124,9 @@ final class DisplayRenderer {
             }
             // the cue number: big and white; on its pill dark
             String cn = cells[0];
-            text(fit(cn, 0.8, x[1] - x[0] - 0.4), x[0] + 0.3, mid + 0.4, 0.8, isCur ? (running ? 0xFFFFFFFF : 0xFF2A2200) : 0xFFF4F4F8);
+            text(fit(cn, 0.5, x[1] - x[0] - 0.4), x[0] + 0.3, mid + 0.26, 0.5, isCur ? (running ? 0xFFFFFFFF : 0xFF2A2200) : 0xFFF4F4F8);
             if (!c.parts.isEmpty()) {
-                text(Integer.toString(c.parts.size()), x[0] + 0.4 + PanelDraw.width(cn, 0.8), s - 0.12, 0.34, isCur ? 0xFF2A2200 : DIM); // parts
+                text(Integer.toString(c.parts.size()), x[0] + 0.4 + PanelDraw.width(cn, 0.5), s - 0.08, 0.26, isCur ? 0xFF2A2200 : DIM); // parts
             }
             // Int Up / Int Down: one rounded box over both columns when they are the same, else one box each
             int boxEdge = isCur ? 0xF4CC30 : 0xC8CCD8, boxFill = isCur ? 0x2C2B20 : 0x101016;
@@ -1134,16 +1134,16 @@ final class DisplayRenderer {
             if (cells[1].equals(cells[2])) {
                 rbox(3, x[1] + 0.25, x[3] - 0.25, r0 + 0.08, r1 - 0.08, 0.2, boxEdge);
                 rbox(4, x[1] + 0.33, x[3] - 0.33, r0 + 0.16, r1 - 0.16, 0.15, boxFill);
-                textC(cells[1], x[1], x[3], mid + 0.31, 0.62, tcol);
+                textC(cells[1], x[1], x[3], mid + 0.21, 0.42, tcol);
             } else {
                 for (int i = 1; i <= 2; i++) {
                     rbox(3, x[i] + 0.15, x[i + 1] - 0.15, r0 + 0.08, r1 - 0.08, 0.2, boxEdge);
                     rbox(4, x[i] + 0.23, x[i + 1] - 0.23, r0 + 0.16, r1 - 0.16, 0.15, boxFill);
-                    textC(fit(cells[i], 0.62, x[i + 1] - x[i] - 0.5), x[i], x[i + 1], mid + 0.31, 0.62, tcol);
+                    textC(fit(cells[i], 0.42, x[i + 1] - x[i] - 0.5), x[i], x[i + 1], mid + 0.21, 0.42, tcol);
                 }
             }
             if (c.delay > 0) {
-                text(time(c.delay), x[1] + 0.3, s - 0.1, 0.34, DIM); // the delay, small
+                text(time(c.delay), x[1] + 0.3, s - 0.06, 0.26, DIM); // the delay, small
             }
             for (int i = 3; i < cells.length && x[i] < Tabs.CUE_EDGE; i++) {
                 int col = color;
@@ -1157,10 +1157,10 @@ final class DisplayRenderer {
                 }
                 double w = x[i + 1] - x[i];
                 if (i >= Tabs.CUE_LABEL) {
-                    text(fit(t, 0.62, Math.min(x[i + 1], 45.6) - x[i] - 0.4), x[i] + 0.2, mid + 0.31, 0.62, col);
+                    text(fit(t, 0.42, Math.min(x[i + 1], 45.6) - x[i] - 0.4), x[i] + 0.2, mid + 0.21, 0.42, col);
                 } else {
                     t = fit(t, 0.62, w - 0.1);
-                    textC(t, x[i], x[i + 1], mid + 0.31, 0.62, col);
+                    textC(t, x[i], x[i + 1], mid + 0.21, 0.42, col);
                 }
                 if (under && !t.isEmpty()) {
                     // underlined: an AutoBlock the system applied
@@ -1169,7 +1169,7 @@ final class DisplayRenderer {
                 }
             }
             if (pend != null && k == pend && !isCur) {
-                text("pending", b.x1 - 0.2 - PanelDraw.width("pending", 0.34), s - 0.12, 0.34, DIM);
+                text("pending", b.x1 - 0.2 - PanelDraw.width("pending", 0.26), s - 0.08, 0.26, DIM);
             }
         });
         // Eos PSD foot: "Master:" with the list and its master level, and on the right the current and the next cue
@@ -1177,19 +1177,19 @@ final class DisplayRenderer {
             rbox(0, b.x0, b.x1, b.s0, b.s1, 0.25, 0x5A5968);
             rbox(1, b.x0 + 0.08, b.x1 - 0.08, b.s0 + 0.08, b.s1 - 0.08, 0.2, 0x24232D);
             double mid = (b.s0 + b.s1) / 2;
-            text("Master:", b.x0 + 0.8, mid + 0.3, 0.6, 0xFFE0E2EA);
+            text("Master:", b.x0 + 0.5, mid + 0.2, 0.4, 0xFFA59BAA);
             int vl = e.viewList();
             String ll = e.labels.getOrDefault("LIST " + vl, "");
-            text("List " + vl + ":" + (ll.isEmpty() ? "" : " " + ll), b.x0 + 5.2, mid + 0.68, 0.5, 0xFFE0E2EA);
-            text(e.master + "%", b.x0 + 7.0, mid + 0.06, 0.62, 0xFFF4CC30);
+            text("List " + vl + ":" + (ll.isEmpty() ? "" : " " + ll), b.x0 + 4.0, mid + 0.5, 0.36, 0xFFA59BAA);
+            text(e.master + "%", b.x0 + 5.0, mid + 0.02, 0.42, 0xFFF4CC30);
             int cur = e.viewCurrent();
             Integer pend = vl == e.list ? e.pending() : null;
             boolean running = e.fading() && !e.fades.paused;
             double px0 = b.x1 - 11.0, px1 = b.x1 - 6.2, r0 = mid - 0.4, r1 = mid + 0.4;
             rbox(2, px0, px1, r0, r1, 0.2, running ? 0xE04040 : 0xF2C82A);
             rbox(2, px1 + 0.1, b.x1 - 1.0, r0, r1, 0.2, 0x34333F);
-            text(cur >= 0 ? DeskEngine.cueName(cur) : "", px0 + 0.4, mid + 0.33, 0.66, running ? 0xFFFFFFFF : 0xFF2A2200);
-            text(pend != null ? DeskEngine.cueName(pend) : "", px1 + 0.5, mid + 0.33, 0.66, 0xFFF4F4F8);
+            text(cur >= 0 ? DeskEngine.cueName(cur) : "", px0 + 0.4, mid + 0.22, 0.45, running ? 0xFFFFFFFF : 0xFF2A2200);
+            text(pend != null ? DeskEngine.cueName(pend) : "", px1 + 0.5, mid + 0.22, 0.45, 0xFFF4F4F8);
         });
     }
 
