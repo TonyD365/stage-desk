@@ -46,6 +46,7 @@ final class EngineTests13 {
         shortcuts();
         xfer();
         sheet();
+        filters();
     }
 
     /** G1: Staging Mode in Blind, orange parameters, the Stage LED. */
@@ -292,5 +293,115 @@ final class EngineTests13 {
         fk(e, "2 AT 4 0 ENTER REC PRESET 2 ENTER");
         fk(e, "BLIND PRESET 1 ENTER");
         expect("B4n presets list as rows too " + e.blindKind + " " + e.g4.sheetKeys(), e.g4.sheetKeys().size() == 2 && e.g4.sheetValue(e.g4.sheetKeys().get(1), 1, DeskEngine.INT) == 40);
+    }
+
+    private static DeskEngine.Cue cue(DeskEngine e, int list, int key, int ch, int level) {
+        DeskEngine.Cue c = e.lists.computeIfAbsent(list, k -> new java.util.TreeMap<>()).get(key);
+        if (c == null) {
+            c = new DeskEngine.Cue();
+            c.up = 0;
+            c.down = 0;
+            e.lists.get(list).put(key, c);
+        }
+        c.levels[ch] = (byte) level;
+        c.expl[ch] = true;
+        return c;
+    }
+
+    /** F4: Chan and Param Filters on cue lists and subs, Exclude flags. */
+    private static void filters() {
+        DeskEngine e = fresh();
+        cue(e, 1, 1000, 0, 80);
+        DeskEngine.Cue c = cue(e, 1, 1000, 1, 60);
+        c.params[0 * DeskEngine.NP + DeskEngine.PAN] = 30;
+        c.explP[0 * DeskEngine.NP + DeskEngine.PAN] = true;
+        e.cues = e.lists.get(1);
+        e.g4.setChanFilter(false, 1, new int[] {0});
+        e.key("GOTOCUE");
+        fk(e, "1 ENTER");
+        tick(e, 200);
+        expect("F4a a Chan Filter: only channel 1 plays " + Math.round(e.base(0)) + " " + Math.round(e.base(1)), Math.round(e.base(0)) == 80 && Math.round(e.base(1)) == 0);
+        expect("F4b the filter is shown in the About text " + e.g4.filterText(false, 1), e.g4.filterText(false, 1).contains("1 ch"));
+        e = fresh();
+        c = cue(e, 1, 1000, 0, 80);
+        cue(e, 1, 1000, 1, 60);
+        c.params[0 * DeskEngine.NP + DeskEngine.PAN] = 30;
+        c.explP[0 * DeskEngine.NP + DeskEngine.PAN] = true;
+        e.cues = e.lists.get(1);
+        e.g4.setParamFilter(false, 1, 1);
+        fk(e, "GOTOCUE 1 ENTER");
+        tick(e, 200);
+        expect("F4c a Param Filter of Intensity alone: levels play, the pan does not " + Math.round(e.base(1)) + " " + e.paramOut(0, DeskEngine.PAN), Math.round(e.base(0)) == 80 && Math.round(e.base(1)) == 60
+                && Math.round(e.paramOut(0, DeskEngine.PAN)) == DeskEngine.HOME[DeskEngine.PAN]);
+        e.g4.setParamFilter(false, 1, 0);
+        expect("F4d clearing both filters", !e.g4.hasFilter(false, 1));
+        // tapping
+        e.selection = new int[] {3, 4};
+        e.g4.tapChanFilter(false, 2);
+        expect("F4e a tap takes the selection as the filter", e.g4.hasFilter(false, 2) && e.g4.listPlays(2, 3) && !e.g4.listPlays(2, 5));
+        e.g4.tapChanFilter(false, 2);
+        expect("F4f the same again clears it", !e.g4.hasFilter(false, 2));
+        e.recFilter = 1;
+        e.g4.tapParamFilter(false, 2);
+        expect("F4g the Filter keys' parameters go to the Param Filter " + e.g4.filterText(false, 2), e.g4.hasFilter(false, 2) && e.g4.listParamOk(2, DeskEngine.INT) && !e.g4.listParamOk(2, DeskEngine.PAN));
+        e.recFilter = 0;
+        // a list on a fader
+        DeskEngine f = fresh();
+        cue(f, 2, 1000, 5, 70);
+        cue(f, 2, 1000, 6, 70);
+        f.g4.setChanFilter(false, 2, new int[] {6});
+        f.loadFader(4, 2);
+        f.faderGo(4);
+        tick(f, 80);
+        expect("F4h a list on a fader plays only its filtered channels " + Math.round(f.output(5)) + " " + Math.round(f.output(6)), Math.round(f.output(5)) == 0 && Math.round(f.output(6)) == 70);
+        // subs
+        DeskEngine g = fresh();
+        g.subContent[0][0] = 100;
+        g.subContent[0][1] = 100;
+        g.subLevel[0] = 100;
+        g.subBump[0] = false;
+        float both = g.sub(0) + g.sub(1);
+        g.g4.setChanFilter(true, 0, new int[] {1});
+        expect("F4i a sub's Chan Filter " + both + " " + g.sub(0) + " " + g.sub(1), both == 200 && g.sub(0) == 0 && g.sub(1) == 100);
+        expect("F4j the fader ribbon says C and F", g.g4.ribbon(true, 0).equals(" C") && (g.g4.ribbon(false, 2).isEmpty()));
+        // Exclude flags
+        DeskEngine h = fresh();
+        h.type[20] = 0;
+        h.patch[20] = 100;
+        cue(h, 2, 1000, 20, 100);
+        h.loadFader(3, 2);
+        h.faderGo(3);
+        tick(h, 80);
+        h.grandMaster = 50;
+        byte[] d1 = h.dmx();
+        h.g4.toggleExcl(2, Gap4.L_XGM);
+        byte[] d2 = h.dmx();
+        expect("F4k Exclude From Grandmaster: the list's channel is not mastered " + (d1[99] & 255) + " " + (d2[99] & 255) + " " + h.message, (d1[99] & 255) < 140 && (d2[99] & 255) > 250);
+        h.g4.toggleExcl(2, Gap4.L_XGM);
+        h.subContent[2][20] = 30;
+        h.subInhibit[2] = true;
+        h.subLevel[2] = 100;
+        float inh = h.output(20);
+        h.g4.toggleExcl(2, Gap4.L_XINH);
+        expect("F4l Exclude From Inhibitive Sub " + inh + " " + h.output(20), Math.round(inh) == 30 && Math.round(h.output(20)) == 100);
+        h.g4.toggleExcl(2, Gap4.L_XINH);
+        // exclude from record
+        fk(h, "5 AT 2 0 ENTER");
+        h.g4.toggleExcl(2, Gap4.L_XREC);
+        fk(h, "REC CUE 1 ENTER");
+        DeskEngine.Cue rc = h.lists.get(1).get(1000);
+        expect("F4m Exclude From Record: the list's channel is left out of a Record, manual data is in " + rc, rc != null && rc.expl[4] && !rc.expl[20]);
+        h.g4.toggleExcl(2, Gap4.L_XREC);
+        fk(h, "REC CUE 2 ENTER");
+        expect("F4n without the flag it records", h.lists.get(1).get(2000).expl[20] || h.lists.get(1).get(2000).levels[20] == 100);
+        // save
+        e.g4.setChanFilter(false, 1, new int[] {2, 3});
+        e.g4.setParamFilter(true, 4, 1);
+        e.toggleListProp(1, Gap4.L_XSOLO);
+        CompoundTag t = new CompoundTag();
+        e.save(t, true);
+        DeskEngine k = fresh();
+        k.load(t);
+        expect("F4o filters and flags are saved", k.g4.listPlays(1, 3) && !k.g4.listPlays(1, 0) && !k.g4.subOk(4, 0, DeskEngine.PAN) && k.g4.subOk(4, 0, DeskEngine.INT) && k.listProp(1, Gap4.L_XSOLO));
     }
 }

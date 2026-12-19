@@ -714,6 +714,155 @@ public final class Gap4 {
         return false;
     }
 
+
+    // ---- Playback filters and Exclude flags (Eos p.370, p.581-582, p.677) ----
+
+    /** More cue list properties (bits of listProps, after {@link Gap3#L_PHANTOM} 32 and {@link Gap3#L_OOS} 64): Exclude From Record,
+     * Grandmaster, Inhibitive Sub and Solo. */
+    public static final int L_XREC = 128, L_XGM = 256, L_XINH = 512, L_XSOLO = 1024;
+    public static final String[] X_NAMES = {"Exclude From Record", "Exclude From Grandmaster", "Exclude From Inhibitive Sub", "Exclude From Solo"};
+    public static final int[] X_BITS = {L_XREC, L_XGM, L_XINH, L_XSOLO};
+
+    /** Channel filters ({@code {Chan Filter}}) and parameter filters ({@code {Param Filter}}, a bitOf mask with bit 0 the intensity): only
+     * the channels and parameters named are played back by the cue list or submaster; nothing is filtered when unset. */
+    private final TreeMap<Integer, java.util.BitSet> listChan = new TreeMap<>(), subChan = new TreeMap<>();
+    private final TreeMap<Integer, Integer> listParam = new TreeMap<>(), subParam = new TreeMap<>();
+    private boolean anyExcl;
+
+    public void refreshExcl() {
+        anyExcl = false;
+        for (int f : e.listProps.values()) {
+            anyExcl |= (f & (L_XREC | L_XGM | L_XINH | L_XSOLO)) != 0;
+        }
+    }
+
+    private static int bit(int q) {
+        return q == DeskEngine.INT ? 1 : 1 << (q + 1);
+    }
+
+    /** Whether the cue list plays the channel's data. */
+    public boolean listPlays(int list, int ch) {
+        java.util.BitSet b = listChan.get(list);
+        return b == null || b.get(ch);
+    }
+
+    /** Whether the cue list plays this parameter ({@link DeskEngine#INT} the intensity). */
+    public boolean listParamOk(int list, int q) {
+        Integer m = listParam.get(list);
+        return m == null || (m & bit(q)) != 0;
+    }
+
+    public boolean subOk(int s, int ch, int q) {
+        if (subChan.isEmpty() && subParam.isEmpty()) {
+            return true;
+        }
+        java.util.BitSet b = subChan.get(s);
+        Integer m = subParam.get(s);
+        return (b == null || b.get(ch)) && (m == null || (m & bit(q)) != 0);
+    }
+
+    public boolean hasFilter(boolean sub, int n) {
+        return sub ? subChan.containsKey(n) || subParam.containsKey(n) : listChan.containsKey(n) || listParam.containsKey(n);
+    }
+
+    public String filterText(boolean sub, int n) {
+        java.util.BitSet b = (sub ? subChan : listChan).get(n);
+        Integer m = (sub ? subParam : listParam).get(n);
+        String c = b == null ? "none" : b.cardinality() + " ch";
+        String p = "none";
+        if (m != null) {
+            int keep = e.recFilter;
+            e.recFilter = m;
+            p = e.filterText();
+            e.recFilter = keep;
+        }
+        return "Chan Filter: " + c + "   Param Filter: " + p;
+    }
+
+    /** {@code {Chan Filter}}: the channels (an empty list clears the filter). */
+    public void setChanFilter(boolean sub, int n, int[] chans) {
+        var m = sub ? subChan : listChan;
+        if (chans.length == 0) {
+            m.remove(n);
+            e.message = (sub ? "Sub " + (n + 1) : "Cue List " + n) + ": channel filter cleared";
+            return;
+        }
+        java.util.BitSet b = new java.util.BitSet(CH);
+        for (int ch : chans) {
+            b.set(ch);
+        }
+        m.put(n, b);
+        e.message = (sub ? "Sub " + (n + 1) : "Cue List " + n) + ": only " + chans.length + " channels play back";
+    }
+
+    /** {@code {Param Filter}}: the parameters as a record filter mask ({@code Filter} keys); 0 clears the filter. */
+    public void setParamFilter(boolean sub, int n, int mask) {
+        var m = sub ? subParam : listParam;
+        if (mask == 0) {
+            m.remove(n);
+            e.message = (sub ? "Sub " + (n + 1) : "Cue List " + n) + ": parameter filter cleared";
+            return;
+        }
+        m.put(n, mask);
+        e.message = (sub ? "Sub " + (n + 1) : "Cue List " + n) + ": parameter filter " + filterText(sub, n).replaceAll(".*Param Filter: ", "");
+    }
+
+    /** A tap on Chan Filter in the About of a cue list / sub: the selection becomes the filter; with no selection, or the same one again,
+     * the filter is cleared. */
+    public void tapChanFilter(boolean sub, int n) {
+        java.util.BitSet b = (sub ? subChan : listChan).get(n);
+        boolean same = b != null && b.cardinality() == e.selection.length && java.util.Arrays.stream(e.selection).allMatch(b::get);
+        setChanFilter(sub, n, same ? new int[0] : e.selection);
+    }
+
+    public void tapParamFilter(boolean sub, int n) {
+        Integer m = (sub ? subParam : listParam).get(n);
+        setParamFilter(sub, n, m != null && m == e.recFilter ? 0 : e.recFilter);
+    }
+
+    public void toggleExcl(int list, int bit) {
+        e.toggleListProp(list, bit);
+        refreshExcl();
+        int i = java.util.Arrays.stream(X_BITS).boxed().toList().indexOf(bit);
+        e.message = "Cue List " + list + ": " + (i >= 0 ? X_NAMES[i] : "") + (e.listProp(list, bit) ? " on" : " off");
+    }
+
+    /** The list a channel's output comes from (the one that owns it, else the master's list), -1 when manual data, a sub or nothing holds it. */
+    private int sourceList(int ch) {
+        if (e.prog[ch] >= 0) {
+            return -1;
+        }
+        Playback o = e.ownerPb(ch);
+        return o != null ? o.list : e.list;
+    }
+
+    /** Whether the channel's playing list carries an Exclude flag ({@link #L_XGM} ...). */
+    public boolean listExcl(int ch, int bit) {
+        if (!anyExcl) {
+            return false;
+        }
+        int l = sourceList(ch);
+        return l >= 0 && e.listProp(l, bit);
+    }
+
+    /** Exclude From Record: the channel's output comes from such a list and no manual data is on it, so a Record leaves it out. */
+    public boolean recExcluded(int ch) {
+        if (!anyExcl || !listExcl(ch, L_XREC)) {
+            return false;
+        }
+        for (int q = 0; q < NP; q++) {
+            if (e.progP[ch][q] >= 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The fader ribbon's "C" (channel filter) and "F" (parameter filter) for a sub or fader. */
+    public String ribbon(boolean sub, int n) {
+        return (sub ? subChan : listChan).containsKey(n) ? (sub ? subParam : listParam).containsKey(n) ? " CF" : " C" : (sub ? subParam : listParam).containsKey(n) ? " F" : "";
+    }
+
     // ---- save / load ----
 
     void save(CompoundTag tag) {
@@ -722,6 +871,20 @@ public final class Gap4 {
         CompoundTag cv = new CompoundTag();
         cfgVal.forEach(cv::putInt);
         tag.put("g4cfg", cv);
+        for (var en : new Object[][] {{"g4lc", listChan}, {"g4sc", subChan}}) {
+            CompoundTag t = new CompoundTag();
+            @SuppressWarnings("unchecked")
+            TreeMap<Integer, java.util.BitSet> m = (TreeMap<Integer, java.util.BitSet>) en[1];
+            m.forEach((k, b) -> t.putIntArray(Integer.toString(k), b.stream().toArray()));
+            tag.put((String) en[0], t);
+        }
+        for (var en : new Object[][] {{"g4lp", listParam}, {"g4sp", subParam}}) {
+            CompoundTag t = new CompoundTag();
+            @SuppressWarnings("unchecked")
+            TreeMap<Integer, Integer> m = (TreeMap<Integer, Integer>) en[1];
+            m.forEach((k, v) -> t.putInt(Integer.toString(k), v));
+            tag.put((String) en[0], t);
+        }
     }
 
     void load(CompoundTag tag) {
@@ -732,6 +895,31 @@ public final class Gap4 {
         for (String k : cv.getAllKeys()) {
             cfgVal.put(k, cv.getInt(k));
         }
+        listChan.clear();
+        subChan.clear();
+        listParam.clear();
+        subParam.clear();
+        for (var en : new Object[][] {{"g4lc", listChan}, {"g4sc", subChan}}) {
+            CompoundTag t = tag.getCompound((String) en[0]);
+            @SuppressWarnings("unchecked")
+            TreeMap<Integer, java.util.BitSet> m = (TreeMap<Integer, java.util.BitSet>) en[1];
+            for (String k : t.getAllKeys()) {
+                java.util.BitSet b = new java.util.BitSet(CH);
+                for (int c : t.getIntArray(k)) {
+                    b.set(c);
+                }
+                m.put(Integer.parseInt(k), b);
+            }
+        }
+        for (var en : new Object[][] {{"g4lp", listParam}, {"g4sp", subParam}}) {
+            CompoundTag t = tag.getCompound((String) en[0]);
+            @SuppressWarnings("unchecked")
+            TreeMap<Integer, Integer> m = (TreeMap<Integer, Integer>) en[1];
+            for (String k : t.getAllKeys()) {
+                m.put(Integer.parseInt(k), t.getInt(k));
+            }
+        }
+        refreshExcl();
     }
 
     void reset() {

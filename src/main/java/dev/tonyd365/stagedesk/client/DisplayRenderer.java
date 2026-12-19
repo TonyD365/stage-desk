@@ -456,6 +456,10 @@ final class DisplayRenderer {
      * yellow, inhibitive subs red. */
     /** What fader i shows: number, label, level, edge colour (Eos: red inhibitive subs, yellow additive subs, green playbacks, orange
      * presets and palettes and channel faders). */
+    private static int sub0(DeskEngine e, int i) {
+        return e.faderMode < 3 ? -1 : e.faderSub(i);
+    }
+
     private static Object[] faderInfo(DeskEngine e, int i) {
         boolean chanMode = e.faderMode < 3;
         int ch = e.faderChannel(i), sub = e.faderSub(i);
@@ -500,7 +504,7 @@ final class DisplayRenderer {
             // level bar on the left
             rl(1, x0 + 0.14, x0 + 0.3, top - h + 0.12, top - h + 0.12 + (h - 0.24) * lvl / 100.0, 0xF07830);
             // three lines inside the cell: number (top right), label, percent
-            textR(head, x0 + w - 0.15, top - 0.14, 0.38, TXT);
+            textR(head + (sub0(e, i) >= 0 ? e.g4.ribbon(true, sub0(e, i)) : ""), x0 + w - 0.15, top - 0.14, 0.38, TXT); // C / F: a channel or parameter filter
             text(fit(label, 0.34, w - 0.6), x0 + 0.42, top - 0.5, 0.34, TXT);
             text(lvl + "%", x0 + 0.42, top - 0.86, 0.34, TXT);
             matchArrow(1, x0 + w - 0.36, top - 0.86 - 0.17, 0.15, e.faderMismatch(i));

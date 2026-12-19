@@ -3210,6 +3210,7 @@ public final class DeskEngine {
         } else {
             listProps.put(l, f);
         }
+        g4.refreshExcl();
         message = "Cue List " + l + ": " + (bit == L_ASSERT ? "Assert" : bit == L_WRAP ? "Wrap" : bit == L_BACKGROUND ? "Background" : "HTP")
                 + ((f & bit) != 0 ? " on" : " off");
     }
@@ -3779,6 +3780,10 @@ public final class DeskEngine {
                 l.add("Phantom: " + (g3.phantom(n) ? "On" : "Off") + "   (Go does not change the selected cue)");
                 l.add("Background Priority: " + g3.bgPriority(n));
                 l.add("OOS Sync: " + (listProp(n, Gap3.L_OOS) ? "On" : "Off") + "   Executes: " + g3.listExec.getOrDefault(n, List.of()));
+                for (int xi = 0; xi < Gap4.X_BITS.length; xi++) {
+                    l.add(Gap4.X_NAMES[xi] + ": " + (listProp(n, Gap4.X_BITS[xi]) ? "On" : "Off"));
+                }
+                l.add(g4.filterText(false, n) + "   (tap: the selection / the Filter keys, again to clear)");
                 l.add("Tap a property to change it.");
             }
             case "CUE" -> {
@@ -3813,6 +3818,7 @@ public final class DeskEngine {
                 l.add("Kind: " + SUB_KINDS[subFxMode[s]] + "    Master: " + (subInhibit[s] ? "Inhibitive" : "Additive") + "    "
                         + (subLtp[s] ? "LTP" : "HTP") + "    Priority " + subPriority(s) + (subExcl[s] ? "    Exclusive" : "")
                         + (subNoRec[s] ? "    Exclude From Record" : "") + (subNoGM[s] ? "    Exclude From Grandmaster" : ""));
+                l.add(g4.filterText(true, s) + "   (tap: the selection / the Filter keys, again to clear)");
                 l.add("Bump: " + SUB_BTN[Math.max(0, Math.min(SUB_BTN.length - 1, subBumpMode[s]))]
                         + (subTimed(s) ? "    Up " + subUp[s] / 10F + "  Dwell " + (subDwell[s] < 0 ? "Hold" : subDwell[s] / 10F) + "  Down " + subDown[s] / 10F : ""));
             }
@@ -6523,18 +6529,18 @@ public final class DeskEngine {
         // S2: an Exclusive sub that is up holds its channels: no other sub counts there
         boolean excl = false;
         for (int s = 0; s < SUBS && !excl; s++) {
-            excl = subExcl[s] && subFxMode[s] == 0 && !subInhibit[s] && subContent[s][ch] != 0 && subEff(s) > 0;
+            excl = subExcl[s] && subFxMode[s] == 0 && !subInhibit[s] && subContent[s][ch] != 0 && subEff(s) > 0 && g4.subOk(s, ch, INT);
         }
         // LTP subs: the highest priority (the later fader on a tie) beats HTP subs of a lower priority
         int ltp = -1;
         for (int s = 0; s < SUBS; s++) {
-            if (subLtp[s] && subFxMode[s] == 0 && !subInhibit[s] && subContent[s][ch] != 0 && subEff(s) > 0 && (!excl || subExcl[s])
+            if (subLtp[s] && subFxMode[s] == 0 && !subInhibit[s] && subContent[s][ch] != 0 && subEff(s) > 0 && g4.subOk(s, ch, INT) && (!excl || subExcl[s])
                     && (ltp < 0 || subPriority(s) >= subPriority(ltp))) {
                 ltp = s;
             }
         }
         for (int s = 0; s < SUBS; s++) {
-            if (subInhibit[s] || subFxMode[s] != 0 || excl && !subExcl[s] || subLtp[s] && s != ltp) {
+            if (subInhibit[s] || subFxMode[s] != 0 || excl && !subExcl[s] || subLtp[s] && s != ltp || !g4.subOk(s, ch, INT)) {
                 continue;
             }
             if (ltp >= 0 && !subLtp[s] && subPriority(s) < subPriority(ltp)) {
@@ -6580,6 +6586,9 @@ public final class DeskEngine {
                 inSolo |= subContent[s][ch] != 0;
             }
         }
+        if (solo && !inSolo && g4.listExcl(ch, Gap4.L_XSOLO)) {
+            solo = false; // Exclude From Solo: the list's content ignores a soloed sub
+        }
         float v = solo && !inSolo ? 0 : Math.max(Math.max(base(ch), sub(ch)), chanFlash[ch] ? 100 : chanFader[ch]);
         if (shielded(ch) && !(solo && !inSolo)) {
             // Eos p.677: a shielded sub's channels answer only to that sub and Park, not to cues or manual control
@@ -6595,7 +6604,7 @@ public final class DeskEngine {
             v = Math.min(100, v * parkScale[ch] / 100F);
         }
         for (int s = 0; s < SUBS; s++) {
-            if (subInhibit[s] && subContent[s][ch] != 0) {
+            if (subInhibit[s] && subContent[s][ch] != 0 && !g4.listExcl(ch, Gap4.L_XINH)) {
                 v = Math.min(v, subContent[s][ch] * subEff(s) / 100F);
             }
         }
@@ -6694,7 +6703,7 @@ public final class DeskEngine {
         int best = 0, val = -1;
         for (int s = 0; s < SUBS; s++) {
             int f = subEff(s);
-            if (f > best && sp(s)[ch * NP + q] >= 0) {
+            if (f > best && sp(s)[ch * NP + q] >= 0 && g4.subOk(s, ch, q)) {
                 best = f;
                 val = sp(s)[ch * NP + q];
             }
@@ -6771,7 +6780,7 @@ public final class DeskEngine {
                 continue;
             }
             float inten = Math.min(100F, output(ch) * proportion[ch] / 100F);
-            float lvl = blackout && !gmExempt[ch] ? 0 : curveOut(curve[ch], inten) * (gmExempt[ch] || subGmExempt(ch) ? 100 : grandMaster) / 100F;
+            float lvl = blackout && !gmExempt[ch] ? 0 : curveOut(curve[ch], inten) * (gmExempt[ch] || subGmExempt(ch) || g4.listExcl(ch, Gap4.L_XGM) ? 100 : grandMaster) / 100F;
             if (!ft.has(STROBE) && !strobeOpen(ch)) {
                 lvl = 0; // no shutter channel on the fixture: the strobe chops its intensity
             }
@@ -7413,7 +7422,7 @@ public final class DeskEngine {
                 for (int i = 0; i < n; i++) {
                     int s = up[i];
                     int f = subEff(s);
-                    if (f > best && sp(s)[ch * NP + q] >= 0) {
+                    if (f > best && sp(s)[ch * NP + q] >= 0 && g4.subOk(s, ch, q)) {
                         best = f;
                         val = sp(s)[ch * NP + q];
                     }
@@ -14093,6 +14102,9 @@ public final class DeskEngine {
             }
             if (update && (ufl == 1)) {
                 continue; // Ref Only: the cue itself is not changed
+            }
+            if (g4.recExcluded(ch)) {
+                continue; // Exclude From Record: output of such a cue list is not recorded into another target
             }
             int lvl = zeroOnly ? 0 : Math.round(manualOnly ? base(ch) : Math.max(base(ch), subRecordLevel(ch)));
             int trackedIn = prev == null ? 0 : trackedLevel(cues, prev, ch);
