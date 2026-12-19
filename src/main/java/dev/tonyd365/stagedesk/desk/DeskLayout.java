@@ -604,6 +604,10 @@ public final class DeskLayout {
         if (g3p != null) {
             return g3p;
         }
+        String[][] g4p = e.g4.softPages(); // High Priority / Low Priority after Cue n Mark
+        if (g4p != null) {
+            return g4p;
+        }
         if (tk.size() >= 2 && tk.get(tk.size() - 1).equals("MARK") && !tk.get(0).equals("CUE") && !tk.contains("REC") && !tk.contains("QUERY")) {
             return MARK_PAGES;
         }

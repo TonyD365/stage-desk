@@ -843,7 +843,7 @@ final class DisplayRenderer {
             case "R" -> c.rate == 100 ? "" : c.rate + "%";
             case "Label" -> c.label;
             case "FX" -> c.fxText();
-            case "M" -> c.mark ? "M" : "";
+            case "M" -> e.g4.markFlag(c);
             case "B" -> c.blocked ? "B" : anyBlock(c) ? "b" : c.iblock ? "I" : "";
             case "A" -> c.asserted ? "A" : "";
             case "Fw/Hg" -> c.follow >= 0 ? "F" + time(c.follow) : c.hang != -1 ? "H" + time(c.hang) : "";

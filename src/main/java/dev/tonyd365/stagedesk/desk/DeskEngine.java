@@ -497,6 +497,8 @@ public final class DeskEngine {
         /** Eos {AutoMark Off} (the cue lets its moves happen live although AutoMark is on) and a broken mark (an Emergency Mark that
          * found no mark flag: shown "x"); per source channel the cue it marks in (-1 none) and the parameters it marks (bitOf, 0 all). */
         public boolean autoMarkOff, markBroken;
+        /** Priority of a mark cue: 0 normal, 1 high, 2 low. */
+        public int markPri;
         public final int[] markCue = newMinus(CHANNELS);
         public final int[] markMask = new int[CHANNELS];
         /** Move instructions: which levels / parameters this cue sets; the rest track from earlier cues. */
@@ -568,6 +570,7 @@ public final class DeskEngine {
             System.arraycopy(o.refs, 0, refs, 0, refs.length);
             autoMarkOff = o.autoMarkOff;
             markBroken = o.markBroken;
+            markPri = o.markPri;
             System.arraycopy(o.markCue, 0, markCue, 0, CHANNELS);
             System.arraycopy(o.markMask, 0, markMask, 0, CHANNELS);
         }
@@ -13891,11 +13894,19 @@ public final class DeskEngine {
                     i += 2;
                 }
                 case "MARK" -> {
-                    c.mark = !c.mark;
+                    boolean pri = i + 1 < t.size() && (t.get(i + 1).equals("MARKHI") || t.get(i + 1).equals("MARKLO"));
+                    if (!pri) {
+                        c.mark = !c.mark;
+                        c.markPri = 0; // a plain Mark toggle takes the priority with it
+                    }
                     i++;
                 }
                 case "AUTOMARKOFF" -> {
                     c.autoMarkOff = !c.autoMarkOff;
+                    i++;
+                }
+                case "MARKHI", "MARKLO" -> {
+                    g4.setMarkPriority(c, t.get(i).equals("MARKHI") ? 1 : 2);
                     i++;
                 }
                 case "PREHEAT" -> {
@@ -14077,6 +14088,9 @@ public final class DeskEngine {
                     progAssert[ch] = false;
                 }
                 if (progMark[ch]) {
+                    if (progMarkTo[ch] >= 0) {
+                        g4.createMarkCue(cues, progMarkTo[ch]); // a mark to a cue that is not there yet makes it
+                    }
                     applyMark(cues, key, c, ch, progMarkMask[ch], progMarkTo[ch], progMarkEmg[ch]);
                     progMark[ch] = false;
                     progMarkMask[ch] = 0;
@@ -15015,6 +15029,9 @@ public final class DeskEngine {
                 if (q.autoMarkOff) {
                     c.putBoolean("amOff", true);
                 }
+                if (q.markPri != 0) {
+                    c.putInt("mPri", q.markPri);
+                }
                 if (q.markBroken) {
                     c.putBoolean("mBroken", true);
                 }
@@ -15710,6 +15727,7 @@ public final class DeskEngine {
                         unbits(c.getByteArray("markCh"), cue.markCh);
                         cue.autoMarkOff = c.getBoolean("amOff");
                         cue.markBroken = c.getBoolean("mBroken");
+                        cue.markPri = c.getInt("mPri");
                         getSparse(c, "markCue", cue.markCue, -1);
                         getSparse(c, "markMask", cue.markMask, 0);
                         cue.scene = c.getString("scene");
@@ -16892,6 +16910,8 @@ public final class DeskEngine {
         c.markCue[ch] = -1;
         if (to >= 0) {
             c.markCue[ch] = to;
+        } else if (to == -1) {
+            c.markCue[ch] = g4.pickMark(cs, src, ch); // priority marks: high, then normal, then low
         } else if (to == MK_EARLIEST || to == MK_EARLIEST_M) {
             int r = earliestMark(cs, src, ch, to == MK_EARLIEST_M, emg);
             if (r <= -10) {
@@ -16944,6 +16964,9 @@ public final class DeskEngine {
         if (sel.length == 0) {
             throw new IllegalArgumentException("no channels selected");
         }
+        if (to >= 0 && g4.markNeedsCue(blind ? blindCues() : cues, to)) {
+            return true; // Eos: "Create Mark Cue?" and a second [Enter]
+        }
         if (blind) {
             if (!blindKind.equals("CUE")) {
                 throw new IllegalArgumentException("Mark works on a cue in Blind");
@@ -16951,6 +16974,9 @@ public final class DeskEngine {
             Cue c = blindCues().get(blindKey);
             if (c == null) {
                 throw new IllegalArgumentException("no cue in Blind");
+            }
+            if (to >= 0) {
+                g4.createMarkCue(blindCues(), to);
             }
             for (int ch : sel) {
                 applyMark(blindCues(), blindKey, c, ch, mask, to, emg);

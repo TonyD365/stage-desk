@@ -47,6 +47,7 @@ final class EngineTests13 {
         xfer();
         sheet();
         filters();
+        marks();
     }
 
     /** G1: Staging Mode in Blind, orange parameters, the Stage LED. */
@@ -403,5 +404,37 @@ final class EngineTests13 {
         DeskEngine k = fresh();
         k.load(t);
         expect("F4o filters and flags are saved", k.g4.listPlays(1, 3) && !k.g4.listPlays(1, 0) && !k.g4.subOk(4, 0, DeskEngine.PAN) && k.g4.subOk(4, 0, DeskEngine.INT) && k.listProp(1, Gap4.L_XSOLO));
+    }
+
+    /** M4: Create Mark Cue prompt, priority marks. */
+    private static void marks() {
+        DeskEngine e = fresh();
+        fk(e, "1 AT 5 0 ENTER REC CUE 1 ENTER");
+        fk(e, "1 MARK CUE 9 ENTER");
+        expect("M4a a mark to a cue that is not there asks first: " + e.message, e.message.contains("Create Mark Cue?"));
+        fk(e, "ENTER");
+        String m1 = e.message;
+        fk(e, "REC CUE 5 ENTER");
+        expect("M4b the second Enter creates the mark cue and marks to it " + m1 + " | " + e.message + " " + e.cues.keySet() + " " + e.current, e.cues.containsKey(9000) && e.cues.get(5000) != null && e.cues.get(5000).markCue[0] == 9000);
+        expect("M4c that cue carries the mark flag", e.cues.get(9000).mark);
+        // priority
+        DeskEngine g = fresh();
+        fk(g, "1 AT 8 0 ENTER REC CUE 1 ENTER");
+        fk(g, "1 AT 0 ENTER REC CUE 2 ENTER");
+        fk(g, "REC CUE 3 ENTER");
+        fk(g, "REC CUE 4 ENTER");
+        fk(g, "1 AT 6 0 ENTER REC CUE 5 ENTER");
+        fk(g, "CUE 2 MARK MARKLO ENTER");
+        fk(g, "CUE 3 MARK MARKHI ENTER");
+        expect("M4d priority flags " + g.cues.get(2000).markPri + g.cues.get(3000).markPri, g.cues.get(2000).markPri == 2 && g.cues.get(3000).markPri == 1 && g.cues.get(2000).mark);
+        expect("M4e flags read mh and ml " + g.g4.markFlag(g.cues.get(3000)) + g.g4.markFlag(g.cues.get(2000)), g.g4.markFlag(g.cues.get(3000)).equals("mh") && g.g4.markFlag(g.cues.get(2000)).equals("ml"));
+        expect("M4f a plain Mark picks the high priority cue " + g.g4.pickMark(g.cues, 5000, 0), g.g4.pickMark(g.cues, 5000, 0) == 3000);
+        fk(g, "CUE 3 MARK ENTER");
+        expect("M4g a plain Mark takes the flag and priority off, the low one is left " + g.g4.pickMark(g.cues, 5000, 0), g.g4.pickMark(g.cues, 5000, 0) == 2000 && !g.cues.get(3000).mark);
+        CompoundTag t = new CompoundTag();
+        g.save(t, true);
+        DeskEngine k = fresh();
+        k.load(t);
+        expect("M4h priorities save and load", k.cues.get(2000).markPri == 2);
     }
 }

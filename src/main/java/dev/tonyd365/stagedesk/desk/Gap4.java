@@ -863,6 +863,95 @@ public final class Gap4 {
         return (sub ? subChan : listChan).containsKey(n) ? (sub ? subParam : listParam).containsKey(n) ? " CF" : " C" : (sub ? subParam : listParam).containsKey(n) ? " F" : "";
     }
 
+
+    // ---- Priority marks and the Create Mark Cue prompt (Eos p.605-606) ----
+
+    /** Cue {@code key} flagged as a mark cue with a priority: 0 normal, 1 high, 2 low ({@code {High Priority}}, {@code {Low Priority}}). */
+    public void setMarkPriority(Cue c, int pri) {
+        c.mark = true;
+        c.markPri = pri;
+    }
+
+    /**
+     * The cue a channel marks in when it was not told: of the cues in the dark run before the source cue that carry a mark flag, a high
+     * priority one first, then a normal one, then a low one (the nearest of its kind). -1 when none is flagged with a priority, so the
+     * plain mark keeps working as before.
+     */
+    public int pickMark(TreeMap<Integer, Cue> cs, int src, int ch) {
+        boolean anyPri = false;
+        int best = -1, bestRank = 9;
+        Integer k = cs.lowerKey(src);
+        while (k != null && e.trackedLevel(cs, k, ch) <= 0) {
+            Cue c = cs.get(k);
+            if (c.mark || c.markPri != 0) {
+                anyPri |= c.markPri != 0;
+                int rank = c.markPri == 1 ? 0 : c.markPri == 0 ? 1 : 2;
+                if (rank < bestRank) {
+                    best = k;
+                    bestRank = rank; // walking back, the first of a rank is the nearest
+                }
+            }
+            k = cs.lowerKey(k);
+        }
+        return anyPri ? best : -1;
+    }
+
+    /** The mark flag text of a cue: "M" for a plain mark flag, "mh" / "Mh" high priority, "ml" / "Ml" low (capital while a channel
+     * marks in it). */
+    public String markFlag(Cue c) {
+        if (!c.mark && c.markPri == 0) {
+            return "";
+        }
+        if (c.markPri == 0) {
+            return "M";
+        }
+        boolean used = false;
+        Integer key = null;
+        for (var en : e.viewCues().entrySet()) {
+            if (en.getValue() == c) {
+                key = en.getKey();
+            }
+        }
+        if (key != null) {
+            for (Cue o : e.viewCues().values()) {
+                for (int ch = 0; ch < CH && !used; ch++) {
+                    used = o.markCue[ch] == key;
+                }
+            }
+        }
+        return (used ? "M" : "m") + (c.markPri == 1 ? "h" : "l");
+    }
+
+    /** Mark to a cue that does not exist yet: asks "Create Mark Cue?" once; true when the command has to wait for the second Enter. */
+    boolean markNeedsCue(TreeMap<Integer, Cue> cs, int to) {
+        if (to < 0 || cs.containsKey(to) || e.confirmed) {
+            return false;
+        }
+        e.confirmLine = new ArrayList<>(e.lastLine);
+        e.message = "Create Mark Cue? [Enter] to confirm";
+        return true;
+    }
+
+    /** The empty cue a mark was asked for (it tracks, and carries the mark flag). */
+    void createMarkCue(TreeMap<Integer, Cue> cs, int to) {
+        if (cs.containsKey(to)) {
+            return;
+        }
+        Cue c = new Cue();
+        c.up = e.cueTime;
+        c.down = e.downTime;
+        c.mark = true;
+        cs.put(to, c);
+    }
+
+    String[][] softPages() {
+        List<String> tk = e.tokens;
+        if (tk.size() >= 3 && tk.get(0).equals("CUE") && tk.get(tk.size() - 1).equals("MARK") && !tk.contains("REC") && !tk.contains("COPY")) {
+            return new String[][] {{"MARKHI", "MARKLO"}};
+        }
+        return null;
+    }
+
     // ---- save / load ----
 
     void save(CompoundTag tag) {
